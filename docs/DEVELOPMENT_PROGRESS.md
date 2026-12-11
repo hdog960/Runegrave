@@ -25,6 +25,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.27 Transformations | Implemented and locally verified | Child of Muspelheim and Valkyrie’s Ascension each require three matching relics. A full Chromium run showed both forms, and all 406 Node tests passed. |
 | v0.28 Challenge arenas | Implemented and locally verified | Five three-wave trials with separate saves and permanent rewards. All five were won in Chromium, and 410 Node tests passed. |
 | v0.29 Build diversity | Implemented and locally verified | 100 relics, 30 regular enemies, eight bosses, 300 room configurations, four heroes, and two transformations. Two builds won in Chromium and two fixed-step synergy simulations cleared ranked waves. |
+| v0.30 Midgard art overhaul | Implemented and locally verified | Three new environments share physical collision geometry with combat. Chromium captured burial halls, grove ruins, and forges. 418 Node tests passed. |
 
 ## Open qualification
 

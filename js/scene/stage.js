@@ -37,7 +37,7 @@ import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
 import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
-import { paintChamberScenery } from './chamberScenery.js';
+import { midgardSite, paintMidgard } from './midgardArt.js';
 import { CHESTS, RunSupplies, chamberSupplies } from '../run/supplies.js';
 import { CONSUMABLES, TALISMANS, RunLoadout, chamberEquipment } from '../run/loadout.js';
 import { BLAST_VISIBLE_SECONDS, RUNE_BOMB_FUSE, withinRuneBlast } from '../combat/runeBomb.js';
@@ -343,6 +343,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('propHp', String(chamberProp?.hp ?? 0));
             setCanvasData('geometry', floorRoom.geometry ?? '');
             setCanvasData('roomShape', floorRoom.geometry ? ROOM_VARIANTS[floorRoom.geometry].shape : 'standard');
+            setCanvasData('midgardSite', midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind));
             setCanvasData('roomWidth', world?.width.toFixed(2) ?? '');
             setCanvasData('roomHeight', world?.height.toFixed(2) ?? '');
             const { keys, bombs } = supplies.state;
@@ -547,38 +548,31 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         else
             g.setTransform(metrics.pixelWidth / W, 0, 0, metrics.pixelHeight / H, 0, 0);
-        paintSanctuary(g, W, H, time, currentRoom?.family || (floorRoom?.kind === 'secret' ? 'SPIRIT' : 'ROOT'), roomIndex);
+        const site = floorRoom ? midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind) : undefined;
+        if (site)
+            paintMidgard(g, world, site, `${floor.seed}:${floor.number}:${floorRoom.id}`);
+        else
+            paintSanctuary(g, W, H, time, currentRoom?.family || 'ROOT', roomIndex);
         const artwork = currentRoom?.artBaseId ? { ...currentRoom, id: currentRoom.artBaseId } : currentRoom;
         const artIndex = currentRoom ? (currentRoom.artBaseId ? Number(currentRoom.artBaseId.slice(-2)) - 1 : Number(currentRoom.id.slice(-2)) - 1) : 0;
-        if (currentRoom && mode === 'crypt')
+        if (!site && currentRoom && mode === 'crypt') {
             paintChronicleFloor(g, W, H, currentRoom.family, artIndex, reduced.matches);
-        if (currentRoom && mode === 'crypt')
             paintEddicCornice(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
-        if (currentRoom && mode === 'crypt')
             paintVaultDepth(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
-        if (currentRoom && mode === 'crypt')
             paintSagaStandards(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
-        if (currentRoom && mode === 'crypt')
             paintChamberSagaStones(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
-        if (trial)
-            drawEmberTrial(g, trial, time);
-        if (currentRoom && mode === 'crypt') {
             paintRoomFamily(g, W, H, time, artwork);
             paintRoomSigil(g, W, H, time, currentRoom);
-        }
-        if (currentRoom && mode === 'crypt')
             paintVaultCanopies(g, W, H, currentRoom.family, artIndex);
-        if (currentRoom && mode === 'crypt')
             paintSagaPillars(g, W, H, currentRoom.family, artIndex);
-        if (currentRoom && mode === 'crypt')
             paintSagaFloorFrieze(g, W, H, currentRoom.family, artIndex);
-        // Paired 25-room lower-wall historical masonry paints strictly UNDER all threats/loot.
-        if (currentRoom && mode === 'crypt')
+            // Lower-wall reliefs stay beneath all threats and loot.
             paintThresholdReliefs(g, W, H, currentRoom.family, artIndex);
+        }
+        if (trial)
+            drawEmberTrial(g, trial, time);
         if (currentRoom && mode === 'crypt')
             paintChamberAmbience(g, W, H, time, currentRoom.family, roomIndex);
-        if (fitted)
-            paintChamberScenery(g, world);
         const rules = floorRules();
         if (rules.mist) {
             const mist = g.createRadialGradient(actor.x, actor.y, 36, actor.x, actor.y, Math.max(W, H) * .7);
@@ -654,7 +648,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         for (let i = 0; i < embers.length; i++) {
             const e = embers[i], y = (e.y - time * 6 * e.pace % 340 + 340) % 340;
             if (y < H)
-                rect(g, e.x, y, e.s, e.s, i % 3 === 0 ? '#e9c582' : '#6d9e94');
+                rect(g, e.x, y, e.s, e.s, i % 3 === 0 ? (site === 'forge' ? '#ed9f60' : '#e9c582') : (site === 'grove' ? '#8cb58b' : '#6d9e94'));
         }
         if (fitted)
             g.restore();

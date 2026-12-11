@@ -1,3 +1,8 @@
+## v0.30.0 — Midgard environments
+
+- 418 Node tests passed without skips. Tests checked three art palettes, seeded variation, and the match between depicted stones and collision geometry.
+- Chromium captured all three environments through normal play at a mobile viewport. The two-floor campaign, Ember Watch challenge, viewport audit, and offline reload passed.
+
 ## v0.29.0 — Build diversity
 
 - All 300 chamber configurations spawned and cleared to a reachable exit. A 5,000-seed sweep selected all 300 configurations and the full authored enemy roster. Tests exercised all eight guardians, including a saved follow-up attack and an older guardian save.

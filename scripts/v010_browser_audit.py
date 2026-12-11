@@ -108,6 +108,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 page.wait_for_function('''condition => condition === 'veiled-map'
                     ? document.querySelectorAll('[data-chart-room]').length === 1
                     : document.querySelectorAll('[data-chart-room]').length > 2''', arg=condition)
+            for seed, site in [('stonework-0','burial'), ('stonework-5','forge')]:
+                page.goto(base + '?seed=' + seed)
+                check_floor(page,seed)
+                enter_first_room(page)
+                assert page.locator('#gameplay-canvas').get_attribute('data-midgard-site')==site
             page.goto(base + '?seed=first-descent')
             check_floor(page)
             page.wait_for_function('''async () => navigator.serviceWorker.controller &&
@@ -132,7 +137,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/content/projectileRelics.js') && !!await caches.match('./js/content/transformations.js') &&
                 !!await caches.match('./js/run/transformations.js') && !!await caches.match('./js/scene/transformationArt.js') &&
                 !!await caches.match('./js/content/challenges.js') && !!await caches.match('./js/content/challengeRelics.js') &&
-                !!await caches.match('./js/run/challengeFloor.js') && !!await caches.match('./js/content/synergyRelics.js')''')
+                !!await caches.match('./js/run/challengeFloor.js') && !!await caches.match('./js/content/synergyRelics.js') &&
+                !!await caches.match('./js/scene/midgardArt.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
             page.locator('#run-save-panel > summary').click()

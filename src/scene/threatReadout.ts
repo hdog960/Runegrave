@@ -20,7 +20,8 @@ export function threatStatus(room:'practice'|'crypt'|'warden'|'complete',snapsho
   const short=BOSS_CATALOG[snapshot.bossId??DEFAULT_BOSS].short;
   if(!boss)return {label:`${short} FALLEN`,detail:'EXIT OPEN',tone:'cleared',fraction:1};
   const critical=boss.state==='warning' && boss.windup<=.33;
-  return {label:critical?`DODGE • ${short}`:`${short} • PHASE ${boss.phase}`,detail:`${boss.hp}/${boss.maxHp} HEARTSTONE`,tone:critical?'urgent':'active',fraction:CLAMP(boss.hp/boss.maxHp)};
+  const displayedHp=Math.ceil(boss.hp*10)/10;
+  return {label:critical?`DODGE • ${short}`:`${short} • PHASE ${boss.phase}`,detail:`${displayedHp}/${boss.maxHp} HEARTSTONE`,tone:critical?'urgent':'active',fraction:CLAMP(boss.hp/boss.maxHp)};
  }
  const imminent=live.filter(e=>e.state==='warning').sort((a,b)=>a.windup-b.windup)[0];
  if(imminent){return {label:`DODGE • ${imminent.variant?DEPTH_ENEMIES[imminent.variant].label:names[imminent.kind]}`,detail:`STRIKE IN ${Math.max(0,imminent.windup).toFixed(1)}s`,tone:'urgent',fraction:CLAMP(1-imminent.windup/.9)};}

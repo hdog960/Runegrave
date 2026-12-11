@@ -71,8 +71,12 @@ def navigate(page, target, purpose):
         if purpose=='drop' and not any(drop['id']==target['id'] and not drop['collected'] for drop in current['drops']):
             break
         vector = page.evaluate('''([actor,target]) => {
-          const {walkableRoute,isPositionFree,physicalWorld} = window.floorTools;
-          const world=physicalWorld(actor);
+          const {walkableRoute,isPositionFree,physicalWorld,roomDoors} = window.floorTools;
+          const base=physicalWorld(actor);
+          const avoid=actor.ready?roomDoors(actor).flatMap(({point,direction})=>
+            Math.hypot(point.x-target.x,point.y-target.y)>4&&Math.hypot(point.x-actor.x,point.y-actor.y)>15?
+              [{kind:'circle',id:direction,x:point.x,y:point.y,radius:5}]:[]):[];
+          const world=avoid.length?{...base,solids:[...base.solids,...avoid]}:base;
           const roomy=walkableRoute(world,actor,target,11);
           const route=roomy.length?roomy:walkableRoute(world,actor,target);
           const candidates = [target,...route.slice(0,9).reverse()];
@@ -199,16 +203,21 @@ def loot(page, kind):
 
 def door(page, direction, purpose='door'):
     current=state(page)
-    target = page.evaluate('''([state,direction]) =>
-      window.floorTools.roomDoors(state).find(door=>door.direction===direction)?.point
+    destination = page.evaluate('''([state,direction]) => ({
+      point:window.floorTools.roomDoors(state).find(door=>door.direction===direction)?.point,
+      room:window.floorTools.rooms(state)[state.id].doors[direction]
+    })
     ''',[current,direction])
-    assert target, ('Could not find a door', direction, current)
-    navigate(page,target,purpose)
+    assert destination.get('point'), ('Could not find a door', direction, current)
+    navigate(page,destination['point'],purpose)
+    if purpose=='door' and destination.get('room'):
+        assert state(page)['id']==destination['room'], ('Entered the wrong doorway',destination,state(page))
 
 
 def claim_offer(page, expected):
     before=state(page)
-    offer=next(drop for drop in before['drops'] if not drop['collected'] and drop.get('offer',{}).get('source')==expected)
+    offer=next((drop for drop in before['drops'] if not drop['collected'] and drop.get('offer',{}).get('source')==expected),None)
+    assert offer, ('Missing venue stock',expected,before)
     price=page.evaluate('''([state,offer]) => {
       const {rooms,shopPrice}=window.floorTools;
       return offer.source==='shop'?shopPrice(offer.price,rooms(state)[state.id].shopAdjustment,state.donated):offer.price;

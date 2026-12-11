@@ -22,7 +22,8 @@ export function threatStatus(room, snapshot) {
         if (!boss)
             return { label: `${short} FALLEN`, detail: 'EXIT OPEN', tone: 'cleared', fraction: 1 };
         const critical = boss.state === 'warning' && boss.windup <= .33;
-        return { label: critical ? `DODGE • ${short}` : `${short} • PHASE ${boss.phase}`, detail: `${boss.hp}/${boss.maxHp} HEARTSTONE`, tone: critical ? 'urgent' : 'active', fraction: CLAMP(boss.hp / boss.maxHp) };
+        const displayedHp = Math.ceil(boss.hp * 10) / 10;
+        return { label: critical ? `DODGE • ${short}` : `${short} • PHASE ${boss.phase}`, detail: `${displayedHp}/${boss.maxHp} HEARTSTONE`, tone: critical ? 'urgent' : 'active', fraction: CLAMP(boss.hp / boss.maxHp) };
     }
     const imminent = live.filter(e => e.state === 'warning').sort((a, b) => a.windup - b.windup)[0];
     if (imminent) {

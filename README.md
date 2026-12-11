@@ -1,3 +1,7 @@
+## v0.30.0 candidate — Midgard environments
+
+Midgard’s burial halls, grove ruins, and forges have new stonework and carvings. The stones and roots you see correspond to the obstacles that block movement and Soulbolts.
+
 ## v0.29.0 candidate — Expanded relic engine
 
 Explore 300 Ashen Vault room configurations with 30 regular enemy types and eight bosses across the campaign. The 100 relics include combinations such as piercing spreads, frost-shattering lightning, and poison that travels out and back on the same Soulbolt.

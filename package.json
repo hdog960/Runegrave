@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.29 build diversity and expanded encounters",
+  "description": "RUNEGRAVE v0.30 Midgard burial halls, grove ruins, and forges",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.30.0 — Midgard art overhaul
+
+Seeded Midgard uses different architecture, materials, and room details for burial halls, grove ruins, and forges. Physical stonework and roots render from the same geometry used by movement and Soulbolts. The First Soul route retains its original illustrated chambers.
+
 ## v0.29.0 — Build diversity and expanded encounters
 
 The campaign has 100 relics, 30 regular enemies, eight bosses, and 300 validated Ashen Vault configurations. Twenty-one added relics combine projectiles, elements, or triggered rewards. Expanded guardians use forecast shots and scheduled follow-up attacks. Existing saves retain their original floor generation.

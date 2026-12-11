@@ -1,3 +1,7 @@
+## v0.30.0 — Midgard environments
+
+Burial halls, grove ruins, and forges use distinct material palettes, architectural carvings, and seeded floor variations. Their obstacle art follows real room geometry.
+
 ## v0.29.0 — Relic engine content checkpoint
 
 The build has 100 relics, four playable heroes, 30 regular enemies, eight bosses, 300 Ashen Vault encounter and geometry configurations, and two transformations. Twenty-one added relics have distinct combinations of combat and event effects. Four additional seeded guardians include aimed leading strikes and delayed second volleys.
