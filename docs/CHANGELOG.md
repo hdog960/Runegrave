@@ -1,3 +1,9 @@
+## v0.13.0 — Mixed health and protection
+
+- Added Spirit, Cursed, and Bone Heart pickups and Wyrd Balm in the seeded run.
+- Added layered damage, Cursed Heart retaliation, refillable Bone Heart fill, and capped Spirit conversion from excess balm healing.
+- Added a compact exterior protection readout and qualification of mixed-heart acquisition and restart in Chromium.
+
 ## v0.12.0 — Resource pickups and inventory
 
 - Added limited key and bomb inventory with controls and counters in the exterior grips.

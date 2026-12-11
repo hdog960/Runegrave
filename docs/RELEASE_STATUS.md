@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.13.0 — Mixed health and protection development candidate
+
+The seeded build has three distinct protection types and a healing-conversion pickup. Owner Gate A acceptance remains open. The next development milestone is v0.14 data-driven relic definitions.
+
 ## v0.12.0 — Resource pickups and inventory development candidate
 
 Keys, bombs, and the three chest types are available in seeded floors. The optional hoard consumes a key and stays open across revisits. Resource counters and actions sit on the side grips. See [testing evidence](TESTING.md) for the Chromium floor and offline runs. The next roadmap milestone is v0.13 multiple health types.

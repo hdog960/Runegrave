@@ -222,3 +222,6 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 [data-descent=seeded] .supply-hud [data-key-count],[data-descent=seeded] .supply-hud [data-bomb-count]{display:inline;color:#e4c896}
 [data-descent=seeded] .grip-left .etched-line{display:none}
 .rune-key:not(:disabled){cursor:pointer;color:#f4ddaa;border-color:#be9d63}
+
+.protection-readout{color:#bfc4e8;font-weight:800;font-size:clamp(7px,.79vw,11px);text-align:center;max-width:100%;overflow-wrap:anywhere}
+.protection-readout[hidden]{display:none}

@@ -10,9 +10,10 @@ import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, WALK_SPEED, 
 import { SoulboltCombat } from '../combat/soulbolts.js';
 import { drawPracticeTargets, drawSoulbolts, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
+import { HEART_PICKUP_NAMES, chamberHeart, isHeartPickup } from '../health/heartPickups.js';
 import { EmberTrial, emberPadFlags, touchesActiveEmber, type EmberPad } from '../health/emberTrial.js';
 import { drawEmberPads, drawEmberTrial } from '../health/healthArt.js';
-import { HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
+import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory, type FirstRoom } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRoomSigil, nearDrop, type RoomDrop } from '../run/lootArt.js';
@@ -71,6 +72,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const supplies=new RunSupplies();
   let hoardUnsealed=false;
   let bomb:RuneBomb|undefined;
+  let cursePulse:{origin:Vector2;remaining:number}|undefined;
   let route=createFirstSoulRoute('first-soul-0001'),roomIndex=-1,currentRoom:FirstRoom|undefined;
   let floor=seeds&&createFloorGraph(seeds.initial);
   let floorRoom=floor?.rooms[floor.start];
@@ -117,13 +119,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const deathOverlay=document.querySelector<HTMLElement>('#death-overlay');
   const heartLine=document.querySelector<HTMLElement>('[data-heart-icons]');
   const heartReadout=document.querySelector<HTMLElement>('[data-heart-readout]');
+  const protectionReadout=document.querySelector<HTMLElement>('[data-protection-readout]');
   const deathCount=document.querySelector<HTMLElement>('[data-death-summary]');
   let actor={x:WIDTH/2,y:120};let lastAim:Vector2={x:0,y:1};
   const sparks:CombatSpark[]=[];
   const feedback=new CombatFeedback();
   const woundInk=new WoundInk();
   const motionTrails=new MotionTrails();
-  let previousHeartUnits=health.state.units;
   const score=document.querySelector<HTMLElement>('[data-combat-score]');
   function attachCombat(nextWorld:CollisionWorld){
     combat=new SoulboltCombat(nextWorld,actor,mode==='practice');
@@ -166,6 +168,20 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(threatGauge){const percent=`${Math.round(th.fraction*100)}%`;if(threatGauge.style.width!==percent)threatGauge.style.width=percent;}
     const hs=health.state;
     setCanvasData('heartUnits',String(hs.units));setCanvasData('heartMax',String(hs.maxUnits));
+    if(floorRoom){
+      const protection=health.protection;
+      setCanvasData('spiritUnits',String(protection.spirit));
+      setCanvasData('cursedUnits',String(protection.cursed));
+      setCanvasData('boneCount',String(protection.bone.length));
+      const badges=[protection.spirit?`◇ ${protection.spirit/2}`:'',protection.cursed?`◆ ${protection.cursed/2}`:'',
+        ...protection.bone.map(held=>`♧ ${held}/2`)].filter(Boolean).join(' · ');
+      if(protectionReadout){
+        if(protectionReadout.hidden===Boolean(badges))protectionReadout.hidden=!badges;
+        updateText(protectionReadout,badges);
+        const accessible=`Spirit Hearts ${protection.spirit/2}, Cursed Hearts ${protection.cursed/2}, Bone Hearts ${protection.bone.length}${protection.bone.length?`, filled ${protection.bone.map(units=>units/2).join(' and ')}`:''}`;
+        if(protectionReadout.getAttribute('aria-label')!==accessible)protectionReadout.setAttribute('aria-label',accessible);
+      }
+    }
     setCanvasData('invulnerability',hs.grace.toFixed(4));setCanvasData('dead',String(hs.dead));
     setCanvasData('healthHits',String(hs.hits));setCanvasData('healthHealed',String(hs.healed));
     setCanvasData('hazardHits',String(trial?.state.contacts??chamberContacts));
@@ -323,6 +339,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(encounter)drawEncounter(g!,encounter,time,!drops.some(d=>d.kind==='relic'&&!d.collected),reduced.matches,actor,!floorRoom);
     drawRoomDrops(g!,drops,time,actor,reduced.matches);
     if(bomb)paintRuneBomb(g!,bomb);
+    if(cursePulse){
+      g!.save();
+      g!.strokeStyle='#c793db';g!.lineWidth=2;
+      g!.globalAlpha=reduced.matches?.7:cursePulse.remaining/.24;
+      g!.beginPath();g!.arc(cursePulse.origin.x,cursePulse.origin.y,CURSE_PULSE_RADIUS,0,Math.PI*2);g!.stroke();
+      g!.restore();
+    }
     if(!floorRoom&&mode==='practice'&&practiceExit)drawRuneDoor(g!,practiceExit,'east',true,time);
     if(combat){drawPracticeTargets(g!,combat.targets,time);drawSoulbolts(g!,combat.bolts,time);paintEarnedSoulboltArt(g!,combat.bolts,inventory.state.relics,time,reduced.matches);}
     drawCombatSparks(g!,sparks);
@@ -383,7 +406,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     drops=clearedRooms.get(room.id)??[];
     roomRewardPlaced=clearedRooms.has(room.id);
     chamberSeconds=0;
-    bomb=undefined;
+    bomb=undefined;cursePulse=undefined;
     const reserved=[actor,...floorDoors.flatMap(door=>[door.arrival,door.point])];
     chamberEmbers=room.geometry?placeChamberPads(room.geometry,world,reserved).map((point,id)=>({
       ...point, id:`chamber-ember:${id}`, radius:CHAMBER_PAD_RADIUS, phase:-id*1.1, active:false, warning:false
@@ -426,6 +449,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(room.relic)drops.push({id:`${room.id}:relic`,kind:'relic',x:width*.5,y:middleY,relic:room.relic,amount:1,collected:false});
     if(room.kind!=='treasure')drops.push({id:`${room.id}:silver`,kind:'silver',x:width*.61,y:middleY,amount:room.kind==='boss'?12:room.depth===6?7:2+room.depth%3,collected:false});
     if(room.kind==='combat'&&room.depth%3===2)drops.push({id:`${room.id}:heart`,kind:'heart',x:width*.39,y:middleY+15,amount:2,collected:false});
+    const typedHeart=room.kind==='combat'?chamberHeart(room.depth):undefined;
+    if(typedHeart)drops.push({...typedHeart,id:`${room.id}:protection`,x:width*.67,y:middleY+21,collected:false});
     for(const [index,reward] of chamberSupplies(room.kind,room.depth).entries()){
       drops.push({...reward,id:`${room.id}:supply:${index}`,x:width*(.35+index*.28),y:middleY-21,collected:false});
     }
@@ -477,7 +502,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(health.state.dead)return;
     for(const drop of drops){
       if(drop.kind==='chest'||!nearDrop(actor,drop))continue;
-      if(floorRoom&&drop.kind==='heart'&&health.state.units===health.state.maxUnits)continue;
+      if(floorRoom&&drop.kind==='heart'&&!health.canHeal)continue;
       drop.collected=true;
       if(drop.kind==='relic'&&drop.relic){
         const before={profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units};
@@ -491,6 +516,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       }
       else if(drop.kind==='silver'){const gained=inventory.collectSilver(drop.amount);feedback.add(drop,'silver',gained);if(pickupInfo)pickupInfo.textContent=`+${gained} SILVER · SAVED THIS RUN (SHOPS LATER)`;}
       else if(drop.kind==='heart'){const restored=health.heal(drop.amount);feedback.add(drop,'heal',restored);if(pickupInfo)pickupInfo.textContent=restored?`HEALED ${restored/2} HEART · MORE HEALTH`:'HEART PICKUP · ALREADY FULL';}
+      else if(isHeartPickup(drop.kind)){
+        if(drop.kind==='balm'){
+          const {healed,converted}=health.healWithOverflow(drop.amount);
+          drop.collected=healed+converted>0;
+          if(drop.collected)updateText(pickupInfo,`BALM · ${healed/2} HEAL · ${converted/2} SPIRIT`);
+        }else{
+          drop.collected=health.grantProtection(drop.kind,drop.amount)>0;
+          if(drop.collected)updateText(pickupInfo,`ACQUIRED · ${HEART_PICKUP_NAMES[drop.kind]}`);
+        }
+      }
       else if(drop.kind==='key'||drop.kind==='bomb'){
         const gained=supplies.collect(drop.kind,drop.amount);
         drop.collected=gained>0;
@@ -550,6 +585,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     actor=moveCircle(physicalWorld,actor,{x:input.move.x*WALK_SPEED,y:input.move.y*WALK_SPEED},dt,HERO_RADIUS);
     if(Math.hypot(input.aim.x,input.aim.y)>.04)lastAim=input.aim;
     combat?.update(dt,actor,lastAim,input.firing);
+    const previousHealthUnits=health.totalUnits;
     health.step(dt);
     stepBomb(dt);
     trial?.step(dt,actor,health);
@@ -566,18 +602,24 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       }
     }
     encounter?.step(dt,actor,health);
+    if(cursePulse){cursePulse.remaining-=dt;if(cursePulse.remaining<=0)cursePulse=undefined;}
+    const charges=health.takeCurseRetaliation();
+    if(charges&&!health.state.dead){
+      encounter?.cursePulse(actor,charges);
+      cursePulse={origin:{...actor},remaining:.24};
+    }
     if(encounter)motionTrails.observeEnemies(encounter.snapshot.enemies);
     motionTrails.step(dt,actor,walking);
-    if(health.state.units<previousHeartUnits){
+    if(health.totalUnits<previousHealthUnits){
        const hurtSource=health.state.source;
        const sourceEnemy=hurtSource?.startsWith('enemy:')?encounter?.snapshot.enemies
          .filter(e=>e.alive&&e.kind===hurtSource.slice(6))
          .sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y))[0]:undefined;
        const sourcePad=trial?.pads.find(p=>p.id===hurtSource)??chamberEmbers.find(p=>p.id===hurtSource)??(hurtSource==='rune-bomb'?bomb?.position:undefined);
-       feedback.add(actor,'hurt',previousHeartUnits-health.state.units);
-       woundInk.record(actor,hurtSource,sourceEnemy||sourcePad,previousHeartUnits-health.state.units);
+       const lost=previousHealthUnits-health.totalUnits;
+       feedback.add(actor,'hurt',lost);
+       woundInk.record(actor,hurtSource,sourceEnemy||sourcePad,lost);
      }
-    previousHeartUnits=health.state.units;
     feedback.step(dt);woundInk.step(dt);
     if(encounter?.snapshot.phase==='gate'&&!roomRewardPlaced){
       if(floorRoom)placeFloorDrops();
@@ -650,13 +692,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     getActor:()=>({...actor,boltCount:combat?.state.activeBolts||0,physicsTick:clock.ticks,shattered:combat?.state.shattered||0}),
     getEncounter:()=>encounter,
     getHealth:()=>health.state,
+    getProtection:()=>health.protection,
     isComplete:()=>complete,
     getPathToExit:()=>world&&walkableRoute(world,actor,(floorRoom?floorDoors.find(door=>door.direction===gateDirection)?.point:encounter?.exit||practiceExit)||actor),
     restart:()=>{
       if(!world||(!dead&&!complete))return false;
-      health.reset();previousHeartUnits=health.state.units;feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
+      health.reset();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
-      supplies.reset();hoardUnsealed=false;bomb=undefined;
+      supplies.reset();hoardUnsealed=false;bomb=undefined;cursePulse=undefined;
       if(pickupInfo)pickupInfo.textContent='GOLD = UPGRADE · SILVER = CURRENCY';
       if(seeds){
         floor=createFloorGraph(seeds.next());

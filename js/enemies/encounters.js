@@ -3,7 +3,7 @@
  * The compact central viewport is the complete arena: no concealed offscreen attacks.
  */
 import { HERO_RADIUS, isPositionFree, moveCircle, safeSpawn } from '../physics/world.js';
-import { RUNE_BOMB_DAMAGE, withinRuneBlast } from '../combat/runeBomb.js';
+import { RUNE_BOMB_DAMAGE, RUNE_BOMB_RADIUS, withinRuneBlast } from '../combat/runeBomb.js';
 export const ENEMY_KINDS = ['draugr', 'wisp', 'archer', 'charger', 'sentinel', 'shade'];
 /** Exact original six-shot casting direction. The existing enemy attack
  * counter advances only after a real shot is spawned; do not change its
@@ -16,6 +16,7 @@ export function sentinelShotVector(slot, attackCount) {
 }
 const EPS = 1e-8;
 /** Actual charger dash constants, also used by the readable danger footprint. */
+export const CURSE_PULSE_RADIUS = 104;
 export const CHARGER_DASH_SPEED = 160, CHARGER_DASH_DURATION = .38;
 const DT_LIMIT = 1 / 30;
 const MAG = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -234,14 +235,16 @@ export class HostileEncounter {
         return null;
     }
     /** A bomb damages each visible enemy once, using the same death/phase pipeline as Soulbolts. */
-    blast(origin) {
+    blast(origin) { return this.damageArea(origin, RUNE_BOMB_RADIUS, RUNE_BOMB_DAMAGE); }
+    cursePulse(origin, charges) { return this.damageArea(origin, CURSE_PULSE_RADIUS, 2 * charges); }
+    damageArea(origin, radius, damage) {
         if (this.state !== 'locked')
             return 0;
         let hit = 0;
         for (const enemy of this.enemies) {
-            if (!enemy.alive || enemy.state === 'hidden' || !withinRuneBlast(this.world, origin, enemy))
+            if (!enemy.alive || enemy.state === 'hidden' || !withinRuneBlast(this.world, origin, enemy, radius))
                 continue;
-            this.damageEnemy(enemy, RUNE_BOMB_DAMAGE, norm(enemy.x - origin.x, enemy.y - origin.y));
+            this.damageEnemy(enemy, damage, norm(enemy.x - origin.x, enemy.y - origin.y));
             hit++;
         }
         return hit;

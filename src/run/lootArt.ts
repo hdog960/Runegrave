@@ -2,6 +2,7 @@
  * All elements are world-space props, never floating gameplay controls or HUD.
  */
 import type { FirstRoom,RelicDefinition } from './firstSoul.js';
+import { isHeartPickup, paintHeartPickup, type HeartPickup } from '../health/heartPickups.js';
 import { paintSupplyProp } from '../scene/supplyArt.js';
 import type { ChestKind } from './supplies.js';
 import type { Vec2 } from '../physics/world.js';
@@ -15,7 +16,7 @@ export const RELIC_PEDESTAL_BONUS=Object.freeze({
  'eir-thread':'ROOM HEAL','raven-hoard':'SILVER +3'
 } as const satisfies Record<import('./firstSoul.js').RelicId,string>);
 
-export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart'|'key'|'bomb'|'chest';x:number;y:number;relic?:RelicDefinition;chest?:ChestKind;amount:number;collected:boolean};
+export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart'|'key'|'bomb'|'chest'|HeartPickup;x:number;y:number;relic?:RelicDefinition;chest?:ChestKind;amount:number;collected:boolean};
 export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:number,room:FirstRoom){
  const x=W*.5,y=Math.min(H-33,H*.39),col=room.accent;
  g.save();g.globalAlpha=.68;g.strokeStyle=col;g.lineWidth=1.1;
@@ -29,6 +30,7 @@ export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:nu
 }
 export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop[],t:number,hero?:Vec2,reducedMotion=false){
  for(const drop of drops){if(drop.collected)continue;
+  if(isHeartPickup(drop.kind)){paintHeartPickup(g,drop,drop.kind);continue;}
   if(drop.kind==='key'||drop.kind==='bomb'||drop.kind==='chest'){
     paintSupplyProp(g,drop,drop.kind,drop.chest,drop.amount);
     continue;

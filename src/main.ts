@@ -22,7 +22,7 @@ if(modeLink){
 const modeText:Record<string,string>={
   '#guide-intro':'Survive the Rootvault, collect relics, and defeat the Rootbound Warden. The floor has an optional treasure chamber.',
   '#guide-advance':'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
-  '#pause-route':'Gold relics strengthen your run. Collect keys for the hoard or iron chests. Use BOMB during combat, then step away from the blast.',
+  '#pause-route':'Collect keys for the hoard or iron chests. Plant bombs during combat and move clear. Spirit shields, Cursed hearts retaliate when lost, and Bone shells can be healed.',
   '#keyboard-guide':'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E USE · ESC PAUSE',
   '#clear-heading':'ROOTVAULT FLOOR CLEARED',
   '#clear-summary':'The Rootbound Warden has fallen and you reached the exit.',

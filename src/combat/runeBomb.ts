@@ -7,10 +7,10 @@ export const BLAST_VISIBLE_SECONDS = .24;
 export type RuneBomb = {position:Vec2;remaining:number};
 
 /** The blast can reach a target only through open floor. */
-export function withinRuneBlast(world:CollisionWorld, origin:Vec2, target:Vec2):boolean {
+export function withinRuneBlast(world:CollisionWorld, origin:Vec2, target:Vec2,radius=RUNE_BOMB_RADIUS):boolean {
   const dx=target.x-origin.x,dy=target.y-origin.y;
   const distance=Math.hypot(dx,dy);
-  if(distance>RUNE_BOMB_RADIUS)return false;
+  if(distance>radius)return false;
   const slices=Math.ceil(distance/4);
   for(let i=1;i<=slices;i++){
     const q=i/slices;

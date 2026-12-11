@@ -1,3 +1,8 @@
+## v0.13.0 — Mixed health and protection
+
+- 337 Node tests passed with no skips. New coverage includes protection ordering, half-heart damage, refillable Bone Hearts, retaliation damage and range, conversion caps, lethal damage, and restart.
+- The input-driven Chromium run obtained each new health pickup, verified exterior protection feedback, defeated the Warden, and reset all protection through the normal restart button. The independent Chromium audit verified offline replay after closing the server.
+
 ## v0.12.0 — Resource pickups and inventory
 
 - 332 Node tests passed with no skips. Coverage includes 500 seeds for key availability before the hoard, bounded inventory, bomb collision and damage, exterior actions, and cache inclusion.

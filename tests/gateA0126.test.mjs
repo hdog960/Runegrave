@@ -78,7 +78,7 @@ test('wound renderer never leaks events, survives reset and maintains capacity a
 test('the LIVE player health-loss code binds enemy/ember coordinates, but not fictional projectile directions',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
  const src=read('../dist/js/scene/stage.js');
- assert.match(src,/health\.state\.units < previousHeartUnits/);
+ assert.match(src,/health\.totalUnits < previousHealthUnits/);
  assert.match(src,/woundInk\.record\(actor, hurtSource, sourceEnemy \|\| sourcePad,/);
  assert.match(src,/woundInk\.paint\(g, W, H, reduced\.matches\)/);
  assert.match(src,/woundInk\.step\(dt\)/);

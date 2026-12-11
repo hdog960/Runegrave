@@ -3,7 +3,7 @@
  * The compact central viewport is the complete arena: no concealed offscreen attacks.
  */
 import { HERO_RADIUS, isPositionFree, moveCircle, safeSpawn, type CollisionWorld, type Vec2 } from '../physics/world.js';
-import { RUNE_BOMB_DAMAGE, withinRuneBlast } from '../combat/runeBomb.js';
+import { RUNE_BOMB_DAMAGE, RUNE_BOMB_RADIUS, withinRuneBlast } from '../combat/runeBomb.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import type { ExitDirection } from '../run/wayfinding.js';
 
@@ -25,6 +25,7 @@ export function sentinelShotVector(slot:number,attackCount:number):Vec2 {
 }
 const EPS=1e-8;
 /** Actual charger dash constants, also used by the readable danger footprint. */
+export const CURSE_PULSE_RADIUS=104;
 export const CHARGER_DASH_SPEED=160,CHARGER_DASH_DURATION=.38;
 const DT_LIMIT=1/30;
 const MAG=(a:Vec2,b:Vec2)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -193,12 +194,14 @@ export class HostileEncounter {
     return null;
   }
   /** A bomb damages each visible enemy once, using the same death/phase pipeline as Soulbolts. */
-  blast(origin:Vec2):number {
+  blast(origin:Vec2):number {return this.damageArea(origin,RUNE_BOMB_RADIUS,RUNE_BOMB_DAMAGE);}
+  cursePulse(origin:Vec2,charges:number):number {return this.damageArea(origin,CURSE_PULSE_RADIUS,2*charges);}
+  private damageArea(origin:Vec2,radius:number,damage:number):number {
     if(this.state!=='locked')return 0;
     let hit=0;
     for(const enemy of this.enemies){
-      if(!enemy.alive||enemy.state==='hidden'||!withinRuneBlast(this.world,origin,enemy))continue;
-      this.damageEnemy(enemy,RUNE_BOMB_DAMAGE,norm(enemy.x-origin.x,enemy.y-origin.y));
+      if(!enemy.alive||enemy.state==='hidden'||!withinRuneBlast(this.world,origin,enemy,radius))continue;
+      this.damageEnemy(enemy,damage,norm(enemy.x-origin.x,enemy.y-origin.y));
       hit++;
     }
     return hit;

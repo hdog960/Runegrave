@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.12 resource pickups, authored chambers, and seeded Rootvault floors",
+  "description": "RUNEGRAVE v0.13 mixed hearts, resources, and seeded Rootvault floors",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

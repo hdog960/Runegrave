@@ -1,3 +1,7 @@
+## v0.13.0 candidate — Spirit, Cursed, and Bone Hearts
+
+Spirit Hearts absorb damage first. When you lose a Cursed Heart, it retaliates against nearby enemies. Bone Hearts hold healable health and a shell that absorbs one more half-heart of damage. Wyrd Balm heals wounded hearts and converts excess healing to Spirit protection. Your current protections appear on the left grip.
+
 ## v0.12.0 candidate — Rootvault resources
 
 Pick up silver, keys, bombs, and healing as you explore. Press **USE** beside a chest or the locked hoard door. Iron chests and the hoard each cost one key. Press **BOMB** during an encounter and step clear of the blast. Both actions and the resource counters are on the side grips. The keyboard shortcuts are **E** and **B**.

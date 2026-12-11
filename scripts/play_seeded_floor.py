@@ -166,7 +166,7 @@ try:
             response=route.fetch()
             route.fulfill(response=response,body=response.text()+'''
               window.__floorAudit = () => ({...stage.getActor(), drops:stage.getDrops(),
-                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), inventory:stage.getInventory(), supplies:stage.getSupplies()});
+                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies()});
             ''')
         page.route('**/js/main.js',read_only_snapshot)
         start=datetime.now(timezone.utc)
@@ -200,8 +200,15 @@ try:
                 assert state(page)['bombState']=='blast'
                 assert state(page)['health']['source']=='rune-bomb', state(page)
             fight(page)
-            for kind in ('heart','relic','silver','key','bomb'):
+            for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
                 loot(page,kind)
+            protection=state(page)['protection']
+            if depth==2:
+                assert protection['spirit']==2 and page.locator('[data-protection-readout]').is_visible()
+            if depth==3:
+                assert protection['bone']==[1]
+            if depth==4:
+                assert protection['cursed']==2
             chest=next((drop for drop in state(page)['drops'] if drop['kind']=='chest'),None)
             if chest:
                 navigate(page,chest,'near')
@@ -251,8 +258,9 @@ try:
         page.locator('#trial-new-run-btn').click()
         assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==[]
         assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'
+        assert state(page)['protection']=={'spirit':0,'cursed':0,'bone':[]}
         assert not errors,errors
-        print('Completed seeded floor through gameplay input, including paid locks, three chest types, bomb ignition and blast, the Warden, and inventory reset.',flush=True)
+        print('Completed seeded floor through gameplay input, including locks, three chest types, bombs, mixed health, the Warden, and restart.',flush=True)
         browser.close()
 finally:
     server.shutdown()

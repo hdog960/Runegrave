@@ -1,8 +1,9 @@
 /** v0.07 — Mortal Hearts, tracked as half-heart units (2 units per container).
  * No browser clock or DOM access: only the fixed-step simulation advances grace time.
- * Future special heart types must implement damage ordering separately, never by
- * silently treating Mortal Hearts as Spirit/Cursed/etc.
+ * Spirit, Cursed, and Bone protection are resolved before Mortal containers.
  */
+import { HeartProtection, type ProtectionKind } from './protection.js';
+
 export const HALF_HEARTS_PER_CONTAINER = 2;
 export const STARTING_MORTAL_CONTAINERS = 3;
 export const DAMAGE_GRACE_SECONDS = 1.0;
@@ -25,6 +26,7 @@ export class MortalHearts {
   private blocked=0;
   private healed=0;
   private source:string|null=null;
+  private readonly shield=new HeartProtection();
   constructor(containers=STARTING_MORTAL_CONTAINERS){
     if(!Number.isSafeInteger(containers)||containers<1||containers>12)throw new RangeError('Invalid mortal-heart capacity');
     this.maxUnits=containers*HALF_HEARTS_PER_CONTAINER;
@@ -45,7 +47,7 @@ export class MortalHearts {
     if(!source||source.length>64)throw new Error('Damage needs a specific source');
     if(this.dead)return 'ignored';
     if(this.grace>0){this.blocked++;return 'blocked';}
-    this.units=Math.max(0,this.units-halfHearts);
+    this.units=Math.max(0,this.units-this.shield.absorb(halfHearts));
     this.hits++;this.source=source;
     if(this.units===0){this.dead=true;this.grace=0;return 'dead';}
     this.grace=DAMAGE_GRACE_SECONDS;
@@ -54,11 +56,25 @@ export class MortalHearts {
   heal(halfHearts:number):number {
     validateHalfHearts(halfHearts);
     if(this.dead)return 0; // a normal healing pickup is never a revival
-    const before=this.units;
-    this.units=Math.min(this.maxUnits,this.units+halfHearts);
-    this.healed+=this.units-before;
-    return this.units-before;
+    const mortalHealed=Math.min(this.maxUnits-this.units,halfHearts);
+    this.units+=mortalHealed;
+    const restored=mortalHealed+this.shield.heal(halfHearts-mortalHealed);
+    this.healed+=restored;
+    return restored;
   }
+  get protection(){return this.shield.state;}
+  get totalUnits():number {return this.units+this.shield.totalUnits;}
+  get canHeal():boolean {return !this.dead&&(this.units<this.maxUnits||this.shield.canHeal);}
+  grantProtection(kind:ProtectionKind,units:number):number {
+    validateHalfHearts(units);
+    return this.dead?0:this.shield.grant(kind,units);
+  }
+  healWithOverflow(halfHearts:number):Readonly<{healed:number;converted:number}> {
+    const healed=this.heal(halfHearts);
+    const leftover=halfHearts-healed;
+    return {healed,converted:leftover?this.grantProtection('spirit',leftover):0};
+  }
+  takeCurseRetaliation():number {return this.shield.takeRetaliation();}
   /** Genuinely increases both maximum and current health; capped to twelve Mortal containers. */
   addContainer():boolean {
     if(this.dead||this.maxUnits>=24)return false;
@@ -68,6 +84,7 @@ export class MortalHearts {
     this.maxUnits=this.initialMaxUnits;
     this.units=this.maxUnits;this.grace=0;this.dead=false;
     this.hits=0;this.blocked=0;this.healed=0;this.source=null;
+    this.shield.reset();
   }
 }
 /** Full, half-full and empty container states; there are no fake extra hearts. */
