@@ -47,6 +47,7 @@ export class SoulboltCombat {
     shattered = 0;
     listeners = new Map();
     emitting = false;
+    sceneryHit = null;
     hostileHit = null;
     constructor(world, hero, trainingTargets = true) {
         this.world = world;
@@ -61,6 +62,9 @@ export class SoulboltCombat {
     get combatProfile() { return { ...this.profile }; }
     /** External hostile hit adapter. Damage still originates in this pooled Soulbolt pipeline. */
     setHostileHitHandler(handler) { this.hostileHit = handler; }
+    setSceneryHitHandler(handler) {
+        this.sceneryHit = handler;
+    }
     on(type, listener) {
         let set = this.listeners.get(type);
         if (!set) {
@@ -133,6 +137,14 @@ export class SoulboltCombat {
                 b.active = false;
                 this.emit({ type: 'impact', bulletId: b.id, x, y, targetId: null, damage: 0 });
                 this.emit({ type: 'expire', bulletId: b.id, reason: 'wall' });
+                break;
+            }
+            const prop = this.sceneryHit?.(p, SOULBOLT_STATS.radius, b.damage);
+            if (prop) {
+                b.active = false;
+                if (prop.damage > 0)
+                    this.hits++;
+                this.emit({ type: 'impact', bulletId: b.id, x, y, targetId: prop.id, damage: prop.damage });
                 break;
             }
             const hostileId = this.hostileHit?.(p, SOULBOLT_STATS.radius, b.damage, { x: b.dx * this.profile.knockback / SOULBOLT_STATS.knockback, y: b.dy * this.profile.knockback / SOULBOLT_STATS.knockback });

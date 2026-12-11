@@ -5,7 +5,7 @@ export function paintSupplyProp(g, point, kind, chest, amount = 1) {
     g.translate(Math.round(point.x), Math.round(point.y));
     const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
     px(-14, 8, 28, 3, '#101f20');
-    const color = kind === 'key' ? '#e9c789' : kind === 'bomb' ? '#efac7c' : chest === 'gilded' ? '#ffda91' : '#bdc7aa';
+    const color = kind === 'key' ? '#e9c789' : kind === 'bomb' ? '#efac7c' : chest === 'hidden' ? '#9ed2cd' : chest === 'gilded' ? '#ffda91' : '#bdc7aa';
     if (kind === 'key') {
         px(-10, -7, 10, 10, '#705b38');
         px(-9, -8, 9, 9, color);

@@ -1,3 +1,7 @@
+## v0.17.0 candidate — Hidden caches and destructibles
+
+Cracked masonry marks a concealed passage. Plant a bomb nearby to expose it, then enter and use the hidden cache. Soulbolts break ordinary crates, and bombs break reinforced wardstones. Destroyed props and opened passages stay cleared when you backtrack.
+
 ## v0.16.0 candidate — Three Rootvault guardians
 
 The seeded floor can end with the Rootbound Warden, Cinder Jarl, or Barrow Bell. Each has a distinct palette, attack schedule, and phase behavior. `?seed=first-descent` reaches the Cinder Jarl, and `?seed=shape-9` reaches the Barrow Bell. The original First Soul route still ends with the Rootbound Warden.

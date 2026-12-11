@@ -25,9 +25,12 @@ export class RunSupplies {
 export const CHESTS = {
     wooden: { label: 'CHEST', key: false, contents: [{ kind: 'silver', amount: 5 }, { kind: 'bomb', amount: 1 }] },
     iron: { label: 'IRON CHEST', key: true, contents: [{ kind: 'silver', amount: 9 }, { kind: 'bomb', amount: 2 }, { kind: 'heart', amount: 2 }] },
-    gilded: { label: 'GILDED CHEST', key: false, contents: [{ kind: 'silver', amount: 14 }, { kind: 'heart', amount: 3 }] }
+    gilded: { label: 'GILDED CHEST', key: false, contents: [{ kind: 'silver', amount: 14 }, { kind: 'heart', amount: 3 }] },
+    hidden: { label: 'SECRET CACHE', key: false, contents: [{ kind: 'silver', amount: 17 }, { kind: 'bomb', amount: 1 }, { kind: 'heart', amount: 3 }] }
 };
 export function chamberSupplies(kind, depth) {
+    if (kind === 'secret')
+        return [{ kind: 'chest', chest: 'hidden', amount: 1 }];
     if (kind === 'treasure')
         return [{ kind: 'chest', chest: 'gilded', amount: 1 }];
     if (kind !== 'combat')

@@ -28,6 +28,8 @@ import { CHESTS, RunSupplies, chamberSupplies } from '../run/supplies.js';
 import { CONSUMABLES, TALISMANS, RunLoadout, chamberEquipment } from '../run/loadout.js';
 import { BLAST_VISIBLE_SECONDS, RUNE_BOMB_FUSE, withinRuneBlast } from '../combat/runeBomb.js';
 import { paintRuneBomb } from './supplyArt.js';
+import { bombChamberProp, hitChamberProp, placeChamberProp, propKindAt, worldWithProp } from '../run/chamberProps.js';
+import { paintChamberProp, paintCrackedPassage } from './destructibleArt.js';
 import { drawRuneDoor } from './doorArt.js';
 import { paintRoomFamily } from './familyArt.js';
 import { carvedWaystones, paintWaystones } from './routeArt.js';
@@ -72,6 +74,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const supplies = new RunSupplies();
     const loadout = new RunLoadout();
     let hoardUnsealed = false;
+    const revealedSecrets = new Set();
+    const roomProps = new Map();
+    let chamberProp, propWorld;
     let bomb;
     let magicPulse;
     let route = createFirstSoulRoute('first-soul-0001'), roomIndex = -1, currentRoom;
@@ -140,6 +145,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function attachCombat(nextWorld) {
         combat = new SoulboltCombat(nextWorld, actor, mode === 'practice');
         combat.setProfile(inventory.profile());
+        if (chamberProp)
+            combat.setSceneryHitHandler((point, radius, damage) => {
+                const prop = chamberProp;
+                const hit = hitChamberProp(prop, point, radius, damage);
+                if (hit?.broken)
+                    rewardProp(prop);
+                return hit;
+            });
         if (encounter)
             combat.setHostileHitHandler((p, radius, damage, dir) => encounter?.hitAt(p, radius, damage, dir) || null);
         sparks.length = 0;
@@ -177,9 +190,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(score, scoreText);
         }
         const missingRelic = drops.some(d => d.kind === 'relic' && !d.collected);
-        const th = mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
-            : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
-                : threatStatus(mode, encounter?.snapshot);
+        const th = floorRoom?.kind === 'secret' ? { label: 'HIDDEN CACHE', detail: 'USE CHEST', tone: 'calm', fraction: 0 }
+            : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+                : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
+                    : threatStatus(mode, encounter?.snapshot);
         updateText(seedLabel, floor?.seed ?? '');
         updateText(threatLabel, th.label);
         updateText(threatDetail, th.detail);
@@ -234,6 +248,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('floorSeed', floor.seed);
             setCanvasData('floorRoom', floorRoom.id);
             setCanvasData('bossId', floorRoom.boss ?? '');
+            setCanvasData('secretRevealed', String(revealedSecrets.size));
+            setCanvasData('propHp', String(chamberProp?.hp ?? 0));
             setCanvasData('geometry', floorRoom.geometry ?? '');
             setCanvasData('roomShape', floorRoom.geometry ? ROOM_VARIANTS[floorRoom.geometry].shape : 'standard');
             setCanvasData('roomWidth', world?.width.toFixed(2) ?? '');
@@ -246,7 +262,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('bombState', bombState);
             updateText(keyCounter, `KEY ${keys}`);
             updateText(bombCounter, `BOMB ${bombs}`);
-            const canBomb = !!bombs && !bomb && encounter?.snapshot.phase === 'locked' && !dead;
+            const canBomb = !!bombs && !bomb && canPlaceBombHere() && !dead && !complete;
             if (bombButton && bombButton.disabled === canBomb)
                 bombButton.disabled = !canBomb;
             const { active, talisman, consumable } = loadout.state;
@@ -284,10 +300,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('bossDefeated', String(encounter?.snapshot.bossDefeated || false));
         setCanvasData('enemyProjectiles', String(encounter?.snapshot.projectiles.length || 0));
         setRootData('roomName', complete ? 'COMPLETE' : mode.toUpperCase());
-        const doorChoices = floorRoom && exitOpen && floorDoors.length > 1
-            ? floorDoors.map(door => `${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction) ? 'KEY' : floorDoorLabel(door.direction)}`).join(' · ')
+        const visibleDoors = floorRoom ? floorDoors.filter(door => !concealedPassage(door.direction)) : [];
+        const doorChoices = floorRoom && exitOpen && visibleDoors.length > 1
+            ? visibleDoors.map(door => `${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction) ? 'KEY' : floorDoorLabel(door.direction)}`).join(' · ')
             : undefined;
-        setRootData('roomPhase', doorChoices ?? (mode === 'treasure'
+        setRootData('roomPhase', doorChoices ?? (floorRoom?.kind === 'secret' ? 'USE CHEST · RETURN THROUGH THE DOOR' : mode === 'treasure'
             ? (missingRelic ? 'CLAIM THE GOLD RELIC' : 'RETURN THROUGH THE DOOR')
             : objectiveText({
                 mode, phase: encounter?.snapshot.phase || 'gate',
@@ -335,7 +352,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(relicEffect, newest?.description || 'GOLD PICKUP = NEW POWER');
         }
         updateText(relicLine, `${inventory.state.relics.length}/8 RELICS`);
-        updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? 'MIDGARD · TREASURE CHAMBER' : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
+        updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? (floorRoom?.kind === 'secret' ? 'MIDGARD · HIDDEN CACHE' : 'MIDGARD · TREASURE CHAMBER') : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
         // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
         // a heart is actually damaged, healed, gained or reset.
         const heartSignature = `${hs.units}/${hs.maxUnits}`;
@@ -429,7 +446,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         else
             g.setTransform(metrics.pixelWidth / W, 0, 0, metrics.pixelHeight / H, 0, 0);
-        paintSanctuary(g, W, H, time, currentRoom?.family || 'ROOT', roomIndex);
+        paintSanctuary(g, W, H, time, currentRoom?.family || (floorRoom?.kind === 'secret' ? 'SPIRIT' : 'ROOT'), roomIndex);
         if (currentRoom && mode === 'crypt')
             paintChronicleFloor(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
         if (currentRoom && mode === 'crypt')
@@ -465,10 +482,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         motionTrails.paintDissolves(g, W, H, reduced.matches);
         if (exitTrail.length)
             paintWaystones(g, exitTrail, time);
+        if (chamberProp)
+            paintChamberProp(g, chamberProp);
         if (floorRoom && mode !== 'complete') {
             const open = floorDoorsOpen();
-            for (const door of floorDoors)
-                drawRuneDoor(g, door.point, door.direction, open && !needsHoardKey(door.direction), time, floorDoorLabel(door.direction));
+            for (const door of floorDoors) {
+                if (concealedPassage(door.direction))
+                    paintCrackedPassage(g, door.point);
+                else
+                    drawRuneDoor(g, door.point, door.direction, open && !needsHoardKey(door.direction), time, floorDoorLabel(door.direction));
+            }
         }
         if (encounter)
             drawEncounter(g, encounter, time, !drops.some(d => d.kind === 'relic' && !d.collected), reduced.matches, actor, !floorRoom);
@@ -519,9 +542,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const destination = floor.rooms[target];
         if (destination.kind === 'treasure')
             return 'HOARD';
+        if (destination.kind === 'secret')
+            return 'CACHE';
         if (destination.kind === 'boss')
             return 'BOSS';
         return direction === floorRoom.forward ? 'DEEPER' : 'BACK';
+    }
+    function concealedPassage(direction) {
+        const id = floorRoom?.doors[direction];
+        return id && floor?.rooms[id]?.kind === 'secret' && !revealedSecrets.has(id) ? id : undefined;
     }
     function needsHoardKey(direction) {
         const target = floorRoom?.doors[direction];
@@ -541,7 +570,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         world = room.geometry ? makeChamberWorld(room.geometry) : makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
         currentRoom = room.encounter;
         roomIndex = room.depth - 1;
-        mode = room.kind === 'start' ? 'practice' : room.kind === 'boss' ? 'warden' : room.kind === 'treasure' ? 'treasure' : 'crypt';
+        mode = room.kind === 'start' ? 'practice' : room.kind === 'boss' ? 'warden' : room.kind === 'treasure' || room.kind === 'secret' ? 'treasure' : 'crypt';
         layoutFloorDoors();
         actor = { ...floorDoors.find(door => door.direction === arrival).arrival };
         encounter = undefined;
@@ -561,9 +590,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         chamberEmbers = room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
             ...point, id: `chamber-ember:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
         })) : [];
+        const propKind = room.kind === 'combat' ? propKindAt(room.depth) : undefined;
+        chamberProp = roomProps.get(room.id);
+        if (!chamberProp && propKind) {
+            chamberProp = placeChamberProp(world, `${room.id}:prop`, propKind, [...reserved, ...chamberEmbers]);
+            roomProps.set(room.id, chamberProp);
+        }
+        propWorld = chamberProp ? worldWithProp(world, chamberProp) : undefined;
         if (!roomRewardPlaced && (mode === 'crypt' || mode === 'warden')) {
             const plan = currentRoom ? encounterPlan(currentRoom) : undefined;
-            encounter = new HostileEncounter(world, mode, actor, plan, gateDirection, room.boss);
+            encounter = new HostileEncounter(propWorld ?? world, mode, actor, plan, gateDirection, room.boss);
             motionTrails.observeEnemies(encounter.snapshot.enemies);
         }
         attachCombat(world);
@@ -577,7 +613,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         emitState();
     }
     function positionFloorDrops(newDrops = drops) {
-        const floorPoints = reachableFloor(world, actor);
+        const floorPoints = reachableFloor(propWorld ?? world, actor);
         const placed = newDrops === drops ? [] : drops.filter(drop => !drop.collected && !newDrops.includes(drop));
         for (const drop of newDrops) {
             if (drop.collected)
@@ -599,14 +635,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const room = floorRoom;
         const { width, minY, maxY } = world;
         const middleY = (minY + maxY) / 2;
-        if (room.kind !== 'treasure') {
+        if (room.kind === 'combat' || room.kind === 'boss') {
             inventory.roomCleared(health);
             loadout.recharge();
         }
         if (room.relic)
             drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
         const bossReward = room.boss ? BOSS_CATALOG[room.boss].reward : undefined;
-        if (room.kind !== 'treasure')
+        if (room.kind === 'combat' || room.kind === 'boss')
             drops.push({ id: `${room.id}:silver`, kind: 'silver', x: width * .61, y: middleY, amount: bossReward?.silver ?? (room.depth === 6 ? 7 : 2 + room.depth % 3), collected: false });
         if (bossReward?.extra)
             drops.push({ id: `${room.id}:boss-reward`, kind: bossReward.extra, x: width * .42, y: middleY + 12,
@@ -852,8 +888,20 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         emitState();
         return true;
     }
+    function rewardProp(prop) {
+        const reward = { ...prop.point, id: `${prop.id}:drop`, kind: prop.kind === 'crate' ? 'silver' : 'bomb', amount: prop.kind === 'crate' ? 2 : 1, collected: false };
+        positionFloorDrops([reward]);
+        drops.push(reward);
+        if (sparks.length >= 24)
+            sparks.shift();
+        sparks.push({ ...prop.point, life: .65, maxLife: .65, kind: 'break' });
+        feedback.add(prop.point, 'shatter');
+    }
+    function canPlaceBombHere() {
+        return encounter?.snapshot.phase === 'locked' || Boolean(chamberProp && chamberProp.hp > 0) || floorDoors.some(door => concealedPassage(door.direction));
+    }
     function plantBomb() {
-        if (!floorRoom || paused || dead || complete || bomb || encounter?.snapshot.phase !== 'locked' || !supplies.spend('bomb'))
+        if (!floorRoom || paused || dead || complete || bomb || !canPlaceBombHere() || !supplies.spend('bomb'))
             return false;
         bomb = { position: { ...actor }, remaining: RUNE_BOMB_FUSE };
         updateText(pickupInfo, 'BOMB LIT · MOVE CLEAR');
@@ -867,8 +915,17 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         bomb.remaining -= dt;
         if (lit && bomb.remaining <= 0) {
             encounter?.blast(bomb.position);
-            if (withinRuneBlast(world, bomb.position, actor))
+            if (withinRuneBlast(propWorld ?? world, bomb.position, actor))
                 health.hurt(1, 'rune-bomb');
+            if (chamberProp && bombChamberProp(world, chamberProp, bomb.position))
+                rewardProp(chamberProp);
+            for (const door of floorDoors) {
+                const passage = concealedPassage(door.direction);
+                if (passage && withinRuneBlast(world, bomb.position, door.point)) {
+                    revealedSecrets.add(passage);
+                    updateText(pickupInfo, 'HIDDEN PASSAGE REVEALED');
+                }
+            }
         }
         if (bomb.remaining <= -BLAST_VISIBLE_SECONDS)
             bomb = undefined;
@@ -881,7 +938,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return;
         walking = input.move;
         firing = input.firing;
-        const physicalWorld = combat?.getMovementWorld() || world;
+        const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
         actor = moveCircle(physicalWorld, actor, { x: input.move.x * WALK_SPEED, y: input.move.y * WALK_SPEED }, dt, HERO_RADIUS);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
             lastAim = input.aim;
@@ -945,7 +1002,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             if (ready && target) {
                 routeRefresh -= dt;
                 if (routeRefresh <= 0) {
-                    exitTrail = carvedWaystones(walkableRoute(world, actor, target));
+                    exitTrail = carvedWaystones(walkableRoute(propWorld ?? world, actor, target));
                     routeRefresh = .7;
                 }
             }
@@ -974,7 +1031,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 sparks.splice(i, 1);
         }
         if (floorRoom) {
-            const door = floorDoorsOpen() && floorDoors.find(({ point, direction }) => !needsHoardKey(direction) && Math.hypot(actor.x - point.x, actor.y - point.y) < FLOOR_DOOR_RADIUS);
+            const door = floorDoorsOpen() && floorDoors.find(({ point, direction }) => !needsHoardKey(direction) && !concealedPassage(direction) && Math.hypot(actor.x - point.x, actor.y - point.y) < FLOOR_DOOR_RADIUS);
             if (door) {
                 const target = floorRoom.doors[door.direction];
                 if (target)
@@ -1047,6 +1104,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         getInventory: () => inventory.state,
         getSupplies: () => supplies.state,
         getLoadout: () => loadout.state,
+        getRoomProp: () => chamberProp,
         plantBomb, useNearbySupply, activateRelic, consumeHeld,
         getDrops: () => drops.map(d => ({ ...d })),
         getActor: () => ({ ...actor, boltCount: combat?.state.activeBolts || 0, physicsTick: clock.ticks, shattered: combat?.state.shattered || 0 }),
@@ -1079,6 +1137,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             hoardUnsealed = false;
             bomb = undefined;
             magicPulse = undefined;
+            revealedSecrets.clear();
+            roomProps.clear();
+            chamberProp = undefined;
+            propWorld = undefined;
             if (pickupInfo)
                 pickupInfo.textContent = 'GOLD = UPGRADE · SILVER = CURRENCY';
             if (seeds) {

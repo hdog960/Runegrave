@@ -1,3 +1,9 @@
+## v0.17.0 — Destructibles and hidden chambers
+
+- Added a seeded concealed cache branch with a physically marked, bombable entrance and a distinct chest reward.
+- Added solid ordinary crates that Soulbolts can shatter and reinforced wardstones that require a bomb. Both release loot and remain broken during the run.
+- Preserved directional door clearance with live props and tested the hidden route and chest through ordinary Chromium controls.
+
 ## v0.16.0 — Boss phases and alternate guardians
 
 - Added one boss scheduler for deterministic, telegraphed attack sequences, recoveries, and HP-driven phase changes.

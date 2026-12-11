@@ -20,7 +20,7 @@ export type FloorRoom = Readonly<{
   id: string;
   x: number;
   y: number;
-  kind: 'start' | 'combat' | 'treasure' | 'boss';
+  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss';
   depth: number;
   forward?: ExitDirection;
   doors: Readonly<DoorLinks>;
@@ -103,6 +103,11 @@ export function createFloorGraph(seed: string): FloorGraph {
   const branches = trunk.flatMap(room => EXIT_DIRECTIONS.filter(d => available(room, d)).map(direction => ({room, direction})));
   const branch = branches[layout.int(branches.length)]!;
   const treasure = addRoom(branch.room, branch.direction, 'treasure', branch.room.depth);
+  const secretStream = rngStream(seed,'descent:secret');
+  const secretBranches = trunk.filter(room=>room.depth>=2&&room.depth<=7)
+    .flatMap(room=>EXIT_DIRECTIONS.filter(direction=>available(room,direction)).map(direction=>({room,direction})));
+  const conceal = secretBranches[secretStream.int(secretBranches.length)]!;
+  addRoom(conceal.room,conceal.direction,'secret',conceal.room.depth);
   const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
   const rooms: Record<string, FloorRoom> = {};
   for (const room of occupied.values()) {

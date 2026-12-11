@@ -102,7 +102,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/health/protection.js') && !!await caches.match('./js/health/heartPickups.js') &&
                 !!await caches.match('./js/content/relicRegistry.js') && !!await caches.match('./js/run/relicEffects.js') &&
                 !!await caches.match('./js/run/loadout.js') && !!await caches.match('./js/scene/loadoutArt.js') &&
-                !!await caches.match('./js/content/bossCatalog.js') && !!await caches.match('./js/enemies/bossArt.js')''')
+                !!await caches.match('./js/content/bossCatalog.js') && !!await caches.match('./js/enemies/bossArt.js') &&
+                !!await caches.match('./js/run/chamberProps.js') && !!await caches.match('./js/scene/destructibleArt.js')''')
             enter_first_room(page)
             assert page.evaluate("fetch('./uncached-offline-probe').then(response => response.status)") == 404
             server.shutdown()

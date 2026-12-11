@@ -1,3 +1,7 @@
+## v0.17.0 — A hidden branch and destructible props
+
+Each seeded floor now contains 12 connected rooms, including the optional hoard and one concealed cache. The armed passage is a reciprocal edge. Ordinary crates, reinforced wardstones, and the secret cache have distinct effects and rewards.
+
 ## v0.16.0 — Three boss encounters
 
 The seeded floor can legitimately reach three bosses. Rootbound Warden retains two fan-volley phases, Cinder Jarl alternates radial and aimed barrages across two phases, and Barrow Bell uses cross, echo, and closing volleys across three phases. All three have distinct IDs, attack schedules, and defeat rewards.

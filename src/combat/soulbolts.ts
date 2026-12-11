@@ -58,6 +58,7 @@ export class SoulboltCombat {
   private shattered=0;
   private listeners=new Map<CombatEventType,Set<(event:CombatEvent)=>void>>();
   private emitting=false;
+  private sceneryHit:((point:Vec2,radius:number,damage:number)=>Readonly<{id:string;damage:number}>|null)|null=null;
   private hostileHit:((p:Vec2,radius:number,damage:number,direction:Vec2)=>string|null)|null=null;
   constructor(private world:CollisionWorld,hero:Vec2,trainingTargets=true){this.targets=trainingTargets?makeTrainingTargets(world,hero):[];}
   setProfile(profile:CombatProfile):void {
@@ -67,6 +68,9 @@ export class SoulboltCombat {
   get combatProfile():CombatProfile {return {...this.profile};}
   /** External hostile hit adapter. Damage still originates in this pooled Soulbolt pipeline. */
   setHostileHitHandler(handler:((p:Vec2,radius:number,damage:number,direction:Vec2)=>string|null)|null):void {this.hostileHit=handler;}
+  setSceneryHitHandler(handler:(point:Vec2,radius:number,damage:number)=>Readonly<{id:string;damage:number}>|null):void {
+    this.sceneryHit=handler;
+  }
   on<T extends CombatEventType>(type:T,listener:(event:EventOf<T>)=>void):()=>void {
     let set=this.listeners.get(type);
     if(!set){set=new Set();this.listeners.set(type,set);}
@@ -111,6 +115,13 @@ export class SoulboltCombat {
       if(this.world.solids.some(s=>overlapsSolid(p,SOULBOLT_STATS.radius,s))){
         b.active=false;this.emit({type:'impact',bulletId:b.id,x,y,targetId:null,damage:0});
         this.emit({type:'expire',bulletId:b.id,reason:'wall'});break;
+      }
+      const prop=this.sceneryHit?.(p,SOULBOLT_STATS.radius,b.damage);
+      if(prop){
+        b.active=false;
+        if(prop.damage>0)this.hits++;
+        this.emit({type:'impact',bulletId:b.id,x,y,targetId:prop.id,damage:prop.damage});
+        break;
       }
       const hostileId=this.hostileHit?.(p,SOULBOLT_STATS.radius,b.damage,{x:b.dx*this.profile.knockback/SOULBOLT_STATS.knockback,y:b.dy*this.profile.knockback/SOULBOLT_STATS.knockback});
       if(hostileId){b.active=false;this.hits++;this.emit({type:'impact',bulletId:b.id,x,y,targetId:hostileId,damage:b.damage});break;}

@@ -1,3 +1,8 @@
+## v0.17.0 — Hidden passages and destructible scenery
+
+- 354 Node tests passed without skips. Coverage includes 1,000 seeds for optional secret placement and availability of bombs, physical door clearance with props, real Soulbolt destruction, reinforced stones, and cache inclusion.
+- An input-driven Chromium run shattered a crate, revealed the hidden passage with a bomb, opened the cache, revisited it without duplicate loot, and completed the floor against Cinder Jarl. The offline audit covered the new modules.
+
 ## v0.16.0 — Boss scheduling and alternate guardians
 
 - 350 Node tests passed without skips. Coverage checks all three bosses on 300 graph seeds, verifies that each actual projectile matches its scheduled angle, speed, and damage, checks phase thresholds and compact spawning, and confirms that a warning remains valid when the boss crosses a phase threshold.

@@ -9,7 +9,7 @@ export function paintSupplyProp(g:CanvasRenderingContext2D,point:Vec2,kind:Suppl
   g.translate(Math.round(point.x),Math.round(point.y));
   const px=(x:number,y:number,w:number,h:number,color:string)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
   px(-14,8,28,3,'#101f20');
-  const color=kind==='key'?'#e9c789':kind==='bomb'?'#efac7c':chest==='gilded'?'#ffda91':'#bdc7aa';
+  const color=kind==='key'?'#e9c789':kind==='bomb'?'#efac7c':chest==='hidden'?'#9ed2cd':chest==='gilded'?'#ffda91':'#bdc7aa';
   if(kind==='key'){
     px(-10,-7,10,10,'#705b38');px(-9,-8,9,9,color);px(-6,-5,3,3,'#283536');
     px(-1,-2,11,3,color);px(5,1,2,4,color);px(9,1,2,3,color);

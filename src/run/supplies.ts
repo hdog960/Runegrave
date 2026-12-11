@@ -28,17 +28,19 @@ export class RunSupplies {
   }
 }
 
-export type ChestKind = 'wooden' | 'iron' | 'gilded';
+export type ChestKind = 'wooden' | 'iron' | 'gilded' | 'hidden';
 export type ChestReward = Readonly<{kind:Supply|'silver'|'heart';amount:number}>;
 export const CHESTS:Readonly<Record<ChestKind,Readonly<{label:string;key:boolean;contents:readonly ChestReward[]}>>> = {
   wooden:{label:'CHEST',key:false,contents:[{kind:'silver',amount:5},{kind:'bomb',amount:1}]},
   iron:{label:'IRON CHEST',key:true,contents:[{kind:'silver',amount:9},{kind:'bomb',amount:2},{kind:'heart',amount:2}]},
-  gilded:{label:'GILDED CHEST',key:false,contents:[{kind:'silver',amount:14},{kind:'heart',amount:3}]}
+  gilded:{label:'GILDED CHEST',key:false,contents:[{kind:'silver',amount:14},{kind:'heart',amount:3}]},
+  hidden:{label:'SECRET CACHE',key:false,contents:[{kind:'silver',amount:17},{kind:'bomb',amount:1},{kind:'heart',amount:3}]}
 };
 
 export type ChamberSupply = ChestReward | Readonly<{kind:'chest';chest:ChestKind;amount:1}>;
 
-export function chamberSupplies(kind:'start'|'combat'|'treasure'|'boss',depth:number):readonly ChamberSupply[] {
+export function chamberSupplies(kind:'start'|'combat'|'treasure'|'secret'|'boss',depth:number):readonly ChamberSupply[] {
+  if(kind==='secret')return [{kind:'chest',chest:'hidden',amount:1}];
   if(kind==='treasure')return [{kind:'chest',chest:'gilded',amount:1}];
   if(kind!=='combat')return [];
   switch(depth){

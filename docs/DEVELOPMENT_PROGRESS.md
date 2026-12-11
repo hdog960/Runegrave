@@ -11,8 +11,9 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.13 Multiple health types | Implemented and locally verified | `21a9ec3`, layered Spirit, Cursed, and Bone Hearts, capped healing conversion, 337 passing tests, and an input-driven Chromium run. |
 | v0.14 Data-driven relic registry | Implemented and locally verified | `2889f19`, data-driven modifiers and events, rarity-weighted hoard rewards, 341 passing tests, and a Chromium completion run. |
 | v0.15 Active relics, charges, and talisman slot | Implemented and locally verified | `4850f5d`, two active relics, two talismans, two held consumables, 345 passing tests, and a Chromium completion run. |
-| v0.16 Boss phase architecture | Implemented and locally verified | Three distinct bosses, scheduled telegraphed volleys, 350 passing tests, and completed Chromium runs against both new bosses. |
-| v0.17 Destructibles and hidden chambers | Next | Bombable concealed passages, persistent destructibles, and reachable secret rewards. |
+| v0.16 Boss phase architecture | Implemented and locally verified | `edc113b`, three distinct bosses, scheduled telegraphed volleys, 350 passing tests, and completed Chromium runs against both new bosses. |
+| v0.17 Destructibles and hidden chambers | Implemented and locally verified | A seeded concealed cache, two breakable prop types, 354 passing tests, and a Chromium secret route clear. |
+| v0.18 Robust save and resume | Next | IndexedDB snapshots, migration and backup validation, separate long-term progression, and PWA update safety. |
 
 ## Open qualification
 

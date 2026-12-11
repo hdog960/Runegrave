@@ -28,7 +28,7 @@ def state(page):
       const result = window.__floorAudit();
       const d = document.querySelector('#gameplay-canvas').dataset;
       return {...result, id:d.floorRoom, mode:d.room, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
-              phase:d.roomPhase, bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, ready:document.documentElement.dataset.doorReady==='true'};
+              phase:d.roomPhase, bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed, ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
 
@@ -58,23 +58,26 @@ def navigate(page, target, purpose):
             break
         if page.locator('#relic-reveal-continue').is_visible():
             page.locator('#relic-reveal-continue').click()
-        if purpose=='near' and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < 20:
+        if purpose in ('near','prop') and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < (30 if purpose=='prop' else 20):
             break
         if purpose=='drop' and not any(drop['id']==target['id'] and not drop['collected'] for drop in current['drops']):
             break
         vector = page.evaluate('''([actor,target]) => {
-          const {makeRootvaultWorld,makeChamberWorld,walkableRoute,isPositionFree} = window.floorTools;
-          const world=actor.geometry?makeChamberWorld(actor.geometry):makeRootvaultWorld(actor.gridWidth,actor.gridHeight);
+          const {walkableRoute,isPositionFree,physicalWorld} = window.floorTools;
+          const world=physicalWorld(actor);
           const route = walkableRoute(world,actor,target);
-          const candidates = [target,...route.slice(1,7).reverse()];
+          const candidates = [target,...route.slice(0,7).reverse()];
           for (const candidate of candidates) {
             const dx = candidate.x-actor.x, dy=candidate.y-actor.y, length=Math.hypot(dx,dy);
-            if(length<.6)continue;
+            if(length<.12)continue;
             const span = Math.min(length,12);
             const clear=[.25,.5,.75,1].every(q=>isPositionFree(world,{x:actor.x+dx/length*span*q,y:actor.y+dy/length*span*q}));
             if(clear)return [dx,dy,span];
           }
-          return null;
+          const wider = [[6,0],[-6,0],[0,6],[0,-6]].find(([dx,dy])=>
+            [1,2,3].every(step=>isPositionFree(world,{x:actor.x+dx*step/3,y:actor.y+dy*step/3})) &&
+            isPositionFree(world,{x:actor.x+dx,y:actor.y+dy},11));
+          return wider?[...wider,5]:null;
         }''',[current,target])
         assert vector, (purpose, target, current)
         step(page,vector[:2],ms=max(17,int(vector[2]/104*1000)))
@@ -94,8 +97,8 @@ def fight(page):
         active=current['loadout'].get('active')
         if active and active['id']=='thunder-stone' and active['charge']==3:
             can_pulse=page.evaluate('''current => {
-              const {makeChamberWorld,makeRootvaultWorld,withinRuneBlast}=window.floorTools;
-              const world=current.geometry?makeChamberWorld(current.geometry):makeRootvaultWorld(current.gridWidth,current.gridHeight);
+              const {physicalWorld,withinRuneBlast}=window.floorTools;
+              const world=physicalWorld(current);
               return current.encounter.enemies.some(e=>e.alive && e.state!=='hidden' && withinRuneBlast(world,current,e,110));
             }''',current)
             if can_pulse:
@@ -104,9 +107,9 @@ def fight(page):
                 thunder_used=True
                 continue
         vector = page.evaluate('''(current) => {
-          const {makeRootvaultWorld, makeChamberWorld, isPositionFree, walkableRoute} = window.floorTools;
-          const {x,y,gridHeight,gridWidth,geometry,encounter}=current;
-          const world=geometry?makeChamberWorld(geometry):makeRootvaultWorld(gridWidth,gridHeight);
+          const {physicalWorld, isPositionFree, walkableRoute} = window.floorTools;
+          const {x,y,gridHeight,encounter}=current;
+          const world=physicalWorld(current);
           const enemies=encounter.enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
           const clear=(dx,dy,span,radius)=>[.25,.5,.75,1].every(q=>isPositionFree(world,{x:x+dx*span*q,y:y+dy*span*q},radius));
           const visible=enemies.find(e=>{
@@ -183,7 +186,7 @@ try:
             response=route.fetch()
             route.fulfill(response=response,body=response.text()+'''
               window.__floorAudit = () => ({...stage.getActor(), drops:stage.getDrops(),
-                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout()});
+                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout(), prop:stage.getRoomProp()});
             ''')
         page.route('**/js/main.js',read_only_snapshot)
         start=datetime.now(timezone.utc)
@@ -193,11 +196,15 @@ try:
         page.goto(url)
         page.locator('#guide-start-btn').click()
         page.evaluate('''async () => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
-            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js'
+            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js','./js/run/chamberProps.js'
           ].map(path=>import(path)));
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs};
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,
+            physicalWorld(state){
+              const base=state.geometry?geometry.makeChamberWorld(state.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
+              return state.prop?props.worldWithProp(base,state.prop):base;
+            }};
         }''')
         graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed)',SEED)
         room=graph['rooms'][graph['start']]
@@ -221,6 +228,15 @@ try:
             thunder_used=thunder_used or used
             for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
                 loot(page,kind)
+            if depth==2:
+                prop=state(page)['prop']
+                assert prop['kind']=='crate'
+                if prop['hp']>0:
+                    navigate(page,prop['point'],'prop')
+                    hero=state(page)
+                    step(page,aim=[prop['point']['x']-hero['x'],prop['point']['y']-hero['y']],ms=750)
+                    step(page,ms=17)
+                    assert state(page)['prop']['hp']==0
             protection=state(page)['protection']
             if depth==2:
                 assert protection['spirit']>=2 and page.locator('[data-protection-readout]').is_visible()
@@ -285,9 +301,33 @@ try:
                     assert state(page)['supplies']['keys']==before['supplies']['keys']-1
                     assert next(drop for drop in state(page)['drops'] if drop['id']==chest['id'])['collected']
                     door(page,back)
+                elif graph['rooms'][target]['kind']=='secret':
+                    door(page,direction,'near')
+                    assert not state(page)['secretRevealed']
+                    before=state(page)['supplies']['bombs']
+                    assert before>0
+                    page.keyboard.press('b')
+                    assert state(page)['supplies']['bombs']==before-1
+                    for _ in range(10):
+                        step(page,ms=100)
+                    assert state(page)['secretRevealed']==1
+                    door(page,direction)
+                    assert state(page)['id']==target
+                    chest=next(drop for drop in state(page)['drops'] if drop['kind']=='chest')
+                    assert chest['chest']=='hidden'
+                    navigate(page,chest,'near')
+                    page.keyboard.press('e')
+                    loot(page,'bomb')
+                    loot(page,'silver')
+                    back=next(iter(graph['rooms'][target]['doors']))
+                    door(page,back)
+                    door(page,direction)
+                    assert next(drop for drop in state(page)['drops'] if drop['id']==chest['id'])['collected']
+                    door(page,back)
             print(f'Cleared chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
             door(page,room['forward'])
         current=state(page)
+        assert current['secretRevealed']==1
         assert current['id']==graph['boss'] and current['mode']=='warden'
         boss_id=graph['rooms'][graph['boss']]['boss']
         assert current['encounter']['bossId']==boss_id
@@ -305,7 +345,7 @@ try:
         assert state(page)['protection']=={'spirit':0,'cursed':0,'bone':[]}
         assert not any(state(page)['loadout'].values())
         assert not errors,errors
-        print(f'Completed seeded floor against {boss_id} through gameplay input, including locks, three chest types, bombs, mixed health, both active relics, equipped gear, the selected boss, and restart.',flush=True)
+        print(f'Completed seeded floor against {boss_id} through gameplay input, including locks, the hidden cache, destructibles, mixed health, held gear, and restart.',flush=True)
         browser.close()
 finally:
     server.shutdown()

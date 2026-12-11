@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.17.0 — Destructibles and hidden chambers development candidate
+
+The seeded Rootvault has a bombable secret passage in addition to the keyed hoard. Stage geometry and rewards now persist ordinary and reinforced prop destruction during backtracking. Owner Gate A acceptance remains open. The next development milestone is v0.18 save and resume.
+
 ## v0.16.0 — Boss phases and alternate guardians development candidate
 
 Cinder Jarl and Barrow Bell are seeded final encounters alongside the Warden. Both new bosses were cleared through ordinary Chromium gameplay. Owner Gate A acceptance remains open. The next development milestone is v0.17 destructibles and hidden chambers.
