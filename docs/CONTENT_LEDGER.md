@@ -1,3 +1,7 @@
+## v0.23.0 — Merchant economy and rune draws
+
+Three new shop relics bring the total to 59. Shop stock can refresh once after a purchase. Divine shrines accept donations, hidden beggars exchange keys for silver and healing, merchant counters exchange bombs for keys, and covenant shrines offer two rune draws.
+
 ## v0.22.0 — Seven independent relic sources
 
 Sixteen additional relics raise the total to 56. The new sources are the hoard, guardian reward, merchant, hidden cache, divine shrine, covenant, and ranked encounter trophy. Draws can require a floor, character, campaign victory, or membership in a mutually exclusive group.

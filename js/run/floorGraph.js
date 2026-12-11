@@ -115,8 +115,9 @@ export function createFloorGraph(seed, number = 1) {
         const configuration = number === 2 && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
         const rank = configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
         const relicSource = room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind];
+        const shopAdjustment = room.kind === 'shop' ? rngStream(floorSeed, `shop-quote:${room.id}`).int(5) - 2 : undefined;
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
-            geometry, configuration: configuration?.id, relic, rank, relicSource, boss: room === boss ? bossId : undefined });
+            geometry, configuration: configuration?.id, relic, rank, relicSource, shopAdjustment, boss: room === boss ? bossId : undefined });
     }
     return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

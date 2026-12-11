@@ -1,3 +1,7 @@
+## v0.23.0 candidate — Merchants and rune draws
+
+Use a merchant station to restock or trade a bomb for a key. Donate 10 silver at the divine shrine for a run-long shop discount. In the Ashen Vault, covenant rune draws show their costs, odds, and payouts before you wager.
+
 ## v0.22.0 candidate — Merchant and shrine relics
 
 Watch for **SHOP** and **SHRINE** doors. Merchants and covenants exchange relics for silver. Shrine, guardian, hidden-cache, and special rewards have their own relic pools. Approach a pedestal to read the offer, then press **USE** to claim or buy it.

@@ -193,7 +193,10 @@ def door(page, direction, purpose='door'):
 def claim_offer(page, expected):
     before=state(page)
     offer=next(drop for drop in before['drops'] if not drop['collected'] and drop.get('offer',{}).get('source')==expected)
-    price=offer['offer']['price']
+    price=page.evaluate('''([state,offer]) => {
+      const {rooms,shopPrice}=window.floorTools;
+      return offer.source==='shop'?shopPrice(offer.price,rooms(state)[state.id].shopAdjustment,state.donated):offer.price;
+    }''',[before,offer['offer']])
     navigate(page,offer,'offer')
     before=state(page)
     assert offer['relic']['id'] not in before['inventory']['relics']
@@ -205,6 +208,16 @@ def claim_offer(page, expected):
     assert after['inventory']['silver']==before['inventory']['silver']-price+bonus
     assert next(drop for drop in after['drops'] if drop['id']==offer['id'])['collected']
     page.locator('#relic-reveal-continue').click()
+    return offer['relic']['id']
+
+
+def use_station(page, action):
+    before=state(page)
+    station=next(drop for drop in before['drops'] if not drop['collected'] and drop.get('station',{}).get('action')==action)
+    navigate(page,station,'offer')
+    before=state(page)
+    page.locator('#use-supply-btn').click()
+    return before,state(page)
 
 
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT/'dist')))
@@ -221,7 +234,7 @@ try:
             response=route.fetch()
             route.fulfill(response=response,body=response.text()+'''
               window.__floorAudit = () => ({...stage.getActor(), drops:stage.getDrops(),
-                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout(), prop:stage.getRoomProp()});
+                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout(), prop:stage.getRoomProp(),donated:stage.getDonated()});
             ''')
         page.route('**/js/main.js',read_only_snapshot)
         start=datetime.now(timezone.utc)
@@ -231,14 +244,15 @@ try:
         page.goto(url)
         page.locator('#guide-start-btn').click()
         page.evaluate('''async seed => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
-            './js/run/chamberProps.js','./js/health/mortalHearts.js'
+            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js'
           ].map(path=>import(path)));
           const floors=[undefined,graph.createFloorGraph(seed),graph.createFloorGraph(seed,2)];
           const placedDoors=new Map();
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,
+            rooms(state){return floors[state.floorNumber].rooms;},
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight].join('|');
               if(placedDoors.has(key))return placedDoors.get(key);
@@ -374,6 +388,13 @@ try:
                     door(page,direction)
                     assert next(drop for drop in state(page)['drops'] if drop['id']==chest['id'])['collected']
                     door(page,back)
+                elif graph['rooms'][target]['kind']=='shrine':
+                    door(page,direction)
+                    for _ in range(min(2,state(page)['inventory']['silver']//5)):
+                        before,after=use_station(page,'donation')
+                        assert after['inventory']['silver']==before['inventory']['silver']-5
+                        assert after['donated']==before['donated']+5
+                    door(page,next(iter(graph['rooms'][target]['doors'])))
             print(f'Cleared chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
             door(page,room['forward'])
         current=state(page)
@@ -404,12 +425,32 @@ try:
                 venue=graph['rooms'][target]
                 if venue['kind'] in ('shop','shrine'):
                     door(page,direction)
-                    claim_offer(page,venue['relicSource'])
+                    first_relic=claim_offer(page,venue['relicSource'])
+                    if venue['kind']=='shop':
+                        before,after=use_station(page,'restock')
+                        assert after['inventory']['silver']==before['inventory']['silver']-5
+                        assert claim_offer(page,'shop')!=first_relic
+                        before,after=use_station(page,'exchange')
+                        assert after['supplies']=={'keys':before['supplies']['keys']+1,'bombs':before['supplies']['bombs']-1}
+                    else:
+                        before,after=use_station(page,'bronze')
+                        assert after['inventory']['silver']-before['inventory']['silver'] in (-6,6)
                     back=next(iter(venue['doors']))
                     door(page,back)
                     door(page,direction)
                     assert not any(drop.get('offer') and not drop['collected'] for drop in state(page)['drops'])
                     door(page,back)
+                elif venue['kind']=='secret':
+                    door(page,direction,'near')
+                    page.keyboard.press('b')
+                    for _ in range(10):
+                        step(page,ms=100)
+                    if state(page)['id']!=target:
+                        door(page,direction)
+                    before,after=use_station(page,'beggar')
+                    assert after['inventory']['silver']==before['inventory']['silver']+7
+                    assert after['supplies']['keys']==before['supplies']['keys']-1
+                    door(page,next(iter(venue['doors'])))
             print(f'Cleared Ashen Vault chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
             door(page,room['forward'])
         current=state(page)
@@ -470,7 +511,7 @@ try:
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='eira'")
         assert abs(state(page)['x']-eira['x'])<.1
         assert not errors,errors
-        print(f'Completed the campaign against {boss_id}, opened the hidden cache, unlocked Brynja and Skadi, and switched between the four saved heroes.',flush=True)
+        print(f'Completed the campaign against {boss_id}, verified the seeded economy, unlocked Brynja and Skadi, and switched between the four saved heroes.',flush=True)
         browser.close()
 finally:
     server.shutdown()

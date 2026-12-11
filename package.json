@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.22 independent relic pools and venue rewards",
+  "description": "RUNEGRAVE v0.23 seeded merchants, exchanges, and rune draws",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

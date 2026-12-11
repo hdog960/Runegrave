@@ -18,6 +18,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.20 Enemy behavior families | Implemented and locally verified | Two new enemy types and a spawned shard, predictive warnings, ranked encounters, 371 passing tests, and a complete Chromium run through the new encounters. |
 | v0.21 Four playable characters | Implemented and locally verified | Vargr, Eira, Skadi’s Disciple, and Brynja have distinct starting health, combat profiles, tactics, and save slots. Chromium verified campaign unlocks and switching, and 376 Node tests passed. |
 | v0.22 Weighted independent item pools | Implemented and locally verified | Seven source-specific pools, 16 new relics, seeded merchant and shrine branches, 381 passing tests, and a Chromium campaign with paid relics and preserved stock. |
+| v0.23 Merchant and gambling economy | Implemented and locally verified | Variable shop prices, restocks, donations, barter, beggars, and two seeded rune draws. The campaign exercised the transactions in Chromium, and 385 Node tests passed. |
 
 ## Open qualification
 

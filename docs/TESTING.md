@@ -1,3 +1,8 @@
+## v0.23.0 — Merchant and rune-draw economy
+
+- 385 Node tests passed without skips. Coverage includes each station’s payment and payout, seeded shop pricing and wagers, donation discounts, full inventories, depleted stock, and snapshot validation.
+- Chromium completed both floors after donating at a shrine, paying a beggar, restocking and buying a second merchant relic, bartering for a key, and playing a covenant rune draw. The viewport and offline audits passed.
+
 ## v0.22.0 — Source-specific relic pools
 
 - 381 Node tests passed without skips. Coverage verifies all seven source roles across both floors, canonical prices on restore, eligibility rules, seeded weights, and one-time transactions. A separate 24,000-floor sweep constructed every graph successfully.

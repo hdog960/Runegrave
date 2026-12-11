@@ -83,6 +83,11 @@ export class FirstSoulInventory {
         this.silver -= amount;
         return true;
     }
+    awardSilver(amount) {
+        if (!Number.isSafeInteger(amount) || amount < 1)
+            throw new RangeError('Invalid silver payout');
+        this.silver += amount;
+    }
     roomCleared(health) {
         const reward = applyRelicRewards(this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'room-clear'), health);
         this.healed += reward.healed;

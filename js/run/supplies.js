@@ -1,24 +1,26 @@
-const CAPACITY = 99;
+export const SUPPLY_CAPACITY = 99;
 export class RunSupplies {
     quantities = { key: 0, bomb: 0 };
     get state() {
         return { keys: this.quantities.key, bombs: this.quantities.bomb };
     }
     collect(kind, amount) {
-        if (!Number.isSafeInteger(amount) || amount < 1 || amount > CAPACITY)
+        if (!Number.isSafeInteger(amount) || amount < 1 || amount > SUPPLY_CAPACITY)
             throw new RangeError('Invalid supply pickup');
         const before = this.quantities[kind];
-        this.quantities[kind] = Math.min(CAPACITY, before + amount);
+        this.quantities[kind] = Math.min(SUPPLY_CAPACITY, before + amount);
         return this.quantities[kind] - before;
     }
-    spend(kind) {
-        if (!this.quantities[kind])
+    spend(kind, amount = 1) {
+        if (!Number.isSafeInteger(amount) || amount < 1)
+            throw new RangeError('Invalid supply cost');
+        if (this.quantities[kind] < amount)
             return false;
-        this.quantities[kind]--;
+        this.quantities[kind] -= amount;
         return true;
     }
     restore({ keys, bombs }) {
-        if ([keys, bombs].some(value => !Number.isSafeInteger(value) || value < 0 || value > CAPACITY))
+        if ([keys, bombs].some(value => !Number.isSafeInteger(value) || value < 0 || value > SUPPLY_CAPACITY))
             throw new RangeError('Invalid saved supplies');
         this.quantities.key = keys;
         this.quantities.bomb = bombs;

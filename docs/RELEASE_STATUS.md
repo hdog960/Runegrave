@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.23.0 — Merchant and rune-draw economy
+
+Shops price relics by seed, take donations into account, and can restock once after a purchase. Merchants exchange bombs for keys, and a hidden beggar accepts a key for silver and healing. Covenant shrines offer two seeded rune draws with different costs, odds, and payouts.
+
 ## v0.22.0 — Source-specific relics development candidate
 
 Treasure, bosses, merchants, secret caches, divine shrines, covenants, and rank trophies draw from dedicated relic pools. The draw applies quality, rarity, eligibility, and ownership. Merchants and shrines are signed branches on the seeded floors, with prices and relic descriptions visible before a player uses the pedestal.

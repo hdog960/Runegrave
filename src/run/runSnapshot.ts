@@ -17,6 +17,7 @@ import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
 import { relicOfferPrice } from './relicPools.js';
+import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
 export type RunSnapshot = Readonly<{
@@ -26,7 +27,7 @@ export type RunSnapshot = Readonly<{
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
   chamberSeconds:number; chamberContacts:number;
   tactics?:CharacterAbilitySave; aim?:Vec2;
-  veteran?:boolean;
+  veteran?:boolean; donated?:number;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -38,6 +39,7 @@ const vector=(value:unknown):value is Vec2&Record<string,unknown>=>record(value)
 function parseDrops(value:unknown,offerSource?:RelicSource):RoomDrop[]|undefined {
   if(!Array.isArray(value)||value.length>24)return;
   const ids=new Set<string>();
+  const stationActions=new Set<string>();
   const drops:RoomDrop[]=[];
   for(const entry of value){
     if(!record(entry)||!text(entry.id,100)||ids.has(entry.id)||!vector(entry)||!whole(entry.amount,1,100)||
@@ -66,6 +68,14 @@ function parseDrops(value:unknown,offerSource?:RelicSource):RoomDrop[]|undefined
     }else if(kind==='chest'){
       if(typeof entry.chest!=='string'||!Object.hasOwn(CHESTS,entry.chest))return;
       drops.push({...common,kind,chest:entry.chest as keyof typeof CHESTS});
+    }else if(kind==='station'){
+      const station=entry.station;
+      if(!record(station)||!isEconomyAction(station.action)||!stationsFor(offerSource).includes(station.action)||
+        stationActions.has(station.action))return;
+      const limit=STATION_TERMS[station.action].limit;
+      if(!whole(station.uses,0,limit)||entry.collected!==(station.uses===limit))return;
+      drops.push({...common,kind,station:{action:station.action,uses:station.uses}});
+      stationActions.add(station.action);
     }else if(kind==='silver'||kind==='heart'||kind==='key'||kind==='bomb'||isHeartPickup(kind)){
       drops.push({...common,kind});
     }else return;
@@ -107,6 +117,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
     if(value.character!==undefined&&!isCharacter(value.character))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
+    if(value.donated!==undefined&&(!whole(value.donated,0,DONATION_LIMIT)||value.donated%STATION_TERMS.donation.price!==0))return;
     const ability=CHARACTER_CATALOG[value.character??'wayfarer'].ability;
     if(value.aim!==undefined&&(!vector(value.aim)||Math.hypot(value.aim.x,value.aim.y)>1.001))return;
     if(value.tactics!==undefined){

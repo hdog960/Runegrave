@@ -1,7 +1,7 @@
 export type Supply = 'key' | 'bomb';
 export type SupplySnapshot = Readonly<{keys:number; bombs:number}>;
 
-const CAPACITY = 99;
+export const SUPPLY_CAPACITY = 99;
 export class RunSupplies {
   private readonly quantities:Record<Supply,number> = {key:0,bomb:0};
 
@@ -10,20 +10,21 @@ export class RunSupplies {
   }
 
   collect(kind:Supply, amount:number):number {
-    if(!Number.isSafeInteger(amount)||amount<1||amount>CAPACITY)throw new RangeError('Invalid supply pickup');
+    if(!Number.isSafeInteger(amount)||amount<1||amount>SUPPLY_CAPACITY)throw new RangeError('Invalid supply pickup');
     const before=this.quantities[kind];
-    this.quantities[kind]=Math.min(CAPACITY,before+amount);
+    this.quantities[kind]=Math.min(SUPPLY_CAPACITY,before+amount);
     return this.quantities[kind]-before;
   }
 
-  spend(kind:Supply):boolean {
-    if(!this.quantities[kind])return false;
-    this.quantities[kind]--;
+  spend(kind:Supply,amount=1):boolean {
+    if(!Number.isSafeInteger(amount)||amount<1)throw new RangeError('Invalid supply cost');
+    if(this.quantities[kind]<amount)return false;
+    this.quantities[kind]-=amount;
     return true;
   }
 
   restore({keys,bombs}:SupplySnapshot):void {
-    if([keys,bombs].some(value=>!Number.isSafeInteger(value)||value<0||value>CAPACITY))throw new RangeError('Invalid saved supplies');
+    if([keys,bombs].some(value=>!Number.isSafeInteger(value)||value<0||value>SUPPLY_CAPACITY))throw new RangeError('Invalid saved supplies');
     this.quantities.key=keys;
     this.quantities.bomb=bombs;
   }

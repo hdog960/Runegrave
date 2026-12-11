@@ -23,6 +23,7 @@ import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
+import { shopPrice, quoteStation, stationsFor, STATION_TERMS } from '../run/economy.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -76,6 +77,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let walking = ZERO, firing = false, world, combat, trial;
     let character = seeds?.character ?? 'wayfarer';
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
+    let donated = 0;
     let archetype = CHARACTER_CATALOG[character];
     let health = new MortalHearts(archetype.hearts);
     grantCharacterProtection(archetype, health);
@@ -372,14 +374,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 }
             }
         }
-        const nearbyOffer = drops.find(drop => drop.offer && !drop.collected && Math.hypot(drop.x - actor.x, drop.y - actor.y) < 40);
+        const nearbyOffer = closestDrop(40, drop => Boolean(drop.offer || drop.station));
         const last = ids.at(-1);
         const displayRelic = nearbyOffer?.relic ?? (last ? RELIC_REGISTRY.get(last) : undefined);
+        const station = nearbyOffer?.station ? STATION_TERMS[nearbyOffer.station.action] : undefined;
         if (relicReadout)
-            updateText(relicReadout, displayRelic ? displayRelic.name.toUpperCase() : 'UNBOUND');
+            updateText(relicReadout, station?.label ?? (displayRelic ? displayRelic.name.toUpperCase() : 'UNBOUND'));
         if (relicEffect) {
-            const price = nearbyOffer?.offer?.price;
-            updateText(relicEffect, price ? `${price} SILVER · ${displayRelic.description}` : displayRelic?.description || 'GOLD PICKUP = NEW POWER');
+            const price = nearbyOffer?.offer ? quotedOfferPrice(nearbyOffer.offer) : 0;
+            updateText(relicEffect, station?.hint ?? (price ? `${price} SILVER · ${displayRelic.description}` : displayRelic?.description || 'GOLD PICKUP = NEW POWER'));
         }
         updateText(relicLine, `${relicCount} RELICS`);
         updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? `MIDGARD · ${floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER'}` : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
@@ -538,7 +541,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (encounter)
             drawEncounter(g, encounter, time, !drops.some(d => d.kind === 'relic' && !d.collected), reduced.matches, actor, !floorRoom);
-        drawRoomDrops(g, drops, time, actor, reduced.matches);
+        if (floorRoom?.kind === 'shop')
+            drawRoomDrops(g, drops, time, actor, reduced.matches, quotedOfferPrice);
+        else
+            drawRoomDrops(g, drops, time, actor, reduced.matches);
         if (bomb)
             paintRuneBomb(g, bomb);
         if (magicPulse) {
@@ -658,8 +664,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         attachCombat(world);
         if (mode === 'treasure' && !roomRewardPlaced)
             placeFloorDrops();
-        else if (drops.some(drop => !drop.collected))
-            positionFloorDrops();
+        else if (roomRewardPlaced) {
+            appendStations();
+            if (drops.some(drop => !drop.collected))
+                positionFloorDrops();
+        }
         walking = ZERO;
         firing = false;
         lastAim = { x: 1, y: 0 };
@@ -685,6 +694,39 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             placed.push(point);
         }
     }
+    function closestDrop(radius, eligible) {
+        let closest;
+        for (const drop of drops) {
+            if (drop.collected || !eligible(drop))
+                continue;
+            const distance = Math.hypot(drop.x - actor.x, drop.y - actor.y);
+            if (distance < radius) {
+                closest = drop;
+                radius = distance;
+            }
+        }
+        return closest;
+    }
+    function quotedOfferPrice(offer) {
+        return offer.source === 'shop' ? shopPrice(offer.price, floorRoom?.shopAdjustment ?? 0, donated) : offer.price;
+    }
+    function newOffering(source, suffix, x, y) {
+        const room = floorRoom;
+        const relic = drawRelicFromPool(source, relicEligibility(), rngStream(floor.seed, `relic-source:${floor.number}:${room.id}:${source}${suffix}`));
+        return relic ? { id: `${room.id}:offering${suffix}`, kind: 'relic', x, y, relic, amount: 1, collected: false,
+            offer: { source, price: relicOfferPrice(source, relic) } } : undefined;
+    }
+    function appendStations() {
+        const room = floorRoom;
+        const { width, minY, maxY } = world;
+        for (const [index, action] of stationsFor(room.relicSource).entries()) {
+            const id = `${room.id}:station:${action}`;
+            if (drops.some(drop => drop.id === id))
+                continue;
+            drops.push({ id, kind: 'station', x: width * (index === 0 ? .30 : .70), y: (minY + maxY) / 2 + 21,
+                amount: 1, collected: false, station: { action, uses: 0 } });
+        }
+    }
     function placeFloorDrops() {
         const room = floorRoom;
         const { width, minY, maxY } = world;
@@ -698,11 +740,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
         const source = room.relicSource;
         if (source) {
-            const relic = drawRelicFromPool(source, relicEligibility(), rngStream(floor.seed, `relic-source:${floor.number}:${room.id}:${source}`));
-            if (relic)
-                drops.push({ id: `${room.id}:offering`, kind: 'relic', x: width * .51, y: middleY - 38, relic, amount: 1, collected: false,
-                    offer: { source, price: relicOfferPrice(source, relic) } });
+            const offering = newOffering(source, '', width * .51, middleY - 38);
+            if (offering)
+                drops.push(offering);
         }
+        appendStations();
         const bossReward = room.boss ? BOSS_CATALOG[room.boss].reward : undefined;
         if (room.kind === 'combat' || room.kind === 'boss')
             drops.push({ id: `${room.id}:silver`, kind: 'silver', x: width * .61, y: middleY,
@@ -852,7 +894,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (health.state.dead)
             return;
         for (const drop of drops) {
-            if (drop.kind === 'chest' || drop.kind === 'gear' || drop.offer || !nearDrop(actor, drop))
+            if (drop.kind === 'chest' || drop.kind === 'gear' || drop.station || drop.offer || !nearDrop(actor, drop))
                 continue;
             if (floorRoom && drop.kind === 'heart' && !health.canHeal)
                 continue;
@@ -892,12 +934,52 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             }
         }
     }
+    function useStation(drop) {
+        const station = drop.station;
+        const wallet = { silver: inventory.state.silver, key: supplies.state.keys, bomb: supplies.state.bombs, donated };
+        const roll = rngStream(floor.seed, `economy:${floor.number}:${floorRoom.id}:${station.action}:${station.uses}`);
+        const quote = quoteStation(station, wallet, roll);
+        if (!quote.ok) {
+            updateText(pickupInfo, quote.message);
+            return false;
+        }
+        let stock;
+        if (station.action === 'restock') {
+            if (drops.some(item => item.offer?.source === 'shop' && !item.collected)) {
+                updateText(pickupInfo, 'BUY THE CURRENT RELIC BEFORE RESTOCKING');
+                return false;
+            }
+            stock = newOffering('shop', `:${quote.uses}`, world.width * .51, (world.minY + world.maxY) / 2 - 38);
+            if (!stock) {
+                updateText(pickupInfo, 'NO ELIGIBLE RELICS REMAIN');
+                return false;
+            }
+            positionFloorDrops([stock]);
+        }
+        const paid = quote.currency === 'silver' ? inventory.spendSilver(quote.price) : supplies.spend(quote.currency, quote.price);
+        if (!paid)
+            return false;
+        if (quote.silver)
+            inventory.awardSilver(quote.silver);
+        if (quote.keys)
+            supplies.collect('key', quote.keys);
+        if (quote.healing)
+            health.healWithOverflow(quote.healing);
+        donated += quote.donated;
+        if (stock)
+            drops.push(stock);
+        drop.station = { action: station.action, uses: quote.uses };
+        drop.collected = quote.uses === STATION_TERMS[station.action].limit;
+        updateText(pickupInfo, quote.message);
+        emitState();
+        checkpoint();
+        return true;
+    }
     function useNearbySupply() {
         if (!floorRoom || !world || paused || dead || complete || !floorDoorsOpen())
             return false;
         const distance = (point) => Math.hypot(point.x - actor.x, point.y - actor.y);
-        const nearby = drops.filter(drop => (drop.kind === 'chest' || drop.kind === 'gear' || drop.offer) && !drop.collected && distance(drop) < 27)
-            .sort((a, b) => distance(a) - distance(b))[0];
+        const nearby = closestDrop(27, drop => drop.kind === 'chest' || drop.kind === 'gear' || Boolean(drop.offer || drop.station));
         const gate = floorDoors.find(door => needsHoardKey(door.direction) && distance(door.point) < 36);
         if (gate && (!nearby || distance(gate.point) < distance(nearby))) {
             if (!supplies.spend('key')) {
@@ -913,8 +995,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(pickupInfo, 'MOVE NEAR A CHEST, LOCK, OR OFFERING');
             return false;
         }
+        if (nearby.station)
+            return useStation(nearby);
         if (nearby.offer) {
-            const { source, price } = nearby.offer;
+            const { source } = nearby.offer;
+            const price = quotedOfferPrice(nearby.offer);
             if (!eligibleRelics(source, relicEligibility()).some(relic => relic.id === nearby.relic?.id)) {
                 updateText(pickupInfo, 'THIS OFFERING CONFLICTS WITH YOUR RELICS');
                 return false;
@@ -1204,7 +1289,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim, veteran });
+            tactics: tactics.exportSave(), aim: lastAim, veteran, donated });
     }
     function applyRun(snapshot) {
         floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1);
@@ -1219,6 +1304,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         character = snapshot.character ?? 'wayfarer';
         archetype = CHARACTER_CATALOG[character];
         veteran = snapshot.veteran ?? false;
+        donated = snapshot.donated ?? 0;
         tactics = new CharacterTactics(archetype.ability);
         tactics.restore(snapshot.tactics);
         health = new MortalHearts(archetype.hearts);
@@ -1331,6 +1417,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         resize, getMetrics: () => metrics,
         getRoute: () => [...route],
         getInventory: () => inventory.state,
+        getDonated: () => donated,
         getSupplies: () => supplies.state,
         getLoadout: () => loadout.state,
         getRoomProp: () => chamberProp,
@@ -1369,6 +1456,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             hoardUnsealed = false;
             bomb = undefined;
             magicPulse = undefined;
+            donated = 0;
             revealedSecrets.clear();
             roomProps.clear();
             chamberProp = undefined;

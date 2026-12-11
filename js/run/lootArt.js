@@ -6,8 +6,35 @@ import { paintSupplyProp } from '../scene/supplyArt.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand } from './sagaPlinthArt.js';
 import { RELIC_SOURCE_LABELS } from './relicPools.js';
+import { STATION_TERMS } from './economy.js';
 /** Mechanics-accurate small engravings: exact values from the eight functional relics. */
 export const RELIC_PEDESTAL_BONUS = Object.freeze(Object.fromEntries(RELIC_REGISTRY.forPool('first-soul').map(item => [item.id, item.visuals.pedestal])));
+function paintEconomyStation(g, drop, station) {
+    const terms = STATION_TERMS[station.action];
+    g.save();
+    g.translate(Math.round(drop.x), Math.round(drop.y));
+    g.fillStyle = '#182726';
+    g.fillRect(-13, -3, 26, 12);
+    g.strokeStyle = terms.ink;
+    g.lineWidth = 1.5;
+    g.strokeRect(-13, -3, 26, 12);
+    g.beginPath();
+    g.moveTo(-12, -3);
+    g.lineTo(-7, -11);
+    g.lineTo(7, -11);
+    g.lineTo(12, -3);
+    g.stroke();
+    g.fillStyle = terms.ink;
+    g.textAlign = 'center';
+    g.font = 'bold 11px Georgia,serif';
+    g.fillText(terms.rune, 0, 6);
+    g.fillStyle = '#122222';
+    g.fillRect(-28, -25, 56, 10);
+    g.fillStyle = terms.ink;
+    g.font = 'bold 7px system-ui,sans-serif';
+    g.fillText(terms.label, 0, -18, 52);
+    g.restore();
+}
 export function paintRelicVenue(g, x, y, source) {
     g.save();
     g.translate(x, y);
@@ -77,13 +104,18 @@ export function paintRoomSigil(g, W, H, t, room) {
     }
     g.restore();
 }
-export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
+export function drawRoomDrops(g, drops, t, hero, reducedMotion = false, priceAt = offer => offer.price) {
     for (const drop of drops) {
         if (drop.collected)
             continue;
         if (drop.kind === 'gear') {
             if (drop.equipment)
                 paintEquipment(g, drop, drop.equipment);
+            continue;
+        }
+        if (drop.kind === 'station') {
+            if (drop.station)
+                paintEconomyStation(g, drop, drop.station);
             continue;
         }
         if (isHeartPickup(drop.kind)) {
@@ -145,7 +177,8 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
             const source = drop.offer ? RELIC_SOURCE_LABELS[drop.offer.source] : 'RELIC';
             g.fillText(`${source} · ${custom ? drop.relic.name : crest.label}`, 0, -33, 76);
             // Under-pedestal tablet avoids collision with the actual door plaque.
-            const bonus = drop.offer ? (drop.offer.price ? `USE · ${drop.offer.price} SILVER` : 'USE · CLAIM RELIC') : drop.relic.visuals.pedestal;
+            const price = drop.offer ? priceAt(drop.offer) : 0;
+            const bonus = drop.offer ? (price ? `USE · ${price} SILVER` : 'USE · CLAIM RELIC') : drop.relic.visuals.pedestal;
             g.fillStyle = '#0b1b1dcc';
             g.fillRect(-41, 23, 82, 12);
             g.fillStyle = '#cfe8ce';

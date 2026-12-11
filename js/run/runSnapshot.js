@@ -12,6 +12,7 @@ import { createFloorGraph } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { RunLoadout } from './loadout.js';
 import { relicOfferPrice } from './relicPools.js';
+import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = (value, min = -1000, max = 1000) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
@@ -22,6 +23,7 @@ function parseDrops(value, offerSource) {
     if (!Array.isArray(value) || value.length > 24)
         return;
     const ids = new Set();
+    const stationActions = new Set();
     const drops = [];
     for (const entry of value) {
         if (!record(entry) || !text(entry.id, 100) || ids.has(entry.id) || !vector(entry) || !whole(entry.amount, 1, 100) ||
@@ -63,6 +65,17 @@ function parseDrops(value, offerSource) {
             if (typeof entry.chest !== 'string' || !Object.hasOwn(CHESTS, entry.chest))
                 return;
             drops.push({ ...common, kind, chest: entry.chest });
+        }
+        else if (kind === 'station') {
+            const station = entry.station;
+            if (!record(station) || !isEconomyAction(station.action) || !stationsFor(offerSource).includes(station.action) ||
+                stationActions.has(station.action))
+                return;
+            const limit = STATION_TERMS[station.action].limit;
+            if (!whole(station.uses, 0, limit) || entry.collected !== (station.uses === limit))
+                return;
+            drops.push({ ...common, kind, station: { action: station.action, uses: station.uses } });
+            stationActions.add(station.action);
         }
         else if (kind === 'silver' || kind === 'heart' || kind === 'key' || kind === 'bomb' || isHeartPickup(kind)) {
             drops.push({ ...common, kind });
@@ -116,6 +129,8 @@ export function parseRunSnapshot(value) {
         if (value.character !== undefined && !isCharacter(value.character))
             return;
         if (value.veteran !== undefined && typeof value.veteran !== 'boolean')
+            return;
+        if (value.donated !== undefined && (!whole(value.donated, 0, DONATION_LIMIT) || value.donated % STATION_TERMS.donation.price !== 0))
             return;
         const ability = CHARACTER_CATALOG[value.character ?? 'wayfarer'].ability;
         if (value.aim !== undefined && (!vector(value.aim) || Math.hypot(value.aim.x, value.aim.y) > 1.001))
