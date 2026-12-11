@@ -1,3 +1,8 @@
+## v0.22.0 — Source-specific relic pools
+
+- 381 Node tests passed without skips. Coverage verifies all seven source roles across both floors, canonical prices on restore, eligibility rules, seeded weights, and one-time transactions. A separate 24,000-floor sweep constructed every graph successfully.
+- Chromium completed the campaign after paying for a merchant relic and a covenant offering. Both remained claimed when the player left and returned to the room. Offline recovery and viewport audits passed.
+
 ## v0.21.0 — Character abilities and saved runs
 
 - 376 Node tests passed without skips. Coverage verifies moving-shot damage, room-clear healing, focus consumption on a legal shot, directional guarding, counterattacks, character unlocks, and backup validation.

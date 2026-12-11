@@ -1,3 +1,7 @@
+## v0.22.0 — Seven independent relic sources
+
+Sixteen additional relics raise the total to 56. The new sources are the hoard, guardian reward, merchant, hidden cache, divine shrine, covenant, and ranked encounter trophy. Draws can require a floor, character, campaign victory, or membership in a mutually exclusive group.
+
 ## v0.21.0 — Four heroes
 
 Vargr is the Wayfarer with motion-linked damage. Eira joins as a high-vitality healer, Skadi’s Disciple builds precision while stationary, and Brynja’s shield blocks frontal attacks and powers a countershot. Each has a distinct silhouette, combat profile, and save slot.

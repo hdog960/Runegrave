@@ -1,13 +1,18 @@
 import { assertUniqueIds, contentId } from '../core/ids.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
 import { ASHEN_RELICS } from './ashenRelics.js';
+import { SOURCE_RELICS } from './sourceRelics.js';
+import { isCharacter, type CharacterId } from './characters.js';
 
 export type RelicId = string;
 export const RELIC_ART_IDS = ['wyrd-fang','skald-drum','storm-feather','hugin-lens','ash-anchor','shieldroot','eir-thread','raven-hoard'] as const;
 export type RelicArtId = typeof RELIC_ART_IDS[number];
 export type RelicVisualMark = 'fang'|'rhythm'|'feather'|'lens'|'anchor'|'shield'|'thread'|'hoard';
 const FIRST_FLOOR_POOLS = ['first-soul','rootvault','hoard'] as const;
-export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard'] as const;
+export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty'] as const;
+export type RelicSource = typeof RELIC_SOURCES[number];
+export const isRelicSource=(value:unknown):value is RelicSource=>typeof value==='string'&&RELIC_SOURCES.some(source=>source===value);
+export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard',...RELIC_SOURCES] as const;
 const RELIC_FORMS = ['torque','compass','knife','skein','spur','lantern','pendant','spindle','pin','brooch','crown','bell'] as const;
 export type RelicInk = Readonly<{form:typeof RELIC_FORMS[number];color:string}>;
 export type RelicPool = typeof RELIC_POOLS[number];
@@ -25,6 +30,7 @@ export type RelicDefinition = Readonly<{
   visuals:Readonly<{crest:RelicArtId;mark?:RelicVisualMark;pedestal:string;custom?:RelicInk}>;
   modifiers:readonly CombatModifier[];
   hooks:readonly RelicHook[];
+  eligibility?:Readonly<{minFloor?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string}>;
 }>;
 
 export type ActiveRelicEffect = Readonly<{kind:'ward';units:number}|{kind:'shock';damage:number;radius:number}>;
@@ -46,7 +52,7 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
   });
   assertUniqueIds(ids);
   const items=Object.freeze(definitions.map(definition=>{
-    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks}=definition;
+    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks,eligibility}=definition;
     if(![name,rune,description,visuals?.pedestal].every(text)||!RELIC_ART_IDS.includes(visuals.crest)||
       (visuals.custom?(!RELIC_FORMS.includes(visuals.custom.form)||!/^#[0-9a-f]{6}$/i.test(visuals.custom.color)):
         (!visuals.mark||!visualMarks.includes(visuals.mark)))){
@@ -57,6 +63,12 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
       throw new Error(`Invalid quality, rarity or pool for relic ${id}`);
     }
     if(!modifiers.length&&!hooks.length)throw new Error(`Relic ${id} has no effect`);
+    if(eligibility&&((eligibility.minFloor!==undefined&&(!Number.isInteger(eligibility.minFloor)||eligibility.minFloor<1||eligibility.minFloor>10))||
+      (eligibility.character!==undefined&&!isCharacter(eligibility.character))||
+      (eligibility.veteran!==undefined&&typeof eligibility.veteran!=='boolean')||
+      (eligibility.exclusiveGroup!==undefined&&!/^[a-z][a-z0-9-]+$/.test(eligibility.exclusiveGroup)))){
+      throw new Error(`Invalid eligibility for relic ${id}`);
+    }
     for(const modifier of modifiers){
       if(!COMBAT_STATS.includes(modifier.stat)||!Number.isFinite(modifier.value)||
         (modifier.operation!=='add'&&modifier.operation!=='multiply')||
@@ -68,6 +80,7 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
     }
     return Object.freeze({...definition,pools:Object.freeze([...pools]),
       visuals:Object.freeze({...visuals,custom:visuals.custom&&Object.freeze({...visuals.custom})}),
+      eligibility:eligibility&&Object.freeze({...eligibility}),
       modifiers:Object.freeze(modifiers.map(modifier=>Object.freeze({...modifier}))),
       hooks:Object.freeze(hooks.map(hook=>Object.freeze({...hook}))) });
   }));
@@ -116,7 +129,8 @@ export const RELIC_REGISTRY = createRelicRegistry([
     visuals:{crest:'eir-thread',mark:'thread',pedestal:'ROOM HEAL'},modifiers:[],hooks:[{event:'acquire',effect:'heal',amount:1},{event:'room-clear',effect:'heal',amount:1}]},
   {id:'raven-hoard',name:'Raven Hoard',rune:'ᚠ',description:'+3 silver on each silver pickup',quality:3,rarity:'uncommon',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'raven-hoard',mark:'hoard',pedestal:'SILVER +3'},modifiers:[],hooks:[{event:'collect-silver',effect:'bonus-silver',amount:3}]},
-  ...ASHEN_RELICS
+  ...ASHEN_RELICS,
+  ...SOURCE_RELICS
 ], [
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,
     effect:{kind:'ward',units:2}},

@@ -58,7 +58,7 @@ def navigate(page, target, purpose):
             break
         if page.locator('#relic-reveal-continue').is_visible():
             page.locator('#relic-reveal-continue').click()
-        if purpose in ('near','prop') and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < (30 if purpose=='prop' else 20):
+        if purpose in ('near','prop','offer') and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < (30 if purpose=='prop' else 12 if purpose=='offer' else 20):
             break
         if purpose=='drop' and not any(drop['id']==target['id'] and not drop['collected'] for drop in current['drops']):
             break
@@ -175,7 +175,7 @@ def loot(page, kind):
     if not useful:
         return
     for drop in current['drops']:
-        if not drop['collected'] and drop['kind']==kind:
+        if not drop['collected'] and drop['kind']==kind and not drop.get('offer'):
             navigate(page,drop,'drop')
     if page.locator('#relic-reveal-continue').is_visible():
         page.locator('#relic-reveal-continue').click()
@@ -188,6 +188,23 @@ def door(page, direction, purpose='door'):
     ''',[current,direction])
     assert target, ('Could not find a door', direction, current)
     navigate(page,target,purpose)
+
+
+def claim_offer(page, expected):
+    before=state(page)
+    offer=next(drop for drop in before['drops'] if not drop['collected'] and drop.get('offer',{}).get('source')==expected)
+    price=offer['offer']['price']
+    navigate(page,offer,'offer')
+    before=state(page)
+    assert offer['relic']['id'] not in before['inventory']['relics']
+    assert before['inventory']['silver']>=price
+    page.locator('#use-supply-btn').click()
+    after=state(page)
+    assert offer['relic']['id'] in after['inventory']['relics']
+    bonus=sum(hook['amount'] for hook in offer['relic']['hooks'] if hook['event']=='acquire' and hook['effect']=='bonus-silver')
+    assert after['inventory']['silver']==before['inventory']['silver']-price+bonus
+    assert next(drop for drop in after['drops'] if drop['id']==offer['id'])['collected']
+    page.locator('#relic-reveal-continue').click()
 
 
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT/'dist')))
@@ -383,6 +400,16 @@ try:
             fight(page)
             for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
                 loot(page,kind)
+            for direction,target in room['doors'].items():
+                venue=graph['rooms'][target]
+                if venue['kind'] in ('shop','shrine'):
+                    door(page,direction)
+                    claim_offer(page,venue['relicSource'])
+                    back=next(iter(venue['doors']))
+                    door(page,back)
+                    door(page,direction)
+                    assert not any(drop.get('offer') and not drop['collected'] for drop in state(page)['drops'])
+                    door(page,back)
             print(f'Cleared Ashen Vault chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
             door(page,room['forward'])
         current=state(page)

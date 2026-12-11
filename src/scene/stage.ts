@@ -22,11 +22,12 @@ import { paintCharacter } from './characterArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS, type BossDefinition } from '../content/bossCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory, type FirstRoom } from '../run/firstSoul.js';
-import { drawRoomDrops, paintRoomSigil, nearDrop, type RoomDrop } from '../run/lootArt.js';
+import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop, type RoomDrop } from '../run/lootArt.js';
+import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
-import { createFloorGraph, FLOOR_RELIC_COUNT, OPPOSITE_DOOR, type FloorRoom } from '../run/floorGraph.js';
+import { createFloorGraph, OPPOSITE_DOOR, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
@@ -67,7 +68,8 @@ export function stageMetrics(cssWidth:number,cssHeight:number,devicePixelRatio=1
 }
 function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,h);}
 
-type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;onRestoreFailure?:()=>void}>;
+type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;
+  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
 export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=()=>({move:ZERO,aim:ZERO,firing:false,paused:false}),onDeath:()=>void=()=>{},seeds?:FloorSeeds){
@@ -79,6 +81,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let raf=0,lastTime=0,lastFrameMs=-Infinity,paused=false,initialized=false;
   let walking:Vector2=ZERO,firing=false,world:CollisionWorld|undefined,combat:SoulboltCombat|undefined,trial:EmberTrial|undefined;
   let character=seeds?.character??'wayfarer';
+  let veteran=seeds?.hasCampaignVictory?.()??false;
   let archetype=CHARACTER_CATALOG[character];
   let health=new MortalHearts(archetype.hearts);
   grantCharacterProtection(archetype,health);
@@ -88,6 +91,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);
   const supplies=new RunSupplies();
   const loadout=new RunLoadout();
+  const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics});
   let hoardUnsealed=false;
   const revealedSecrets=new Set<string>();
   const roomProps=new Map<string,ChamberProp>();
@@ -200,8 +204,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     setCanvasData('liveTargets',String(state?.liveTargets||0));
     const scoreText=`ᛉ ${state?.shattered||0} SHATTERED`;
     if(lastScore!==scoreText){lastScore=scoreText;updateText(score,scoreText);}
-    const missingRelic=drops.some(d=>d.kind==='relic'&&!d.collected);
+    const missingRelic=drops.some(d=>d.kind==='relic'&&!d.offer&&!d.collected);
+    const offerAvailable=drops.some(d=>d.offer&&!d.collected);
+    const service=floorRoom?.kind==='shop'||floorRoom?.kind==='shrine';
     const th=floorRoom?.kind==='secret'?{label:'HIDDEN CACHE',detail:'USE CHEST',tone:'calm',fraction:0}
+      :service?{label:RELIC_SOURCE_LABELS[floorRoom!.relicSource!],detail:offerAvailable?'FIND THE RELIC · USE':'GO TO THE DOOR',tone:'calm',fraction:0}
       :mode==='treasure'?{label:'TREASURE',detail:missingRelic?'CLAIM • RETURN':'GO TO THE DOOR',tone:'calm',fraction:0}
       :floorRoom&&mode==='crypt'&&!encounter?{label:'ROOM CLEARED',detail:'FIND A DOOR',tone:'cleared',fraction:1}
       :threatStatus(mode,encounter?.snapshot);
@@ -299,7 +306,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const doorChoices=floorRoom&&exitOpen&&visibleDoors.length>1
       ?visibleDoors.map(door=>`${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction)?'KEY':floorDoorLabel(door.direction)}`).join(' · ')
       :undefined;
-    setRootData('roomPhase',doorChoices??(floorRoom?.kind==='secret'?'USE CHEST · RETURN THROUGH THE DOOR':mode==='treasure'
+    setRootData('roomPhase',doorChoices??(service&&offerAvailable?'APPROACH THE OFFERING · PRESS USE':
+      floorRoom?.kind==='secret'?'USE CHEST · RETURN THROUGH THE DOOR':mode==='treasure'
       ?(missingRelic?'CLAIM THE GOLD RELIC':'RETURN THROUGH THE DOOR')
       :objectiveText({
       mode, phase:encounter?.snapshot.phase||'gate',
@@ -313,8 +321,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     updateText(silverCounter,`SILVER ${inventory.state.silver}`);
     updateText(ledgerCurrency,`ᚠ ${inventory.state.silver} SILVER · ${roomIndex+1}/${FIRST_SOUL_CHAMBERS} CHAMBERS`);
     const ids=inventory.state.relics;
-    const relicTotal=floor?FLOOR_RELIC_COUNT*CAMPAIGN_FLOORS:FIRST_SOUL_RELICS.length;
-    if(ledger)updateText(ledger.querySelector('summary'),`ᛟ BOUND RELICS · ${ids.length}/${relicTotal}`);
+    const relicCount=floor?String(ids.length):`${ids.length}/${FIRST_SOUL_RELICS.length}`;
+    if(ledger)updateText(ledger.querySelector('summary'),`ᛟ BOUND RELICS · ${relicCount}`);
     if(displayedRelicLedger!==ids.join(',')){
       displayedRelicLedger=ids.join(',');
       if(ledgerList){ledgerList.replaceChildren();
@@ -323,10 +331,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
           name.textContent=`${item.rune} ${item.name} — `;li.append(name,item.description);ledgerList.append(li);}
       }
     }
-    if(relicReadout){const last=inventory.state.relics.at(-1);const item=last?RELIC_REGISTRY.get(last):undefined;updateText(relicReadout,item?item.name.toUpperCase():'UNBOUND');}
-    if(relicEffect){const last=inventory.state.relics.at(-1);const newest=last?RELIC_REGISTRY.get(last):undefined;updateText(relicEffect,newest?.description||'GOLD PICKUP = NEW POWER');}
-    updateText(relicLine,`${ids.length}/${relicTotal} RELICS`);
-    updateText(floorLabel,mode==='practice'?'MIDGARD · ROOTVAULT ANTECHAMBER':mode==='crypt'?`MIDGARD · ${floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase():currentRoom?.title||'FIRST SOUL CHAMBER'}`:mode==='treasure'?(floorRoom?.kind==='secret'?'MIDGARD · HIDDEN CACHE':'MIDGARD · TREASURE CHAMBER'):mode==='warden'?`MIDGARD · ${BOSS_CATALOG[floorRoom?.boss??DEFAULT_BOSS].name.toUpperCase()}`:'MIDGARD · ROOTVAULT CLEARED');
+    const nearbyOffer=drops.find(drop=>drop.offer&&!drop.collected&&Math.hypot(drop.x-actor.x,drop.y-actor.y)<40);
+    const last=ids.at(-1);
+    const displayRelic=nearbyOffer?.relic??(last?RELIC_REGISTRY.get(last):undefined);
+    if(relicReadout)updateText(relicReadout,displayRelic?displayRelic.name.toUpperCase():'UNBOUND');
+    if(relicEffect){
+      const price=nearbyOffer?.offer?.price;
+      updateText(relicEffect,price?`${price} SILVER · ${displayRelic!.description}`:displayRelic?.description||'GOLD PICKUP = NEW POWER');
+    }
+    updateText(relicLine,`${relicCount} RELICS`);
+    updateText(floorLabel,mode==='practice'?'MIDGARD · ROOTVAULT ANTECHAMBER':mode==='crypt'?`MIDGARD · ${floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase():currentRoom?.title||'FIRST SOUL CHAMBER'}`:mode==='treasure'?`MIDGARD · ${floorRoom?.relicSource?RELIC_SOURCE_LABELS[floorRoom.relicSource]:'TREASURE CHAMBER'}`:mode==='warden'?`MIDGARD · ${BOSS_CATALOG[floorRoom?.boss??DEFAULT_BOSS].name.toUpperCase()}`:'MIDGARD · ROOTVAULT CLEARED');
     // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
     // a heart is actually damaged, healed, gained or reset.
     const heartSignature=`${hs.units}/${hs.maxUnits}`;
@@ -406,6 +420,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(currentRoom&&mode==='crypt')paintThresholdReliefs(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',artIndex);
     if(currentRoom&&mode==='crypt')paintChamberAmbience(g!,W,H,time,currentRoom.family as ChamberAmbientFamily,roomIndex);
     if(fitted){paintChamberScenery(g!,world);drawEmberPads(g!,chamberEmbers,time);}
+    const source=floorRoom?.relicSource;
+    if(source==='shop'||source==='divine'||source==='covenant'){
+      const offering=drops.find(drop=>drop.offer);
+      paintRelicVenue(g!,offering?.x??W*.51,offering?.y??H*.52,source);
+    }
     motionTrails.paintGround(g!,W,H,currentRoom?.family||'ROOT',reduced.matches);
         motionTrails.paintDissolves(g!,W,H,reduced.matches);
     if(exitTrail.length)paintWaystones(g!,exitTrail,time);
@@ -455,6 +474,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const destination=floor!.rooms[target]!;
     if(destination.kind==='treasure')return 'HOARD';
     if(destination.kind==='secret')return 'CACHE';
+    if(destination.kind==='shop')return 'SHOP';
+    if(destination.kind==='shrine')return 'SHRINE';
     if(destination.kind==='boss')return 'BOSS';
     return direction===floorRoom!.forward?'DEEPER':'BACK';
   }
@@ -480,7 +501,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     world=room.geometry?makeChamberWorld(room.geometry):makeRootvaultWorld(metrics!.cameraWidth,metrics!.cameraHeight);
     currentRoom=room.encounter;
     roomIndex=room.depth-1;
-    mode=room.kind==='start'?'practice':room.kind==='boss'?'warden':room.kind==='treasure'||room.kind==='secret'?'treasure':'crypt';
+    mode=room.kind==='start'?'practice':room.kind==='boss'?'warden':room.kind==='combat'?'crypt':'treasure';
     layoutFloorDoors();
     actor={...floorDoors.find(door=>door.direction===arrival)!.arrival};
     encounter=undefined;
@@ -543,6 +564,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const middleY=(minY+maxY)/2;
     if(room.kind==='combat'||room.kind==='boss'){inventory.roomCleared(health);tactics.roomCleared(health);loadout.recharge();}
     if(room.relic)drops.push({id:`${room.id}:relic`,kind:'relic',x:width*.5,y:middleY,relic:room.relic,amount:1,collected:false});
+    const source=room.relicSource;
+    if(source){
+      const relic=drawRelicFromPool(source,relicEligibility(),rngStream(floor!.seed,`relic-source:${floor!.number}:${room.id}:${source}`));
+      if(relic)drops.push({id:`${room.id}:offering`,kind:'relic',x:width*.51,y:middleY-38,relic,amount:1,collected:false,
+        offer:{source,price:relicOfferPrice(source,relic)}});
+    }
     const bossReward:BossDefinition['reward']|undefined=room.boss?BOSS_CATALOG[room.boss].reward:undefined;
     if(room.kind==='combat'||room.kind==='boss')drops.push({id:`${room.id}:silver`,kind:'silver',x:width*.61,y:middleY,
       amount:bossReward?.silver??(room.depth===6?7:2+room.depth%3)+(room.rank?3:0),collected:false});
@@ -623,25 +650,27 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const bonus=loadout.talismanEffect;
     return bonus?.effect===effect?bonus.amount:0;
   }
+  function bindRelic(drop:RoomDrop):void {
+    const relic=drop.relic!;
+    const impactState=()=>({profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,
+      healedUnits:health.state.healed,protection:health.protection,silver:inventory.state.silver});
+    const before=impactState();
+    drop.collected=true;
+    if(!inventory.acquire(relic.id,health))return;
+    combat?.setProfile(inventory.profile());
+    feedback.add(drop,'relic');
+    updateText(pickupInfo,`RELIC BOUND: ${relic.description}`);
+    window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{detail:{name:relic.name,rune:relic.rune,
+      effect:relic.description,change:describeRelicImpact(relic.id,before,impactState())}}));
+  }
   function collectDrops():void {
     if(health.state.dead)return;
     for(const drop of drops){
-      if(drop.kind==='chest'||drop.kind==='gear'||!nearDrop(actor,drop))continue;
+      if(drop.kind==='chest'||drop.kind==='gear'||drop.offer||!nearDrop(actor,drop))continue;
       if(floorRoom&&drop.kind==='heart'&&!health.canHeal)continue;
       drop.collected=true;
-      if(drop.kind==='relic'&&drop.relic){
-        const relicImpactState=()=>({profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,
-          healedUnits:health.state.healed,protection:health.protection,silver:inventory.state.silver});
-        const before=relicImpactState();
-        const acquired=inventory.acquire(drop.relic.id,health);combat?.setProfile(inventory.profile());
-        const change=describeRelicImpact(drop.relic.id,before,relicImpactState());
-        if(acquired){
-          feedback.add(drop,'relic');
-          if(pickupInfo)pickupInfo.textContent=`RELIC BOUND: ${drop.relic.description}`;
-          window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{detail:{name:drop.relic.name,rune:drop.relic.rune,effect:drop.relic.description,change}}));
-        }
-      }
-      else if(drop.kind==='silver'){const gained=inventory.collectSilver(drop.amount+talismanBonus('silver'));feedback.add(drop,'silver',gained);if(pickupInfo)pickupInfo.textContent=`+${gained} SILVER · SAVED THIS RUN (SHOPS LATER)`;}
+      if(drop.kind==='relic'&&drop.relic)bindRelic(drop);
+      else if(drop.kind==='silver'){const gained=inventory.collectSilver(drop.amount+talismanBonus('silver'));feedback.add(drop,'silver',gained);if(pickupInfo)pickupInfo.textContent=`+${gained} SILVER`;}
       else if(drop.kind==='heart'){const restored=health.heal(drop.amount+talismanBonus('heal'));feedback.add(drop,'heal',restored);if(pickupInfo)pickupInfo.textContent=restored?`HEALED ${restored/2} HEART · MORE HEALTH`:'HEART PICKUP · ALREADY FULL';}
       else if(isHeartPickup(drop.kind)){
         if(drop.kind==='balm'){
@@ -663,7 +692,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function useNearbySupply():boolean {
     if(!floorRoom||!world||paused||dead||complete||!floorDoorsOpen())return false;
     const distance=(point:Vector2)=>Math.hypot(point.x-actor.x,point.y-actor.y);
-    const nearby=drops.filter(drop=>(drop.kind==='chest'||drop.kind==='gear')&&!drop.collected&&distance(drop)<27)
+    const nearby=drops.filter(drop=>(drop.kind==='chest'||drop.kind==='gear'||drop.offer)&&!drop.collected&&distance(drop)<27)
       .sort((a,b)=>distance(a)-distance(b))[0];
     const gate=floorDoors.find(door=>needsHoardKey(door.direction)&&distance(door.point)<36);
     if(gate&&(!nearby||distance(gate.point)<distance(nearby))){
@@ -673,7 +702,19 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       emitState();
       return true;
     }
-    if(!nearby){updateText(pickupInfo,'MOVE NEAR EQUIPMENT, A CHEST OR LOCK');return false;}
+    if(!nearby){updateText(pickupInfo,'MOVE NEAR A CHEST, LOCK, OR OFFERING');return false;}
+    if(nearby.offer){
+      const {source,price}=nearby.offer;
+      if(!eligibleRelics(source,relicEligibility()).some(relic=>relic.id===nearby.relic?.id)){
+        updateText(pickupInfo,'THIS OFFERING CONFLICTS WITH YOUR RELICS');return false;
+      }
+      if(price>0&&!inventory.spendSilver(price)){
+        updateText(pickupInfo,`OFFERING REQUIRES ${price} SILVER`);return false;
+      }
+      bindRelic(nearby);
+      emitState();checkpoint();
+      return true;
+    }
     if(nearby.equipment){
       const equipment=nearby.equipment;
       const previous=loadout.equip(equipment);
@@ -874,7 +915,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       health:health.exportSave(),inventory:inventory.state,supplies:supplies.state,loadout:loadout.state,
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
-      tactics:tactics.exportSave(),aim:lastAim});
+      tactics:tactics.exportSave(),aim:lastAim,veteran});
   }
   function applyRun(snapshot:RunSnapshot):void {
     floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1);
@@ -884,6 +925,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(deathOverlay)deathOverlay.hidden=true;
     if(completeOverlay)completeOverlay.hidden=true;
     character=snapshot.character??'wayfarer';archetype=CHARACTER_CATALOG[character];
+    veteran=snapshot.veteran??false;
     tactics=new CharacterTactics(archetype.ability);tactics.restore(snapshot.tactics);
     health=new MortalHearts(archetype.hearts);health.restore(snapshot.health);
     inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);inventory.restore(snapshot.inventory);
@@ -977,6 +1019,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(pickupInfo)pickupInfo.textContent='GOLD = UPGRADE · SILVER = CURRENCY';
       if(seeds){
         attempt=newAttempt();
+        veteran=seeds.hasCampaignVictory?.()??false;
         floor=createFloorGraph(seeds.next());
         floorRoom=floor.rooms[floor.start];
         world=makeRootvaultWorld(metrics!.cameraWidth,metrics!.cameraHeight);

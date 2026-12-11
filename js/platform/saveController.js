@@ -87,7 +87,8 @@ export async function startRunSaves(seed, requested = 'wayfarer') {
                     void readRun(db, slot).then(({ progress }) => {
                         if (wins)
                             wins.textContent = `${Object.keys(progress.victories ?? {}).length} ROOTVAULT CLEARS RECORDED`;
-                        window.dispatchEvent(new CustomEvent('runegrave:characters-unlocked', { detail: unlockedFrom(progress) }));
+                        unlocked = unlockedFrom(progress);
+                        window.dispatchEvent(new CustomEvent('runegrave:characters-unlocked', { detail: unlocked }));
                     }).catch(() => { });
                 }
                 return true;
@@ -150,7 +151,8 @@ export async function startRunSaves(seed, requested = 'wayfarer') {
         window.addEventListener('runegrave:checkpoint', () => void save());
         void save();
     }
-    return { restore, bind, character, unlocked, saveBeforeSwitch: () => save(), restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
+    return { restore, bind, character, unlocked, hasCampaignVictory: () => unlocked.includes('brynja'), saveBeforeSwitch: () => save(),
+        restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {
             if (await save() || exported && JSON.stringify(controls?.snapshot()) === exported)
                 return true;

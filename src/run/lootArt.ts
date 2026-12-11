@@ -2,7 +2,7 @@
  * All elements are world-space props, never floating gameplay controls or HUD.
  */
 import type { FirstRoom } from './firstSoul.js';
-import { RELIC_REGISTRY, type RelicDefinition } from '../content/relicRegistry.js';
+import { RELIC_REGISTRY, type RelicDefinition, type RelicSource } from '../content/relicRegistry.js';
 import { isHeartPickup, paintHeartPickup, type HeartPickup } from '../health/heartPickups.js';
 import { paintEquipment } from '../scene/loadoutArt.js';
 import { paintRelicInk } from '../scene/relicInk.js';
@@ -12,12 +12,39 @@ import type { ChestKind } from './supplies.js';
 import type { Vec2 } from '../physics/world.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand, type PlinthId } from './sagaPlinthArt.js';
+import { RELIC_SOURCE_LABELS } from './relicPools.js';
 /** Mechanics-accurate small engravings: exact values from the eight functional relics. */
 export const RELIC_PEDESTAL_BONUS=Object.freeze(Object.fromEntries(
   RELIC_REGISTRY.forPool('first-soul').map(item=>[item.id,item.visuals.pedestal])
 ));
 
-export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart'|'key'|'bomb'|'chest'|'gear'|HeartPickup;x:number;y:number;relic?:RelicDefinition;chest?:ChestKind;equipment?:Equipment;amount:number;collected:boolean};
+export type RelicOffer=Readonly<{source:RelicSource;price:number}>;
+export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart'|'key'|'bomb'|'chest'|'gear'|HeartPickup;x:number;y:number;
+  relic?:RelicDefinition;offer?:RelicOffer;chest?:ChestKind;equipment?:Equipment;amount:number;collected:boolean};
+
+export function paintRelicVenue(g:CanvasRenderingContext2D,x:number,y:number,source:'shop'|'divine'|'covenant'):void {
+  g.save();g.translate(x,y);
+  g.strokeStyle=source==='shop'?'#a28555':source==='divine'?'#adc9a1':'#ac8db5';
+  g.lineWidth=1.6;
+  const beam=source==='shop'?27:39;
+  g.beginPath();g.ellipse(0,0,beam,11,0,0,Math.PI*2);g.stroke();
+  g.beginPath();g.ellipse(0,0,beam-6,7,0,0,Math.PI*2);g.stroke();
+  if(source==='shop'){
+    for(const sign of [-1,1]){
+      g.strokeRect(sign*39-6,-3,12,6);
+      g.beginPath();g.moveTo(sign*39,-8);g.lineTo(sign*39,8);g.stroke();
+    }
+  }else{
+    for(let i=0;i<4;i++){
+      const angle=Math.PI*.5*i;
+      g.save();g.rotate(angle);
+      g.beginPath();g.moveTo(0,-15);g.lineTo(-4,-19);g.lineTo(0,-24);g.lineTo(4,-19);g.closePath();g.stroke();
+      g.restore();
+    }
+  }
+  g.restore();
+}
+
 export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:number,room:FirstRoom){
  const x=W*.5,y=Math.min(H-33,H*.39),col=room.accent;
  g.save();g.globalAlpha=.68;g.strokeStyle=col;g.lineWidth=1.1;
@@ -60,9 +87,10 @@ export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop
     g.fillStyle='#101a1cd9';g.fillRect(-41,-41,82,12);
     g.strokeStyle='#d7bb83';g.lineWidth=1;g.strokeRect(-41,-41,82,12);
     g.fillStyle=color;g.font='bold 7px system-ui,sans-serif';
-    g.fillText(`RELIC · ${custom?drop.relic.name:crest.label}`,0,-33,76);
+    const source=drop.offer?RELIC_SOURCE_LABELS[drop.offer.source]:'RELIC';
+    g.fillText(`${source} · ${custom?drop.relic.name:crest.label}`,0,-33,76);
     // Under-pedestal tablet avoids collision with the actual door plaque.
-    const bonus=drop.relic.visuals.pedestal;
+    const bonus=drop.offer?(drop.offer.price?`USE · ${drop.offer.price} SILVER`:'USE · CLAIM RELIC'):drop.relic.visuals.pedestal;
     g.fillStyle='#0b1b1dcc';g.fillRect(-41,23,82,12);
     g.fillStyle='#cfe8ce';g.font='bold 8px system-ui,sans-serif';g.fillText(bonus,0,32,68);
     for(const s of [-1,1]){

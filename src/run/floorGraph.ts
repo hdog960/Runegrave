@@ -1,7 +1,7 @@
 import { BOSS_IDS, type BossId } from '../content/bossCatalog.js';
 import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
-import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition } from '../content/relicRegistry.js';
+import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicSource } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
@@ -16,7 +16,6 @@ export const DOOR_OFFSET: Readonly<Record<ExitDirection, readonly [number, numbe
   north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0]
 };
 const COMBAT_ROOMS = 8;
-export const FLOOR_RELIC_COUNT = COMBAT_ROOMS;
 const MAX_SEED_LENGTH = 160;
 
 type DoorLinks = Partial<Record<ExitDirection, string>>;
@@ -24,7 +23,7 @@ export type FloorRoom = Readonly<{
   id: string;
   x: number;
   y: number;
-  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss';
+  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine';
   depth: number;
   forward?: ExitDirection;
   doors: Readonly<DoorLinks>;
@@ -34,6 +33,7 @@ export type FloorRoom = Readonly<{
   rank?:EnemyRank;
   boss?: BossId;
   relic?: RelicDefinition;
+  relicSource?:RelicSource;
 }>;
 export type FloorGraph = Readonly<{
   seed: string;
@@ -123,10 +123,19 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
     .flatMap(room=>EXIT_DIRECTIONS.filter(direction=>available(room,direction)).map(direction=>({room,direction})));
   const conceal = secretBranches[secretStream.int(secretBranches.length)]!;
   addRoom(conceal.room,conceal.direction,'secret',conceal.room.depth);
+  const sanctuaryStream=rngStream(floorSeed,'descent:sanctuaries');
+  const serviceBranches=()=>trunk.filter(room=>room.depth>=2&&room.depth<=7).flatMap(room=>
+    EXIT_DIRECTIONS.filter(direction=>available(room,direction)).map(direction=>({room,direction})));
+  for(const kind of ['shop','shrine'] as const){
+    const choices=serviceBranches();
+    const next=choices[sanctuaryStream.int(choices.length)]!;
+    addRoom(next.room,next.direction,kind,next.room.depth);
+  }
   const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
   const rooms: Record<string, FloorRoom> = {};
   const rankOrder:readonly EnemyRank[]=rngStream(floorSeed,'descent:enemy-ranks').int(2)===0?
     ['ironclad','quickened']:['quickened','ironclad'];
+  const venue={treasure:'treasure',boss:'boss',secret:'secret',shop:'shop',shrine:number===1?'divine':'covenant'} as const;
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
     let encounter: FirstRoom | undefined;
@@ -144,8 +153,9 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
     }
     const configuration=number===2&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
     const rank=configuration&&room.depth===5?rankOrder[0]:configuration&&room.depth===8?rankOrder[1]:undefined;
+    const relicSource=room.kind==='start'||room.kind==='combat'?(rank&&room.depth===5?'specialty':undefined):venue[room.kind];
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
-      geometry, configuration:configuration?.id, relic, rank, boss:room===boss?bossId:undefined});
+      geometry, configuration:configuration?.id, relic, rank, relicSource, boss:room===boss?bossId:undefined});
   }
   return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

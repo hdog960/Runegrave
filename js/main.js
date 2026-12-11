@@ -46,7 +46,8 @@ let stage;
 const controls = new TwinStickControls(paused => stage?.setPaused(paused));
 function begin(session) {
     stage = mountStage(canvas, () => controls.snapshot, () => controls.setDead(true), firstSoul ? undefined : {
-        initial: session?.restore?.seed ?? newSeed(), next: newSeed, character: session?.character, saved: session?.restore, onRestoreFailure: session?.restoreFailure
+        initial: session?.restore?.seed ?? newSeed(), next: newSeed, character: session?.character, saved: session?.restore,
+        onRestoreFailure: session?.restoreFailure, hasCampaignVictory: session?.hasCampaignVictory
     });
     installFirstRunGuide(controls, !session?.restore);
     installRelicDiscovery(controls);

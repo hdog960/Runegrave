@@ -1,0 +1,31 @@
+import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { pickWeighted } from './encounterSelection.js';
+export const RELIC_SOURCE_LABELS = {
+    treasure: 'HOARD', boss: 'GUARDIAN', shop: 'MERCHANT', secret: 'SECRET CACHE', divine: 'DIVINE SHRINE', covenant: 'COVENANT', specialty: 'RANK TROPHY'
+};
+const QUALITY_WEIGHTS = [8, 7, 6, 5, 4];
+export function relicPoolWeight(relic) {
+    return RARITY_WEIGHTS[relic.rarity] * QUALITY_WEIGHTS[relic.quality];
+}
+export function eligibleRelics(source, context) {
+    const owned = new Set(context.owned);
+    const groups = new Set(context.owned.map(id => RELIC_REGISTRY.get(id)?.eligibility?.exclusiveGroup).filter(Boolean));
+    return RELIC_REGISTRY.forPool(source).filter(relic => {
+        if (owned.has(relic.id))
+            return false;
+        const rule = relic.eligibility;
+        return !rule || context.floor >= (rule.minFloor ?? 1) && (!rule.character || rule.character === context.character) &&
+            (!rule.veteran || context.veteran) && (!rule.exclusiveGroup || !groups.has(rule.exclusiveGroup));
+    });
+}
+export function drawRelicFromPool(source, context, rng) {
+    const eligible = eligibleRelics(source, context);
+    return eligible.length ? pickWeighted(eligible, relicPoolWeight, rng) : undefined;
+}
+export function relicOfferPrice(source, relic) {
+    if (source === 'shop')
+        return 10 + relic.quality * 4;
+    if (source === 'covenant')
+        return 6 + relic.quality * 3;
+    return 0;
+}

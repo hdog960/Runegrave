@@ -1,7 +1,7 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
 import { FOCUS_SECONDS, GUARD_COOLDOWN } from '../combat/characterTactics.js';
-import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES } from '../enemies/encounters.js';
 import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts } from '../health/mortalHearts.js';
@@ -11,13 +11,14 @@ import { propKindAt } from './chamberProps.js';
 import { createFloorGraph } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { RunLoadout } from './loadout.js';
+import { relicOfferPrice } from './relicPools.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = (value, min = -1000, max = 1000) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 const whole = (value, min = 0, max = 100_000) => finite(value, min, max) && Number.isSafeInteger(value);
 const text = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
 const vector = (value) => record(value) && finite(value.x) && finite(value.y);
-function parseDrops(value) {
+function parseDrops(value, offerSource) {
     if (!Array.isArray(value) || value.length > 24)
         return;
     const ids = new Set();
@@ -32,7 +33,17 @@ function parseDrops(value) {
             const relic = record(entry.relic) && typeof entry.relic.id === 'string' ? RELIC_REGISTRY.get(entry.relic.id) : undefined;
             if (!relic)
                 return;
-            drops.push({ ...common, kind, relic });
+            const offer = entry.offer;
+            if (offer !== undefined) {
+                if (!record(offer) || !isRelicSource(offer.source) || offer.source !== offerSource || !relic.pools.includes(offer.source))
+                    return;
+                const price = relicOfferPrice(offer.source, relic);
+                if (offer.price !== price)
+                    return;
+                drops.push({ ...common, kind, relic, offer: { source: offer.source, price } });
+            }
+            else
+                drops.push({ ...common, kind, relic });
         }
         else if (kind === 'gear') {
             if (!entry.collected && !record(entry.equipment))
@@ -104,6 +115,8 @@ export function parseRunSnapshot(value) {
             return;
         if (value.character !== undefined && !isCharacter(value.character))
             return;
+        if (value.veteran !== undefined && typeof value.veteran !== 'boolean')
+            return;
         const ability = CHARACTER_CATALOG[value.character ?? 'wayfarer'].ability;
         if (value.aim !== undefined && (!vector(value.aim) || Math.hypot(value.aim.x, value.aim.y) > 1.001))
             return;
@@ -139,13 +152,13 @@ export function parseRunSnapshot(value) {
         for (const entry of value.cleared) {
             if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || !floor.rooms[entry[0]] || keys.has(entry[0]))
                 return;
-            const drops = parseDrops(entry[1]);
+            const drops = parseDrops(entry[1], floor.rooms[entry[0]]?.relicSource);
             if (!drops)
                 return;
             keys.add(entry[0]);
             cleared.push([entry[0], drops]);
         }
-        const currentDrops = parseDrops(value.currentDrops);
+        const currentDrops = parseDrops(value.currentDrops, room.relicSource);
         if (!currentDrops)
             return;
         const propHp = [];

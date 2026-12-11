@@ -14,7 +14,6 @@ export const DOOR_OFFSET = {
     north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0]
 };
 const COMBAT_ROOMS = 8;
-export const FLOOR_RELIC_COUNT = COMBAT_ROOMS;
 const MAX_SEED_LENGTH = 160;
 export function readFloorSeed(parameters) {
     const seed = parameters.get('seed')?.trim();
@@ -85,10 +84,18 @@ export function createFloorGraph(seed, number = 1) {
         .flatMap(room => EXIT_DIRECTIONS.filter(direction => available(room, direction)).map(direction => ({ room, direction })));
     const conceal = secretBranches[secretStream.int(secretBranches.length)];
     addRoom(conceal.room, conceal.direction, 'secret', conceal.room.depth);
+    const sanctuaryStream = rngStream(floorSeed, 'descent:sanctuaries');
+    const serviceBranches = () => trunk.filter(room => room.depth >= 2 && room.depth <= 7).flatMap(room => EXIT_DIRECTIONS.filter(direction => available(room, direction)).map(direction => ({ room, direction })));
+    for (const kind of ['shop', 'shrine']) {
+        const choices = serviceBranches();
+        const next = choices[sanctuaryStream.int(choices.length)];
+        addRoom(next.room, next.direction, kind, next.room.depth);
+    }
     const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
     const rooms = {};
     const rankOrder = rngStream(floorSeed, 'descent:enemy-ranks').int(2) === 0 ?
         ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
+    const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop', shrine: number === 1 ? 'divine' : 'covenant' };
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
@@ -107,8 +114,9 @@ export function createFloorGraph(seed, number = 1) {
         }
         const configuration = number === 2 && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
         const rank = configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
+        const relicSource = room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind];
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
-            geometry, configuration: configuration?.id, relic, rank, boss: room === boss ? bossId : undefined });
+            geometry, configuration: configuration?.id, relic, rank, relicSource, boss: room === boss ? bossId : undefined });
     }
     return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

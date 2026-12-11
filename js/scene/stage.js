@@ -21,11 +21,12 @@ import { paintCharacter } from './characterArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory } from '../run/firstSoul.js';
-import { drawRoomDrops, paintRoomSigil, nearDrop } from '../run/lootArt.js';
+import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop } from '../run/lootArt.js';
+import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
-import { createFloorGraph, FLOOR_RELIC_COUNT, OPPOSITE_DOOR } from '../run/floorGraph.js';
+import { createFloorGraph, OPPOSITE_DOOR } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
@@ -74,6 +75,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let raf = 0, lastTime = 0, lastFrameMs = -Infinity, paused = false, initialized = false;
     let walking = ZERO, firing = false, world, combat, trial;
     let character = seeds?.character ?? 'wayfarer';
+    let veteran = seeds?.hasCampaignVictory?.() ?? false;
     let archetype = CHARACTER_CATALOG[character];
     let health = new MortalHearts(archetype.hearts);
     grantCharacterProtection(archetype, health);
@@ -83,6 +85,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
     const supplies = new RunSupplies();
     const loadout = new RunLoadout();
+    const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics });
     let hoardUnsealed = false;
     const revealedSecrets = new Set();
     const roomProps = new Map();
@@ -210,11 +213,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             lastScore = scoreText;
             updateText(score, scoreText);
         }
-        const missingRelic = drops.some(d => d.kind === 'relic' && !d.collected);
+        const missingRelic = drops.some(d => d.kind === 'relic' && !d.offer && !d.collected);
+        const offerAvailable = drops.some(d => d.offer && !d.collected);
+        const service = floorRoom?.kind === 'shop' || floorRoom?.kind === 'shrine';
         const th = floorRoom?.kind === 'secret' ? { label: 'HIDDEN CACHE', detail: 'USE CHEST', tone: 'calm', fraction: 0 }
-            : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
-                : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
-                    : threatStatus(mode, encounter?.snapshot);
+            : service ? { label: RELIC_SOURCE_LABELS[floorRoom.relicSource], detail: offerAvailable ? 'FIND THE RELIC · USE' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+                : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+                    : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
+                        : threatStatus(mode, encounter?.snapshot);
         updateText(seedLabel, floor?.seed ?? '');
         updateText(threatLabel, th.label);
         updateText(threatDetail, th.detail);
@@ -327,14 +333,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const doorChoices = floorRoom && exitOpen && visibleDoors.length > 1
             ? visibleDoors.map(door => `${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction) ? 'KEY' : floorDoorLabel(door.direction)}`).join(' · ')
             : undefined;
-        setRootData('roomPhase', doorChoices ?? (floorRoom?.kind === 'secret' ? 'USE CHEST · RETURN THROUGH THE DOOR' : mode === 'treasure'
-            ? (missingRelic ? 'CLAIM THE GOLD RELIC' : 'RETURN THROUGH THE DOOR')
-            : objectiveText({
-                mode, phase: encounter?.snapshot.phase || 'gate',
-                alive: encounter?.snapshot.enemies.filter(e => e.alive).length || 0,
-                missingRelic: !floorRoom && missingRelic,
-                roomNumber: roomIndex + 1, roomTotal: FIRST_SOUL_CHAMBERS, exitDirection: gateDirection
-            })));
+        setRootData('roomPhase', doorChoices ?? (service && offerAvailable ? 'APPROACH THE OFFERING · PRESS USE' :
+            floorRoom?.kind === 'secret' ? 'USE CHEST · RETURN THROUGH THE DOOR' : mode === 'treasure'
+                ? (missingRelic ? 'CLAIM THE GOLD RELIC' : 'RETURN THROUGH THE DOOR')
+                : objectiveText({
+                    mode, phase: encounter?.snapshot.phase || 'gate',
+                    alive: encounter?.snapshot.enemies.filter(e => e.alive).length || 0,
+                    missingRelic: !floorRoom && missingRelic,
+                    roomNumber: roomIndex + 1, roomTotal: FIRST_SOUL_CHAMBERS, exitDirection: gateDirection
+                })));
         const objective = document.documentElement.dataset.roomPhase || '';
         if (lastObjective !== objective) {
             lastObjective = objective;
@@ -344,9 +351,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         updateText(silverCounter, `SILVER ${inventory.state.silver}`);
         updateText(ledgerCurrency, `ᚠ ${inventory.state.silver} SILVER · ${roomIndex + 1}/${FIRST_SOUL_CHAMBERS} CHAMBERS`);
         const ids = inventory.state.relics;
-        const relicTotal = floor ? FLOOR_RELIC_COUNT * CAMPAIGN_FLOORS : FIRST_SOUL_RELICS.length;
+        const relicCount = floor ? String(ids.length) : `${ids.length}/${FIRST_SOUL_RELICS.length}`;
         if (ledger)
-            updateText(ledger.querySelector('summary'), `ᛟ BOUND RELICS · ${ids.length}/${relicTotal}`);
+            updateText(ledger.querySelector('summary'), `ᛟ BOUND RELICS · ${relicCount}`);
         if (displayedRelicLedger !== ids.join(',')) {
             displayedRelicLedger = ids.join(',');
             if (ledgerList) {
@@ -365,18 +372,17 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 }
             }
         }
-        if (relicReadout) {
-            const last = inventory.state.relics.at(-1);
-            const item = last ? RELIC_REGISTRY.get(last) : undefined;
-            updateText(relicReadout, item ? item.name.toUpperCase() : 'UNBOUND');
-        }
+        const nearbyOffer = drops.find(drop => drop.offer && !drop.collected && Math.hypot(drop.x - actor.x, drop.y - actor.y) < 40);
+        const last = ids.at(-1);
+        const displayRelic = nearbyOffer?.relic ?? (last ? RELIC_REGISTRY.get(last) : undefined);
+        if (relicReadout)
+            updateText(relicReadout, displayRelic ? displayRelic.name.toUpperCase() : 'UNBOUND');
         if (relicEffect) {
-            const last = inventory.state.relics.at(-1);
-            const newest = last ? RELIC_REGISTRY.get(last) : undefined;
-            updateText(relicEffect, newest?.description || 'GOLD PICKUP = NEW POWER');
+            const price = nearbyOffer?.offer?.price;
+            updateText(relicEffect, price ? `${price} SILVER · ${displayRelic.description}` : displayRelic?.description || 'GOLD PICKUP = NEW POWER');
         }
-        updateText(relicLine, `${ids.length}/${relicTotal} RELICS`);
-        updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? (floorRoom?.kind === 'secret' ? 'MIDGARD · HIDDEN CACHE' : 'MIDGARD · TREASURE CHAMBER') : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
+        updateText(relicLine, `${relicCount} RELICS`);
+        updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? `MIDGARD · ${floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER'}` : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
         // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
         // a heart is actually damaged, healed, gained or reset.
         const heartSignature = `${hs.units}/${hs.maxUnits}`;
@@ -510,6 +516,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintChamberScenery(g, world);
             drawEmberPads(g, chamberEmbers, time);
         }
+        const source = floorRoom?.relicSource;
+        if (source === 'shop' || source === 'divine' || source === 'covenant') {
+            const offering = drops.find(drop => drop.offer);
+            paintRelicVenue(g, offering?.x ?? W * .51, offering?.y ?? H * .52, source);
+        }
         motionTrails.paintGround(g, W, H, currentRoom?.family || 'ROOT', reduced.matches);
         motionTrails.paintDissolves(g, W, H, reduced.matches);
         if (exitTrail.length)
@@ -581,6 +592,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return 'HOARD';
         if (destination.kind === 'secret')
             return 'CACHE';
+        if (destination.kind === 'shop')
+            return 'SHOP';
+        if (destination.kind === 'shrine')
+            return 'SHRINE';
         if (destination.kind === 'boss')
             return 'BOSS';
         return direction === floorRoom.forward ? 'DEEPER' : 'BACK';
@@ -607,7 +622,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         world = room.geometry ? makeChamberWorld(room.geometry) : makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
         currentRoom = room.encounter;
         roomIndex = room.depth - 1;
-        mode = room.kind === 'start' ? 'practice' : room.kind === 'boss' ? 'warden' : room.kind === 'treasure' || room.kind === 'secret' ? 'treasure' : 'crypt';
+        mode = room.kind === 'start' ? 'practice' : room.kind === 'boss' ? 'warden' : room.kind === 'combat' ? 'crypt' : 'treasure';
         layoutFloorDoors();
         actor = { ...floorDoors.find(door => door.direction === arrival).arrival };
         encounter = undefined;
@@ -681,6 +696,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (room.relic)
             drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
+        const source = room.relicSource;
+        if (source) {
+            const relic = drawRelicFromPool(source, relicEligibility(), rngStream(floor.seed, `relic-source:${floor.number}:${room.id}:${source}`));
+            if (relic)
+                drops.push({ id: `${room.id}:offering`, kind: 'relic', x: width * .51, y: middleY - 38, relic, amount: 1, collected: false,
+                    offer: { source, price: relicOfferPrice(source, relic) } });
+        }
         const bossReward = room.boss ? BOSS_CATALOG[room.boss].reward : undefined;
         if (room.kind === 'combat' || room.kind === 'boss')
             drops.push({ id: `${room.id}:silver`, kind: 'silver', x: width * .61, y: middleY,
@@ -812,34 +834,36 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const bonus = loadout.talismanEffect;
         return bonus?.effect === effect ? bonus.amount : 0;
     }
+    function bindRelic(drop) {
+        const relic = drop.relic;
+        const impactState = () => ({ profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units,
+            healedUnits: health.state.healed, protection: health.protection, silver: inventory.state.silver });
+        const before = impactState();
+        drop.collected = true;
+        if (!inventory.acquire(relic.id, health))
+            return;
+        combat?.setProfile(inventory.profile());
+        feedback.add(drop, 'relic');
+        updateText(pickupInfo, `RELIC BOUND: ${relic.description}`);
+        window.dispatchEvent(new CustomEvent('runegrave:relic-acquired', { detail: { name: relic.name, rune: relic.rune,
+                effect: relic.description, change: describeRelicImpact(relic.id, before, impactState()) } }));
+    }
     function collectDrops() {
         if (health.state.dead)
             return;
         for (const drop of drops) {
-            if (drop.kind === 'chest' || drop.kind === 'gear' || !nearDrop(actor, drop))
+            if (drop.kind === 'chest' || drop.kind === 'gear' || drop.offer || !nearDrop(actor, drop))
                 continue;
             if (floorRoom && drop.kind === 'heart' && !health.canHeal)
                 continue;
             drop.collected = true;
-            if (drop.kind === 'relic' && drop.relic) {
-                const relicImpactState = () => ({ profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units,
-                    healedUnits: health.state.healed, protection: health.protection, silver: inventory.state.silver });
-                const before = relicImpactState();
-                const acquired = inventory.acquire(drop.relic.id, health);
-                combat?.setProfile(inventory.profile());
-                const change = describeRelicImpact(drop.relic.id, before, relicImpactState());
-                if (acquired) {
-                    feedback.add(drop, 'relic');
-                    if (pickupInfo)
-                        pickupInfo.textContent = `RELIC BOUND: ${drop.relic.description}`;
-                    window.dispatchEvent(new CustomEvent('runegrave:relic-acquired', { detail: { name: drop.relic.name, rune: drop.relic.rune, effect: drop.relic.description, change } }));
-                }
-            }
+            if (drop.kind === 'relic' && drop.relic)
+                bindRelic(drop);
             else if (drop.kind === 'silver') {
                 const gained = inventory.collectSilver(drop.amount + talismanBonus('silver'));
                 feedback.add(drop, 'silver', gained);
                 if (pickupInfo)
-                    pickupInfo.textContent = `+${gained} SILVER · SAVED THIS RUN (SHOPS LATER)`;
+                    pickupInfo.textContent = `+${gained} SILVER`;
             }
             else if (drop.kind === 'heart') {
                 const restored = health.heal(drop.amount + talismanBonus('heal'));
@@ -872,7 +896,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (!floorRoom || !world || paused || dead || complete || !floorDoorsOpen())
             return false;
         const distance = (point) => Math.hypot(point.x - actor.x, point.y - actor.y);
-        const nearby = drops.filter(drop => (drop.kind === 'chest' || drop.kind === 'gear') && !drop.collected && distance(drop) < 27)
+        const nearby = drops.filter(drop => (drop.kind === 'chest' || drop.kind === 'gear' || drop.offer) && !drop.collected && distance(drop) < 27)
             .sort((a, b) => distance(a) - distance(b))[0];
         const gate = floorDoors.find(door => needsHoardKey(door.direction) && distance(door.point) < 36);
         if (gate && (!nearby || distance(gate.point) < distance(nearby))) {
@@ -886,8 +910,23 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return true;
         }
         if (!nearby) {
-            updateText(pickupInfo, 'MOVE NEAR EQUIPMENT, A CHEST OR LOCK');
+            updateText(pickupInfo, 'MOVE NEAR A CHEST, LOCK, OR OFFERING');
             return false;
+        }
+        if (nearby.offer) {
+            const { source, price } = nearby.offer;
+            if (!eligibleRelics(source, relicEligibility()).some(relic => relic.id === nearby.relic?.id)) {
+                updateText(pickupInfo, 'THIS OFFERING CONFLICTS WITH YOUR RELICS');
+                return false;
+            }
+            if (price > 0 && !inventory.spendSilver(price)) {
+                updateText(pickupInfo, `OFFERING REQUIRES ${price} SILVER`);
+                return false;
+            }
+            bindRelic(nearby);
+            emitState();
+            checkpoint();
+            return true;
         }
         if (nearby.equipment) {
             const equipment = nearby.equipment;
@@ -1165,7 +1204,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim });
+            tactics: tactics.exportSave(), aim: lastAim, veteran });
     }
     function applyRun(snapshot) {
         floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1);
@@ -1179,6 +1218,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             completeOverlay.hidden = true;
         character = snapshot.character ?? 'wayfarer';
         archetype = CHARACTER_CATALOG[character];
+        veteran = snapshot.veteran ?? false;
         tactics = new CharacterTactics(archetype.ability);
         tactics.restore(snapshot.tactics);
         health = new MortalHearts(archetype.hearts);
@@ -1337,6 +1377,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 pickupInfo.textContent = 'GOLD = UPGRADE · SILVER = CURRENCY';
             if (seeds) {
                 attempt = newAttempt();
+                veteran = seeds.hasCampaignVictory?.() ?? false;
                 floor = createFloorGraph(seeds.next());
                 floorRoom = floor.rooms[floor.start];
                 world = makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);

@@ -66,7 +66,7 @@ test('registry and modifier engine are included in the static output and offline
 });
 
 test('campaign relic pools contain 40 functional relics and every Ashen relic is obtainable',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,40);
+  assert.equal(FIRST_SOUL_RELICS.length+RELIC_REGISTRY.forPool('deep-rootvault').length+RELIC_REGISTRY.activeItems.length,40);
   const pool=RELIC_REGISTRY.forPool('deep-rootvault');
   assert.equal(pool.length,30);
   const marks=pool.map(({rune,visuals})=>JSON.stringify([rune,visuals.custom]));

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.22.0 — Source-specific relics development candidate
+
+Treasure, bosses, merchants, secret caches, divine shrines, covenants, and rank trophies draw from dedicated relic pools. The draw applies quality, rarity, eligibility, and ownership. Merchants and shrines are signed branches on the seeded floors, with prices and relic descriptions visible before a player uses the pedestal.
+
 ## v0.21.0 — Four playable character identities
 
 Vargr gains damage while moving, Eira heals on combat clears, Skadi’s Disciple focuses a double-damage shot while standing still, and Brynja can guard frontal attacks and counter. Character selection and ability status use the pause menu and exterior grips. Each hero has a separate resumable campaign.

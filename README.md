@@ -1,3 +1,7 @@
+## v0.22.0 candidate — Merchant and shrine relics
+
+Watch for **SHOP** and **SHRINE** doors. Merchants and covenants exchange relics for silver. Shrine, guardian, hidden-cache, and special rewards have their own relic pools. Approach a pedestal to read the offer, then press **USE** to claim or buy it.
+
 ## v0.21.0 candidate — Four playable heroes
 
 Choose Vargr or Eira from the pause menu. Vargr hits harder on the move, and Eira heals after combat. Defeat the Ash Vowguard to unlock Brynja’s shield and countershot. A victory as Vargr also unlocks Skadi’s Disciple, who can focus a powerful shot by standing still. Each hero has a separate saved descent.

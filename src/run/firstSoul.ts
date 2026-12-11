@@ -79,6 +79,12 @@ export class FirstSoulInventory {
     this.silver+=base+bonus;
     return base+bonus;
   }
+  spendSilver(amount:number):boolean {
+    if(!Number.isSafeInteger(amount)||amount<1)throw new RangeError('Invalid silver cost');
+    if(this.silver<amount)return false;
+    this.silver-=amount;
+    return true;
+  }
   roomCleared(health:MortalHearts){
     const reward=applyRelicRewards(this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear'),health);
     this.healed+=reward.healed;

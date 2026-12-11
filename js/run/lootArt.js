@@ -5,8 +5,47 @@ import { paintRelicInk } from '../scene/relicInk.js';
 import { paintSupplyProp } from '../scene/supplyArt.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand } from './sagaPlinthArt.js';
+import { RELIC_SOURCE_LABELS } from './relicPools.js';
 /** Mechanics-accurate small engravings: exact values from the eight functional relics. */
 export const RELIC_PEDESTAL_BONUS = Object.freeze(Object.fromEntries(RELIC_REGISTRY.forPool('first-soul').map(item => [item.id, item.visuals.pedestal])));
+export function paintRelicVenue(g, x, y, source) {
+    g.save();
+    g.translate(x, y);
+    g.strokeStyle = source === 'shop' ? '#a28555' : source === 'divine' ? '#adc9a1' : '#ac8db5';
+    g.lineWidth = 1.6;
+    const beam = source === 'shop' ? 27 : 39;
+    g.beginPath();
+    g.ellipse(0, 0, beam, 11, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.ellipse(0, 0, beam - 6, 7, 0, 0, Math.PI * 2);
+    g.stroke();
+    if (source === 'shop') {
+        for (const sign of [-1, 1]) {
+            g.strokeRect(sign * 39 - 6, -3, 12, 6);
+            g.beginPath();
+            g.moveTo(sign * 39, -8);
+            g.lineTo(sign * 39, 8);
+            g.stroke();
+        }
+    }
+    else {
+        for (let i = 0; i < 4; i++) {
+            const angle = Math.PI * .5 * i;
+            g.save();
+            g.rotate(angle);
+            g.beginPath();
+            g.moveTo(0, -15);
+            g.lineTo(-4, -19);
+            g.lineTo(0, -24);
+            g.lineTo(4, -19);
+            g.closePath();
+            g.stroke();
+            g.restore();
+        }
+    }
+    g.restore();
+}
 export function paintRoomSigil(g, W, H, t, room) {
     const x = W * .5, y = Math.min(H - 33, H * .39), col = room.accent;
     g.save();
@@ -103,9 +142,10 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
             g.strokeRect(-41, -41, 82, 12);
             g.fillStyle = color;
             g.font = 'bold 7px system-ui,sans-serif';
-            g.fillText(`RELIC · ${custom ? drop.relic.name : crest.label}`, 0, -33, 76);
+            const source = drop.offer ? RELIC_SOURCE_LABELS[drop.offer.source] : 'RELIC';
+            g.fillText(`${source} · ${custom ? drop.relic.name : crest.label}`, 0, -33, 76);
             // Under-pedestal tablet avoids collision with the actual door plaque.
-            const bonus = drop.relic.visuals.pedestal;
+            const bonus = drop.offer ? (drop.offer.price ? `USE · ${drop.offer.price} SILVER` : 'USE · CLAIM RELIC') : drop.relic.visuals.pedestal;
             g.fillStyle = '#0b1b1dcc';
             g.fillRect(-41, 23, 82, 12);
             g.fillStyle = '#cfe8ce';

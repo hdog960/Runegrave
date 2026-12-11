@@ -1,7 +1,7 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { FOCUS_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
-import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { isRelicSource, RELIC_REGISTRY, type RelicSource } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
 import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts, type HeartSave } from '../health/mortalHearts.js';
@@ -16,6 +16,7 @@ import { createFloorGraph } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
+import { relicOfferPrice } from './relicPools.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
 export type RunSnapshot = Readonly<{
@@ -25,6 +26,7 @@ export type RunSnapshot = Readonly<{
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
   chamberSeconds:number; chamberContacts:number;
   tactics?:CharacterAbilitySave; aim?:Vec2;
+  veteran?:boolean;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -33,7 +35,7 @@ const whole=(value:unknown,min=0,max=100_000):value is number=>finite(value,min,
 const text=(value:unknown,max:number):value is string=>typeof value==='string'&&value.length>0&&value.length<=max;
 const vector=(value:unknown):value is Vec2&Record<string,unknown>=>record(value)&&finite(value.x)&&finite(value.y);
 
-function parseDrops(value:unknown):RoomDrop[]|undefined {
+function parseDrops(value:unknown,offerSource?:RelicSource):RoomDrop[]|undefined {
   if(!Array.isArray(value)||value.length>24)return;
   const ids=new Set<string>();
   const drops:RoomDrop[]=[];
@@ -45,7 +47,13 @@ function parseDrops(value:unknown):RoomDrop[]|undefined {
     if(kind==='relic'){
       const relic=record(entry.relic)&&typeof entry.relic.id==='string'?RELIC_REGISTRY.get(entry.relic.id as RelicId):undefined;
       if(!relic)return;
-      drops.push({...common,kind,relic});
+      const offer=entry.offer;
+      if(offer!==undefined){
+        if(!record(offer)||!isRelicSource(offer.source)||offer.source!==offerSource||!relic.pools.includes(offer.source))return;
+        const price=relicOfferPrice(offer.source,relic);
+        if(offer.price!==price)return;
+        drops.push({...common,kind,relic,offer:{source:offer.source,price}});
+      }else drops.push({...common,kind,relic});
     }else if(kind==='gear'){
       if(!entry.collected&&!record(entry.equipment))return;
       if(entry.equipment){
@@ -98,6 +106,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !finite(value.world.x,240,700)||!finite(value.world.y,148,1000)||!finite(value.chamberSeconds,0,100_000)||
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
     if(value.character!==undefined&&!isCharacter(value.character))return;
+    if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
     const ability=CHARACTER_CATALOG[value.character??'wayfarer'].ability;
     if(value.aim!==undefined&&(!vector(value.aim)||Math.hypot(value.aim.x,value.aim.y)>1.001))return;
     if(value.tactics!==undefined){
@@ -123,11 +132,11 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const keys=new Set<string>();
     for(const entry of value.cleared){
       if(!Array.isArray(entry)||entry.length!==2||typeof entry[0]!=='string'||!floor.rooms[entry[0]]||keys.has(entry[0]))return;
-      const drops=parseDrops(entry[1]);
+      const drops=parseDrops(entry[1],floor.rooms[entry[0]]?.relicSource);
       if(!drops)return;
       keys.add(entry[0]);cleared.push([entry[0],drops]);
     }
-    const currentDrops=parseDrops(value.currentDrops);
+    const currentDrops=parseDrops(value.currentDrops,room.relicSource);
     if(!currentDrops)return;
     const propHp:Array<[string,number]>=[];
     const props=new Set<string>();

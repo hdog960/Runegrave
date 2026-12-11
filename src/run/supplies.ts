@@ -45,7 +45,7 @@ export const CHESTS:Readonly<Record<ChestKind,Readonly<{label:string;key:boolean
 
 export type ChamberSupply = ChestReward | Readonly<{kind:'chest';chest:ChestKind;amount:1}>;
 
-export function chamberSupplies(kind:'start'|'combat'|'treasure'|'secret'|'boss',depth:number):readonly ChamberSupply[] {
+export function chamberSupplies(kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'shrine',depth:number):readonly ChamberSupply[] {
   if(kind==='secret')return [{kind:'chest',chest:'hidden',amount:1}];
   if(kind==='treasure')return [{kind:'chest',chest:'gilded',amount:1}];
   if(kind!=='combat')return [];
