@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.18.0 — Save and resume development candidate
+
+The current seeded run uses versioned IndexedDB snapshots, with data validation, a prior snapshot for recovery, and portable JSON backup actions. Completed runs also record a victory in a separate profile. Owner Gate A acceptance remains open. The next development milestone is the v0.19 miniature campaign.
+
 ## v0.17.0 — Destructibles and hidden chambers development candidate
 
 The seeded Rootvault has a bombable secret passage in addition to the keyed hoard. Stage geometry and rewards now persist ordinary and reinforced prop destruction during backtracking. Owner Gate A acceptance remains open. The next development milestone is v0.18 save and resume.

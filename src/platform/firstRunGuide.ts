@@ -21,7 +21,7 @@ export function objectiveText(s:ObjectiveContext):string {
   return `ROOM ${s.roomNumber}/${s.roomTotal} · DEFEAT ${s.alive} ENEM${s.alive===1?'Y':'IES'}`;
 }
 
-export function installFirstRunGuide(controls:Pick<TwinStickControls,'setPaused'>):void {
+export function installFirstRunGuide(controls:Pick<TwinStickControls,'setPaused'>,showInitial=true):void {
   const guide=document.querySelector<HTMLElement>('#guide-overlay');
   const pause=document.querySelector<HTMLElement>('#pause-overlay');
   const start=document.querySelector<HTMLButtonElement>('#guide-start-btn');
@@ -51,5 +51,5 @@ export function installFirstRunGuide(controls:Pick<TwinStickControls,'setPaused'
   },true);
   let hasSeen=false;
   try{hasSeen=localStorage.getItem(GUIDE_SEEN_KEY)==='seen';}catch{/* show guidance */}
-  if(!hasSeen)show();
+  if(showInitial&&!hasSeen)show();
 }

@@ -12,14 +12,15 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.14 Data-driven relic registry | Implemented and locally verified | `2889f19`, data-driven modifiers and events, rarity-weighted hoard rewards, 341 passing tests, and a Chromium completion run. |
 | v0.15 Active relics, charges, and talisman slot | Implemented and locally verified | `4850f5d`, two active relics, two talismans, two held consumables, 345 passing tests, and a Chromium completion run. |
 | v0.16 Boss phase architecture | Implemented and locally verified | `edc113b`, three distinct bosses, scheduled telegraphed volleys, 350 passing tests, and completed Chromium runs against both new bosses. |
-| v0.17 Destructibles and hidden chambers | Implemented and locally verified | A seeded concealed cache, two breakable prop types, 354 passing tests, and a Chromium secret route clear. |
-| v0.18 Robust save and resume | Next | IndexedDB snapshots, migration and backup validation, separate long-term progression, and PWA update safety. |
+| v0.17 Destructibles and hidden chambers | Implemented and locally verified | `ada84d8`, a seeded concealed cache, two breakable prop types, 354 passing tests, and a Chromium secret route clear. |
+| v0.18 Robust save and resume | Implemented and locally verified | Versioned IndexedDB snapshots, previous-save recovery, validated JSON backups, permanent victory records, and 358 passing tests. |
+| v0.19 First complete miniature game | Next | Multiple floors, a campaign win, a second playable character, permanent rewards, and the planned content totals. |
 
 ## Open qualification
 
 - Gate A owner judgment of artwork, physical-iPhone controls, and native installed PWA behavior.
 - The full 1.0 baseline audit and formal phase closeout are still open beyond the verified build and test evidence above. The original design and [release roadmap](ROADMAP.md) govern the remaining milestone sequence.
-- This floor still uses run-local state. Multi-floor progression and robust run-save migration are later milestones.
+- The seeded candidate has one floor, with IndexedDB save and resume. Multi-floor progression and the v0.19 content targets are in the next milestone.
 
 ## Resume development
 

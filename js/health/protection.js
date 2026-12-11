@@ -64,6 +64,16 @@ export class HeartProtection {
         this.retaliation = 0;
         return pending;
     }
+    restore({ spirit, cursed, bone }) {
+        const good = (value, maximum) => Number.isSafeInteger(value) && value >= 0 && value <= maximum;
+        if (!good(spirit, MAX_SPIRIT) || !good(cursed, MAX_CURSED) || !Array.isArray(bone) || bone.length > MAX_BONES ||
+            bone.some(value => !good(value, BONE_CAPACITY)))
+            throw new RangeError('Invalid saved heart protection');
+        this.spirit = spirit;
+        this.cursed = cursed;
+        this.bone.splice(0, this.bone.length, ...bone);
+        this.retaliation = 0;
+    }
     reset() {
         this.spirit = 0;
         this.cursed = 0;

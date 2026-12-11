@@ -1,3 +1,7 @@
+## v0.18.0 candidate — Save and resume
+
+The seeded run autosaves to this browser. Reopening the same seed restores the room, equipment, enemy state, opened passages, and collected rewards. Pause and open **Save and backup** to save immediately or export and import a JSON backup. The backup is portable across browsers running the same save format.
+
 ## v0.17.0 candidate — Hidden caches and destructibles
 
 Cracked masonry marks a concealed passage. Plant a bomb nearby to expose it, then enter and use the hidden cache. Soulbolts break ordinary crates, and bombs break reinforced wardstones. Destroyed props and opened passages stay cleared when you backtrack.

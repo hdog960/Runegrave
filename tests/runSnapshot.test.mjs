@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createFloorGraph } from '../dist/js/run/floorGraph.js';
+import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
+import { decodeRunBackup } from '../dist/js/platform/saveController.js';
+import { RUN_SAVE_SCHEMA, runSlot } from '../dist/js/platform/runSaves.js';
+import { MortalHearts } from '../dist/js/health/mortalHearts.js';
+import { HostileEncounter } from '../dist/js/enemies/encounters.js';
+import { makeRootvaultWorld } from '../dist/js/physics/world.js';
+import { encounterPlan } from '../dist/js/run/firstSoul.js';
+import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
+
+const setup=()=>{
+  const seed='save-audit';
+  const floor=createFloorGraph(seed);
+  const room=floor.rooms['1,0'];
+  const hero={x:130,y:102};
+  const world=makeRootvaultWorld(420,235);
+  const health=new MortalHearts();
+  health.grantProtection('spirit',2);
+  const encounter=new HostileEncounter(world,'crypt',hero,encounterPlan(room.encounter));
+  encounter.step(1/120,hero,health);
+  const snapshot={attempt:'run-23-9',seed,room:room.id,outcome:'running',actor:hero,world:{x:420,y:235},
+    health:health.exportSave(),inventory:{silver:13,heartsRestored:0,relics:['wyrd-fang']},supplies:{keys:1,bombs:2},
+    loadout:{active:{slot:'active',id:'ward-knot',charge:1}},revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],
+    encounter:encounter.exportSave(),chamberSeconds:.2,chamberContacts:0};
+  return {snapshot,encounter,world,hero,room};
+};
+
+test('versioned run backups preserve position, combat, health, relics, supplies, and active charge',()=>{
+  const {snapshot,world,hero,room}=setup();
+  const restored=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:snapshot})));
+  assert.deepEqual(restored.actor,hero);
+  assert.deepEqual(restored.health,snapshot.health);
+  assert.deepEqual(restored.inventory,snapshot.inventory);
+  assert.deepEqual(restored.supplies,snapshot.supplies);
+  assert.deepEqual(restored.loadout,snapshot.loadout);
+  const resumed=new HostileEncounter(world,'crypt',hero,encounterPlan(room.encounter));
+  resumed.restore(restored.encounter,restored.world);
+  assert.deepEqual(resumed.exportSave(),{...snapshot.encounter,enemies:snapshot.encounter.enemies.map(enemy=>({...enemy,bossCast:undefined}))});
+  assert.equal(decodeRunBackup({schema:1,run:snapshot}),undefined);
+  assert.notEqual(runSlot('save-audit'),runSlot(undefined));
+});
+
+test('restore rejects malformed game state before touching the live world',()=>{
+  const {snapshot}=setup();
+  assert.equal(parseRunSnapshot({...snapshot,room:'missing'}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,encounter:undefined}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,actor:{x:NaN,y:1}}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,supplies:{keys:-1,bombs:2}}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,loadout:{active:{slot:'active',id:'ward-knot',charge:5}}}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,inventory:{...snapshot.inventory,relics:['wyrd-fang','wyrd-fang']}}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,currentDrops:[{id:'test',x:99,y:99,amount:2,kind:'bad',collected:false}]}),undefined);
+});
+
+test('stored loot resolves its relic effect from the canonical catalog',()=>{
+  const {snapshot}=setup();
+  const drop={id:'one',kind:'relic',x:210,y:108,amount:1,collected:false,relic:{id:'wyrd-fang',name:'overridden'}};
+  const parsed=parseRunSnapshot({...snapshot,currentDrops:[drop]});
+  assert.equal(parsed.currentDrops[0].relic,RELIC_REGISTRY.require('wyrd-fang'));
+});
+
+test('offline includes save support and the update waits for a safe checkpoint',()=>{
+  const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+  const worker=read('../dist/sw.js');
+  const pwa=read('../dist/js/platform/pwa.js');
+  for(const path of ['platform/runSaves','platform/saveController','run/runSnapshot']){
+    assert.equal(read(`../dist/js/${path}.js`),read(`../js/${path}.js`));
+    assert.ok(worker.includes(`./js/${path}.js`));
+  }
+  assert.ok(pwa.indexOf('await prepareUpdate()')<pwa.indexOf("worker.postMessage({ type: 'ACTIVATE_UPDATE' })"));
+});

@@ -2,6 +2,7 @@ import { APP_VERSION } from './core/version.js';
 import { mountStage } from './scene/stage.js';
 import { TwinStickControls } from './input/twinStick.js';
 import { preparePwa } from './platform/pwa.js';
+import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { readFloorSeed } from './run/floorGraph.js';
@@ -36,9 +37,24 @@ const canvas=document.querySelector<HTMLCanvasElement>('#gameplay-canvas');
 if(!canvas)throw new Error('Missing center-only game canvas');
 let stage:ReturnType<typeof mountStage>|undefined;
 const controls=new TwinStickControls(paused=>stage?.setPaused(paused));
-stage=mountStage(canvas,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{initial:newSeed(),next:newSeed});
-installFirstRunGuide(controls);
-installRelicDiscovery(controls);
+function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
+  stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
+    initial:session?.restore?.seed??newSeed(),next:newSeed,saved:session?.restore,onRestoreFailure:session?.restoreFailure
+  });
+  installFirstRunGuide(controls,!session?.restore);
+  installRelicDiscovery(controls);
+  const running=stage;
+  session?.bind({snapshot:running.saveRun,restore:snapshot=>{
+    if(!running.restoreRun(snapshot))return false;
+    const terminal=running.getHealth().dead||running.isComplete();
+    controls.setDead(terminal);
+    if(!terminal){controls.setPaused(false);running.setPaused(false);}
+    return true;
+  }});
+  void preparePwa(session?.beforeUpdate);
+}
+if(firstSoul)begin();
+else void startRunSaves(explicitSeed).then(begin);
 document.querySelector<HTMLButtonElement>('#active-relic-btn')?.addEventListener('click',()=>stage?.activateRelic());
 document.querySelector<HTMLButtonElement>('#consume-item-btn')?.addEventListener('click',()=>stage?.consumeHeld());
 document.querySelector<HTMLButtonElement>('#rune-bomb-btn')?.addEventListener('click',()=>stage?.plantBomb());
@@ -62,4 +78,3 @@ window.addEventListener('keydown',event=>{
 document.documentElement.dataset.version=APP_VERSION;
 document.documentElement.dataset.plannedRealms=String(PLANNED_REALMS.length);
 window.addEventListener('pageshow',()=>{stage?.resize();controls.refreshStatus();});
-void preparePwa();

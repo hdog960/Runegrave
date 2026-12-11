@@ -1,17 +1,29 @@
 /** Home Screen / offline registration. Updates require an explicit button press. */
-export async function preparePwa() {
+export async function preparePwa(prepareUpdate = async () => true) {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     document.documentElement.dataset.displayMode = isStandalone ? 'standalone' : 'browser';
     if (!('serviceWorker' in navigator))
         return;
     const banner = document.getElementById('pwa-update');
-    const apply = document.getElementById('apply-update');
+    const apply = document.querySelector('#apply-update');
     let refreshRequested = false;
     const offerUpdate = (worker) => {
         if (!worker || !banner || !apply)
             return;
         banner.hidden = false;
-        apply.onclick = () => { refreshRequested = true; worker.postMessage({ type: 'ACTIVATE_UPDATE' }); };
+        apply.onclick = async () => {
+            apply.disabled = true;
+            try {
+                if (!await prepareUpdate())
+                    return;
+                refreshRequested = true;
+                worker.postMessage({ type: 'ACTIVATE_UPDATE' });
+            }
+            finally {
+                if (!refreshRequested)
+                    apply.disabled = false;
+            }
+        };
     };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshRequested)
         window.location.reload(); });

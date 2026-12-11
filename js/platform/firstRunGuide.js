@@ -15,7 +15,7 @@ export function objectiveText(s) {
         return 'BOSS: DODGE WARNINGS · FIRE BACK';
     return `ROOM ${s.roomNumber}/${s.roomTotal} · DEFEAT ${s.alive} ENEM${s.alive === 1 ? 'Y' : 'IES'}`;
 }
-export function installFirstRunGuide(controls) {
+export function installFirstRunGuide(controls, showInitial = true) {
     const guide = document.querySelector('#guide-overlay');
     const pause = document.querySelector('#pause-overlay');
     const start = document.querySelector('#guide-start-btn');
@@ -61,6 +61,6 @@ export function installFirstRunGuide(controls) {
         hasSeen = localStorage.getItem(GUIDE_SEEN_KEY) === 'seen';
     }
     catch { /* show guidance */ }
-    if (!hasSeen)
+    if (showInitial && !hasSeen)
         show();
 }

@@ -95,6 +95,24 @@ export class MortalHearts {
         this.units = Math.min(this.maxUnits, this.units + 2);
         return true;
     }
+    exportSave() { return { mortal: this.state, protection: this.protection }; }
+    restore({ mortal, protection }) {
+        const { units, maxUnits, grace, dead, hits, blocked, healed, source } = mortal;
+        if (!Number.isSafeInteger(maxUnits) || maxUnits < 2 || maxUnits > 24 || maxUnits % 2 !== 0 ||
+            !Number.isSafeInteger(units) || units < 0 || units > maxUnits || !Number.isFinite(grace) || grace < 0 || grace > 1 ||
+            typeof dead !== 'boolean' || dead !== (units === 0) || [hits, blocked, healed].some(value => !Number.isSafeInteger(value) || value < 0) ||
+            source !== null && (typeof source !== 'string' || source.length > 64))
+            throw new RangeError('Invalid saved Mortal Hearts');
+        this.shield.restore(protection);
+        this.units = units;
+        this.maxUnits = maxUnits;
+        this.grace = grace;
+        this.dead = dead;
+        this.hits = hits;
+        this.blocked = blocked;
+        this.healed = healed;
+        this.source = source;
+    }
     reset() {
         this.maxUnits = this.initialMaxUnits;
         this.units = this.maxUnits;

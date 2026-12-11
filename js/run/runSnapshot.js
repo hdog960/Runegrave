@@ -1,0 +1,158 @@
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { ENEMY_KINDS } from '../enemies/encounters.js';
+import { MortalHearts } from '../health/mortalHearts.js';
+import { isHeartPickup } from '../health/heartPickups.js';
+import { propKindAt } from './chamberProps.js';
+import { createFloorGraph } from './floorGraph.js';
+import { FirstSoulInventory } from './firstSoul.js';
+import { RunLoadout } from './loadout.js';
+import { CHESTS, RunSupplies } from './supplies.js';
+export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+const finite = (value, min = -1000, max = 1000) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+const whole = (value, min = 0, max = 100_000) => finite(value, min, max) && Number.isSafeInteger(value);
+const text = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
+const vector = (value) => record(value) && finite(value.x) && finite(value.y);
+function parseDrops(value) {
+    if (!Array.isArray(value) || value.length > 24)
+        return;
+    const ids = new Set();
+    const drops = [];
+    for (const entry of value) {
+        if (!record(entry) || !text(entry.id, 100) || ids.has(entry.id) || !vector(entry) || !whole(entry.amount, 1, 100) ||
+            !text(entry.kind, 24) || typeof entry.collected !== 'boolean')
+            return;
+        const { x, y, kind, id, amount, collected } = entry;
+        const common = { x, y, id, amount, collected };
+        if (kind === 'relic') {
+            const relic = record(entry.relic) && typeof entry.relic.id === 'string' ? RELIC_REGISTRY.get(entry.relic.id) : undefined;
+            if (!relic)
+                return;
+            drops.push({ ...common, kind, relic });
+        }
+        else if (kind === 'gear') {
+            if (!entry.collected && !record(entry.equipment))
+                return;
+            if (entry.equipment) {
+                const sample = new RunLoadout();
+                sample.equip(entry.equipment);
+                const equipment = sample.state.active ?? sample.state.talisman ?? sample.state.consumable;
+                if (!equipment)
+                    return;
+                drops.push({ ...common, kind, equipment });
+            }
+            else
+                drops.push({ ...common, kind });
+        }
+        else if (kind === 'chest') {
+            if (typeof entry.chest !== 'string' || !Object.hasOwn(CHESTS, entry.chest))
+                return;
+            drops.push({ ...common, kind, chest: entry.chest });
+        }
+        else if (kind === 'silver' || kind === 'heart' || kind === 'key' || kind === 'bomb' || isHeartPickup(kind)) {
+            drops.push({ ...common, kind });
+        }
+        else
+            return;
+        ids.add(id);
+    }
+    return drops;
+}
+function parseEncounter(value, contract, boss) {
+    if (!record(value) || !['locked', 'gate'].includes(value.phase) || !whole(value.wave, 1, 3) || !whole(value.kills, 0, 9) ||
+        !whole(value.cursor, 0, 1_000_000) || typeof value.bossDefeated !== 'boolean' || !Array.isArray(value.enemies) ||
+        value.enemies.length < 1 || value.enemies.length > 9)
+        return;
+    if (contract === 'boss' && (value.enemies.length !== 1 || value.enemies[0]?.bossId !== boss || value.enemies[0]?.kind !== 'warden'))
+        return;
+    const ids = new Set();
+    for (const enemy of value.enemies) {
+        if (!record(enemy) || !text(enemy.id, 120) || ids.has(enemy.id) || !vector(enemy) || !finite(enemy.hp, 0, 1000) ||
+            !finite(enemy.maxHp, 1, 1000) || enemy.hp > enemy.maxHp || !finite(enemy.radius, 1, 30) ||
+            !finite(enemy.flash, 0, 1) || !finite(enemy.cooldown, 0, 20) || !finite(enemy.windup, -1, 20) ||
+            !finite(enemy.dx, -2, 2) || !finite(enemy.dy, -2, 2) || !finite(enemy.time, 0, 100_000) ||
+            !whole(enemy.phase, 1, 3) || !whole(enemy.attackCount, 0, 1_000_000) || typeof enemy.alive !== 'boolean' ||
+            !['idle', 'warning', 'charge', 'hidden', 'recover'].includes(enemy.state))
+            return;
+        if ((enemy.hp > 0) !== enemy.alive)
+            return;
+        if (contract === 'combat' && !ENEMY_KINDS.includes(enemy.kind))
+            return;
+        if (enemy.bossCast !== undefined && (!record(enemy.bossCast) || !text(enemy.bossCast.id, 50)))
+            return;
+        ids.add(enemy.id);
+    }
+    return value;
+}
+/** Validate a storage or import payload before it can mutate the playing stage. */
+export function parseRunSnapshot(value) {
+    try {
+        if (!record(value) || !text(value.attempt, 96) || !/^[a-z0-9-]+$/.test(value.attempt) || !text(value.seed, 160) || !text(value.room, 32) ||
+            !['running', 'dead', 'complete'].includes(value.outcome) || !vector(value.actor) || !vector(value.world) ||
+            !finite(value.world.x, 240, 700) || !finite(value.world.y, 148, 1000) || !finite(value.chamberSeconds, 0, 100_000) ||
+            !whole(value.chamberContacts) || typeof value.hoardUnlocked !== 'boolean')
+            return;
+        const floor = createFloorGraph(value.seed);
+        const room = floor.rooms[value.room];
+        if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
+            return;
+        const health = new MortalHearts();
+        health.restore(value.health);
+        if (health.state.dead !== (value.outcome === 'dead'))
+            return;
+        new FirstSoulInventory().restore(value.inventory);
+        new RunSupplies().restore(value.supplies);
+        new RunLoadout().restore(value.loadout);
+        if (!Array.isArray(value.revealed) || value.revealed.length > 2 || value.revealed.some(id => typeof id !== 'string' || floor.rooms[id]?.kind !== 'secret'))
+            return;
+        if (room.kind === 'secret' && !value.revealed.includes(room.id))
+            return;
+        if (!Array.isArray(value.cleared) || value.cleared.length > Object.keys(floor.rooms).length || !Array.isArray(value.propHp) || value.propHp.length > 8)
+            return;
+        const cleared = [];
+        const keys = new Set();
+        for (const entry of value.cleared) {
+            if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || !floor.rooms[entry[0]] || keys.has(entry[0]))
+                return;
+            const drops = parseDrops(entry[1]);
+            if (!drops)
+                return;
+            keys.add(entry[0]);
+            cleared.push([entry[0], drops]);
+        }
+        const currentDrops = parseDrops(value.currentDrops);
+        if (!currentDrops)
+            return;
+        const propHp = [];
+        const props = new Set();
+        for (const entry of value.propHp) {
+            if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || props.has(entry[0]))
+                return;
+            const propRoom = floor.rooms[entry[0]];
+            const kind = propRoom?.kind === 'combat' ? propKindAt(propRoom.depth) : undefined;
+            if (!kind || !finite(entry[1], 0, kind === 'crate' ? 4 : 6))
+                return;
+            props.add(entry[0]);
+            propHp.push([entry[0], entry[1]]);
+        }
+        const encounter = room.kind === 'boss' || room.kind === 'combat' ? parseEncounter(value.encounter, room.kind, room.boss) : undefined;
+        if (value.encounter && !encounter || !keys.has(room.id) && (room.kind === 'combat' || room.kind === 'boss') && !encounter ||
+            encounter?.phase === 'gate' && !keys.has(room.id) || value.outcome === 'complete' && !keys.has(room.id))
+            return;
+        if (value.trial !== undefined) {
+            const trial = value.trial;
+            if (room.kind !== 'start' || !record(trial) || !finite(trial.seconds, 0, 100_000) || !whole(trial.contacts) || !whole(trial.healEvents) ||
+                typeof trial.ready !== 'boolean' || !finite(trial.cooldown, 0, 10))
+                return;
+        }
+        let bomb;
+        if (value.bomb !== undefined) {
+            if (!record(value.bomb) || !vector(value.bomb.position) || !finite(value.bomb.remaining, -.24, 1))
+                return;
+            bomb = { position: { ...value.bomb.position }, remaining: value.bomb.remaining };
+        }
+        return { ...value, currentDrops, cleared, propHp, encounter, bomb };
+    }
+    catch {
+        return;
+    }
+}

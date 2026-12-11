@@ -215,6 +215,26 @@ export class HostileEncounter {
         return { room: this.room, phase: this.state, wave: this.wave, kills: this.kills, bossDefeated: this.bossDefeated,
             bossPhase: boss?.phase ?? 0, bossId: boss?.bossId, enemies: this.enemies, projectiles: this.projectiles, shots: this.shots };
     }
+    exportSave() {
+        return { phase: this.state, wave: this.wave, kills: this.kills, cursor: this.bossCursor,
+            bossDefeated: this.bossDefeated, enemies: this.enemies.map(enemy => ({ ...enemy })) };
+    }
+    /** Resize saved coordinates if a reader has a different gameplay viewport. */
+    restore(save, previousSize) {
+        const enemies = save.enemies.map(enemy => {
+            const point = { x: enemy.x * this.world.width / previousSize.x, y: enemy.y * this.world.height / previousSize.y };
+            const legal = enemy.alive ? safeSpawn(this.world, point, enemy.radius) : point;
+            const bossCast = enemy.bossCast && this.boss?.phases.flatMap(phase => phase.attacks).find(attack => attack.id === enemy.bossCast?.id);
+            return { ...enemy, ...legal, bossCast };
+        });
+        this.state = save.phase;
+        this.wave = save.wave;
+        this.kills = save.kills;
+        this.bossCursor = save.cursor;
+        this.bossDefeated = save.bossDefeated;
+        this.enemies.splice(0, this.enemies.length, ...enemies);
+        this.projectiles.length = 0;
+    }
     spawnWave(wave) {
         this.wave = wave;
         const kinds = this.plan?.waves[wave - 1] ?? (wave === 1 ? ['draugr', 'wisp', 'archer'] : ['charger', 'sentinel', 'shade']);

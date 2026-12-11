@@ -38,7 +38,7 @@
       <header class="screen-status" data-hud aria-label="Run HUD outside gameplay canvas">
         <span class="status-crest">ᛟ</span><span class="status-name">RUNEGRAVE</span>
         <span class="status-middle">MIDGARD <i>·</i> THE FIRST SOUL</span>
-        <span class="status-version" data-release>v0.17</span>
+        <span class="status-version" data-release>v0.18</span>
       </header>
       <div id="world-frame" class="world-frame" aria-label="Unobstructed center-only combat world: connected first-soul rooms, runic relic pickups and original Norse enemies">
         <canvas id="gameplay-canvas" width="420" height="240" aria-label="Midgard Rootvault: Soulbolt combat, hostile enemies, Rootbound Warden, Mortal Hearts and safe exits">Your browser does not support canvas.</canvas>
@@ -72,6 +72,12 @@
               <label><span>THUMBSTICK DEAD ZONE</span><input id="dead-zone" type="range" min="8" max="30" step="2" value="14"></label>
             </div>
             <details id="run-ledger" class="run-ledger"><summary>ᛟ BOUND RELICS · 0/8</summary><div class="ledger-contents"><ol id="ledger-relics"><li>Fate has not yet bound a relic.</li></ol><p data-ledger-currency>SILVER 0 · ENCOUNTER REWARDS</p><p class="equipped-items" data-equipped-items></p></div></details>
+            <details id="run-save-panel" class="run-ledger" hidden><summary>SAVE AND BACKUP</summary><div class="ledger-contents">
+              <p role="status" data-save-status>Checking this device’s storage.</p><p data-save-wins></p>
+              <div class="save-actions"><button type="button" id="save-run-btn" class="guide-replay-btn">SAVE NOW</button><button type="button" id="export-run-btn" class="guide-replay-btn">EXPORT</button></div>
+              <label class="save-import">IMPORT BACKUP<input type="file" accept="application/json,.json" id="import-run-file"></label>
+              <small>Back up your run before clearing browser data.</small>
+            </div></details>
             <details id="threat-guide" class="run-ledger threat-guide"><summary>⚔ THREAT RUNES · ENEMY ATTACK GUIDE</summary><div class="ledger-contents threat-contents"><ul>
               <li><strong>DRAUGR · CLAW</strong> — Keep moving; it follows you into melee.</li>
               <li><strong>WISP · SPIRIT SHOT</strong> — Circles you; dodge the pale-blue shot.</li>

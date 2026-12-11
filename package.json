@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.17 hidden chambers and destructibles in seeded Rootvault floors",
+  "description": "RUNEGRAVE v0.18 resumable seeded floors with local backup and recovery",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

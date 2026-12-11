@@ -75,5 +75,16 @@ export class FirstSoulInventory {
         this.healed += applyRelicHealing(this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'room-clear'), health);
     }
     profile() { return relicCombatProfile(this.relics); }
+    restore({ silver, heartsRestored, relics }) {
+        if (!Number.isSafeInteger(silver) || silver < 0 || !Number.isSafeInteger(heartsRestored) || heartsRestored < 0 ||
+            !Array.isArray(relics) || relics.length > this.registry.items.length || new Set(relics).size !== relics.length ||
+            relics.some(id => !this.registry.get(id)))
+            throw new RangeError('Invalid saved inventory');
+        this.owned.clear();
+        for (const id of relics)
+            this.owned.add(id);
+        this.silver = silver;
+        this.healed = heartsRestored;
+    }
     reset() { this.owned.clear(); this.silver = 0; this.healed = 0; }
 }

@@ -1,3 +1,9 @@
+## v0.18.0 — Run saves and recovery
+
+- Added versioned IndexedDB snapshots with a previous-save backup, revision checks, and separate lifetime victory records.
+- Added pause-menu save, export, and import actions. Invalid backups are rejected before gameplay changes. Seed replay slots and the main run use separate records.
+- Explicit PWA updates capture a checkpoint before activation. Recovery restores the current battle and drops airborne projectiles so old trajectories cannot hit after a viewport change.
+
 ## v0.17.0 — Destructibles and hidden chambers
 
 - Added a seeded concealed cache branch with a physically marked, bombable entrance and a distinct chest reward.

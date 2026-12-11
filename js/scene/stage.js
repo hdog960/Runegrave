@@ -58,6 +58,7 @@ export function stageMetrics(cssWidth, cssHeight, devicePixelRatio = 1) {
     return { cssWidth, cssHeight, pixelWidth: Math.max(1, Math.round(cssWidth * dpr)), pixelHeight: Math.max(1, Math.round(cssHeight * dpr)), cameraWidth: WIDTH, cameraHeight: WIDTH * cssHeight / cssWidth };
 }
 function rect(g, x, y, w, h, color) { g.fillStyle = color; g.fillRect(x, y, w, h); }
+const newAttempt = () => `run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, firing: false, paused: false }), onDeath = () => { }, seeds) {
     const parent = canvas.parentElement, g = canvas.getContext('2d', { alpha: false });
     if (!parent || !g)
@@ -76,10 +77,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let hoardUnsealed = false;
     const revealedSecrets = new Set();
     const roomProps = new Map();
+    const restoredPropHp = new Map();
     let chamberProp, propWorld;
     let bomb;
     let magicPulse;
     let route = createFirstSoulRoute('first-soul-0001'), roomIndex = -1, currentRoom;
+    let attempt = seeds ? newAttempt() : '';
+    let pendingRestore = seeds?.saved;
+    let restoringRun = false;
     let floor = seeds && createFloorGraph(seeds.initial);
     let floorRoom = floor?.rooms[floor.start];
     let floorDoors = [];
@@ -427,6 +432,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         trial = mode === 'practice' ? new EmberTrial(world, actor, combat?.targets || []) : undefined;
         if (previous && trial)
             trial.restoreState(previous);
+        if (pendingRestore) {
+            const saved = pendingRestore;
+            pendingRestore = undefined;
+            if (!restoreRun(saved))
+                seeds?.onRestoreFailure?.();
+        }
         emitState();
         render(lastTime);
     }
@@ -594,6 +605,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         chamberProp = roomProps.get(room.id);
         if (!chamberProp && propKind) {
             chamberProp = placeChamberProp(world, `${room.id}:prop`, propKind, [...reserved, ...chamberEmbers]);
+            chamberProp.hp = restoredPropHp.get(room.id) ?? chamberProp.hp;
             roomProps.set(room.id, chamberProp);
         }
         propWorld = chamberProp ? worldWithProp(world, chamberProp) : undefined;
@@ -611,6 +623,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         firing = false;
         lastAim = { x: 1, y: 0 };
         emitState();
+        checkpoint();
     }
     function positionFloorDrops(newDrops = drops) {
         const floorPoints = reachableFloor(propWorld ?? world, actor);
@@ -661,6 +674,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         positionFloorDrops();
         roomRewardPlaced = true;
         clearedRooms.set(room.id, drops);
+        checkpoint();
     }
     function enterRoom(room) {
         if (!world)
@@ -696,6 +710,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         lastAim = { x: 1, y: 0 };
         emitState();
     }
+    function checkpoint() {
+        if (floor && !restoringRun)
+            window.dispatchEvent(new Event('runegrave:checkpoint'));
+    }
     function finishTrial() {
         mode = 'complete';
         complete = true;
@@ -706,6 +724,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (completeOverlay)
             completeOverlay.hidden = false;
         emitState();
+        checkpoint();
         onDeath();
     }
     /** Drops are placed on the same connected floor component as the player.
@@ -1075,6 +1094,107 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         raf = requestAnimationFrame(tick);
     }
+    function saveRun() {
+        if (!floor || !floorRoom || !world || pendingRestore)
+            return;
+        const propHp = new Map(restoredPropHp);
+        for (const [id, prop] of roomProps)
+            propHp.set(id, prop.hp);
+        return structuredClone({ attempt, seed: floor.seed, room: floorRoom.id, boss: floorRoom.boss,
+            outcome: complete ? 'complete' : dead ? 'dead' : 'running', actor, world: { x: world.width, y: world.height },
+            health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
+            revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
+            encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts });
+    }
+    function applyRun(snapshot) {
+        floor = createFloorGraph(snapshot.seed);
+        const room = floor.rooms[snapshot.room];
+        attempt = snapshot.attempt;
+        dead = false;
+        complete = false;
+        if (deathOverlay)
+            deathOverlay.hidden = true;
+        if (completeOverlay)
+            completeOverlay.hidden = true;
+        health.restore(snapshot.health);
+        inventory.restore(snapshot.inventory);
+        supplies.restore(snapshot.supplies);
+        loadout.restore(snapshot.loadout);
+        clearedRooms = new Map(structuredClone(snapshot.cleared));
+        revealedSecrets.clear();
+        for (const id of snapshot.revealed)
+            revealedSecrets.add(id);
+        hoardUnsealed = snapshot.hoardUnlocked;
+        restoredPropHp.clear();
+        roomProps.clear();
+        for (const [id, hp] of snapshot.propHp)
+            restoredPropHp.set(id, hp);
+        const entry = EXIT_DIRECTIONS.find(direction => room.doors[direction] !== undefined);
+        enterFloorRoom(room, entry);
+        const currentWorld = world;
+        const physical = propWorld ?? currentWorld;
+        const scaled = (point) => ({ x: point.x * currentWorld.width / snapshot.world.x, y: point.y * currentWorld.height / snapshot.world.y });
+        actor = safeSpawn(physical, scaled(snapshot.actor));
+        if (snapshot.encounter) {
+            if (!encounter) {
+                const boss = room.kind === 'boss';
+                encounter = new HostileEncounter(physical, boss ? 'warden' : 'crypt', actor, room.encounter ? encounterPlan(room.encounter) : undefined, gateDirection, room.boss);
+                attachCombat(currentWorld);
+            }
+            encounter.restore(snapshot.encounter, snapshot.world);
+        }
+        if (room.kind === 'start') {
+            actor = safeSpawn(combat?.getMovementWorld() ?? currentWorld, actor);
+            trial = new EmberTrial(currentWorld, actor, combat?.targets ?? []);
+            if (snapshot.trial)
+                trial.restoreState(snapshot.trial);
+        }
+        if (!roomRewardPlaced) {
+            drops = structuredClone(snapshot.currentDrops);
+            if (drops.some(drop => !drop.collected))
+                positionFloorDrops();
+        }
+        bomb = snapshot.bomb ? { ...snapshot.bomb, position: safeSpawn(physical, scaled(snapshot.bomb.position)) } : undefined;
+        chamberSeconds = snapshot.chamberSeconds;
+        chamberContacts = snapshot.chamberContacts;
+        if (snapshot.outcome === 'complete') {
+            finishTrial();
+            render(lastTime);
+            return;
+        }
+        if (snapshot.outcome === 'dead') {
+            dead = true;
+            if (deathOverlay)
+                deathOverlay.hidden = false;
+            updateText(deathCount, `${health.state.hits} WOUNDS · ${encounter?.snapshot.kills ?? 0} HOSTILES FELLED`);
+            onDeath();
+        }
+        emitState();
+        render(lastTime);
+    }
+    function restoreRun(snapshot) {
+        if (!floor)
+            return false;
+        if (!metrics || !world) {
+            pendingRestore = snapshot;
+            return true;
+        }
+        const before = saveRun();
+        restoringRun = true;
+        try {
+            applyRun(snapshot);
+            return true;
+        }
+        catch (error) {
+            if (before)
+                applyRun(before);
+            console.warn('Runegrave could not restore this snapshot', error);
+            return false;
+        }
+        finally {
+            restoringRun = false;
+        }
+    }
     const observer = new ResizeObserver(resize);
     observer.observe(parent);
     resize();
@@ -1105,6 +1225,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         getSupplies: () => supplies.state,
         getLoadout: () => loadout.state,
         getRoomProp: () => chamberProp,
+        saveRun, restoreRun,
         plantBomb, useNearbySupply, activateRelic, consumeHeld,
         getDrops: () => drops.map(d => ({ ...d })),
         getActor: () => ({ ...actor, boltCount: combat?.state.activeBolts || 0, physicsTick: clock.ticks, shattered: combat?.state.shattered || 0 }),
@@ -1144,6 +1265,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             if (pickupInfo)
                 pickupInfo.textContent = 'GOLD = UPGRADE · SILVER = CURRENCY';
             if (seeds) {
+                attempt = newAttempt();
                 floor = createFloorGraph(seeds.next());
                 floorRoom = floor.rooms[floor.start];
                 world = makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
@@ -1171,6 +1293,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 completeOverlay.hidden = true;
             emitState();
             render(lastTime);
+            checkpoint();
             if (!raf && !document.hidden)
                 raf = requestAnimationFrame(tick);
             return true;

@@ -14,6 +14,8 @@ export type ConsumableEquipment = Readonly<{slot:'consumable';id:keyof typeof CO
 export type Equipment = ActiveEquipment|TalismanEquipment|ConsumableEquipment;
 type ChargedActive = Readonly<{slot:'active';id:string;charge:number}>;
 
+export type LoadoutSave=Readonly<{active?:ChargedActive;talisman?:TalismanEquipment;consumable?:ConsumableEquipment}>;
+
 export function chamberEquipment(depth:number):Equipment|undefined {
   switch(depth){
     case 1: return {slot:'active',id:'ward-knot'};
@@ -74,5 +76,15 @@ export class RunLoadout {
     return true;
   }
   clearConsumable():void {this.consumable=undefined;}
+  restore({active,talisman,consumable}:LoadoutSave):void {
+    if(active&&active.slot!=='active'||talisman&&talisman.slot!=='talisman'||consumable&&consumable.slot!=='consumable'){
+      throw new Error('Invalid saved equipment slots');
+    }
+    const staged=new RunLoadout();
+    if(active)staged.equip(active);
+    if(talisman)staged.equip(talisman);
+    if(consumable)staged.equip(consumable);
+    this.active=staged.active;this.talisman=staged.talisman;this.consumable=staged.consumable;
+  }
   reset():void {this.active=this.talisman=this.consumable=undefined;}
 }

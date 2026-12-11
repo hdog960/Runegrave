@@ -1,0 +1,122 @@
+import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
+import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun } from './runSaves.js';
+
+type RunControls = Readonly<{snapshot:()=>RunSnapshot|undefined;restore:(snapshot:RunSnapshot)=>boolean}>;
+const MAX_EXPORT_BYTES=1_000_000;
+const saveText=(text:string)=>{
+  const element=document.querySelector<HTMLElement>('[data-save-status]');
+  if(element)element.textContent=text;
+};
+
+export function decodeRunBackup(value:unknown):RunSnapshot|undefined {
+  return record(value)&&value.schema===RUN_SAVE_SCHEMA?parseRunSnapshot(value.run):undefined;
+}
+
+export async function startRunSaves(seed:string|undefined){
+  const panel=document.querySelector<HTMLElement>('#run-save-panel');
+  if(panel)panel.hidden=false;
+  const slot=runSlot(seed);
+  let db:IDBDatabase|undefined;
+  let revision=0;
+  let restore:RunSnapshot|undefined;
+  let needsRecovery=false;
+  let preserveRecord=false;
+  let progressCount=0;
+  try{
+    db=await openRunDatabase();
+    const {run,progress}=await readRun(db,slot);
+    progressCount=Object.keys(progress.victories??{}).length;
+    if(run){
+      revision=Number.isSafeInteger(run.revision)&&run.revision>=1?run.revision:0;
+      if(run.schema===RUN_SAVE_SCHEMA){
+        restore=parseRunSnapshot(run.current);
+        if(!restore){
+          restore=parseRunSnapshot(run.previous);
+          needsRecovery=Boolean(restore);
+        }
+      }
+      preserveRecord=!restore;
+    }
+    saveText(preserveRecord?'Saved run unavailable. Existing data is preserved.':needsRecovery?'Recovered the previous save.':restore?'Run restored.':'This run saves automatically.');
+  }catch{
+    db?.close();db=undefined;
+    saveText('Storage unavailable. You can export this run from the pause menu.');
+  }
+  const wins=document.querySelector<HTMLElement>('[data-save-wins]');
+  if(wins)wins.textContent=`${progressCount} ROOTVAULT CLEARS RECORDED`;
+
+  let controls:RunControls|undefined;
+  let writeTail=Promise.resolve(true);
+  let fingerprint=restore&&!needsRecovery?JSON.stringify(restore):'';
+  let exported='';
+
+  function save(explicit=false):Promise<boolean>{
+    const snapshot=controls?.snapshot();
+    if(!snapshot)return Promise.resolve(false);
+    if(!db||preserveRecord)return Promise.resolve(false);
+    const signature=JSON.stringify(snapshot);
+    writeTail=writeTail.then(async()=>{
+      if(!db||preserveRecord)return false;
+      if(signature===fingerprint){
+        if(explicit)saveText('Run saved on this device.');
+        return true;
+      }
+      try{
+        const saved=await writeRun(db,slot,revision,snapshot,needsRecovery);
+        revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
+        saveText('Run saved on this device.');
+        if(snapshot.outcome==='complete'&&wins){
+          void readRun(db,slot).then(({progress})=>{wins.textContent=`${Object.keys(progress.victories??{}).length} ROOTVAULT CLEARS RECORDED`;}).catch(()=>{});
+        }
+        return true;
+      }catch(error){
+        if(error instanceof SaveConflictError){
+          db.close();db=undefined;
+          saveText('Another tab owns the newer save. Export this run to keep its progress.');
+        }else saveText('Save unavailable. Export this run to keep its progress.');
+        return false;
+      }
+    });
+    return writeTail;
+  }
+  function bind(stage:RunControls):void {
+    controls=stage;
+    document.querySelector('#save-run-btn')?.addEventListener('click',()=>void save(true));
+    document.querySelector('#export-run-btn')?.addEventListener('click',()=>{
+      const run=controls?.snapshot();
+      if(!run)return;
+      const link=document.createElement('a');
+      const url=URL.createObjectURL(new Blob([JSON.stringify({schema:RUN_SAVE_SCHEMA,run},null,2)],{type:'application/json'}));
+      link.href=url;link.download='runegrave-save.json';link.click();
+      window.setTimeout(()=>URL.revokeObjectURL(url),5_000);
+      exported=JSON.stringify(run);
+      saveText('Run exported.');
+    });
+    document.querySelector<HTMLInputElement>('#import-run-file')?.addEventListener('change',async event=>{
+      const picker=event.currentTarget as HTMLInputElement;
+      const file=picker.files?.[0];
+      picker.value='';
+      if(!file)return;
+      try{
+        if(file.size>MAX_EXPORT_BYTES)throw new Error('File is too large');
+        const snapshot=decodeRunBackup(JSON.parse(await file.text()));
+        if(!snapshot||seed&&snapshot.seed!==seed)throw new Error('Invalid run or a different replay seed');
+        await save();
+        if(!controls?.restore(snapshot))throw new Error('The snapshot does not match play state');
+        const result=await save(true);
+        saveText(result?'Run imported. Your previous save is backed up.':'Run imported for this session. Export it to keep progress.');
+      }catch{saveText('This file could not be imported. Current play was preserved.');}
+    });
+    window.setInterval(()=>void save(),1_100);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)void save();});
+    window.addEventListener('pagehide',()=>void save());
+    window.addEventListener('runegrave:checkpoint',()=>void save());
+    void save();
+  }
+  return {restore,bind,restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
+    beforeUpdate:async()=>{
+      if(await save()||exported&&JSON.stringify(controls?.snapshot())===exported)return true;
+      saveText('Export this run before applying the update.');
+      return false;
+    }};
+}

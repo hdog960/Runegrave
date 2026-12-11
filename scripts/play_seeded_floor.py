@@ -339,6 +339,14 @@ try:
         door(page,finish)
         assert page.locator('#trial-clear-overlay').is_visible(), state(page)
         assert page.locator('#clear-summary').inner_text().lower().split(' has fallen')[0]==boss_id.replace('-', ' ')
+        page.wait_for_function('''async ([seed]) => {
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run,progress}=await readRun(db,runSlot(seed));
+            return run?.current?.outcome==='complete'&&progress.victories?.[run.current.attempt]===run.current.boss;
+          }finally{db.close();}
+        }''',arg=[SEED]);
         page.locator('#trial-new-run-btn').click()
         assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==[]
         assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'

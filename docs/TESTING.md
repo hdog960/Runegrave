@@ -1,3 +1,9 @@
+## v0.18.0 — Save and resume
+
+- 358 Node tests passed with no skips. Coverage includes versioned backup decoding, malformed-data rejection, canonical relic resolution, enemy-state round trips, and offline cache inclusion.
+- Chromium exported and imported an active encounter, rejected malformed input, rejected a stale write, and recovered a valid previous snapshot after the origin server shut down. The complete run recorded its victory separately in IndexedDB before restarting.
+- Input preferences still use the original version-1 settings key. The IndexedDB run snapshot uses format 2. Native installed iPhone PWA acceptance is still open.
+
 ## v0.17.0 — Hidden passages and destructible scenery
 
 - 354 Node tests passed without skips. Coverage includes 1,000 seeds for optional secret placement and availability of bombs, physical door clearance with props, real Soulbolt destruction, reinforced stones, and cache inclusion.

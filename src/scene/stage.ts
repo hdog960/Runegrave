@@ -31,6 +31,7 @@ import { BLAST_VISIBLE_SECONDS, RUNE_BOMB_FUSE, withinRuneBlast, type RuneBomb }
 import { paintRuneBomb } from './supplyArt.js';
 import { bombChamberProp, hitChamberProp, placeChamberProp, propKindAt, worldWithProp, type ChamberProp } from '../run/chamberProps.js';
 import { paintChamberProp, paintCrackedPassage } from './destructibleArt.js';
+import type { RunSnapshot } from '../run/runSnapshot.js';
 import { drawRuneDoor } from './doorArt.js';
 import { paintRoomFamily } from './familyArt.js';
 import { carvedWaystones, paintWaystones } from './routeArt.js';
@@ -61,7 +62,8 @@ export function stageMetrics(cssWidth:number,cssHeight:number,devicePixelRatio=1
 }
 function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,h);}
 
-type FloorSeeds = Readonly<{initial:string; next:()=>string}>;
+type FloorSeeds = Readonly<{initial:string; next:()=>string;saved?:RunSnapshot;onRestoreFailure?:()=>void}>;
+const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
 export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=()=>({move:ZERO,aim:ZERO,firing:false,paused:false}),onDeath:()=>void=()=>{},seeds?:FloorSeeds){
   const parent=canvas.parentElement,g=canvas.getContext('2d',{alpha:false});
@@ -79,10 +81,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let hoardUnsealed=false;
   const revealedSecrets=new Set<string>();
   const roomProps=new Map<string,ChamberProp>();
+  const restoredPropHp=new Map<string,number>();
   let chamberProp:ChamberProp|undefined,propWorld:CollisionWorld|undefined;
   let bomb:RuneBomb|undefined;
   let magicPulse:{origin:Vector2;remaining:number;radius:number;color:string}|undefined;
   let route=createFirstSoulRoute('first-soul-0001'),roomIndex=-1,currentRoom:FirstRoom|undefined;
+  let attempt=seeds?newAttempt():'';
+  let pendingRestore=seeds?.saved;
+  let restoringRun=false;
   let floor=seeds&&createFloorGraph(seeds.initial);
   let floorRoom=floor?.rooms[floor.start];
   let floorDoors:FloorDoor[]=[];
@@ -345,6 +351,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!isPositionFree(movement,actor))actor=safeSpawn(movement,actor);
     trial=mode==='practice'?new EmberTrial(world,actor,combat?.targets||[]):undefined;
     if(previous&&trial)trial.restoreState(previous);
+    if(pendingRestore){
+      const saved=pendingRestore;
+      pendingRestore=undefined;
+      if(!restoreRun(saved))seeds?.onRestoreFailure?.();
+    }
     emitState();render(lastTime);
   }
   function render(time:number){
@@ -468,6 +479,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     chamberProp=roomProps.get(room.id);
     if(!chamberProp&&propKind){
       chamberProp=placeChamberProp(world,`${room.id}:prop`,propKind,[...reserved,...chamberEmbers]);
+      chamberProp.hp=restoredPropHp.get(room.id)??chamberProp.hp;
       roomProps.set(room.id,chamberProp);
     }
     propWorld=chamberProp?worldWithProp(world,chamberProp):undefined;
@@ -482,7 +494,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     walking=ZERO;
     firing=false;
     lastAim={x:1,y:0};
-    emitState();
+    emitState();checkpoint();
   }
   function positionFloorDrops(newDrops=drops):void {
     const floorPoints=reachableFloor(propWorld??world!,actor);
@@ -522,6 +534,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     positionFloorDrops();
     roomRewardPlaced=true;
     clearedRooms.set(room.id,drops);
+    checkpoint();
   }
   function enterRoom(room:'crypt'|'warden'){
     if(!world)return;
@@ -537,11 +550,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     encounter=new HostileEncounter(world,room,actor,room==='crypt'&&currentRoom?encounterPlan(currentRoom):undefined,gateDirection);
     attachCombat(world);motionTrails.observeEnemies(encounter.snapshot.enemies);walking=ZERO;firing=false;lastAim={x:1,y:0};emitState();
   }
+  function checkpoint():void {
+    if(floor&&!restoringRun)window.dispatchEvent(new Event('runegrave:checkpoint'));
+  }
   function finishTrial(){
     mode='complete';complete=true;walking=ZERO;firing=false;
     if(floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
     if(completeOverlay)completeOverlay.hidden=false;
-    emitState();onDeath();
+    emitState();checkpoint();onDeath();
   }
   /** Drops are placed on the same connected floor component as the player.
    * Relic pickup is mandatory; silver and healing are optional resources. */
@@ -800,6 +816,78 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     raf=requestAnimationFrame(tick);
   }
+  function saveRun():RunSnapshot|undefined {
+    if(!floor||!floorRoom||!world||pendingRestore)return;
+    const propHp=new Map(restoredPropHp);
+    for(const [id,prop] of roomProps)propHp.set(id,prop.hp);
+    return structuredClone({attempt,seed:floor.seed,room:floorRoom.id,boss:floorRoom.boss,
+      outcome:complete?'complete':dead?'dead':'running', actor,world:{x:world.width,y:world.height},
+      health:health.exportSave(),inventory:inventory.state,supplies:supplies.state,loadout:loadout.state,
+      revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
+      encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts});
+  }
+  function applyRun(snapshot:RunSnapshot):void {
+    floor=createFloorGraph(snapshot.seed);
+    const room=floor.rooms[snapshot.room]!;
+    attempt=snapshot.attempt;
+    dead=false;complete=false;
+    if(deathOverlay)deathOverlay.hidden=true;
+    if(completeOverlay)completeOverlay.hidden=true;
+    health.restore(snapshot.health);inventory.restore(snapshot.inventory);
+    supplies.restore(snapshot.supplies);loadout.restore(snapshot.loadout);
+    clearedRooms=new Map(structuredClone(snapshot.cleared));
+    revealedSecrets.clear();
+    for(const id of snapshot.revealed)revealedSecrets.add(id);
+    hoardUnsealed=snapshot.hoardUnlocked;
+    restoredPropHp.clear();roomProps.clear();
+    for(const [id,hp] of snapshot.propHp)restoredPropHp.set(id,hp);
+    const entry=EXIT_DIRECTIONS.find(direction=>room.doors[direction]!==undefined)!;
+    enterFloorRoom(room,entry);
+    const currentWorld=world!;
+    const physical=propWorld??currentWorld;
+    const scaled=(point:Vector2)=>({x:point.x*currentWorld.width/snapshot.world.x,y:point.y*currentWorld.height/snapshot.world.y});
+    actor=safeSpawn(physical,scaled(snapshot.actor));
+    if(snapshot.encounter){
+      if(!encounter){
+        const boss=room.kind==='boss';
+        encounter=new HostileEncounter(physical,boss?'warden':'crypt',actor,
+          room.encounter?encounterPlan(room.encounter):undefined,gateDirection,room.boss);
+        attachCombat(currentWorld);
+      }
+      encounter.restore(snapshot.encounter,snapshot.world);
+    }
+    if(room.kind==='start'){
+      actor=safeSpawn(combat?.getMovementWorld()??currentWorld,actor);
+      trial=new EmberTrial(currentWorld,actor,combat?.targets??[]);
+      if(snapshot.trial)trial.restoreState(snapshot.trial);
+    }
+    if(!roomRewardPlaced){
+      drops=structuredClone(snapshot.currentDrops);
+      if(drops.some(drop=>!drop.collected))positionFloorDrops();
+    }
+    bomb=snapshot.bomb?{...snapshot.bomb,position:safeSpawn(physical,scaled(snapshot.bomb.position))}:undefined;
+    chamberSeconds=snapshot.chamberSeconds;chamberContacts=snapshot.chamberContacts;
+    if(snapshot.outcome==='complete'){finishTrial();render(lastTime);return;}
+    if(snapshot.outcome==='dead'){
+      dead=true;
+      if(deathOverlay)deathOverlay.hidden=false;
+      updateText(deathCount,`${health.state.hits} WOUNDS · ${encounter?.snapshot.kills??0} HOSTILES FELLED`);
+      onDeath();
+    }
+    emitState();render(lastTime);
+  }
+  function restoreRun(snapshot:RunSnapshot):boolean {
+    if(!floor)return false;
+    if(!metrics||!world){pendingRestore=snapshot;return true;}
+    const before=saveRun();
+    restoringRun=true;
+    try{applyRun(snapshot);return true;}
+    catch(error){
+      if(before)applyRun(before);
+      console.warn('Runegrave could not restore this snapshot',error);
+      return false;
+    }finally{restoringRun=false;}
+  }
   const observer=new ResizeObserver(resize);observer.observe(parent);
   resize();raf=requestAnimationFrame(tick);
   const onOrientation=()=>{clock.reset();lastFrameMs=-Infinity;resize();};
@@ -817,6 +905,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     getSupplies:()=>supplies.state,
     getLoadout:()=>loadout.state,
     getRoomProp:()=>chamberProp,
+    saveRun,restoreRun,
     plantBomb,useNearbySupply,activateRelic,consumeHeld,
     getDrops:()=>drops.map(d=>({...d})),
     getActor:()=>({...actor,boltCount:combat?.state.activeBolts||0,physicsTick:clock.ticks,shattered:combat?.state.shattered||0}),
@@ -833,6 +922,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       revealedSecrets.clear();roomProps.clear();chamberProp=undefined;propWorld=undefined;
       if(pickupInfo)pickupInfo.textContent='GOLD = UPGRADE · SILVER = CURRENCY';
       if(seeds){
+        attempt=newAttempt();
         floor=createFloorGraph(seeds.next());
         floorRoom=floor.rooms[floor.start];
         world=makeRootvaultWorld(metrics!.cameraWidth,metrics!.cameraHeight);
@@ -847,7 +937,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       trial=new EmberTrial(world,actor,combat?.targets||[]);
       if(deathOverlay)deathOverlay.hidden=true;
       if(completeOverlay)completeOverlay.hidden=true;
-      emitState();render(lastTime);
+      emitState();render(lastTime);checkpoint();
       if(!raf&&!document.hidden)raf=requestAnimationFrame(tick);
       return true;
     },

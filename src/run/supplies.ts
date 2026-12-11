@@ -22,6 +22,12 @@ export class RunSupplies {
     return true;
   }
 
+  restore({keys,bombs}:SupplySnapshot):void {
+    if([keys,bombs].some(value=>!Number.isSafeInteger(value)||value<0||value>CAPACITY))throw new RangeError('Invalid saved supplies');
+    this.quantities.key=keys;
+    this.quantities.bomb=bombs;
+  }
+
   reset():void {
     this.quantities.key=0;
     this.quantities.bomb=0;

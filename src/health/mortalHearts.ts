@@ -2,7 +2,7 @@
  * No browser clock or DOM access: only the fixed-step simulation advances grace time.
  * Spirit, Cursed, and Bone protection are resolved before Mortal containers.
  */
-import { HeartProtection, type ProtectionKind } from './protection.js';
+import { HeartProtection, type ProtectionKind, type ProtectionState } from './protection.js';
 
 export const HALF_HEARTS_PER_CONTAINER = 2;
 export const STARTING_MORTAL_CONTAINERS = 3;
@@ -13,6 +13,7 @@ export type HeartState = Readonly<{
   units:number;maxUnits:number;containers:number;grace:number;dead:boolean;
   hits:number;blocked:number;healed:number;source:string|null;
 }>;
+export type HeartSave=Readonly<{mortal:HeartState;protection:ProtectionState}>;
 export function validateHalfHearts(value:number):void {
   if (!Number.isSafeInteger(value)||value<1||value>100) throw new RangeError('Health changes must be 1–100 positive half-hearts');
 }
@@ -79,6 +80,17 @@ export class MortalHearts {
   addContainer():boolean {
     if(this.dead||this.maxUnits>=24)return false;
     this.maxUnits+=2;this.units=Math.min(this.maxUnits,this.units+2);return true;
+  }
+  exportSave():HeartSave {return {mortal:this.state,protection:this.protection};}
+  restore({mortal,protection}:HeartSave):void {
+    const {units,maxUnits,grace,dead,hits,blocked,healed,source}=mortal;
+    if(!Number.isSafeInteger(maxUnits)||maxUnits<2||maxUnits>24||maxUnits%2!==0||
+      !Number.isSafeInteger(units)||units<0||units>maxUnits||!Number.isFinite(grace)||grace<0||grace>1||
+      typeof dead!=='boolean'||dead!==(units===0)||[hits,blocked,healed].some(value=>!Number.isSafeInteger(value)||value<0)||
+      source!==null&&(typeof source!=='string'||source.length>64))throw new RangeError('Invalid saved Mortal Hearts');
+    this.shield.restore(protection);
+    this.units=units;this.maxUnits=maxUnits;this.grace=grace;this.dead=dead;
+    this.hits=hits;this.blocked=blocked;this.healed=healed;this.source=source;
   }
   reset():void {
     this.maxUnits=this.initialMaxUnits;

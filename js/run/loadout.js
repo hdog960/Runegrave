@@ -68,5 +68,20 @@ export class RunLoadout {
         return true;
     }
     clearConsumable() { this.consumable = undefined; }
+    restore({ active, talisman, consumable }) {
+        if (active && active.slot !== 'active' || talisman && talisman.slot !== 'talisman' || consumable && consumable.slot !== 'consumable') {
+            throw new Error('Invalid saved equipment slots');
+        }
+        const staged = new RunLoadout();
+        if (active)
+            staged.equip(active);
+        if (talisman)
+            staged.equip(talisman);
+        if (consumable)
+            staged.equip(consumable);
+        this.active = staged.active;
+        this.talisman = staged.talisman;
+        this.consumable = staged.consumable;
+    }
     reset() { this.active = this.talisman = this.consumable = undefined; }
 }

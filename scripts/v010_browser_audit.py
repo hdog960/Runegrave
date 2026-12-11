@@ -1,4 +1,5 @@
 """Exercise the published entry point and service worker for a replayable floor."""
+import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,12 +21,11 @@ def dismiss_guide(page):
         guide.click()
 
 
-def check_floor(page, seed='first-descent'):
-
-    page.wait_for_function('''seed => {
+def check_floor(page, seed='first-descent', room='0,0'):
+    page.wait_for_function('''([seed,room]) => {
         const data = document.querySelector('#gameplay-canvas').dataset;
-        return data.floorSeed === seed && data.floorRoom === '0,0' && data.exitX;
-    }''', arg=seed)
+        return data.floorSeed === seed && data.floorRoom === room && data.exitX;
+    }''', arg=[seed,room])
     dismiss_guide(page)
     metrics = page.evaluate('''() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
@@ -103,8 +103,57 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/content/relicRegistry.js') && !!await caches.match('./js/run/relicEffects.js') &&
                 !!await caches.match('./js/run/loadout.js') && !!await caches.match('./js/scene/loadoutArt.js') &&
                 !!await caches.match('./js/content/bossCatalog.js') && !!await caches.match('./js/enemies/bossArt.js') &&
-                !!await caches.match('./js/run/chamberProps.js') && !!await caches.match('./js/scene/destructibleArt.js')''')
+                !!await caches.match('./js/run/chamberProps.js') && !!await caches.match('./js/scene/destructibleArt.js') &&
+                !!await caches.match('./js/platform/runSaves.js') && !!await caches.match('./js/run/runSnapshot.js')''')
             enter_first_room(page)
+            page.locator('#pause-btn').click()
+            page.locator('#run-save-panel > summary').click()
+            page.locator('#save-run-btn').click()
+            page.wait_for_function('''async () => {
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{return (await readRun(db,runSlot('first-descent'))).run?.current?.room==='1,0';}
+              finally{db.close();}
+            }''')
+            assert page.evaluate('''async () => {
+              const {openRunDatabase,readRun,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              const slot=runSlot('first-descent');
+              try{
+                const {run}=await readRun(db,slot);
+                await writeRun(db,slot,run.revision-1,run.current);
+                return false;
+              }catch(error){return error.name==='SaveConflictError';}
+              finally{db.close();}
+            }''')
+            with page.expect_download() as event:
+                page.locator('#export-run-btn').click()
+            backup=Path(event.value.path()).read_bytes()
+            payload=json.loads(backup)
+            assert payload['schema']==2 and payload['run']['room']=='1,0'
+            assert payload['run']['encounter']['phase']=='locked'
+            picker=page.locator('#import-run-file')
+            picker.set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'{"schema":2,"run":{}}'})
+            page.wait_for_function("document.querySelector('[data-save-status]').textContent.includes('could not be imported')")
+            assert page.locator('#gameplay-canvas').get_attribute('data-floor-room')=='1,0'
+            picker.set_input_files({'name':'runegrave-save.json','mimeType':'application/json','buffer':backup})
+            page.wait_for_function("document.querySelector('[data-save-status]').textContent.includes('Run imported')")
+            tick=int(page.locator('#gameplay-canvas').get_attribute('data-physics-tick'))
+            page.wait_for_function("tick => +document.querySelector('#gameplay-canvas').dataset.physicsTick > tick",arg=tick)
+            page.locator('#pause-btn').click()
+            page.evaluate('''async () => {
+              const {openRunDatabase,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              await new Promise((resolve,reject)=>{
+                const transaction=db.transaction('runs','readwrite');
+                const runs=transaction.objectStore('runs');
+                const slot=runSlot('first-descent');
+                const load=runs.get(slot);
+                load.onsuccess=()=>runs.put({...load.result,previous:load.result.current,current:{damaged:true}},slot);
+                transaction.oncomplete=resolve;transaction.onerror=reject;
+              });
+              db.close();
+            }''')
             assert page.evaluate("fetch('./uncached-offline-probe').then(response => response.status)") == 404
             server.shutdown()
             server.server_close()
@@ -112,8 +161,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             context.set_offline(True)
             assert page.evaluate("fetch('./offline-network-probe',{cache:'no-store'}).then(() => false, () => true)")
             page.reload()
-            check_floor(page)
-            enter_first_room(page)
+            check_floor(page, room='1,0')
+            assert page.locator('#gameplay-canvas').get_attribute('data-room-phase')=='locked'
             page.goto(base + '?mode=first-soul')
             page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.room === 'practice'")
             assert page.locator('#gameplay-canvas').get_attribute('data-floor-seed') is None
@@ -123,4 +172,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
         if worker.is_alive():
             server.shutdown()
 
-print('Chromium: four room shapes, live touch entry, viewport resizing, offline replay and First Soul fallback passed.')
+print('Chromium: four room shapes, live touch entry, viewport resizing, JSON backup validation, offline save recovery and First Soul fallback passed.')

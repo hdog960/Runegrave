@@ -16,6 +16,7 @@ export type RoomPhase='locked'|'gate'|'finished';
 export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean;bossId?:BossId;bossCast?:BossAttack};
 export type HostileBolt={id:number;x:number;y:number;dx:number;dy:number;speed:number;radius:number;damage:number;life:number};
 export type EncounterSnapshot={room:EncounterRoom;phase:RoomPhase;wave:number;kills:number;bossDefeated:boolean;bossPhase:number;bossId?:BossId;enemies:readonly Enemy[];projectiles:readonly HostileBolt[];shots:number};
+export type EncounterSave=Readonly<{phase:RoomPhase;wave:number;kills:number;cursor:number;bossDefeated:boolean;enemies:Enemy[]}>;
 /** Exact original six-shot casting direction. The existing enemy attack
  * counter advances only after a real shot is spawned; do not change its
  * timing, angle, damage, radius or cooldown for artwork. */
@@ -179,6 +180,23 @@ export class HostileEncounter {
     const boss=this.room==='warden'?this.enemies[0]:undefined;
     return {room:this.room,phase:this.state,wave:this.wave,kills:this.kills,bossDefeated:this.bossDefeated,
       bossPhase:boss?.phase??0,bossId:boss?.bossId,enemies:this.enemies,projectiles:this.projectiles,shots:this.shots};
+  }
+  exportSave():EncounterSave {
+    return {phase:this.state,wave:this.wave,kills:this.kills,cursor:this.bossCursor,
+      bossDefeated:this.bossDefeated,enemies:this.enemies.map(enemy=>({...enemy}))};
+  }
+  /** Resize saved coordinates if a reader has a different gameplay viewport. */
+  restore(save:EncounterSave,previousSize:Vec2):void {
+    const enemies=save.enemies.map(enemy=>{
+      const point={x:enemy.x*this.world.width/previousSize.x,y:enemy.y*this.world.height/previousSize.y};
+      const legal=enemy.alive?safeSpawn(this.world,point,enemy.radius):point;
+      const bossCast=enemy.bossCast&&this.boss?.phases.flatMap(phase=>phase.attacks).find(attack=>attack.id===enemy.bossCast?.id);
+      return {...enemy,...legal,bossCast};
+    });
+    this.state=save.phase;this.wave=save.wave;this.kills=save.kills;this.bossCursor=save.cursor;
+    this.bossDefeated=save.bossDefeated;
+    this.enemies.splice(0,this.enemies.length,...enemies);
+    this.projectiles.length=0;
   }
   private spawnWave(wave:number):void {
     this.wave=wave;
