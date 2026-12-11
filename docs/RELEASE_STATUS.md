@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.34.0 — Treasure and one-use items
+
+Rune Chests hold protective or offensive runes. Brew Chests hold one of three unidentified mixtures with seed-specific effects. Saga Chests appear in hoards and hidden chambers and reward players who bring a key or a scroll. Three Saga Scrolls reveal concealed passages, open keyed chests, or restore health and active charges. Brew knowledge saves with the run.
+
 ## v0.33.0 — Alfheim and Vanaheim forest realms
 
 Alfheim has luminous clearings, sun blooms, and the Golden Hart. Vanaheim has dense overgrowth, root snares, and the Briar Matron. Both have eight combat chambers and a shrine with a local transaction and an exclusive relic. The relic catalog now contains 104 items. Both realms have independent save slots and victory records. The candidate runs in the development preview.

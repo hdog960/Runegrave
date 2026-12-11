@@ -108,7 +108,7 @@ test('both other collectible TYPES preserve same exact collection rule and disti
 test('v0.10.0 advances only original artwork, strict offline version and outside-canvas stage wiring',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
  const stage=read('../dist/js/scene/stage.js'),version=read('../dist/js/core/version.js'),sw=read('../dist/sw.js');
- assert.match(stage,/drawRoomDrops\(g, drops, time, actor, reduced\.matches\)/);
+ assert.match(stage,/drawRoomDrops\(g, drops, time, actor, reduced\.matches, quotedOfferPrice, rules\.hideRelics, describeConsumable\)/);
  assert.match(version,APP_VERSION_PATTERN);
  assert.match(version,ROADMAP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);

@@ -4,7 +4,7 @@
 import type { FirstRoom } from './firstSoul.js';
 import { RELIC_REGISTRY, type RelicDefinition, type RelicSource } from '../content/relicRegistry.js';
 import { isHeartPickup, paintHeartPickup, type HeartPickup } from '../health/heartPickups.js';
-import { paintEquipment } from '../scene/loadoutArt.js';
+import { paintEquipment, type DescribeConsumable } from '../scene/loadoutArt.js';
 import { paintRelicInk } from '../scene/relicInk.js';
 import type { Equipment } from './loadout.js';
 import { paintSupplyProp } from '../scene/supplyArt.js';
@@ -70,9 +70,9 @@ export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:nu
  g.restore();
 }
 export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop[],t:number,hero?:Vec2,reducedMotion=false,
- priceAt:(offer:RelicOffer)=>number=offer=>offer.price,unidentified=false){
+ priceAt:(offer:RelicOffer)=>number=offer=>offer.price,unidentified=false,describeConsumable?:DescribeConsumable){
  for(const drop of drops){if(drop.collected)continue;
-  if(drop.kind==='gear'){if(drop.equipment)paintEquipment(g,drop,drop.equipment);continue;}
+  if(drop.kind==='gear'){if(drop.equipment)paintEquipment(g,drop,drop.equipment,describeConsumable);continue;}
   if(drop.kind==='station'){if(drop.station)paintEconomyStation(g,drop,drop.station);continue;}
   if(isHeartPickup(drop.kind)){paintHeartPickup(g,drop,drop.kind);continue;}
   if(drop.kind==='key'||drop.kind==='bomb'||drop.kind==='chest'){

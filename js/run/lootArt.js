@@ -104,13 +104,13 @@ export function paintRoomSigil(g, W, H, t, room) {
     }
     g.restore();
 }
-export function drawRoomDrops(g, drops, t, hero, reducedMotion = false, priceAt = offer => offer.price, unidentified = false) {
+export function drawRoomDrops(g, drops, t, hero, reducedMotion = false, priceAt = offer => offer.price, unidentified = false, describeConsumable) {
     for (const drop of drops) {
         if (drop.collected)
             continue;
         if (drop.kind === 'gear') {
             if (drop.equipment)
-                paintEquipment(g, drop, drop.equipment);
+                paintEquipment(g, drop, drop.equipment, describeConsumable);
             continue;
         }
         if (drop.kind === 'station') {

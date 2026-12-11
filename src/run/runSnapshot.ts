@@ -19,6 +19,7 @@ import { CAMPAIGN_FLOORS } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, FLOOR_GENERATION, type FloorGeneration } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
+import { isBrew, type BrewId } from './consumables.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
 import { relicOfferPrice } from './relicPools.js';
@@ -36,7 +37,7 @@ export type RunSnapshot = Readonly<{
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
-  realm?:PlayableRealmId; frost?:number; rooted?:number;
+  realm?:PlayableRealmId; frost?:number; rooted?:number; knownBrews?:BrewId[];
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -131,6 +132,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
     if(value.frost!==undefined&&!finite(value.frost,0,value.realm==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,value.realm==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
+    const knownBrews=value.knownBrews;
+    if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>3||
+      new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
     if(generation!==1&&generation!==FLOOR_GENERATION)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||

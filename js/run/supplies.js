@@ -1,3 +1,4 @@
+import { drawConsumable } from './consumables.js';
 export const SUPPLY_CAPACITY = 99;
 export class RunSupplies {
     quantities = { key: 0, bomb: 0 };
@@ -34,7 +35,11 @@ export const CHESTS = {
     wooden: { label: 'CHEST', key: false, contents: [{ kind: 'silver', amount: 5 }, { kind: 'bomb', amount: 1 }] },
     iron: { label: 'IRON CHEST', key: true, contents: [{ kind: 'silver', amount: 9 }, { kind: 'bomb', amount: 2 }, { kind: 'heart', amount: 2 }] },
     gilded: { label: 'GILDED CHEST', key: false, contents: [{ kind: 'silver', amount: 14 }, { kind: 'heart', amount: 3 }] },
-    hidden: { label: 'SECRET CACHE', key: false, contents: [{ kind: 'silver', amount: 17 }, { kind: 'bomb', amount: 1 }, { kind: 'heart', amount: 3 }] }
+    hidden: { label: 'SECRET CACHE', key: false, contents: [{ kind: 'silver', amount: 17 }, { kind: 'bomb', amount: 1 }, { kind: 'heart', amount: 3 }] },
+    rune: { label: 'RUNE CHEST', key: false, contents: [{ kind: 'silver', amount: 3 }], items: ['shelter-rune', 'thorn-rune'] },
+    apothecary: { label: 'BREW CHEST', key: false, contents: [{ kind: 'heart', amount: 1 }], items: ['blue-brew', 'amber-brew', 'violet-brew'] },
+    saga: { label: 'SAGA CHEST', key: true, contents: [{ kind: 'silver', amount: 8 }, { kind: 'bomb', amount: 1 }],
+        items: ['thorn-rune', 'blue-brew', 'amber-brew', 'violet-brew', 'unseal-scroll', 'renewal-scroll'] }
 };
 export function chamberSupplies(kind, depth) {
     if (kind === 'secret')
@@ -51,4 +56,16 @@ export function chamberSupplies(kind, depth) {
         case 7: return [{ kind: 'bomb', amount: 2 }];
         default: return [];
     }
+}
+export function treasureChest(kind, depth) {
+    if (kind === 'secret' || kind === 'treasure')
+        return 'saga';
+    if (kind === 'combat' && depth === 1)
+        return 'rune';
+    if (kind === 'combat' && [3, 6].includes(depth))
+        return 'apothecary';
+}
+export function chestConsumable(kind, seed, chestId) {
+    const pool = CHESTS[kind].items;
+    return pool ? drawConsumable(seed, chestId, pool) : undefined;
 }

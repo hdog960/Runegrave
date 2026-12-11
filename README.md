@@ -1,3 +1,7 @@
+## v0.34.0 candidate — Runes, brews, and Saga Scrolls
+
+Use **ITEM** or press **F** to use what you’re carrying. Mysterious brews keep the same effects throughout a seeded run. Drinking one identifies that color. Saga Scrolls can reveal a hidden passage, open a locked chest, or revive your active relic’s charge. Rune, Brew, and Saga Chests hold different loot.
+
 ## v0.33.0 candidate — Alfheim and Vanaheim
 
 The pause menu opens two forest descents. In Alfheim, sun blooms flash before they damage you. The Lightwell grants Spirit protection. In Vanaheim, roots briefly slow your steps, and you can trade one bomb for a filled Bone Heart. Each realm has its own guardian, exclusive relic, and saved progress.

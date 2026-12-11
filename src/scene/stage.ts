@@ -47,8 +47,9 @@ import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR, type FloorGeneration
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { midgardSite, paintMidgard } from './midgardArt.js';
-import { CHESTS, RunSupplies, chamberSupplies } from '../run/supplies.js';
-import { CONSUMABLES, TALISMANS, RunLoadout, chamberEquipment, type Equipment } from '../run/loadout.js';
+import { CHESTS, RunSupplies, chamberSupplies, chestConsumable, treasureChest } from '../run/supplies.js';
+import { TALISMANS, RunLoadout, chamberEquipment, type Equipment } from '../run/loadout.js';
+import { brewIdentity, consumablePresentation, isBrew, type BrewId, type ConsumableId } from '../run/consumables.js';
 import { BLAST_VISIBLE_SECONDS, RUNE_BOMB_FUSE, withinRuneBlast, type RuneBomb } from '../combat/runeBomb.js';
 import { paintRuneBomb } from './supplyArt.js';
 import { bombChamberProp, hitChamberProp, placeChamberProp, propKindAt, worldWithProp, type ChamberProp } from '../run/chamberProps.js';
@@ -127,6 +128,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const burnWake=(point:Vector2)=>encounter?.scorchWake(point)??0;
   const supplies=new RunSupplies();
   const loadout=new RunLoadout();
+  const knownBrews=new Set<BrewId>();
+  const describeConsumable=(id:ConsumableId)=>consumablePresentation(id,floor?.seed??'',knownBrews);
   const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks});
   const grantChallengeKit=()=>{
     if(!challenge)return;
@@ -354,6 +357,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(bombButton&&bombButton.disabled===canBomb)bombButton.disabled=!canBomb;
       const {active,talisman,consumable}=loadout.state;
       const item=active?RELIC_REGISTRY.requireActive(active.id):undefined;
+      const held=consumable?describeConsumable(consumable.id):undefined;
       setCanvasData('activeId',active?.id??'');
       setCanvasData('activeCharge',String(active?.charge??0));
       setCanvasData('talisman',talisman?.id??'');setCanvasData('consumable',consumable?.id??'');
@@ -367,11 +371,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(consumableButton){
         const enabled=!!consumable&&!dead&&!complete;
         if(consumableButton.disabled===enabled)consumableButton.disabled=!enabled;
-        const label=consumable?`Use ${CONSUMABLES[consumable.id].name} · F`:'Use held consumable · F';
+        const label=held?`Use ${held.name} · F`:'Use held consumable · F';
+        const hint=held?`${held.name} · ${held.title}`:'Use held consumable · F';
+        if(consumableButton.title!==hint)consumableButton.title=hint;
+        updateText(consumableButton.querySelector('small'),held?.category==='scroll'?'SAGA':held?.category==='brew'?'BREW':held?.category==='rune'?'RUNE':'ITEM');
         if(consumableButton.getAttribute('aria-label')!==label)consumableButton.setAttribute('aria-label',label);
       }
       updateText(equippedReadout,[item?`RELIC ${item.name}`:'',talisman?`TALISMAN ${TALISMANS[talisman.id].name}`:'',
-        consumable?`HELD ${CONSUMABLES[consumable.id].name}`:''].filter(Boolean).join(' · ')||'NO EQUIPMENT');
+        held?`HELD ${held.name}`:''].filter(Boolean).join(' · ')||'NO EQUIPMENT');
     }
     setRootData('doorReady',String(Boolean(exitOpen)));
     setCanvasData('roomPhase',encounter?.snapshot.phase|| (complete?'finished':'gate'));
@@ -546,8 +553,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       }
     }
     if(encounter)drawEncounter(g!,encounter,time,!drops.some(d=>d.kind==='relic'&&!d.collected),reduced.matches,actor,!floorRoom);
-    if(floorRoom?.kind==='shop'||rules.hideRelics)drawRoomDrops(g!,drops,time,actor,reduced.matches,quotedOfferPrice,rules.hideRelics);
-    else drawRoomDrops(g!,drops,time,actor,reduced.matches);
+    drawRoomDrops(g!,drops,time,actor,reduced.matches,quotedOfferPrice,rules.hideRelics,describeConsumable);
     if(bomb)paintRuneBomb(g!,bomb);
     if(magicPulse){
       g!.save();
@@ -747,6 +753,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     for(const [index,reward] of chamberSupplies(room.kind,room.depth).entries()){
       drops.push({...reward,id:`${room.id}:supply:${index}`,x:width*(.35+index*.28),y:middleY-21,collected:false});
     }
+    if(!challenge){
+      const chest=treasureChest(room.kind,room.depth);
+      if(chest)drops.push({id:`${room.id}:treasure`,kind:'chest',chest,amount:1,x:width*.68,y:middleY-24,collected:false});
+      if(room.kind==='combat'&&room.depth===2)drops.push({id:`${room.id}:paths`,kind:'gear',
+        equipment:{slot:'consumable',id:'paths-scroll'},amount:1,x:width*.48,y:middleY-15,collected:false});
+    }
     positionFloorDrops();
     roomRewardPlaced=true;
     clearedRooms.set(room.id,drops);
@@ -928,26 +940,32 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       nearby.equipment=previous;
       nearby.collected=!previous;
       updateText(pickupInfo,`EQUIPPED · ${equipmentName(equipment)}`);
-      emitState();
+      emitState();checkpoint();
       return true;
     }
-    const chest=nearby;
-    const contents=CHESTS[chest.chest??'wooden'];
-    if(contents.key&&!supplies.state.keys){updateText(pickupInfo,'IRON CHEST REQUIRES A KEY');return false;}
-    const rewards=contents.contents.map((reward,index)=>({
+    if(!openChest(nearby)){updateText(pickupInfo,`${CHESTS[nearby.chest??'wooden'].label} REQUIRES A KEY`);return false;}
+    emitState();checkpoint();
+    return true;
+  }
+  function openChest(chest:RoomDrop,unsealed=false):boolean {
+    const kind=chest.chest??'wooden';
+    const contents=CHESTS[kind],pay=contents.key&&!unsealed;
+    if(pay&&!supplies.state.keys)return false;
+    const rewards:RoomDrop[]=contents.contents.map((reward,index)=>({
       ...reward,id:`${chest.id}:${index}`,x:chest.x+(index-1)*24,y:chest.y,collected:false
     }));
-    // Stage the reachable loot before charging a key or consuming the chest.
+    const item=chestConsumable(kind,floor!.seed,`${floor!.number}:${chest.id}`);
+    if(item)rewards.push({id:`${chest.id}:gear`,kind:'gear',equipment:{slot:'consumable',id:item},
+      amount:1,x:chest.x,y:chest.y+18,collected:false});
     positionFloorDrops(rewards);
-    if(contents.key)supplies.spend('key');
+    if(pay&&!supplies.spend('key'))return false;
     chest.collected=true;
     drops.push(...rewards);
     updateText(pickupInfo,`${contents.label} OPENED`);
-    emitState();
     return true;
   }
   function equipmentName({slot,id}:Equipment):string {
-    return (slot==='active'?RELIC_REGISTRY.requireActive(id).name:slot==='talisman'?TALISMANS[id].name:CONSUMABLES[id].name).toUpperCase();
+    return (slot==='active'?RELIC_REGISTRY.requireActive(id).name:slot==='talisman'?TALISMANS[id].name:describeConsumable(id).name).toUpperCase();
   }
   function activateRelic():boolean {
     if(!floorRoom||paused||dead||complete||!loadout.activeReady)return false;
@@ -965,13 +983,66 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     return true;
   }
   function consumeHeld():boolean {
-    const item=loadout.consumableEffect;
-    if(!floorRoom||paused||dead||complete||!item)return false;
-    if(item.effect==='heal'&&!health.heal(item.amount)){updateText(pickupInfo,'HEALTH ALREADY FULL');return false;}
-    if(item.effect==='silver')inventory.collectSilver(item.amount);
+    const held=loadout.state.consumable,item=loadout.consumableEffect;
+    if(!floorRoom||paused||dead||complete||!held||!item)return false;
+    let text=`USED · ${item.name.toUpperCase()}`;
+    const reject=(reason:string)=>{updateText(pickupInfo,reason);return false;};
+    switch(item.effect){
+      case 'heal':
+        if(!health.heal(item.amount))return reject('HEALTH ALREADY FULL');
+        break;
+      case 'silver':
+        inventory.collectSilver(item.amount);
+        break;
+      case 'spirit':
+        if(!health.grantProtection('spirit',item.amount))return reject('SPIRIT PROTECTION FULL');
+        break;
+      case 'blast': {
+        const radius=76;
+        if(!encounter?.shockwave(actor,radius,item.amount))return reject('NO ENEMY IN RANGE');
+        magicPulse={origin:{...actor},remaining:.24,radius,color:item.color};
+        break;
+      }
+      case 'brew': {
+        if(!isBrew(held.id)||!floor)return false;
+        if(health.state.grace>0)return reject('WAIT FOR YOUR WOUNDS TO SETTLE');
+        const brew=brewIdentity(floor.seed,held.id);
+        knownBrews.add(held.id);
+        if(brew.effect==='heart')health.healWithOverflow(4);
+        if(brew.effect==='supplies'){supplies.collect('key',1);supplies.collect('bomb',1);}
+        if(brew.effect==='poison')health.hurt(1,'nettle-venom');
+        text=`${brew.name.toUpperCase()} · ${brew.description.toUpperCase()}`;
+        break;
+      }
+      case 'reveal': {
+        const passages=floorDoors.flatMap(({direction})=>{
+          const passage=concealedPassage(direction);
+          return passage?[passage]:[];
+        });
+        if(!passages.length)return reject('NO HIDDEN PASSAGE IN THIS CHAMBER');
+        for(const passage of passages)revealedSecrets.add(passage);
+        text='SAGA READ · HIDDEN PASSAGE REVEALED';
+        break;
+      }
+      case 'unseal': {
+        const chest=closestDrop(27,drop=>drop.kind==='chest'&&!!drop.chest&&CHESTS[drop.chest].key);
+        if(!chest||!openChest(chest,true))return reject('MOVE NEAR A LOCKED CHEST');
+        text=`SAGA READ · ${CHESTS[chest.chest!].label} OPENED`;
+        break;
+      }
+      case 'renew': {
+        const healed=health.heal(item.amount),refilled=loadout.refill();
+        if(!healed&&!refilled)return reject('HEALTH AND ACTIVE CHARGE ALREADY FULL');
+        break;
+      }
+    }
     loadout.clearConsumable();
-    updateText(pickupInfo,`USED · ${item.name.toUpperCase()}`);
-    emitState();
+    updateText(pickupInfo,text);
+    if(!checkDeath()){
+      if(encounter?.snapshot.phase==='gate'&&!roomRewardPlaced)placeFloorDrops();
+      else checkpoint();
+      emitState();
+    }
     return true;
   }
   function rewardProp(prop:ChamberProp):void {
@@ -1095,16 +1166,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
         exitTrail=carvedWaystones(walkableRoute(propWorld??world,actor,target));routeRefresh=.7;
       }}else if(exitTrail.length){exitTrail=[];routeRefresh=0;}
     }
-    if(health.state.dead){
-      dead=true;walking=ZERO;firing=false;
-      if(deathOverlay)deathOverlay.hidden=false;
-      if(deathCount)deathCount.textContent=`${health.state.hits} WOUNDS · ${encounter?.snapshot.kills||0} HOSTILES FELLED`;
-      // No further simulation when the thread breaks. The replacement menu is only
-      // displayed after the simulation has genuinely stopped.
-      onDeath();
-      emitState();
-      return;
-    }
+    if(checkDeath())return;
     for(let i=sparks.length-1;i>=0;i--){sparks[i]!.life-=dt;if(sparks[i]!.life<=0)sparks.splice(i,1);}
     if(floorRoom){
       const door=floorDoorsOpen()&&floorDoors.find(({point,direction})=>!needsHoardKey(direction)&&!concealedPassage(direction)&&Math.hypot(actor.x-point.x,actor.y-point.y)<FLOOR_DOOR_RADIUS);
@@ -1120,6 +1182,17 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(mode==='warden'){finishTrial();return;}
     }
     emitState();
+  }
+  function checkDeath():boolean {
+    if(!health.state.dead)return false;
+    dead=true;walking=ZERO;firing=false;
+    if(deathOverlay)deathOverlay.hidden=false;
+    if(deathCount)deathCount.textContent=`${health.state.hits} WOUNDS · ${encounter?.snapshot.kills||0} HOSTILES FELLED`;
+    // No further simulation when the thread breaks. The replacement menu is only
+    // displayed after the simulation has genuinely stopped.
+    onDeath();
+    emitState();
+    return true;
   }
   function tick(ms:number){
     if(document.hidden){raf=0;lastFrameMs=-Infinity;clock.reset();return;}
@@ -1141,7 +1214,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,visited:[...visited],challenge:challengeId,
-      challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,frost,rooted});
+      challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,frost,rooted,knownBrews:[...knownBrews]});
   }
   function applyRun(snapshot:RunSnapshot):void {
     generation=snapshot.generation??1;
@@ -1160,6 +1233,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);inventory.restore(snapshot.inventory);
     forms=inventory.transformations();
     supplies.restore(snapshot.supplies);loadout.restore(snapshot.loadout);
+    knownBrews.clear();
+    for(const brew of snapshot.knownBrews??[])knownBrews.add(brew);
     clearedRooms=new Map(structuredClone(snapshot.cleared));
     visited.clear();
     visited.add(floor.start);
@@ -1253,7 +1328,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!world||(!dead&&!complete))return false;
       health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
-      supplies.reset();loadout.reset();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
+      supplies.reset();loadout.reset();knownBrews.clear();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       grantChallengeKit();
       donated=0;
       frost=0;

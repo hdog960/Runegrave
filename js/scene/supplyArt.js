@@ -1,11 +1,15 @@
 import { BLAST_VISIBLE_SECONDS, RUNE_BOMB_FUSE, RUNE_BOMB_RADIUS } from '../combat/runeBomb.js';
 import { CHESTS } from '../run/supplies.js';
+const CHEST_INK = {
+    wooden: '#bdc7aa', iron: '#a4babc', gilded: '#ffda91', hidden: '#9ed2cd', rune: '#a5d8d4', apothecary: '#c4aedc', saga: '#ead6a2'
+};
+const CHEST_SIGILS = { rune: 'ᚦ', apothecary: 'ᚨ', saga: 'ᛞ' };
 export function paintSupplyProp(g, point, kind, chest, amount = 1) {
     g.save();
     g.translate(Math.round(point.x), Math.round(point.y));
     const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
     px(-14, 8, 28, 3, '#101f20');
-    const color = kind === 'key' ? '#e9c789' : kind === 'bomb' ? '#efac7c' : chest === 'hidden' ? '#9ed2cd' : chest === 'gilded' ? '#ffda91' : '#bdc7aa';
+    const color = kind === 'key' ? '#e9c789' : kind === 'bomb' ? '#efac7c' : CHEST_INK[chest ?? 'wooden'];
     if (kind === 'key') {
         px(-10, -7, 10, 10, '#705b38');
         px(-9, -8, 9, 9, color);
@@ -29,8 +33,18 @@ export function paintSupplyProp(g, point, kind, chest, amount = 1) {
         px(-12, -3, 24, 2, color);
         px(-9, -7, 2, 14, '#a08c65');
         px(7, -7, 2, 14, '#a08c65');
-        px(-3, -3, 6, 6, color);
-        px(-1, -1, 2, 4, '#32302a');
+        const sigil = chest && CHEST_SIGILS[chest];
+        if (sigil) {
+            px(-6, -6, 12, 13, '#253735');
+            g.fillStyle = color;
+            g.textAlign = 'center';
+            g.font = 'bold 10px Georgia,serif';
+            g.fillText(sigil, 0, 4);
+        }
+        else {
+            px(-3, -3, 6, 6, color);
+            px(-1, -1, 2, 4, '#32302a');
+        }
     }
     const label = kind === 'key' ? 'KEY' : kind === 'bomb' ? (amount === 1 ? 'BOMB' : `BOMB ×${amount}`) : CHESTS[chest ?? 'wooden'].label;
     px(-26, -27, 52, 11, '#142124');

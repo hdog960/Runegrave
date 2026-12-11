@@ -20,6 +20,7 @@ arguments.add_argument('--realm')
 arguments.add_argument('--require-elemental',action='store_true')
 arguments.add_argument('--require-projectile',action='store_true')
 arguments.add_argument('--require-forms',action='store_true')
+arguments.add_argument('--require-treasure',action='store_true')
 options=arguments.parse_args()
 if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
@@ -254,6 +255,87 @@ def use_station(page, action):
     return before,state(page)
 
 
+def use_drop(page, drop):
+    navigate(page,drop,'offer')
+    page.keyboard.press('e')
+    return state(page)
+
+
+def named_drop(page, field, value):
+    return next(drop for drop in state(page)['drops'] if not drop['collected'] and drop.get(field)==value)
+
+
+def equip_consumable(page, identity):
+    gear=next(drop for drop in state(page)['drops'] if not drop['collected'] and drop.get('equipment',{}).get('id')==identity)
+    after=use_drop(page,gear)
+    assert after['loadout']['consumable']['id']==identity
+
+
+def check_treasure_route(page, graph):
+    for depth in range(1,6):
+        room=graph['rooms'][state(page)['id']]
+        assert room['depth']==depth
+        fight(page)
+        for kind in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
+            loot(page,kind)
+        if depth==1:
+            chest=named_drop(page,'chest','rune')
+            assert next(drop for drop in use_drop(page,chest)['drops'] if drop['id']==chest['id'])['collected']
+            equip_consumable(page,'shelter-rune')
+            before=state(page)['protection']['spirit']
+            page.keyboard.press('f')
+            assert state(page)['protection']['spirit']==before+2
+        if depth==2:
+            equip_consumable(page,'paths-scroll')
+            page.keyboard.press('f')
+            assert state(page)['loadout']['consumable']['id']=='paths-scroll'
+        if depth==3:
+            chest=named_drop(page,'chest','apothecary')
+            opened=use_drop(page,chest)
+            brew=next(drop['equipment']['id'] for drop in opened['drops'] if drop['id']==chest['id']+':gear')
+            assert brew=='violet-brew'
+            equip_consumable(page,brew)
+            assert 'Mysterious Violet Brew' in page.locator('#consume-item-btn').get_attribute('aria-label')
+            step(page,ms=2000)
+            before=state(page)['health'],state(page)['protection']
+            page.keyboard.press('f')
+            after=state(page)
+            assert not after['loadout'].get('consumable')
+            assert (after['health'],after['protection'])!=before
+            assert 'MEAD OF VIGOR' in page.locator('[data-pickup-info]').inner_text()
+            equip_consumable(page,'paths-scroll')
+            bombs=state(page)['supplies']['bombs']
+            page.keyboard.press('f')
+            assert state(page)['secretRevealed']==1 and state(page)['supplies']['bombs']==bombs
+            direction,target=next((direction,target) for direction,target in room['doors'].items() if graph['rooms'][target]['kind']=='secret')
+            door(page,direction)
+            chest=named_drop(page,'chest','saga')
+            keys=state(page)['supplies']['keys']
+            after=use_drop(page,chest)
+            assert after['supplies']['keys']==keys-1
+            equip_consumable(page,'unseal-scroll')
+            door(page,next(iter(graph['rooms'][target]['doors'])))
+        if depth==5:
+            chest=named_drop(page,'chest','iron')
+            navigate(page,chest,'offer')
+            keys=state(page)['supplies']['keys']
+            page.keyboard.press('f')
+            after=state(page)
+            assert after['supplies']['keys']==keys and not after['loadout'].get('consumable')
+            assert next(drop for drop in after['drops'] if drop['id']==chest['id'])['collected']
+            page.wait_for_function("""async seed => {
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const database=await openRunDatabase();
+              try {
+                const {run}=await readRun(database,runSlot(seed));
+                return run?.current?.knownBrews?.includes('violet-brew')
+                  &&run.current.currentDrops.some(drop=>drop.chest==='iron'&&drop.collected);
+              } finally {database.close();}
+            }""",arg=SEED)
+            break
+        door(page,room['forward'])
+
+
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT/'dist')))
 worker=Thread(target=server.serve_forever,daemon=True)
 worker.start()
@@ -406,6 +488,12 @@ try:
             print(f'Cleared all three waves and guardian in {options.challenge}, unlocking its permanent relic.',flush=True)
             browser.close()
             raise SystemExit(0)
+        if options.require_treasure:
+            check_treasure_route(page,graph)
+            assert not errors,errors
+            print('Activated a Shelter Rune, identified a brew, revealed a secret with a Saga Scroll, and opened a locked chest for no key. Brew knowledge and the opened chest were saved.',flush=True)
+            browser.close()
+            raise SystemExit(0)
         thunder_used=False
         for depth in range(1,9):
             current=state(page)
@@ -442,7 +530,7 @@ try:
                 assert protection['cursed']==2
             gear=next((drop for drop in state(page)['drops'] if drop['kind']=='gear'),None)
             if gear:
-                navigate(page,gear,'near')
+                navigate(page,gear,'offer')
                 page.keyboard.press('e')
                 equipment=gear['equipment']
                 assert state(page)['loadout'][equipment['slot']]['id']==equipment['id']
@@ -463,7 +551,7 @@ try:
                     assert state(page)['loadout']['active']['charge']==3
             chest=next((drop for drop in state(page)['drops'] if drop['kind']=='chest'),None)
             if chest:
-                navigate(page,chest,'near')
+                navigate(page,chest,'offer')
                 before=state(page)['supplies']['keys']
                 page.keyboard.press('e')
                 expected=before-int(chest['chest']=='iron')
@@ -487,7 +575,7 @@ try:
                     loot(page,'relic')
                     assert len(state(page)['inventory']['relics'])==len(before['inventory']['relics'])+1
                     chest=next(drop for drop in state(page)['drops'] if drop['kind']=='chest')
-                    navigate(page,chest,'near')
+                    navigate(page,chest,'offer')
                     page.keyboard.press('e')
                     loot(page,'silver')
                     back=next(iter(graph['rooms'][target]['doors']))
@@ -512,7 +600,7 @@ try:
                     assert state(page)['id']==target
                     chest=next(drop for drop in state(page)['drops'] if drop['kind']=='chest')
                     assert chest['chest']=='hidden'
-                    navigate(page,chest,'near')
+                    navigate(page,chest,'offer')
                     page.keyboard.press('e')
                     loot(page,'bomb')
                     loot(page,'silver')

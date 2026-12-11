@@ -141,7 +141,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/scene/midgardArt.js') && !!await caches.match('./js/scene/niflheimArt.js') &&
                 !!await caches.match('./js/run/niflheimChambers.js') && !!await caches.match('./js/health/frost.js') &&
                 !!await caches.match('./js/scene/svartalfheimArt.js') && !!await caches.match('./js/run/svartalfheimChambers.js') &&
-                !!await caches.match('./js/health/forgeHazards.js') && !!await caches.match('./js/scene/forestArt.js') &&
+                !!await caches.match('./js/health/forgeHazards.js') && !!await caches.match('./js/scene/forestArt.js') && !!await caches.match('./js/run/consumables.js') &&
                 !!await caches.match('./js/run/forestChambers.js') && !!await caches.match('./js/health/forestHazards.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()

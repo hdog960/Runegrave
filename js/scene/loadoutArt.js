@@ -1,8 +1,10 @@
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { CONSUMABLES, TALISMANS } from '../run/loadout.js';
-export function paintEquipment(g, at, equipment) {
+import { TALISMANS } from '../run/loadout.js';
+import { CONSUMABLES } from '../run/consumables.js';
+export function paintEquipment(g, at, equipment, describe = id => CONSUMABLES[id]) {
     const { slot, id } = equipment;
-    const { name, rune, color } = slot === 'active' ? RELIC_REGISTRY.requireActive(id) : slot === 'talisman' ? TALISMANS[id] : CONSUMABLES[id];
+    const consumable = slot === 'consumable' ? describe(id) : undefined;
+    const { name, rune, color } = slot === 'active' ? RELIC_REGISTRY.requireActive(id) : slot === 'talisman' ? TALISMANS[id] : consumable;
     g.save();
     g.translate(Math.round(at.x), Math.round(at.y));
     g.fillStyle = '#122123';
@@ -29,19 +31,43 @@ export function paintEquipment(g, at, equipment) {
         g.lineTo(0, 9);
         g.lineTo(-9, 5);
     }
+    else if (consumable?.category === 'scroll') {
+        g.fillStyle = '#655337';
+        g.rect(-10, -14, 20, 22);
+    }
+    else if (consumable?.category === 'rune') {
+        g.fillStyle = '#3c5e58';
+        g.moveTo(-6, -16);
+        g.lineTo(7, -13);
+        g.lineTo(11, 3);
+        g.lineTo(4, 9);
+        g.lineTo(-9, 6);
+        g.lineTo(-11, -6);
+    }
     else {
-        g.moveTo(-8, -15);
-        g.lineTo(8, -15);
-        g.lineTo(6, -8);
-        g.lineTo(11, -2);
-        g.lineTo(7, 8);
-        g.lineTo(-7, 8);
-        g.lineTo(-11, -2);
-        g.lineTo(-6, -8);
+        g.moveTo(-4, -16);
+        g.lineTo(4, -16);
+        g.lineTo(4, -8);
+        g.lineTo(10, -3);
+        g.lineTo(8, 8);
+        g.lineTo(-8, 8);
+        g.lineTo(-10, -3);
+        g.lineTo(-4, -8);
     }
     g.closePath();
     g.fill();
     g.stroke();
+    if (consumable?.category === 'scroll') {
+        g.fillStyle = '#d0b885';
+        g.fillRect(-13, -16, 26, 3);
+        g.fillRect(-13, 7, 26, 3);
+    }
+    if (consumable?.category === 'brew') {
+        g.fillStyle = color;
+        g.globalAlpha = .48;
+        g.fillRect(-7, 0, 14, 6);
+        g.globalAlpha = 1;
+    }
     g.fillStyle = color;
     g.font = 'bold 14px serif';
     g.fillText(rune, 0, 2);

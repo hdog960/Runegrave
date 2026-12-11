@@ -3,13 +3,17 @@ import type { Vec2 } from '../physics/world.js';
 import { CHESTS, type ChestKind } from '../run/supplies.js';
 
 type SupplyProp = 'key'|'bomb'|'chest';
+const CHEST_INK:Readonly<Record<ChestKind,string>>={
+  wooden:'#bdc7aa',iron:'#a4babc',gilded:'#ffda91',hidden:'#9ed2cd',rune:'#a5d8d4',apothecary:'#c4aedc',saga:'#ead6a2'
+};
+const CHEST_SIGILS:Readonly<Partial<Record<ChestKind,string>>>={rune:'ᚦ',apothecary:'ᚨ',saga:'ᛞ'};
 
 export function paintSupplyProp(g:CanvasRenderingContext2D,point:Vec2,kind:SupplyProp,chest?:ChestKind,amount=1):void {
   g.save();
   g.translate(Math.round(point.x),Math.round(point.y));
   const px=(x:number,y:number,w:number,h:number,color:string)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
   px(-14,8,28,3,'#101f20');
-  const color=kind==='key'?'#e9c789':kind==='bomb'?'#efac7c':chest==='hidden'?'#9ed2cd':chest==='gilded'?'#ffda91':'#bdc7aa';
+  const color=kind==='key'?'#e9c789':kind==='bomb'?'#efac7c':CHEST_INK[chest??'wooden'];
   if(kind==='key'){
     px(-10,-7,10,10,'#705b38');px(-9,-8,9,9,color);px(-6,-5,3,3,'#283536');
     px(-1,-2,11,3,color);px(5,1,2,4,color);px(9,1,2,3,color);
@@ -19,7 +23,11 @@ export function paintSupplyProp(g:CanvasRenderingContext2D,point:Vec2,kind:Suppl
   }else{
     px(-14,-7,28,17,'#242e2a');px(-12,-9,24,16,'#5b513b');px(-11,-10,22,4,color);
     px(-12,-3,24,2,color);px(-9,-7,2,14,'#a08c65');px(7,-7,2,14,'#a08c65');
-    px(-3,-3,6,6,color);px(-1,-1,2,4,'#32302a');
+    const sigil=chest&&CHEST_SIGILS[chest];
+    if(sigil){
+      px(-6,-6,12,13,'#253735');g.fillStyle=color;g.textAlign='center';g.font='bold 10px Georgia,serif';
+      g.fillText(sigil,0,4);
+    }else{px(-3,-3,6,6,color);px(-1,-1,2,4,'#32302a');}
   }
   const label=kind==='key'?'KEY':kind==='bomb'?(amount===1?'BOMB':`BOMB ×${amount}`):CHESTS[chest??'wooden'].label;
   px(-26,-27,52,11,'#142124');

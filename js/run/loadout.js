@@ -1,11 +1,8 @@
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { CONSUMABLES } from './consumables.js';
 export const TALISMANS = {
     'gilt-thread': { name: 'Gilt Thread', rune: 'ᚠ', color: '#e6cc86', effect: 'silver', amount: 2 },
     'balm-pin': { name: 'Balm Pin', rune: 'ᛒ', color: '#b3d49d', effect: 'heal', amount: 1 }
-};
-export const CONSUMABLES = {
-    'silver-pouch': { name: 'Silver Pouch', rune: 'ᚢ', color: '#e6cc86', effect: 'silver', amount: 6 },
-    'red-draught': { name: 'Red Draught', rune: 'ᚲ', color: '#ed9c87', effect: 'heal', amount: 3 }
 };
 export function chamberEquipment(depth) {
     switch (depth) {
@@ -60,6 +57,12 @@ export class RunLoadout {
             const cap = RELIC_REGISTRY.requireActive(this.active.id).cost;
             this.active = Object.freeze({ ...this.active, charge: Math.min(cap, this.active.charge + 1) });
         }
+    }
+    refill() {
+        if (!this.active || this.activeReady)
+            return false;
+        this.active = Object.freeze({ ...this.active, charge: RELIC_REGISTRY.requireActive(this.active.id).cost });
+        return true;
     }
     spendCharge() {
         if (!this.active || !this.activeReady)

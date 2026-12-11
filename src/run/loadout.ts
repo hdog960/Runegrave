@@ -1,16 +1,13 @@
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { CONSUMABLES, type ConsumableId } from './consumables.js';
 
 export const TALISMANS = {
   'gilt-thread': {name:'Gilt Thread', rune:'ᚠ', color:'#e6cc86', effect:'silver', amount:2},
   'balm-pin': {name:'Balm Pin', rune:'ᛒ', color:'#b3d49d', effect:'heal', amount:1}
 } as const;
-export const CONSUMABLES = {
-  'silver-pouch': {name:'Silver Pouch', rune:'ᚢ', color:'#e6cc86', effect:'silver', amount:6},
-  'red-draught': {name:'Red Draught', rune:'ᚲ', color:'#ed9c87', effect:'heal', amount:3}
-} as const;
 export type ActiveEquipment = Readonly<{slot:'active';id:string;charge?:number}>;
 export type TalismanEquipment = Readonly<{slot:'talisman';id:keyof typeof TALISMANS}>;
-export type ConsumableEquipment = Readonly<{slot:'consumable';id:keyof typeof CONSUMABLES}>;
+export type ConsumableEquipment = Readonly<{slot:'consumable';id:ConsumableId}>;
 export type Equipment = ActiveEquipment|TalismanEquipment|ConsumableEquipment;
 type ChargedActive = Readonly<{slot:'active';id:string;charge:number}>;
 
@@ -69,6 +66,11 @@ export class RunLoadout {
       const cap=RELIC_REGISTRY.requireActive(this.active.id).cost;
       this.active=Object.freeze({...this.active,charge:Math.min(cap,this.active.charge+1)});
     }
+  }
+  refill():boolean {
+    if(!this.active||this.activeReady)return false;
+    this.active=Object.freeze({...this.active,charge:RELIC_REGISTRY.requireActive(this.active.id).cost});
+    return true;
   }
   spendCharge():boolean {
     if(!this.active||!this.activeReady)return false;

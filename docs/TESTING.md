@@ -1,3 +1,9 @@
+## v0.34.0 — Treasure and one-use items
+
+- 433 Node tests passed. Tests cover seed-specific brew identities, hidden and identified names, rarity draws, chest pools, active relic recharging, saved brew knowledge, and the offline mirror.
+- Input-driven Chromium on `treasure-7` used a Shelter Rune, identified the Violet Brew, used a Saga Scroll to find a secret chamber, spent exactly one key on its Saga Chest, and opened an Iron Chest with the recovered scroll while keeping the remaining keys. IndexedDB stored the brewing discovery and opened chest.
+- The `first-descent` campaign and the Chromium viewport and offline audit both passed.
+
 ## v0.33.0 — Alfheim and Vanaheim
 
 - 430 Node tests passed. Coverage includes each forest’s enemies and chambers, shrine prices and rewards, warning timings, door clearances, root timer save validation, and offline assets.
