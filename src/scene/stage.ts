@@ -9,7 +9,8 @@ import { FixedStepClock } from '../physics/fixedStep.js';
 import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, HERO_RADIUS, type CollisionWorld } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
 import { CharacterTactics } from '../combat/characterTactics.js';
-import { drawPracticeTargets, drawSoulbolts, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
+import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
+import { CHARGE_MIN } from '../combat/projectileRules.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
 import { HEART_PICKUP_NAMES, chamberHeart, isHeartPickup } from '../health/heartPickups.js';
 import { EmberTrial, emberPadFlags, touchesActiveEmber, type EmberPad } from '../health/emberTrial.js';
@@ -182,13 +183,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     combat=new SoulboltCombat(nextWorld,actor,mode==='practice');
     combat.setProfile(inventory.profile());
     combat.setInfusions(inventory.infusions());
+    combat.setProjectileRules(inventory.projectileRules());
     if(chamberProp)combat.setSceneryHitHandler((point,radius,damage)=>{
       const prop=chamberProp!;
       const hit=hitChamberProp(prop,point,radius,damage);
       if(hit?.broken)rewardProp(prop);
       return hit;
     });
-    if(encounter)combat.setHostileHitHandler((p,radius,damage,dir,infusions)=>encounter?.hitAt(p,radius,damage,dir,infusions)||null);
+    if(encounter)combat.setHostileHitHandler(
+      (p,radius,damage,dir,infusions,ignored)=>encounter?.hitAt(p,radius,damage,dir,infusions,ignored)||null,
+      ()=>encounter?.enemies??[]);
     combat.on('shot',()=>tactics.fired());
     sparks.length=0;
     combat.on('impact',e=>{
@@ -214,7 +218,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function emitState(){
     setCanvasData('character',character);
     updateText(characterName,seeds?archetype.short.toUpperCase():'WAYFARER');
-    updateText(characterAbility,tactics.readout);
+    const charge=combat?.charging??0;
+    updateText(characterAbility,charge>=CHARGE_MIN?'CHARGE READY':charge>0?'CHARGING':tactics.readout);
     const rules=floorRules();
     updateText(conditionLabel,rules.label);
     if(conditionLabel&&conditionLabel.dataset.tone!==rules.kind)conditionLabel.dataset.tone=rules.kind;
@@ -489,7 +494,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       g!.restore();
     }
     if(!floorRoom&&mode==='practice'&&practiceExit)drawRuneDoor(g!,practiceExit,'east',true,time);
-    if(combat){drawPracticeTargets(g!,combat.targets,time);drawSoulbolts(g!,combat.bolts,time);paintEarnedSoulboltArt(g!,combat.bolts,inventory.state.relics,time,reduced.matches);}
+    if(combat){
+      drawPracticeTargets(g!,combat.targets,time);drawSoulbolts(g!,combat.bolts,time);drawBeamTraces(g!,combat.beams);
+      paintEarnedSoulboltArt(g!,combat.bolts,inventory.state.relics,time,reduced.matches);
+    }
     drawCombatSparks(g!,sparks);
     
     paintSoulboltHeading(g!,actor,lastAim,firing,time,reduced.matches);
@@ -739,6 +747,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!inventory.acquire(relic.id,health))return;
     combat?.setProfile(inventory.profile());
     combat?.setInfusions(inventory.infusions());
+    combat?.setProjectileRules(inventory.projectileRules());
     feedback.add(drop,'relic');
     updateText(pickupInfo,`RELIC BOUND: ${relic.description}`);
     window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{detail:{name:relic.name,rune:relic.rune,
@@ -1120,7 +1129,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     saveRun,restoreRun,
     plantBomb,useNearbySupply,activateRelic,consumeHeld,
     getDrops:()=>drops.map(d=>({...d})),
-    getActor:()=>({...actor,boltCount:combat?.state.activeBolts||0,physicsTick:clock.ticks,shattered:combat?.state.shattered||0}),
+    getActor:()=>({...actor,boltCount:combat?.state.activeBolts||0,physicsTick:clock.ticks,shattered:combat?.state.shattered||0,
+      projectileBehaviors:[...new Set(combat?.bolts.flatMap(bolt=>bolt.active&&bolt.flight?
+        Object.entries(bolt.flight.rules).filter(([,amount])=>amount>0).map(([rule])=>rule):[])??[])]}),
     getEncounter:()=>encounter,
     getHealth:()=>health.state,
     getProtection:()=>health.protection,

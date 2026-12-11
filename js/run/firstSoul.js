@@ -4,6 +4,7 @@
 import { rngStream } from '../core/rng.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
+import { compileProjectileRules } from '../combat/projectileRules.js';
 const FAMILIES = [
     { title: 'ASHEN THRESHOLD', family: 'ASH', rune: 'ᚨ', accent: '#c79068' },
     { title: 'COLD IRON VAULT', family: 'IRON', rune: 'ᛏ', accent: '#b6b1a0' },
@@ -95,6 +96,7 @@ export class FirstSoulInventory {
     }
     profile() { return relicCombatProfile(this.relics, this.baseProfile); }
     infusions() { return this.relics.flatMap(relic => relic.infusions ?? []); }
+    projectileRules() { return compileProjectileRules(this.relics.flatMap(relic => relic.projectiles ?? [])); }
     restore({ silver, heartsRestored, relics }) {
         if (!Number.isSafeInteger(silver) || silver < 0 || !Number.isSafeInteger(heartsRestored) || heartsRestored < 0 ||
             !Array.isArray(relics) || relics.length > this.registry.items.length || new Set(relics).size !== relics.length ||

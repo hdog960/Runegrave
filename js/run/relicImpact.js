@@ -14,6 +14,8 @@ export function describeRelicImpact(id, before, after) {
         .map(stat => statDescription[stat](before.profile[stat], after.profile[stat]));
     for (const infusion of relic.infusions ?? [])
         lines.push(`SOULBOLTS APPLY ${infusion.element.toUpperCase()}`);
+    if (relic.projectiles?.length)
+        lines.push(relic.description);
     if (before.heartContainers !== after.heartContainers) {
         lines.push(`MAX HEART CAPACITY  ${before.heartContainers} → ${after.heartContainers}`);
     }

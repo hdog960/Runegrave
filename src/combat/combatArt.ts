@@ -2,7 +2,7 @@ import { paintTruePracticeCarving } from './sagaPracticeCarvings.js';
 import { paintTrueSoulbolt } from './sagaSoulboltRuneInk.js';
 import { paintSagaCombatImpact } from './sagaImpactCarvings.js';
 /** Original, authored pixel-style combat sprites. Everything is world-space art. */
-import { SOULBOLT_STATS, type Soulbolt, type TrainingTarget } from './soulbolts.js';
+import { SOULBOLT_STATS, type BeamTrace, type Soulbolt, type TrainingTarget } from './soulbolts.js';
 import { ELEMENT_RULES } from './elements.js';
 export type CombatSpark={x:number;y:number;life:number;maxLife:number;kind:'impact'|'break'|'wall'};
 /** Real target geometry, HP, flash and lifecycle remain simulation-owned.
@@ -23,6 +23,14 @@ export function drawSoulbolts(g:CanvasRenderingContext2D,bolts:readonly Soulbolt
    g.fillStyle=ELEMENT_RULES[infusion.element].color;g.fillRect(-9-i*4,4+i,3,2);
   }
   g.restore();
+ }
+}
+export function drawBeamTraces(g:CanvasRenderingContext2D,traces:readonly BeamTrace[]):void{
+ for(const {from,to,life} of traces){
+  g.save();g.globalAlpha=Math.min(1,life*12);g.lineCap='round';
+  g.beginPath();g.moveTo(from.x,from.y);g.lineTo(to.x,to.y);
+  g.strokeStyle='#d9a870';g.lineWidth=4;g.stroke();
+  g.strokeStyle='#fff1bb';g.lineWidth=1.5;g.stroke();g.restore();
  }
 }
 /** True combat simulation owns every live spark, its type and remaining life.

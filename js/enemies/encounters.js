@@ -284,11 +284,11 @@ export class HostileEncounter {
     /** A path is calculated from the current player, not from an ungrounded room marker. */
     pathToExit(hero) { return walkableRoute(this.world, hero, this.exit); }
     /** Hero Soulbolts apply real damage via the shared v0.06 projectile pipeline. */
-    hitAt(p, boltRadius, damage, impactDirection, infusions = []) {
+    hitAt(p, boltRadius, damage, impactDirection, infusions = [], ignored) {
         if (this.state !== 'locked')
             return null;
         for (const e of this.enemies) {
-            if (!e.alive || e.state === 'hidden' || MAG(e, p) > e.radius + boltRadius)
+            if (!e.alive || ignored?.has(e.id) || e.state === 'hidden' || MAG(e, p) > e.radius + boltRadius)
                 continue;
             const spectral = spendSpectralMark(e.elements);
             if (!infusions.length)

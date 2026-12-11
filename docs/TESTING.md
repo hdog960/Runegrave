@@ -1,3 +1,8 @@
+## v0.26.0 — Soulbolt rule combinations
+
+- 401 Node tests passed without skips. Coverage checks the eight rule families, acquisition-order independence, per-target pierce, returning hits, real wall reflection, instant beam collision, charge release, and bounded split recursion under sustained fire.
+- Chromium completed `first-descent` with split and multishot, and `shape-3` with homing, piercing, and returning Soulbolts. The offline and mobile viewport audits passed.
+
 ## v0.25.0 — Elemental relics
 
 - 394 Node tests passed without skips. Coverage includes all seven infusions, capped stacks, durations, resistances, independent periodic damage, moving-target bleed, deterministic reactions, bounded arcs, and copied saved statuses.

@@ -1,3 +1,7 @@
+## v0.26.0 — Eight projectile relics
+
+The total is 74 relics. New effects include homing, piercing, stone ricochets, returning Soulbolts, charged release, splitting, beams, and multishot. The flight rules stack deterministically and pass elemental effects to split shards.
+
 ## v0.25.0 — Seven elemental infusions
 
 Seven new relics bring the total to 66. Fire and Poison deal periodic damage, Bleed damages moving foes, Ice slows enemy movement, Lightning chains, Charm interrupts regular enemies, and Spectral marks strengthen the next hit. Combustion and frost shatter are the first elemental reactions.

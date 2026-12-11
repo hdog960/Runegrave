@@ -29,6 +29,23 @@ export function drawSoulbolts(g, bolts, time) {
         g.restore();
     }
 }
+export function drawBeamTraces(g, traces) {
+    for (const { from, to, life } of traces) {
+        g.save();
+        g.globalAlpha = Math.min(1, life * 12);
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(from.x, from.y);
+        g.lineTo(to.x, to.y);
+        g.strokeStyle = '#d9a870';
+        g.lineWidth = 4;
+        g.stroke();
+        g.strokeStyle = '#fff1bb';
+        g.lineWidth = 1.5;
+        g.stroke();
+        g.restore();
+    }
+}
 /** True combat simulation owns every live spark, its type and remaining life.
  * Only the nine original visual cuts change; no new event or particles.
  */

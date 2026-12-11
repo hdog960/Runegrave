@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.26.0 — Combinatorial Soulbolt rules
+
+Soulbolts can home, pierce, bounce, return, charge, split, form beams, or fan into multiple shots. The rules combine within bounded flight and projectile limits. Split children inherit elements and compatible travel rules. Beams retain piercing and splitting and stop at actual terrain.
+
 ## v0.25.0 — Elemental relics and combat statuses
 
 Seven relics imbue Soulbolts with Fire, Poison, Ice, Bleed, Lightning, Charm, or Spectral marks. Enemies can resist effects. Fire and Poison can combust, and a Lightning hit can shatter an Ice buildup. In-world runes and lightning traces show active effects.

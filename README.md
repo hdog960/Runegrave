@@ -1,3 +1,7 @@
+## v0.26.0 candidate — Combinatorial Soulbolts
+
+Relics can change how shots travel, hit, and split. Beam and Split relics can combine with elemental effects. With the Sun-Wheel Clasp equipped, hold fire to charge and release a stronger Soulbolt.
+
 ## v0.25.0 candidate — Elemental relics
 
 Relics can now imbue your Soulbolts with seven elements. Look for small status runes beneath affected enemies. Fire can ignite Poison, and Lightning can shatter Ice or arc to nearby enemies.

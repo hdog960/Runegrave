@@ -5,6 +5,8 @@ import { SOURCE_RELICS } from './sourceRelics.js';
 import { isCharacter, type CharacterId } from './characters.js';
 import { ELEMENTAL_RELICS } from './elementalRelics.js';
 import { ELEMENT_RULES, isElement, type Infusion } from '../combat/elements.js';
+import { PROJECTILE_LIMITS, isProjectileRule, type ProjectileModifier } from '../combat/projectileRules.js';
+import { PROJECTILE_RELICS } from './projectileRelics.js';
 
 export type RelicId = string;
 export const RELIC_ART_IDS = ['wyrd-fang','skald-drum','storm-feather','hugin-lens','ash-anchor','shieldroot','eir-thread','raven-hoard'] as const;
@@ -33,6 +35,7 @@ export type RelicDefinition = Readonly<{
   modifiers:readonly CombatModifier[];
   hooks:readonly RelicHook[];
   infusions?:readonly Infusion[];
+  projectiles?:readonly ProjectileModifier[];
   eligibility?:Readonly<{minFloor?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string}>;
 }>;
 
@@ -55,7 +58,7 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
   });
   assertUniqueIds(ids);
   const items=Object.freeze(definitions.map(definition=>{
-    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks,eligibility,infusions}=definition;
+    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks,eligibility,infusions,projectiles}=definition;
     if(![name,rune,description,visuals?.pedestal].every(text)||!RELIC_ART_IDS.includes(visuals.crest)||
       (visuals.custom?(!RELIC_FORMS.includes(visuals.custom.form)||!/^#[0-9a-f]{6}$/i.test(visuals.custom.color)):
         (!visuals.mark||!visualMarks.includes(visuals.mark)))){
@@ -65,10 +68,13 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
       !pools.length||new Set(pools).size!==pools.length||pools.some(pool=>!RELIC_POOLS.includes(pool))){
       throw new Error(`Invalid quality, rarity or pool for relic ${id}`);
     }
-    if(!modifiers.length&&!hooks.length&&!infusions?.length)throw new Error(`Relic ${id} has no effect`);
+    if(!modifiers.length&&!hooks.length&&!infusions?.length&&!projectiles?.length)throw new Error(`Relic ${id} has no effect`);
     if(infusions&&(new Set(infusions.map(infusion=>infusion.element)).size!==infusions.length||
       infusions.some(infusion=>!isElement(infusion.element)||!Number.isSafeInteger(infusion.stacks)||
         infusion.stacks<1||infusion.stacks>ELEMENT_RULES[infusion.element].cap)))throw new Error(`Invalid infusion on relic ${id}`);
+    if(projectiles&&(new Set(projectiles.map(rule=>rule.kind)).size!==projectiles.length||
+      projectiles.some(rule=>!isProjectileRule(rule.kind)||!Number.isSafeInteger(rule.amount)||
+        rule.amount<1||rule.amount>PROJECTILE_LIMITS[rule.kind])))throw new Error(`Invalid projectile rule on relic ${id}`);
     if(eligibility&&((eligibility.minFloor!==undefined&&(!Number.isInteger(eligibility.minFloor)||eligibility.minFloor<1||eligibility.minFloor>10))||
       (eligibility.character!==undefined&&!isCharacter(eligibility.character))||
       (eligibility.veteran!==undefined&&typeof eligibility.veteran!=='boolean')||
@@ -88,6 +94,7 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
       visuals:Object.freeze({...visuals,custom:visuals.custom&&Object.freeze({...visuals.custom})}),
       eligibility:eligibility&&Object.freeze({...eligibility}),
       infusions:infusions&&Object.freeze(infusions.map(infusion=>Object.freeze({...infusion}))),
+      projectiles:projectiles&&Object.freeze(projectiles.map(rule=>Object.freeze({...rule}))),
       modifiers:Object.freeze(modifiers.map(modifier=>Object.freeze({...modifier}))),
       hooks:Object.freeze(hooks.map(hook=>Object.freeze({...hook}))) });
   }));
@@ -138,7 +145,8 @@ export const RELIC_REGISTRY = createRelicRegistry([
     visuals:{crest:'raven-hoard',mark:'hoard',pedestal:'SILVER +3'},modifiers:[],hooks:[{event:'collect-silver',effect:'bonus-silver',amount:3}]},
   ...ASHEN_RELICS,
   ...SOURCE_RELICS,
-  ...ELEMENTAL_RELICS
+  ...ELEMENTAL_RELICS,
+  ...PROJECTILE_RELICS
 ], [
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,
     effect:{kind:'ward',units:2}},

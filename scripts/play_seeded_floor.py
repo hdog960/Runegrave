@@ -16,9 +16,11 @@ ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
 arguments.add_argument('--seed', default='first-descent')
 arguments.add_argument('--require-elemental',action='store_true')
+arguments.add_argument('--require-projectile',action='store_true')
 options=arguments.parse_args()
 SEED=options.seed
 elemental_seen=set()
+projectile_seen=set()
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -98,6 +100,7 @@ def fight(page):
         assert not current['health']['dead'], current
         for enemy in current['encounter']['enemies']:
             elemental_seen.update((enemy.get('elements') or {}).get('effects',{}).keys())
+        projectile_seen.update(current.get('projectileBehaviors',[]))
         if current['phase']=='gate':
             step(page,ms=17)
             return thunder_used
@@ -457,6 +460,8 @@ try:
                     before,after=use_station(page,'beggar')
                     assert after['inventory']['silver']==before['inventory']['silver']+7
                     assert after['supplies']['keys']==before['supplies']['keys']-1
+                    if options.require_projectile:
+                        claim_offer(page,'secret')
                     door(page,next(iter(venue['doors'])))
             print(f'Cleared Ashen Vault chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
             door(page,room['forward'])
@@ -520,6 +525,9 @@ try:
         if options.require_elemental:
             assert elemental_seen, 'No elemental effect was observed on an enemy'
             print(f'Observed live elemental states: {", ".join(sorted(elemental_seen))}.',flush=True)
+        if options.require_projectile:
+            assert projectile_seen, 'No modified Soulbolts were observed in combat'
+            print(f'Observed live projectile rules: {", ".join(sorted(projectile_seen))}.',flush=True)
         assert not errors,errors
         print(f'Completed the campaign against {boss_id}, verified the seeded economy, unlocked Brynja and Skadi, and switched between the four saved heroes.',flush=True)
         browser.close()

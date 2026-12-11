@@ -128,7 +128,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/content/sourceRelics.js') && !!await caches.match('./js/run/relicPools.js') &&
                 !!await caches.match('./js/run/economy.js') && !!await caches.match('./js/run/floorConditions.js') &&
                 !!await caches.match('./js/platform/floorChart.js') && !!await caches.match('./js/combat/elements.js') &&
-                !!await caches.match('./js/content/elementalRelics.js')''')
+                !!await caches.match('./js/content/elementalRelics.js') && !!await caches.match('./js/combat/projectileRules.js') &&
+                !!await caches.match('./js/content/projectileRelics.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
             page.locator('#run-save-panel > summary').click()
