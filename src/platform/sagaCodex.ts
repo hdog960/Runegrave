@@ -1,0 +1,144 @@
+import { BOSS_CATALOG, BOSS_IDS } from '../content/bossCatalog.js';
+import { CHARACTER_CATALOG, type CharacterId } from '../content/characters.js';
+import { CHALLENGES, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
+import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
+import { isPlayableRealm, PLAYABLE_SIDE_REALMS } from '../content/realmCatalog.js';
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { HELS_DOMINION } from '../run/campaign.js';
+import { EMPTY_CODEX, ORIGINAL_FOES, type CompletionMark, type CodexRun } from '../run/codex.js';
+import { CONSUMABLES } from '../run/consumables.js';
+import { TALISMANS } from '../run/loadout.js';
+import { EMPTY_PROGRESS, type PermanentProgress } from './runSaves.js';
+
+type Entry=Readonly<{name:string;note:string;state?:string}>;
+type Section=Readonly<{hint:string;entries:readonly Entry[]}>;
+const time=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
+const dates=(row:CodexRun)=>time.format(row.date);
+const duration=(seconds:number)=>`${Math.floor(seconds/60)}m ${seconds%60}s`;
+const capitalize=(word:string)=>word.charAt(0).toUpperCase()+word.slice(1).toLowerCase();
+const names=(label:string)=>label.toLowerCase().split(' ').map(capitalize).join(' ');
+const knownCount=(visible:number,total:number)=>`${visible} of ${total} discovered`;
+
+const gearEntries=[
+  ...RELIC_REGISTRY.items.map(item=>({id:item.id,name:item.name,note:item.description,state:'Relic'})),
+  ...RELIC_REGISTRY.activeItems.map(item=>({id:item.id,name:item.name,note:item.description,state:'Active relic'})),
+  ...Object.entries(TALISMANS).map(([id,item])=>({id,name:item.name,state:'Talisman',
+    note:item.effect==='heal'?`Restore ${item.amount} extra half-heart per healing pickup.`:`Collect ${item.amount} extra silver per pickup.`})),
+  ...Object.entries(CONSUMABLES).map(([id,item])=>({id,name:item.name,note:item.description,state:capitalize(item.category)}))
+];
+
+const foeActions={
+  volley:'Fires a volley after a visible windup.',
+  dash:'Charges down a marked lane.',
+  heal:'Restores vitality to nearby enemies.',
+  summon:'Summons reinforcements when left alone.',
+  blink:'Vanishes before returning to strike.',
+  drain:'Steals vitality at close range.',
+  split:'Splits into smaller enemies when defeated.',
+  predict:'Leads its shots toward your movement.',
+  contact:'Closes in to deal damage on contact.',
+  echo:'Fires a second burst after its first volley.',
+  ward:'Wards off frontal attacks while winding up.'
+} as const;
+const foes=[
+  ...Object.entries(ORIGINAL_FOES).map(([id,entry])=>({id,name:entry.name,note:entry.description})),
+  ...Object.entries(DEPTH_ENEMIES).map(([id,entry])=>({id,name:names(entry.label),note:foeActions[entry.action]}))
+];
+
+function markName(mark:CompletionMark):string|undefined {
+  const [family,id]=mark.split(':');
+  if(family==='guardian')return BOSS_CATALOG[id as keyof typeof BOSS_CATALOG]?.name;
+  if(family==='challenge'&&isChallenge(id))return CHALLENGES[id].name;
+  if(family==='realm'&&isPlayableRealm(id))return PLAYABLE_SIDE_REALMS[id].name;
+  if(mark==='ending:hels-dominion')return HELS_DOMINION.name;
+}
+
+function characterMarks(progress:PermanentProgress,character:CharacterId):string[] {
+  const marks=new Set(progress.codex?.marks[character]??[]);
+  for(const [attempt,boss] of Object.entries(progress.victories??{})){
+    if((progress.victoryCharacters?.[attempt]??'wayfarer')===character)marks.add(`guardian:${boss}`);
+  }
+  if(progress.ashenClears?.[character])marks.add('guardian:ash-vowguard');
+  return [...marks].map(markName).filter((name):name is string=>!!name);
+}
+
+function runName(run:CodexRun):string {
+  if(run.ending==='hels-dominion')return HELS_DOMINION.name;
+  if(run.challenge&&isChallenge(run.challenge))return CHALLENGES[run.challenge].name;
+  if(run.realm&&isPlayableRealm(run.realm))return PLAYABLE_SIDE_REALMS[run.realm].name;
+  return 'Campaign';
+}
+
+export function codexSection(category:string,progress:PermanentProgress):Section {
+  const codex=progress.codex??EMPTY_CODEX;
+  switch(category){
+    case 'items': {
+      const known=gearEntries.filter(item=>codex.items.includes(item.id)).sort((a,b)=>a.name.localeCompare(b.name));
+      return {hint:knownCount(known.length,gearEntries.length),entries:known};
+    }
+    case 'foes': {
+      const known=foes.filter(foe=>codex.seen.includes(foe.id));
+      return {hint:knownCount(known.length,foes.length),entries:known.map(foe=>({...foe,state:codex.defeated.includes(foe.id)?'Defeated':'Seen'}))};
+    }
+    case 'guardians': {
+      const defeated=new Set([...Object.values(progress.victories??{}),...codex.defeated]);
+      const known=BOSS_IDS.filter(id=>defeated.has(id)||codex.seen.includes(id));
+      return {hint:knownCount(known.length,BOSS_IDS.length),entries:known.map(id=>({
+        name:BOSS_CATALOG[id].name,note:`${BOSS_CATALOG[id].phases.length} combat phases`,state:defeated.has(id)?'Defeated':'Seen'
+      }))};
+    }
+    case 'challenges': {
+      const clears=CHALLENGE_IDS.filter(id=>progress.challengeVictories?.[id]);
+      return {hint:`${clears.length} of ${CHALLENGE_IDS.length} cleared`,entries:CHALLENGE_IDS.map(id=>({
+        name:CHALLENGES[id].name,note:CHALLENGES[id].risk,state:clears.includes(id)?'Cleared':'Open'
+      }))};
+    }
+    case 'endings': {
+      const unlocked=!!progress.endingVictories?.['hels-dominion'];
+      return {hint:knownCount(Number(unlocked),1),entries:unlocked?
+        [{name:HELS_DOMINION.name,note:HELS_DOMINION.revelation,state:'Completed'}]:[]};
+    }
+    case 'marks':
+      return {hint:'Completion marks by character',entries:(Object.entries(CHARACTER_CATALOG) as [CharacterId,(typeof CHARACTER_CATALOG)[CharacterId]][])
+        .map(([id,item])=>{const marks=characterMarks(progress,id);return {name:item.name,note:marks.join(' · ')||'No marks earned.',state:String(marks.length)};})};
+    default:
+      return {hint:`${codex.history.length} recent descents`,entries:codex.history.map(run=>({
+        name:`${CHARACTER_CATALOG[run.character].short} · ${runName(run)}`,state:run.outcome==='dead'?'Fallen':'Cleared',
+        note:`${dates(run)} · Floor ${run.floor} · ${run.rooms} chambers · ${run.wounds} wounds · ${duration(run.seconds)}`
+      }))};
+  }
+}
+
+export function installSagaCodex(getProgress:()=>Promise<PermanentProgress>):void {
+  const panel=document.querySelector<HTMLDetailsElement>('#saga-codex-panel');
+  const select=document.querySelector<HTMLSelectElement>('#codex-category');
+  const hint=document.querySelector<HTMLElement>('#codex-status');
+  const list=document.querySelector<HTMLOListElement>('#codex-entries');
+  if(!panel||!select||!hint||!list)return;
+  panel.hidden=false;
+  let progress=EMPTY_PROGRESS;
+  const render=()=>{
+    const section=codexSection(select.value,progress);
+    hint.textContent=section.hint;
+    list.replaceChildren(...section.entries.map(entry=>{
+      const li=document.createElement('li'),name=document.createElement('strong'),note=document.createElement('p');
+      name.textContent=entry.name;note.textContent=entry.note;
+      li.append(name);
+      if(entry.state){const badge=document.createElement('small');badge.textContent=entry.state;li.append(badge);}
+      li.append(note);
+      return li;
+    }));
+    if(!section.entries.length){
+      const li=document.createElement('li');
+      li.textContent=select.value==='history'?'Complete a descent to begin your history.':'Discover entries by playing.';
+      list.append(li);
+    }
+    list.scrollTop=0;
+  };
+  select.addEventListener('change',render);
+  panel.addEventListener('toggle',()=>{
+    if(!panel.open)return;
+    hint.textContent='Reading this device’s Codex.';
+    void getProgress().then(saved=>{progress=saved;if(panel.open)render();});
+  });
+}

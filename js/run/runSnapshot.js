@@ -15,6 +15,7 @@ import { campaignFloorCount } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, FLOOR_GENERATION } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
+import { parseDiscoveries } from './codex.js';
 import { isBrew } from './consumables.js';
 import { RunLoadout } from './loadout.js';
 import { relicOfferPrice } from './relicPools.js';
@@ -146,6 +147,9 @@ export function parseRunSnapshot(value) {
             return;
         if (value.rooted !== undefined && !finite(value.rooted, 0, value.realm === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
             return;
+        const discoveries = parseDiscoveries(value.discoveries);
+        if (value.discoveries !== undefined && !discoveries)
+            return;
         const knownBrews = value.knownBrews;
         if (knownBrews !== undefined && (!Array.isArray(knownBrews) || knownBrews.length > 3 ||
             new Set(knownBrews).size !== knownBrews.length || knownBrews.some(brew => !isBrew(brew))))
@@ -241,7 +245,7 @@ export function parseRunSnapshot(value) {
                 return;
             bomb = { position: { ...value.bomb.position }, remaining: value.bomb.remaining };
         }
-        return { ...value, currentDrops, cleared, propHp, encounter, bomb };
+        return { ...value, currentDrops, cleared, propHp, encounter, bomb, discoveries };
     }
     catch {
         return;

@@ -42,6 +42,7 @@ import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } f
 import { paintForest, paintForestHazards } from './forestArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
+import { RunDiscoveries } from '../run/codex.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES, HELS_DOMINION, campaignFloorCount, reachesHel } from '../run/campaign.js';
 import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
@@ -124,6 +125,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const burnWake = (point) => encounter?.scorchWake(point) ?? 0;
     const supplies = new RunSupplies();
     const loadout = new RunLoadout();
+    const discoveries = new RunDiscoveries();
     const knownBrews = new Set();
     const describeConsumable = (id) => consumablePresentation(id, floor?.seed ?? '', knownBrews);
     const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks });
@@ -872,6 +874,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const { width, minY, maxY } = world;
         const middleY = (minY + maxY) / 2;
         if (room.kind === 'combat' || room.kind === 'boss') {
+            if (room.kind === 'combat')
+                discoveries.rooms++;
             const rules = floorRules();
             inventory.roomCleared(health);
             tactics.roomCleared(health);
@@ -1208,6 +1212,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (nearby.equipment) {
             const equipment = nearby.equipment;
             const previous = loadout.equip(equipment);
+            discoveries.collect(equipment.id);
             nearby.equipment = previous;
             nearby.collected = !previous;
             updateText(pickupInfo, `EQUIPPED · ${equipmentName(equipment)}`);
@@ -1397,6 +1402,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const input = readInput();
         if (input.paused)
             return;
+        if (floor && discoveries.seconds < 999_999)
+            discoveries.seconds += dt;
         walking = input.move;
         firing = input.firing;
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
@@ -1463,8 +1470,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             encounter?.cursePulse(actor, charges);
             magicPulse = { origin: { ...actor }, remaining: .24, radius: CURSE_PULSE_RADIUS, color: '#c793db' };
         }
-        if (encounter)
-            motionTrails.observeEnemies(encounter.snapshot.enemies);
+        if (encounter) {
+            motionTrails.observeEnemies(encounter.enemies);
+            if (floor)
+                discoveries.observe(encounter.enemies);
+        }
         motionTrails.step(dt, actor, walking);
         if (health.totalUnits < previousHealthUnits) {
             const hurtSource = health.state.source;
@@ -1574,6 +1584,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function saveRun() {
         if (!floor || !floorRoom || !world || pendingRestore)
             return;
+        if (encounter)
+            discoveries.observe(encounter.enemies);
         const propHp = new Map(restoredPropHp);
         for (const [id, prop] of roomProps)
             propHp.set(id, prop.hp);
@@ -1583,7 +1595,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited], challenge: challengeId,
-            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, frost, rooted, knownBrews: [...knownBrews] });
+            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state() });
     }
     function applyRun(snapshot) {
         generation = snapshot.generation ?? 1;
@@ -1611,6 +1623,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         supplies.restore(snapshot.supplies);
         loadout.restore(snapshot.loadout);
         knownBrews.clear();
+        discoveries.restore(snapshot.discoveries);
         for (const brew of snapshot.knownBrews ?? [])
             knownBrews.add(brew);
         clearedRooms = new Map(structuredClone(snapshot.cleared));
@@ -1765,6 +1778,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             supplies.reset();
             loadout.reset();
             knownBrews.clear();
+            discoveries.restore();
             hoardUnsealed = false;
             bomb = undefined;
             magicPulse = undefined;

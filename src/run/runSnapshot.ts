@@ -19,6 +19,7 @@ import { campaignFloorCount } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, FLOOR_GENERATION, type FloorGeneration } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
+import { parseDiscoveries, type DiscoverySave } from './codex.js';
 import { isBrew, type BrewId } from './consumables.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
@@ -37,7 +38,7 @@ export type RunSnapshot = Readonly<{
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
-  realm?:PlayableRealmId; frost?:number; rooted?:number; knownBrews?:BrewId[];
+  realm?:PlayableRealmId; frost?:number; rooted?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -132,6 +133,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
     if(value.frost!==undefined&&!finite(value.frost,0,value.realm==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,value.realm==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
+    const discoveries=parseDiscoveries(value.discoveries);
+    if(value.discoveries!==undefined&&!discoveries)return;
     const knownBrews=value.knownBrews;
     if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>3||
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
@@ -201,6 +204,6 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       if(!record(value.bomb)||!vector(value.bomb.position)||!finite(value.bomb.remaining,-.24,1))return;
       bomb={position:{...value.bomb.position},remaining:value.bomb.remaining};
     }
-    return {...value,currentDrops,cleared,propHp,encounter,bomb} as unknown as RunSnapshot;
+    return {...value,currentDrops,cleared,propHp,encounter,bomb,discoveries} as unknown as RunSnapshot;
   }catch{return;}
 }

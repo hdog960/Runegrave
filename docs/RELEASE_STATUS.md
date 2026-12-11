@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.36.0 — Saga Codex
+
+The pause menu opens a device-local Codex for relics and equipment, foes, guardians, challenges, and endings. Unknown entries stay unnamed. Each hero has a completion record, and the history shows the last 40 recorded descents, including deaths and wins. Existing victories are reflected in guardian and character marks.
+
 ## v0.35.0 — Hel’s Dominion
 
 New campaigns descend from the Ashen Vault into Helheim. There are eight local combat chambers, three new enemies, timed dead lights, a three-phase encounter with Hel, and eleven new relics. The ending has an independent record and unlocks The Loose Thread for subsequent campaigns. Earlier saves retain their original two-floor routes. The Ash Vowguard still unlocks Brynja and Skadi according to the original character requirements.

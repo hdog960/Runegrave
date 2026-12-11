@@ -1,3 +1,7 @@
+## v0.36.0 candidate — Saga Codex
+
+Open **Saga Codex** from the pause menu to browse equipment you’ve used, foes you’ve met, guardian wins, challenges, endings, character marks, and recent descents. Entries become known through play and are stored on this device.
+
 ## v0.35.0 candidate — The first ending
 
 A new campaign takes you through Rootvault, the Ashen Vault, and the Halls of Hel. Cross Gjöll, keep clear of its pale lanterns, and face Hel to uncover what the Norns did to Yggdrasil. The ending unlocks The Loose Thread for future campaigns. Earlier saved campaigns keep their original route.

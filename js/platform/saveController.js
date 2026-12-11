@@ -2,7 +2,7 @@ import { availableCharacters, isCharacter } from '../content/characters.js';
 import { CAMPAIGN_FLOORS } from '../run/campaign.js';
 import { isChallenge } from '../content/challenges.js';
 import { parseRunSnapshot, record } from '../run/runSnapshot.js';
-import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun } from './runSaves.js';
+import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun } from './runSaves.js';
 const MAX_EXPORT_BYTES = 1_000_000;
 const unlockedFrom = (progress) => availableCharacters(progress.victories ?? {}, progress.victoryCharacters, Object.keys(progress.ashenClears ?? {}).filter(isCharacter));
 const challengesFrom = (progress) => Object.keys(progress.challengeVictories ?? {}).filter(isChallenge);
@@ -29,6 +29,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let preserveRecord = false;
     let progressCount = 0;
     let helVictory = false;
+    let lastProgress = EMPTY_PROGRESS;
     try {
         db = await openRunDatabase();
         const starting = await readRun(db, slot);
@@ -37,6 +38,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         character = unlocked.includes(requested) ? requested : 'wayfarer';
         slot = runSlot(seed, character, challenge, realm);
         const { run, progress } = character === 'wayfarer' && !challenge && !realm ? starting : await readRun(db, slot);
+        lastProgress = progress;
         progressCount = Object.keys(progress.victories ?? {}).length;
         helVictory = !!progress.endingVictories?.['hels-dominion'];
         if (run) {
@@ -93,6 +95,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 saveText('Run saved on this device.');
                 if (snapshot.outcome === 'complete' || snapshot.floorNumber === CAMPAIGN_FLOORS && (!unlocked.includes('brynja') || character === 'wayfarer' && !unlocked.includes('skadi'))) {
                     void readRun(db, slot).then(({ progress }) => {
+                        lastProgress = progress;
                         if (wins)
                             wins.textContent = `${Object.keys(progress.victories ?? {}).length} CAMPAIGN CLEARS RECORDED`;
                         helVictory = !!progress.endingVictories?.['hels-dominion'];
@@ -163,7 +166,17 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         window.addEventListener('runegrave:checkpoint', () => void save());
         void save();
     }
-    return { restore, bind, character, unlocked, hasCampaignVictory: () => unlocked.includes('brynja'), hasHelVictory: () => helVictory, completedChallenges: () => challenges,
+    async function codexProgress() {
+        await save();
+        if (db) {
+            try {
+                lastProgress = (await readRun(db, slot)).progress;
+            }
+            catch { /* Use the last readable record if storage shuts down. */ }
+        }
+        return lastProgress;
+    }
+    return { restore, bind, character, unlocked, codexProgress, hasCampaignVictory: () => unlocked.includes('brynja'), hasHelVictory: () => helVictory, completedChallenges: () => challenges,
         saveBeforeSwitch: () => save(),
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {

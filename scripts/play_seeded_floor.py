@@ -742,7 +742,10 @@ try:
             const {run,progress}=await readRun(db,runSlot(seed));
             return run?.current?.outcome==='complete'&&progress.victories?.[run.current.attempt]===run.current.boss
               &&progress.victoryCharacters?.[run.current.attempt]==='wayfarer'
-              &&progress.endingVictories?.['hels-dominion']===run.current.attempt;
+              &&progress.endingVictories?.['hels-dominion']===run.current.attempt
+              &&progress.codex?.marks?.wayfarer?.includes('ending:hels-dominion')
+              &&progress.codex?.history?.[0]?.rooms===24
+              &&progress.codex?.history?.[0]?.seconds>0;
           }finally{db.close();}
         }''',arg=[SEED]);
         page.locator('#trial-new-run-btn').click()
@@ -752,6 +755,13 @@ try:
         assert not any(state(page)['loadout'].values())
         assert state(page)['floorNumber']==1
         page.locator('#pause-btn').click()
+        page.locator('#saga-codex-panel > summary').click()
+        page.locator('#codex-category').select_option('history')
+        page.wait_for_function("document.querySelector('#codex-entries strong')?.textContent.includes('Hel’s Dominion')")
+        assert '24 chambers' in page.locator('#codex-entries p').first.inner_text()
+        page.locator('#codex-category').select_option('marks')
+        assert 'Hel’s Dominion' in page.locator('#codex-entries p').first.inner_text()
+        page.locator('#saga-codex-panel > summary').click()
         page.locator('#character-choices > summary').click()
         page.locator('#character-choices [data-choose-brynja]').click()
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='brynja'")

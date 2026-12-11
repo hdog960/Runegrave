@@ -3,7 +3,7 @@ import { CAMPAIGN_FLOORS } from '../run/campaign.js';
 import { isChallenge, type ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
-import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
+import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
 
 type RunControls = Readonly<{snapshot:()=>RunSnapshot|undefined;restore:(snapshot:RunSnapshot)=>boolean}>;
 const MAX_EXPORT_BYTES=1_000_000;
@@ -32,6 +32,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let preserveRecord=false;
   let progressCount=0;
   let helVictory=false;
+  let lastProgress:PermanentProgress=EMPTY_PROGRESS;
   try{
     db=await openRunDatabase();
     const starting=await readRun(db,slot);
@@ -40,6 +41,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     character=unlocked.includes(requested)?requested:'wayfarer';
     slot=runSlot(seed,character,challenge,realm);
     const {run,progress}=character==='wayfarer'&&!challenge&&!realm?starting:await readRun(db,slot);
+    lastProgress=progress;
     progressCount=Object.keys(progress.victories??{}).length;
     helVictory=!!progress.endingVictories?.['hels-dominion'];
     if(run){
@@ -88,6 +90,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         saveText('Run saved on this device.');
         if(snapshot.outcome==='complete'||snapshot.floorNumber===CAMPAIGN_FLOORS&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
           void readRun(db,slot).then(({progress})=>{
+            lastProgress=progress;
             if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} CAMPAIGN CLEARS RECORDED`;
             helVictory=!!progress.endingVictories?.['hels-dominion'];
             unlocked=unlockedFrom(progress);
@@ -142,7 +145,15 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     window.addEventListener('runegrave:checkpoint',()=>void save());
     void save();
   }
-  return {restore,bind,character,unlocked,hasCampaignVictory:()=>unlocked.includes('brynja'),hasHelVictory:()=>helVictory,completedChallenges:()=>challenges,
+  async function codexProgress():Promise<PermanentProgress>{
+    await save();
+    if(db){
+      try{lastProgress=(await readRun(db,slot)).progress;}
+      catch{ /* Use the last readable record if storage shuts down. */ }
+    }
+    return lastProgress;
+  }
+  return {restore,bind,character,unlocked,codexProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),hasHelVictory:()=>helVictory,completedChallenges:()=>challenges,
     saveBeforeSwitch:()=>save(),
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
     beforeUpdate:async()=>{

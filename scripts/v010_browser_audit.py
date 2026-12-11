@@ -144,9 +144,20 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/health/forgeHazards.js') && !!await caches.match('./js/scene/forestArt.js') && !!await caches.match('./js/run/consumables.js') &&
                 !!await caches.match('./js/run/forestChambers.js') && !!await caches.match('./js/health/forestHazards.js') &&
                 !!await caches.match('./js/content/helRelics.js') && !!await caches.match('./js/scene/helArt.js') &&
-                !!await caches.match('./js/run/helChambers.js') && !!await caches.match('./js/health/helHazards.js')''')
+                !!await caches.match('./js/run/helChambers.js') && !!await caches.match('./js/health/helHazards.js') &&
+                !!await caches.match('./js/run/codex.js') && !!await caches.match('./js/platform/sagaCodex.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
+            codex=page.locator('#saga-codex-panel > summary')
+            codex.click()
+            page.locator('#codex-category').select_option('foes')
+            page.wait_for_function("document.querySelector('#codex-entries strong')")
+            assert 'discovered' in page.locator('#codex-status').inner_text()
+            assert page.locator('#codex-entries small').first.inner_text()=='Seen'
+            page.locator('#codex-category').select_option('guardians')
+            assert page.locator('#codex-status').inner_text().startswith('0 of')
+            assert not page.locator('#codex-entries strong').count()
+            codex.click()
             page.locator('#run-save-panel > summary').click()
             page.locator('#save-run-btn').click()
             page.wait_for_function('''async () => {
@@ -203,6 +214,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             page.reload()
             check_floor(page, room='1,0')
             assert page.locator('#gameplay-canvas').get_attribute('data-room-phase')=='locked'
+            page.locator('#pause-btn').click()
+            page.locator('#saga-codex-panel > summary').click()
+            page.locator('#codex-category').select_option('foes')
+            page.wait_for_function("document.querySelector('#codex-entries strong')")
             page.goto(base + '?mode=first-soul')
             page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.room === 'practice'")
             assert page.locator('#gameplay-canvas').get_attribute('data-floor-seed') is None

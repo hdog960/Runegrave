@@ -1,0 +1,101 @@
+import { BOSS_CATALOG } from '../content/bossCatalog.js';
+import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { reachesHel } from './campaign.js';
+import { CONSUMABLES } from './consumables.js';
+import { TALISMANS } from './loadout.js';
+export const ORIGINAL_FOES = {
+    draugr: { name: 'Draugr', description: 'Closes the distance to strike with its claws.' },
+    wisp: { name: 'Wisp', description: 'Circles the hero and fires pale spirit bolts.' },
+    archer: { name: 'Archer', description: 'Lines up an aimed shot from a distance.' },
+    charger: { name: 'Charger', description: 'Warns along the lane before rushing to the end of it.' },
+    sentinel: { name: 'Root Sentinel', description: 'Casts a fan of runes from a fixed position.' },
+    shade: { name: 'Shade', description: 'Vanishes and reappears with a visible outline.' }
+};
+const itemIds = new Set([...RELIC_REGISTRY.items.map(item => item.id), ...RELIC_REGISTRY.activeItems.map(item => item.id),
+    ...Object.keys(CONSUMABLES), ...Object.keys(TALISMANS)]);
+const foeIds = new Set([...Object.keys(ORIGINAL_FOES), ...Object.keys(DEPTH_ENEMIES), ...Object.keys(BOSS_CATALOG)]);
+export const EMPTY_CODEX = { items: [], seen: [], defeated: [], marks: {}, history: [] };
+export const CODEX_HISTORY_LIMIT = 40;
+export function parseDiscoveries(value) {
+    if (!value || typeof value !== 'object')
+        return;
+    const { items, seen, defeated, rooms, seconds } = value;
+    const list = (input, known) => Array.isArray(input) && input.length <= known.size &&
+        new Set(input).size === input.length && input.every(id => known.has(id));
+    if (!list(items, itemIds) || !list(seen, foeIds) || !list(defeated, foeIds) || defeated.some(id => !seen.includes(id)) ||
+        typeof rooms !== 'number' || !Number.isSafeInteger(rooms) || rooms < 0 || rooms > 10_000 ||
+        typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0 || seconds > 1_000_000)
+        return;
+    return { items, seen, defeated, rooms, seconds };
+}
+export class RunDiscoveries {
+    items = new Set();
+    seen = new Set();
+    defeated = new Set();
+    rooms = 0;
+    seconds = 0;
+    collect(id) { this.items.add(id); }
+    observe(enemies) {
+        for (const enemy of enemies) {
+            const id = enemy.bossId ?? enemy.variant ?? enemy.kind;
+            if (!foeIds.has(id))
+                continue;
+            this.seen.add(id);
+            if (!enemy.alive)
+                this.defeated.add(id);
+        }
+    }
+    state() {
+        return { items: [...this.items], seen: [...this.seen], defeated: [...this.defeated], rooms: this.rooms, seconds: this.seconds };
+    }
+    restore(value) {
+        this.items.clear();
+        this.seen.clear();
+        this.defeated.clear();
+        value?.items.forEach(id => this.items.add(id));
+        value?.seen.forEach(id => this.seen.add(id));
+        value?.defeated.forEach(id => this.defeated.add(id));
+        this.rooms = value?.rooms ?? 0;
+        this.seconds = value?.seconds ?? 0;
+    }
+}
+function union(before, addition) {
+    const combined = new Set(before);
+    for (const item of addition)
+        combined.add(item);
+    return combined.size === before.length ? before : [...combined];
+}
+export function mergeCodex(previous, run, date) {
+    const codex = previous ?? EMPTY_CODEX;
+    const discoveries = run.discoveries;
+    const items = union(codex.items, [...run.inventory.relics, ...(discoveries?.items ?? []),
+        ...[run.loadout.active?.id, run.loadout.talisman?.id, run.loadout.consumable?.id].filter((id) => !!id)]);
+    const seen = union(codex.seen, discoveries?.seen ?? []);
+    const defeated = union(codex.defeated, discoveries?.defeated ?? []);
+    const character = run.character ?? 'wayfarer';
+    const complete = run.outcome === 'complete';
+    const ending = complete && reachesHel(run.floorNumber ?? 1, run.generation ?? 1, run.boss);
+    const newMarks = (discoveries?.defeated ?? [])
+        .filter(id => Object.hasOwn(BOSS_CATALOG, id)).map(id => `guardian:${id}`);
+    if (complete && run.boss)
+        newMarks.push(`guardian:${run.boss}`);
+    if (complete && run.challenge)
+        newMarks.push(`challenge:${run.challenge}`);
+    if (complete && run.realm)
+        newMarks.push(`realm:${run.realm}`);
+    if (ending)
+        newMarks.push('ending:hels-dominion');
+    const earlierMarks = codex.marks[character] ?? [];
+    const earned = union(earlierMarks, newMarks);
+    const marks = earned === earlierMarks ? codex.marks : { ...codex.marks, [character]: earned };
+    let history = codex.history;
+    if (run.outcome !== 'running' && !history.some(row => row.attempt === run.attempt)) {
+        const entry = { attempt: run.attempt, date, character, outcome: run.outcome, floor: run.floorNumber ?? 1,
+            rooms: discoveries?.rooms ?? 0, seconds: Math.floor(discoveries?.seconds ?? 0), wounds: run.health.mortal.hits,
+            realm: run.realm, challenge: run.challenge, ending: ending ? 'hels-dominion' : undefined };
+        history = [entry, ...history].slice(0, CODEX_HISTORY_LIMIT);
+    }
+    return items === codex.items && seen === codex.seen && defeated === codex.defeated && marks === codex.marks && history === codex.history ?
+        codex : { items, seen, defeated, marks, history };
+}

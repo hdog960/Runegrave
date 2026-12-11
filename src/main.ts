@@ -1,3 +1,4 @@
+import { installSagaCodex } from './platform/sagaCodex.js';
 import { APP_VERSION } from './core/version.js';
 import { mountStage } from './scene/stage.js';
 import { TwinStickControls } from './input/twinStick.js';
@@ -60,6 +61,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   installRelicDiscovery(controls);
   const running=stage;
   if(session){
+    installSagaCodex(session.codexProgress);
     const chooser=document.querySelector<HTMLElement>('#character-choices');
     if(chooser)chooser.hidden=false;
     const link=(id:CharacterId)=>{

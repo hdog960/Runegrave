@@ -1,3 +1,8 @@
+## v0.36.0 — Saga Codex
+
+- 439 Node tests passed. Coverage includes validated discovery snapshots, deduplicated marks and history, retention, known and undiscovered entries, and the offline build.
+- Chromium viewed a first encounter in the Bestiary, verified that guardians were still undiscovered, and reopened the Bestiary after service-worker offline recovery. The full campaign recorded a 24-chamber clear in History and the ending mark for Vargr.
+
 ## v0.35.0 — Hel’s Dominion
 
 - 436 Node tests passed. Coverage includes Helheim’s graph and treasure pools, Gjöll warnings and placement, the original two-floor seed and save contracts, and The Loose Thread’s Spirit and Spectral effects.

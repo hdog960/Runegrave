@@ -1,4 +1,5 @@
 import { CAMPAIGN_FLOORS, reachesHel } from '../run/campaign.js';
+import { EMPTY_CODEX, mergeCodex } from '../run/codex.js';
 export const RUN_SAVE_SCHEMA = 2;
 const DATABASE = 'runegrave-progress';
 const RUNS = 'runs';
@@ -68,26 +69,31 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                 tx.abort();
                 return;
             }
-            saved = { schema: RUN_SAVE_SCHEMA, revision: expectedRevision + 1, savedAt: Date.now(), current: snapshot, previous: recovered ? old?.previous : old?.current };
+            const savedAt = Date.now();
+            saved = { schema: RUN_SAVE_SCHEMA, revision: expectedRevision + 1, savedAt, current: snapshot, previous: recovered ? old?.previous : old?.current };
             runs.put(saved, slot);
             const { realm, challenge, boss, attempt } = snapshot;
             const completed = snapshot.outcome === 'complete' && !!boss;
             const enteredHel = !realm && !challenge && snapshot.floorNumber === CAMPAIGN_FLOORS && (snapshot.generation ?? 1) >= 3;
-            if (!completed && !enteredHel)
-                return;
             const existing = profiles.get(PROFILE_KEY);
             existing.onsuccess = () => {
-                const profile = existing.result ?? EMPTY_PROGRESS;
+                const previous = existing.result ?? EMPTY_PROGRESS;
+                const codex = mergeCodex(previous.codex, snapshot, savedAt);
+                const profile = codex === (previous.codex ?? EMPTY_CODEX) ? previous : { ...previous, codex };
                 if (realm) {
-                    if (!profile.realmVictories?.[realm])
+                    if (completed && !profile.realmVictories?.[realm])
                         profiles.put({ ...profile,
                             realmVictories: { ...profile.realmVictories, [realm]: attempt } }, PROFILE_KEY);
+                    else if (profile !== previous)
+                        profiles.put(profile, PROFILE_KEY);
                     return;
                 }
                 if (challenge) {
-                    if (!profile.challengeVictories?.[challenge])
+                    if (completed && !profile.challengeVictories?.[challenge])
                         profiles.put({ ...profile,
                             challengeVictories: { ...profile.challengeVictories, [challenge]: attempt } }, PROFILE_KEY);
+                    else if (profile !== previous)
+                        profiles.put(profile, PROFILE_KEY);
                     return;
                 }
                 const character = snapshot.character ?? 'wayfarer';
@@ -101,6 +107,8 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                         endingVictories: newEnding ? { ...profile.endingVictories, 'hels-dominion': attempt } : profile.endingVictories,
                         victories: newVictory ? { ...victories, [attempt]: boss } : victories,
                         victoryCharacters: newVictory ? { ...profile.victoryCharacters, [attempt]: character } : profile.victoryCharacters }, PROFILE_KEY);
+                else if (profile !== previous)
+                    profiles.put(profile, PROFILE_KEY);
             };
         };
     });

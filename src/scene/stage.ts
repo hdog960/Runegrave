@@ -44,6 +44,7 @@ import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } f
 import { paintForest, paintForestHazards } from './forestArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
+import { RunDiscoveries } from '../run/codex.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES, HELS_DOMINION, campaignFloorCount, reachesHel } from '../run/campaign.js';
 import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR, type FloorGeneration, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
@@ -132,6 +133,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const burnWake=(point:Vector2)=>encounter?.scorchWake(point)??0;
   const supplies=new RunSupplies();
   const loadout=new RunLoadout();
+  const discoveries=new RunDiscoveries();
   const knownBrews=new Set<BrewId>();
   const describeConsumable=(id:ConsumableId)=>consumablePresentation(id,floor?.seed??'',knownBrews);
   const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks});
@@ -734,6 +736,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const {width,minY,maxY}=world!;
     const middleY=(minY+maxY)/2;
     if(room.kind==='combat'||room.kind==='boss'){
+      if(room.kind==='combat')discoveries.rooms++;
       const rules=floorRules();
       inventory.roomCleared(health);tactics.roomCleared(health);loadout.recharge();
       if(rules.heal)health.heal(rules.heal);
@@ -960,6 +963,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(nearby.equipment){
       const equipment=nearby.equipment;
       const previous=loadout.equip(equipment);
+      discoveries.collect(equipment.id);
       nearby.equipment=previous;
       nearby.collected=!previous;
       updateText(pickupInfo,`EQUIPPED · ${equipmentName(equipment)}`);
@@ -1107,6 +1111,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function update(dt:number){
     if(paused||dead||complete||!world||!metrics)return;
     const input=readInput();if(input.paused)return;
+    if(floor&&discoveries.seconds<999_999)discoveries.seconds+=dt;
     walking=input.move;firing=input.firing;
     const physicalWorld=propWorld??combat?.getMovementWorld()??world;
     const airborne=forms.includes('valkyrie');
@@ -1161,7 +1166,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       encounter?.cursePulse(actor,charges);
       magicPulse={origin:{...actor},remaining:.24,radius:CURSE_PULSE_RADIUS,color:'#c793db'};
     }
-    if(encounter)motionTrails.observeEnemies(encounter.snapshot.enemies);
+    if(encounter){
+      motionTrails.observeEnemies(encounter.enemies);
+      if(floor)discoveries.observe(encounter.enemies);
+    }
     motionTrails.step(dt,actor,walking);
     if(health.totalUnits<previousHealthUnits){
        const hurtSource=health.state.source;
@@ -1229,6 +1237,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function saveRun():RunSnapshot|undefined {
     if(!floor||!floorRoom||!world||pendingRestore)return;
+    if(encounter)discoveries.observe(encounter.enemies);
     const propHp=new Map(restoredPropHp);
     for(const [id,prop] of roomProps)propHp.set(id,prop.hp);
     return structuredClone({attempt,seed:floor.seed,character,floorNumber:floor.number,room:floorRoom.id,boss:floorRoom.boss,
@@ -1237,7 +1246,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,visited:[...visited],challenge:challengeId,
-      challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,frost,rooted,knownBrews:[...knownBrews]});
+      challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,frost,rooted,knownBrews:[...knownBrews],discoveries:discoveries.state()});
   }
   function applyRun(snapshot:RunSnapshot):void {
     generation=snapshot.generation??1;
@@ -1257,6 +1266,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     forms=inventory.transformations();
     supplies.restore(snapshot.supplies);loadout.restore(snapshot.loadout);
     knownBrews.clear();
+    discoveries.restore(snapshot.discoveries);
     for(const brew of snapshot.knownBrews??[])knownBrews.add(brew);
     clearedRooms=new Map(structuredClone(snapshot.cleared));
     visited.clear();
@@ -1351,7 +1361,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!world||(!dead&&!complete))return false;
       health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
-      supplies.reset();loadout.reset();knownBrews.clear();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
+      supplies.reset();loadout.reset();knownBrews.clear();discoveries.restore();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       grantChallengeKit();grantEndingReward();
       donated=0;
       frost=0;

@@ -1,0 +1,115 @@
+import { BOSS_CATALOG } from '../content/bossCatalog.js';
+import type { CharacterId } from '../content/characters.js';
+import type { ChallengeId } from '../content/challenges.js';
+import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
+import type { PlayableRealmId } from '../content/realmCatalog.js';
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import type { Enemy } from '../enemies/encounters.js';
+import { reachesHel } from './campaign.js';
+import { CONSUMABLES } from './consumables.js';
+import { TALISMANS } from './loadout.js';
+import type { RunSnapshot } from './runSnapshot.js';
+
+export const ORIGINAL_FOES={
+  draugr:{name:'Draugr',description:'Closes the distance to strike with its claws.'},
+  wisp:{name:'Wisp',description:'Circles the hero and fires pale spirit bolts.'},
+  archer:{name:'Archer',description:'Lines up an aimed shot from a distance.'},
+  charger:{name:'Charger',description:'Warns along the lane before rushing to the end of it.'},
+  sentinel:{name:'Root Sentinel',description:'Casts a fan of runes from a fixed position.'},
+  shade:{name:'Shade',description:'Vanishes and reappears with a visible outline.'}
+} as const;
+
+const itemIds=new Set([...RELIC_REGISTRY.items.map(item=>item.id),...RELIC_REGISTRY.activeItems.map(item=>item.id),
+  ...Object.keys(CONSUMABLES),...Object.keys(TALISMANS)]);
+const foeIds=new Set([...Object.keys(ORIGINAL_FOES),...Object.keys(DEPTH_ENEMIES),...Object.keys(BOSS_CATALOG)]);
+
+export type DiscoverySave=Readonly<{items:string[];seen:string[];defeated:string[];rooms:number;seconds:number}>;
+export type CompletionMark=`guardian:${string}`|`challenge:${ChallengeId}`|`realm:${PlayableRealmId}`|'ending:hels-dominion';
+export type CodexRun=Readonly<{
+  attempt:string;date:number;character:CharacterId;outcome:'dead'|'complete';floor:number;rooms:number;seconds:number;wounds:number;
+  realm?:PlayableRealmId;challenge?:ChallengeId;ending?:'hels-dominion';
+}>;
+export type CodexProfile=Readonly<{
+  items:readonly string[];seen:readonly string[];defeated:readonly string[];
+  marks:Readonly<Partial<Record<CharacterId,readonly CompletionMark[]>>>;
+  history:readonly CodexRun[];
+}>;
+export const EMPTY_CODEX:CodexProfile={items:[],seen:[],defeated:[],marks:{},history:[]};
+export const CODEX_HISTORY_LIMIT=40;
+
+export function parseDiscoveries(value:unknown):DiscoverySave|undefined {
+  if(!value||typeof value!=='object')return;
+  const {items,seen,defeated,rooms,seconds}=value as Partial<DiscoverySave>;
+  const list=(input:unknown,known:Set<string>):input is string[]=>Array.isArray(input)&&input.length<=known.size&&
+    new Set(input).size===input.length&&input.every(id=>known.has(id));
+  if(!list(items,itemIds)||!list(seen,foeIds)||!list(defeated,foeIds)||defeated.some(id=>!seen.includes(id))||
+    typeof rooms!=='number'||!Number.isSafeInteger(rooms)||rooms<0||rooms>10_000||
+    typeof seconds!=='number'||!Number.isFinite(seconds)||seconds<0||seconds>1_000_000)return;
+  return {items,seen,defeated,rooms,seconds};
+}
+
+export class RunDiscoveries {
+  private readonly items=new Set<string>();
+  private readonly seen=new Set<string>();
+  private readonly defeated=new Set<string>();
+  rooms=0;
+  seconds=0;
+
+  collect(id:string):void {this.items.add(id);}
+  observe(enemies:readonly Enemy[]):void {
+    for(const enemy of enemies){
+      const id=enemy.bossId??enemy.variant??enemy.kind;
+      if(!foeIds.has(id))continue;
+      this.seen.add(id);
+      if(!enemy.alive)this.defeated.add(id);
+    }
+  }
+  state():DiscoverySave {
+    return {items:[...this.items],seen:[...this.seen],defeated:[...this.defeated],rooms:this.rooms,seconds:this.seconds};
+  }
+  restore(value?:DiscoverySave):void {
+    this.items.clear();this.seen.clear();this.defeated.clear();
+    value?.items.forEach(id=>this.items.add(id));
+    value?.seen.forEach(id=>this.seen.add(id));
+    value?.defeated.forEach(id=>this.defeated.add(id));
+    this.rooms=value?.rooms??0;
+    this.seconds=value?.seconds??0;
+  }
+}
+
+function union<T>(before:readonly T[],addition:Iterable<T>):readonly T[] {
+  const combined=new Set(before);
+  for(const item of addition)combined.add(item);
+  return combined.size===before.length?before:[...combined];
+}
+
+export function mergeCodex(previous:CodexProfile|undefined,run:RunSnapshot,date:number):CodexProfile {
+  const codex=previous??EMPTY_CODEX;
+  const discoveries=run.discoveries;
+  const items=union(codex.items,[...run.inventory.relics,...(discoveries?.items??[]),
+    ...[run.loadout.active?.id,run.loadout.talisman?.id,run.loadout.consumable?.id].filter((id):id is string=>!!id)]);
+  const seen=union(codex.seen,discoveries?.seen??[]);
+  const defeated=union(codex.defeated,discoveries?.defeated??[]);
+  const character=run.character??'wayfarer';
+  const complete=run.outcome==='complete';
+  const ending=complete&&reachesHel(run.floorNumber??1,run.generation??1,run.boss);
+  const newMarks:CompletionMark[]=(discoveries?.defeated??[])
+    .filter(id=>Object.hasOwn(BOSS_CATALOG,id)).map<CompletionMark>(id=>`guardian:${id}`);
+  if(complete&&run.boss)newMarks.push(`guardian:${run.boss}`);
+  if(complete&&run.challenge)newMarks.push(`challenge:${run.challenge}`);
+  if(complete&&run.realm)newMarks.push(`realm:${run.realm}`);
+  if(ending)newMarks.push('ending:hels-dominion');
+  const earlierMarks=codex.marks[character]??[];
+  const earned=union(earlierMarks,newMarks);
+  const marks=earned===earlierMarks?codex.marks:{...codex.marks,[character]:earned};
+
+  let history=codex.history;
+  if(run.outcome!=='running'&&!history.some(row=>row.attempt===run.attempt)){
+    const entry:CodexRun={attempt:run.attempt,date,character,outcome:run.outcome,floor:run.floorNumber??1,
+      rooms:discoveries?.rooms??0,seconds:Math.floor(discoveries?.seconds??0),wounds:run.health.mortal.hits,
+      realm:run.realm,challenge:run.challenge,ending:ending?'hels-dominion':undefined};
+    history=[entry,...history].slice(0,CODEX_HISTORY_LIMIT);
+  }
+  return items===codex.items&&seen===codex.seen&&defeated===codex.defeated&&marks===codex.marks&&history===codex.history?
+    codex:{items,seen,defeated,marks,history};
+}

@@ -2,6 +2,7 @@ import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { CAMPAIGN_FLOORS, reachesHel } from '../run/campaign.js';
+import { EMPTY_CODEX, mergeCodex, type CodexProfile } from '../run/codex.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
 
 export const RUN_SAVE_SCHEMA=2;
@@ -12,6 +13,7 @@ const PROFILE_KEY='local';
 
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
+  codex?:CodexProfile;
   ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
   endingVictories?:Readonly<Partial<Record<'hels-dominion',string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>;
@@ -73,23 +75,27 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
     read.onsuccess=()=>{
       const old=read.result as SavedRun|undefined;
       if((old?.revision??0)!==expectedRevision){conflict=true;tx.abort();return;}
-      saved={schema:RUN_SAVE_SCHEMA,revision:expectedRevision+1,savedAt:Date.now(),current:snapshot,previous:recovered?old?.previous:old?.current};
+      const savedAt=Date.now();
+      saved={schema:RUN_SAVE_SCHEMA,revision:expectedRevision+1,savedAt,current:snapshot,previous:recovered?old?.previous:old?.current};
       runs.put(saved,slot);
       const {realm,challenge,boss,attempt}=snapshot;
       const completed=snapshot.outcome==='complete'&&!!boss;
       const enteredHel=!realm&&!challenge&&snapshot.floorNumber===CAMPAIGN_FLOORS&&(snapshot.generation??1)>=3;
-      if(!completed&&!enteredHel)return;
       const existing=profiles.get(PROFILE_KEY);
       existing.onsuccess=()=>{
-        const profile:PermanentProgress=existing.result??EMPTY_PROGRESS;
+        const previous:PermanentProgress=existing.result??EMPTY_PROGRESS;
+        const codex=mergeCodex(previous.codex,snapshot,savedAt);
+        const profile=codex===(previous.codex??EMPTY_CODEX)?previous:{...previous,codex};
         if(realm){
-          if(!profile.realmVictories?.[realm])profiles.put({...profile,
+          if(completed&&!profile.realmVictories?.[realm])profiles.put({...profile,
             realmVictories:{...profile.realmVictories,[realm]:attempt}},PROFILE_KEY);
+          else if(profile!==previous)profiles.put(profile,PROFILE_KEY);
           return;
         }
         if(challenge){
-          if(!profile.challengeVictories?.[challenge])profiles.put({...profile,
+          if(completed&&!profile.challengeVictories?.[challenge])profiles.put({...profile,
             challengeVictories:{...profile.challengeVictories,[challenge]:attempt}},PROFILE_KEY);
+          else if(profile!==previous)profiles.put(profile,PROFILE_KEY);
           return;
         }
         const character=snapshot.character??'wayfarer';
@@ -102,6 +108,7 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
           endingVictories:newEnding?{...profile.endingVictories,'hels-dominion':attempt}:profile.endingVictories,
           victories:newVictory?{...victories,[attempt]:boss!}:victories,
           victoryCharacters:newVictory?{...profile.victoryCharacters,[attempt]:character}:profile.victoryCharacters},PROFILE_KEY);
+        else if(profile!==previous)profiles.put(profile,PROFILE_KEY);
       };
     };
   });

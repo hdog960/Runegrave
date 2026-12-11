@@ -38,7 +38,7 @@
       <header class="screen-status" data-hud aria-label="Run HUD outside gameplay canvas">
         <span class="status-crest">ᛟ</span><span class="status-name">RUNEGRAVE</span>
         <span class="status-middle">MIDGARD <i>·</i> THE FIRST SOUL</span>
-        <span class="status-version" data-release>v0.35</span>
+        <span class="status-version" data-release>v0.36</span>
       </header>
       <div id="world-frame" class="world-frame" aria-label="Unobstructed center-only combat world: connected first-soul rooms, runic relic pickups and original Norse enemies">
         <canvas id="gameplay-canvas" width="420" height="240" aria-label="Midgard Rootvault: Soulbolt combat, hostile enemies, Rootbound Warden, Mortal Hearts and safe exits">Your browser does not support canvas.</canvas>
@@ -72,6 +72,23 @@
               <label><span>THUMBSTICK DEAD ZONE</span><input id="dead-zone" type="range" min="8" max="30" step="2" value="14"></label>
             </div>
             <details id="run-ledger" class="run-ledger"><summary>ᛟ BOUND RELICS · 0/8</summary><div class="ledger-contents"><ol id="ledger-relics"><li>Fate has not yet bound a relic.</li></ol><p data-ledger-currency>SILVER 0 · ENCOUNTER REWARDS</p><p class="equipped-items" data-equipped-items></p></div></details>
+            <details id="saga-codex-panel" class="run-ledger" hidden>
+              <summary>ᛟ SAGA CODEX</summary>
+              <div class="codex-panels">
+                <label for="codex-category">Read the Codex</label>
+                <select id="codex-category">
+                  <option value="items">Relics and equipment</option>
+                  <option value="foes">Bestiary</option>
+                  <option value="guardians">Guardians</option>
+                  <option value="challenges">Challenges</option>
+                  <option value="endings">Endings</option>
+                  <option value="marks">Character marks</option>
+                  <option value="history">Run history</option>
+                </select>
+                <p id="codex-status" aria-live="polite"></p>
+                <ol id="codex-entries" aria-label="Codex entries" tabindex="0"></ol>
+              </div>
+            </details>
             <details id="floor-chart-panel" class="run-ledger" hidden><summary>FLOOR CHART</summary><div class="ledger-contents">
               <p data-floor-condition-description></p><div class="floor-chart" aria-label="Chart of this floor" data-floor-chart></div>
             </div></details>

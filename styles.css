@@ -243,3 +243,15 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 .floor-chart [data-chart-room]{width:.85rem;height:.85rem;display:grid;place-items:center;border:1px solid #546359;color:#c8d8c0;background:#1c302c}
 .floor-chart [data-chart-room=current]{border-color:#dec192;color:#fbdb9d;background:#513f27}
 .floor-chart [data-chart-room=unexplored]{color:#a59c80;border-style:dashed;background:#20251c}
+
+#saga-codex-panel[hidden]{display:none}
+.codex-panels{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px 9px;padding:7px 8px}
+.codex-panels label,.codex-panels select{font:600 11px system-ui,sans-serif}
+.codex-panels select{min-width:0;min-height:26px;border:1px solid #9a865e;background:#223535;color:#f1deb7;padding:2px 4px}
+#codex-status,#codex-entries{grid-column:1/-1}
+#codex-status{font-size:11px}
+#codex-entries{max-height:min(36dvh,230px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;list-style:none;padding:0;display:grid;gap:4px}
+#codex-entries li{padding:4px 6px;border:1px solid #615953;background:#1c292b;color:#d4dbcb;font:11px/1.32 system-ui,sans-serif}
+#codex-entries strong{color:#f0d5a2}
+#codex-entries small{float:right;margin-left:5px;color:#bad2c6;font-size:10px}
+#codex-entries p{font-size:11px}
