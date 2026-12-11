@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 arguments=ArgumentParser(description=__doc__)
 arguments.add_argument('current',type=Path)
 arguments.add_argument('candidate',type=Path)
+arguments.add_argument('--engine',choices=['chromium','webkit'],default='chromium')
 options=arguments.parse_args()
 roots=[options.current.resolve(),options.candidate.resolve()]
 for root in roots:
@@ -57,7 +58,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
     port=server.server_port
     try:
         with sync_playwright() as playwright:
-            browser=playwright.chromium.launch(headless=True,args=['--no-sandbox'])
+            browser_type=getattr(playwright,options.engine)
+            browser=browser_type.launch(headless=True,args=['--no-sandbox'] if options.engine=='chromium' else [])
             context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
             page=context.new_page()
             errors=[]
@@ -104,14 +106,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 pass
             else:
                 raise AssertionError('The offline test server still accepts connections.')
-            context.set_offline(True)
-            page.reload()
+            if options.engine=='chromium':
+                context.set_offline(True)
+                page.reload()
+            else:
+                page.goto(f'http://127.0.0.1:{port}/?seed=first-descent',wait_until='domcontentloaded')
             page.wait_for_function("document.querySelector('#gameplay-canvas')?.dataset?.floorRoom==='1,0'")
             assert page.locator('.status-version').inner_text()==new_version
             assert snapshot(page)['attempt']==old_save['attempt']
             assert not errors,errors
             browser.close()
-            print(f'Approved update from {old_version} to {new_version} preserved the run and reloaded offline.',flush=True)
+            print(f'{options.engine}: approved update from {old_version} to {new_version} preserved the run and reloaded offline.',flush=True)
     finally:
         if worker.is_alive():
             server.shutdown()
