@@ -93,6 +93,21 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.safeSpawn === 'true'")
                 assert original == (canvas.get_attribute('data-room-width'), canvas.get_attribute('data-room-height'))
                 page.set_viewport_size({'width': 844, 'height': 390})
+            for seed, condition, count in [('condition-5', 'calm', 2), ('condition-32', 'veiled-map', 1)]:
+                page.goto(base + '?seed=' + seed)
+                check_floor(page, seed)
+                assert page.locator('#gameplay-canvas').get_attribute('data-floor-condition') == condition
+                page.locator('#pause-btn').click()
+                page.locator('#floor-chart-panel > summary').click()
+                page.wait_for_function('''count => document.querySelectorAll('[data-chart-room]').length === count''', arg=count)
+                assert page.locator('[data-chart-room=current]').count() == 1
+                assert page.locator('.grip-left [data-floor-condition]').is_visible()
+                page.locator('#resume-btn').click()
+                enter_first_room(page)
+                page.locator('#pause-btn').click()
+                page.wait_for_function('''condition => condition === 'veiled-map'
+                    ? document.querySelectorAll('[data-chart-room]').length === 1
+                    : document.querySelectorAll('[data-chart-room]').length > 2''', arg=condition)
             page.goto(base + '?seed=first-descent')
             check_floor(page)
             page.wait_for_function('''async () => navigator.serviceWorker.controller &&
@@ -111,7 +126,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/enemies/enemyRanks.js') && !!await caches.match('./js/enemies/enemyTactics.js') &&
                 !!await caches.match('./js/combat/characterTactics.js') && !!await caches.match('./js/scene/characterArt.js') &&
                 !!await caches.match('./js/content/sourceRelics.js') && !!await caches.match('./js/run/relicPools.js') &&
-                !!await caches.match('./js/run/economy.js')''')
+                !!await caches.match('./js/run/economy.js') && !!await caches.match('./js/run/floorConditions.js') &&
+                !!await caches.match('./js/platform/floorChart.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
             page.locator('#run-save-panel > summary').click()
@@ -179,4 +195,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
         if worker.is_alive():
             server.shutdown()
 
-print('Chromium: four room shapes, live touch entry, viewport resizing, JSON backup validation, offline save recovery and First Soul fallback passed.')
+print('Chromium: four room shapes, live touch entry, floor charts and curses, JSON backup validation, offline save recovery and First Soul fallback passed.')

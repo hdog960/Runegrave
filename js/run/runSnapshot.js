@@ -160,6 +160,13 @@ export function parseRunSnapshot(value) {
             return;
         if (room.kind === 'secret' && !value.revealed.includes(room.id))
             return;
+        if (value.visited !== undefined) {
+            const { visited, revealed } = value;
+            if (!Array.isArray(visited) || visited.length > Object.keys(floor.rooms).length || new Set(visited).size !== visited.length ||
+                !visited.includes(room.id) || visited.some(id => typeof id !== 'string' || !floor.rooms[id] ||
+                floor.rooms[id]?.kind === 'secret' && !revealed.includes(id)))
+                return;
+        }
         if (!Array.isArray(value.cleared) || value.cleared.length > Object.keys(floor.rooms).length || !Array.isArray(value.propHp) || value.propHp.length > 8)
             return;
         const cleared = [];

@@ -6,6 +6,7 @@ import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import { campaignFloorSeed } from './campaign.js';
+import { selectFloorCondition } from './floorConditions.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
@@ -119,5 +120,5 @@ export function createFloorGraph(seed, number = 1) {
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
             geometry, configuration: configuration?.id, relic, rank, relicSource, shopAdjustment, boss: room === boss ? bossId : undefined });
     }
-    return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
+    return Object.freeze({ seed, number, condition: selectFloorCondition(floorSeed), start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

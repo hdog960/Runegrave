@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.24.0 — Floor curses, blessings, and charts
+
+Seeded floors can hide the chart, obscure distant masonry, mask relic identities, or hasten ember pads. Two blessings provide healing or silver after combat. The left grip names the floor condition, and the pause menu shows its rule and the explored chart.
+
 ## v0.23.0 — Merchant and rune-draw economy
 
 Shops price relics by seed, take donations into account, and can restock once after a purchase. Merchants exchange bombs for keys, and a hidden beggar accepts a key for silver and healing. Covenant shrines offer two seeded rune draws with different costs, odds, and payouts.

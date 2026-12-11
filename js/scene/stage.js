@@ -24,6 +24,8 @@ import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounter
 import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
 import { shopPrice, quoteStation, stationsFor, STATION_TERMS } from '../run/economy.js';
+import { floorCondition } from '../run/floorConditions.js';
+import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -78,6 +80,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let character = seeds?.character ?? 'wayfarer';
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
     let donated = 0;
+    const visited = new Set();
+    let chartSignature = '';
     let archetype = CHARACTER_CATALOG[character];
     let health = new MortalHearts(archetype.hearts);
     grantCharacterProtection(archetype, health);
@@ -101,6 +105,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let restoringRun = false;
     let floor = seeds && createFloorGraph(seeds.initial);
     let floorRoom = floor?.rooms[floor.start];
+    if (floor)
+        visited.add(floor.start);
+    const floorRules = () => floorCondition(floor?.condition);
     let floorDoors = [];
     let chamberEmbers = [], chamberSeconds = 0, chamberContacts = 0;
     let clearedRooms = new Map();
@@ -115,6 +122,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const floorNumberLabel = document.querySelector('#run-mode-label');
     const characterName = document.querySelector('[data-character-name]');
     const characterAbility = document.querySelector('[data-character-ability]');
+    const conditionLabel = document.querySelector('[data-floor-condition]');
+    const conditionDescription = document.querySelector('[data-floor-condition-description]');
+    const chart = document.querySelector('[data-floor-chart]');
+    const chartPanel = document.querySelector('#floor-chart-panel');
+    if (chartPanel && floor)
+        chartPanel.hidden = false;
+    chartPanel?.addEventListener('toggle', refreshChart);
     const keyCounter = document.querySelector('[data-key-count]');
     const bombCounter = document.querySelector('[data-bomb-count]');
     const bombButton = document.querySelector('#rune-bomb-btn');
@@ -195,10 +209,28 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     let metrics;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    function refreshChart() {
+        if (!chart || !chartPanel?.open || !floor || !floorRoom)
+            return;
+        const signature = JSON.stringify([floor.seed, floor.number, floorRoom.id, floor.condition, [...visited], [...revealedSecrets]]);
+        if (signature === chartSignature)
+            return;
+        chartSignature = signature;
+        paintFloorChart(chart, floorChartNodes(floor, floorRoom.id, visited, revealedSecrets));
+    }
     function emitState() {
         setCanvasData('character', character);
         updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
         updateText(characterAbility, tactics.readout);
+        const rules = floorRules();
+        updateText(conditionLabel, rules.label);
+        if (conditionLabel && conditionLabel.dataset.tone !== rules.kind)
+            conditionLabel.dataset.tone = rules.kind;
+        if (floor && floorRoom) {
+            setCanvasData('floorCondition', floor.condition);
+            updateText(conditionDescription, rules.description);
+            refreshChart();
+        }
         setCanvasData('actorX', actor.x.toFixed(2));
         setCanvasData('actorY', actor.y.toFixed(2));
         const state = combat?.state;
@@ -378,11 +410,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const last = ids.at(-1);
         const displayRelic = nearbyOffer?.relic ?? (last ? RELIC_REGISTRY.get(last) : undefined);
         const station = nearbyOffer?.station ? STATION_TERMS[nearbyOffer.station.action] : undefined;
+        const concealedRelic = nearbyOffer?.offer && rules.hideRelics;
         if (relicReadout)
-            updateText(relicReadout, station?.label ?? (displayRelic ? displayRelic.name.toUpperCase() : 'UNBOUND'));
+            updateText(relicReadout, station?.label ?? (concealedRelic ? 'UNKNOWN RELIC' : displayRelic ? displayRelic.name.toUpperCase() : 'UNBOUND'));
         if (relicEffect) {
             const price = nearbyOffer?.offer ? quotedOfferPrice(nearbyOffer.offer) : 0;
-            updateText(relicEffect, station?.hint ?? (price ? `${price} SILVER · ${displayRelic.description}` : displayRelic?.description || 'GOLD PICKUP = NEW POWER'));
+            const description = concealedRelic ? 'REVEALED WHEN BOUND' : displayRelic?.description || 'GOLD PICKUP = NEW POWER';
+            updateText(relicEffect, station?.hint ?? (price ? `${price} SILVER · ${description}` : description));
         }
         updateText(relicLine, `${relicCount} RELICS`);
         updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? `MIDGARD · ${floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER'}` : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
@@ -515,10 +549,18 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintThresholdReliefs(g, W, H, currentRoom.family, artIndex);
         if (currentRoom && mode === 'crypt')
             paintChamberAmbience(g, W, H, time, currentRoom.family, roomIndex);
-        if (fitted) {
+        if (fitted)
             paintChamberScenery(g, world);
-            drawEmberPads(g, chamberEmbers, time);
+        const rules = floorRules();
+        if (rules.mist) {
+            const mist = g.createRadialGradient(actor.x, actor.y, 36, actor.x, actor.y, Math.max(W, H) * .7);
+            mist.addColorStop(0, 'rgba(23,33,49,0)');
+            mist.addColorStop(1, `rgba(23,33,49,${rules.mist})`);
+            g.fillStyle = mist;
+            g.fillRect(0, 0, W, H);
         }
+        if (fitted)
+            drawEmberPads(g, chamberEmbers, time);
         const source = floorRoom?.relicSource;
         if (source === 'shop' || source === 'divine' || source === 'covenant') {
             const offering = drops.find(drop => drop.offer);
@@ -541,8 +583,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (encounter)
             drawEncounter(g, encounter, time, !drops.some(d => d.kind === 'relic' && !d.collected), reduced.matches, actor, !floorRoom);
-        if (floorRoom?.kind === 'shop')
-            drawRoomDrops(g, drops, time, actor, reduced.matches, quotedOfferPrice);
+        if (floorRoom?.kind === 'shop' || rules.hideRelics)
+            drawRoomDrops(g, drops, time, actor, reduced.matches, quotedOfferPrice, rules.hideRelics);
         else
             drawRoomDrops(g, drops, time, actor, reduced.matches);
         if (bomb)
@@ -625,6 +667,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function enterFloorRoom(room, arrival) {
         floorRoom = room;
+        visited.add(room.id);
         world = room.geometry ? makeChamberWorld(room.geometry) : makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
         currentRoom = room.encounter;
         roomIndex = room.depth - 1;
@@ -732,9 +775,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const { width, minY, maxY } = world;
         const middleY = (minY + maxY) / 2;
         if (room.kind === 'combat' || room.kind === 'boss') {
+            const rules = floorRules();
             inventory.roomCleared(health);
             tactics.roomCleared(health);
             loadout.recharge();
+            if (rules.heal)
+                health.heal(rules.heal);
+            if (rules.silver)
+                inventory.awardSilver(rules.silver);
         }
         if (room.relic)
             drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
@@ -812,6 +860,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return;
         }
         floor = createFloorGraph(floor.seed, floor.number + 1);
+        visited.clear();
         clearedRooms = new Map();
         revealedSecrets.clear();
         roomProps.clear();
@@ -1146,8 +1195,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         trial?.step(dt, actor, health);
         if (chamberEmbers.length) {
             chamberSeconds += dt;
+            const emberTime = chamberSeconds * (floorRules().emberRate ?? 1);
             for (const pad of chamberEmbers) {
-                const { active, warning } = emberPadFlags(chamberSeconds, pad.phase);
+                const { active, warning } = emberPadFlags(emberTime, pad.phase);
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
                 if (touchesActiveEmber(pad, actor)) {
@@ -1289,7 +1339,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim, veteran, donated });
+            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited] });
     }
     function applyRun(snapshot) {
         floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1);
@@ -1314,6 +1364,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         supplies.restore(snapshot.supplies);
         loadout.restore(snapshot.loadout);
         clearedRooms = new Map(structuredClone(snapshot.cleared));
+        visited.clear();
+        visited.add(floor.start);
+        for (const id of snapshot.visited ?? clearedRooms.keys())
+            visited.add(id);
         revealedSecrets.clear();
         for (const id of snapshot.revealed)
             revealedSecrets.add(id);
@@ -1467,6 +1521,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 attempt = newAttempt();
                 veteran = seeds.hasCampaignVictory?.() ?? false;
                 floor = createFloorGraph(seeds.next());
+                visited.clear();
+                visited.add(floor.start);
                 floorRoom = floor.rooms[floor.start];
                 world = makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
                 chamberEmbers = [];
@@ -1501,7 +1557,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setPaused: (value) => { if (dead || complete)
             return; paused = value; walking = ZERO; firing = false; clock.reset(); lastFrameMs = -Infinity; if (!value && raf === 0 && !document.hidden)
             raf = requestAnimationFrame(tick); },
-        stop: () => { observer.disconnect(); window.removeEventListener('orientationchange', onOrientation); document.removeEventListener('visibilitychange', onVisibility); if (raf)
-            cancelAnimationFrame(raf); }
+        stop: () => {
+            observer.disconnect();
+            window.removeEventListener('orientationchange', onOrientation);
+            document.removeEventListener('visibilitychange', onVisibility);
+            chartPanel?.removeEventListener('toggle', refreshChart);
+            if (raf)
+                cancelAnimationFrame(raf);
+        }
     };
 }

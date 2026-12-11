@@ -30,7 +30,7 @@
         <span class="disc-label">MOVE</span>
       </div>
       <div class="action-row" aria-label="Utility actions"><button id="rune-bomb-btn" class="rune-key" type="button" disabled title="Place a bomb · B"><span>ᛒ</span><small>BOMB</small></button><button id="consume-item-btn" class="rune-key" type="button" disabled title="Use the held consumable · F"><span>ᚲ</span><small>RUNE</small></button></div>
-      <div class="grip-inset" data-hud aria-label="Health status"><span class="inset-heading">VITAL THREAD</span><span class="heart-line" data-heart-icons aria-label="Mortal Hearts 3 / 3 HEARTS"><span class="heart-icon mortal-full" aria-hidden="true">♥</span><span class="heart-icon mortal-full" aria-hidden="true">♥</span><span class="heart-icon mortal-full" aria-hidden="true">♥</span></span><span class="inset-value" data-heart-readout>3 / 3 HEARTS</span><span class="protection-readout" data-protection-readout role="img" hidden></span></div>
+      <div class="grip-inset" data-hud aria-label="Health and floor condition"><span class="inset-heading" data-floor-condition>VITAL THREAD</span><span class="heart-line" data-heart-icons aria-label="Mortal Hearts 3 / 3 HEARTS"><span class="heart-icon mortal-full" aria-hidden="true">♥</span><span class="heart-icon mortal-full" aria-hidden="true">♥</span><span class="heart-icon mortal-full" aria-hidden="true">♥</span></span><span class="inset-value" data-heart-readout>3 / 3 HEARTS</span><span class="protection-readout" data-protection-readout role="img" hidden></span></div>
       <div class="grip-foot"><span class="etched-line">ᚠ</span><div class="supply-hud" aria-label="Run resources"><small data-silver>SILVER 0</small><small data-key-count>KEY 0</small><small data-bomb-count>BOMB 0</small></div></div>
     </aside>
 
@@ -38,7 +38,7 @@
       <header class="screen-status" data-hud aria-label="Run HUD outside gameplay canvas">
         <span class="status-crest">ᛟ</span><span class="status-name">RUNEGRAVE</span>
         <span class="status-middle">MIDGARD <i>·</i> THE FIRST SOUL</span>
-        <span class="status-version" data-release>v0.23</span>
+        <span class="status-version" data-release>v0.24</span>
       </header>
       <div id="world-frame" class="world-frame" aria-label="Unobstructed center-only combat world: connected first-soul rooms, runic relic pickups and original Norse enemies">
         <canvas id="gameplay-canvas" width="420" height="240" aria-label="Midgard Rootvault: Soulbolt combat, hostile enemies, Rootbound Warden, Mortal Hearts and safe exits">Your browser does not support canvas.</canvas>
@@ -72,6 +72,9 @@
               <label><span>THUMBSTICK DEAD ZONE</span><input id="dead-zone" type="range" min="8" max="30" step="2" value="14"></label>
             </div>
             <details id="run-ledger" class="run-ledger"><summary>ᛟ BOUND RELICS · 0/8</summary><div class="ledger-contents"><ol id="ledger-relics"><li>Fate has not yet bound a relic.</li></ol><p data-ledger-currency>SILVER 0 · ENCOUNTER REWARDS</p><p class="equipped-items" data-equipped-items></p></div></details>
+            <details id="floor-chart-panel" class="run-ledger" hidden><summary>FLOOR CHART</summary><div class="ledger-contents">
+              <p data-floor-condition-description></p><div class="floor-chart" aria-label="Chart of this floor" data-floor-chart></div>
+            </div></details>
             <details id="character-choices" class="run-ledger" hidden><summary>CHOOSE A CHARACTER</summary><div class="ledger-contents">
               <a data-choose-character="wayfarer" class="character-link" href="./">VARGR · STRONGER SHOTS WHILE MOVING</a>
               <a data-choose-character="eira" class="character-link" href="?character=eira">EIRA · HEAL ON COMBAT CLEAR</a>

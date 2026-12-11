@@ -7,6 +7,7 @@ import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeo
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
 import { campaignFloorSeed } from './campaign.js';
+import { selectFloorCondition, type FloorConditionId } from './floorConditions.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
@@ -39,6 +40,7 @@ export type FloorRoom = Readonly<{
 export type FloorGraph = Readonly<{
   seed: string;
   number: number;
+  condition:FloorConditionId;
   start: string;
   boss: string;
   rooms: Readonly<Record<string, FloorRoom>>;
@@ -159,5 +161,5 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
       geometry, configuration:configuration?.id, relic, rank, relicSource, shopAdjustment,boss:room===boss?bossId:undefined});
   }
-  return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
+  return Object.freeze({ seed, number, condition:selectFloorCondition(floorSeed),start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

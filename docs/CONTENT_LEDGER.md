@@ -1,3 +1,7 @@
+## v0.24.0 — Floor curses and blessings
+
+Veiled Map, Rime Mist, Blind Runes, and Restless Embers change the affected floor. Eir’s Mercy heals after combat, and Fehu’s Favor grants silver. The explored chart and condition description are visible in the pause menu.
+
 ## v0.23.0 — Merchant economy and rune draws
 
 Three new shop relics bring the total to 59. Shop stock can refresh once after a purchase. Divine shrines accept donations, hidden beggars exchange keys for silver and healing, merchant counters exchange bombs for keys, and covenant shrines offer two rune draws.

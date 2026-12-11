@@ -1,3 +1,7 @@
+## v0.24.0 candidate — Floor curses and blessings
+
+The left grip names an active curse or blessing. Open **Floor Chart** in the pause menu to see explored doors and read the condition’s effect. A floor may hide your chart, mask relics, dim the masonry, speed up ember pads, or grant healing or silver after combat.
+
 ## v0.23.0 candidate — Merchants and rune draws
 
 Use a merchant station to restock or trade a bomb for a key. Donate 10 silver at the divine shrine for a run-long shop discount. In the Ashen Vault, covenant rune draws show their costs, odds, and payouts before you wager.

@@ -19,6 +19,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.21 Four playable characters | Implemented and locally verified | Vargr, Eira, Skadi’s Disciple, and Brynja have distinct starting health, combat profiles, tactics, and save slots. Chromium verified campaign unlocks and switching, and 376 Node tests passed. |
 | v0.22 Weighted independent item pools | Implemented and locally verified | Seven source-specific pools, 16 new relics, seeded merchant and shrine branches, 381 passing tests, and a Chromium campaign with paid relics and preserved stock. |
 | v0.23 Merchant and gambling economy | Implemented and locally verified | Variable shop prices, restocks, donations, barter, beggars, and two seeded rune draws. The campaign exercised the transactions in Chromium, and 385 Node tests passed. |
+| v0.24 Floor curses and blessings | Implemented and locally verified | Four curses, two blessings, a pause-menu chart, and an exterior floor-condition label. Chromium checked the veiled chart and completed the campaign. 389 Node tests passed. |
 
 ## Open qualification
 

@@ -1,3 +1,8 @@
+## v0.24.0 — Floor conditions and map
+
+- 389 Node tests passed without skips. Coverage verifies seeded condition selection, hidden secret-room doors, chart restrictions, unidentified relic artwork and prices, and offline cache inclusion.
+- Chromium checked the calm and veiled maps before and after entering a chamber, then completed the campaign through the Ashen Vault’s Rime Mist. Offline recovery and the viewport audit passed.
+
 ## v0.23.0 — Merchant and rune-draw economy
 
 - 385 Node tests passed without skips. Coverage includes each station’s payment and payout, seeded shop pricing and wagers, donation discounts, full inventories, depleted stock, and snapshot validation.

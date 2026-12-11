@@ -1,0 +1,64 @@
+import { floorCondition } from '../run/floorConditions.js';
+import type { FloorGraph, FloorRoom } from '../run/floorGraph.js';
+
+const GLYPH:Readonly<Record<FloorRoom['kind'],string>>={
+  start:'ᛟ',combat:'·',boss:'ᛏ',shop:'ᚠ',shrine:'ᛉ',secret:'ᚱ',treasure:'ᛞ'
+};
+const LABEL:Readonly<Record<FloorRoom['kind'],string>>={
+  start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard'
+};
+type ChartNode=Readonly<{room:FloorRoom;current:boolean;visited:boolean}>;
+export function floorChartNodes(floor:FloorGraph,current:string,visited:ReadonlySet<string>,revealed:ReadonlySet<string>):ChartNode[] {
+  const here=floor.rooms[current];
+  if(!here)return [];
+  const hiding=floorCondition(floor.condition).hideMap;
+  const reachable=new Set<string>([current]);
+  if(!hiding){
+    for(const id of visited){
+      const room=floor.rooms[id];
+      if(!room)continue;
+      reachable.add(id);
+      for(const next of Object.values(room.doors))reachable.add(next);
+    }
+  }
+  return [...reachable].flatMap(id=>{
+    const room=floor.rooms[id];
+    return !room||room.kind==='secret'&&!revealed.has(id)?[]:[{room,current:id===current,visited:visited.has(id)}];
+  });
+}
+
+export function paintFloorChart(element:HTMLElement,nodes:readonly ChartNode[]):void {
+  element.replaceChildren();
+  if(!nodes.length)return;
+  const byId=new Map(nodes.map(node=>[node.room.id,node]));
+  const left=Math.min(...nodes.map(node=>node.room.x)),top=Math.min(...nodes.map(node=>node.room.y));
+  const columns=2*(Math.max(...nodes.map(node=>node.room.x))-left)+1;
+  element.style.gridTemplateColumns=`repeat(${columns}, .9rem)`;
+  const connections=new Set<string>();
+  const chartElement=element.ownerDocument;
+  for(const node of nodes){
+    const {room,current,visited}=node;
+    const x=(room.x-left)*2+1,y=(room.y-top)*2+1;
+    const marker=chartElement.createElement('span');
+    marker.style.gridColumn=String(x);marker.style.gridRow=String(y);
+    marker.dataset.chartRoom=current?'current':visited?'visited':'unexplored';
+    marker.textContent=current?'◆':visited?GLYPH[room.kind]:'?';
+    marker.title=current?'Current chamber':visited?LABEL[room.kind]:'Unexplored door';
+    marker.setAttribute('aria-label',marker.title);
+    element.append(marker);
+    if(!visited)continue;
+    for(const id of Object.values(room.doors)){
+      const neighbor=byId.get(id)?.room;
+      if(!neighbor)continue;
+      const xx=x+neighbor.x-room.x,yy=y+neighbor.y-room.y;
+      const key=`${xx},${yy}`;
+      if(connections.has(key))continue;
+      connections.add(key);
+      const path=chartElement.createElement('i');
+      path.style.gridColumn=String(xx);path.style.gridRow=String(yy);
+      path.textContent=xx===x?'│':'─';
+      path.setAttribute('aria-hidden','true');
+      element.append(path);
+    }
+  }
+}

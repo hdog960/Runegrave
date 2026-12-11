@@ -1,0 +1,15 @@
+import { rngStream } from '../core/rng.js';
+export const FLOOR_CONDITIONS = {
+    calm: { kind: 'neutral', label: 'VITAL THREAD', description: 'This floor has no curse or blessing.' },
+    'veiled-map': { kind: 'curse', label: 'VEILED MAP', description: 'The chart reveals only the chamber you are in.', hideMap: true },
+    'rime-mist': { kind: 'curse', label: 'RIME MIST', description: 'Thick mist dims the edges and distant masonry.', mist: .48 },
+    'blind-runes': { kind: 'curse', label: 'BLIND RUNES', description: 'Unclaimed relics stay unidentified until you bind them.', hideRelics: true },
+    'restless-embers': { kind: 'curse', label: 'RESTLESS EMBERS', description: 'Ember pads cycle faster through their warnings and attacks.', emberRate: 1.55 },
+    'eir-mercy': { kind: 'blessing', label: 'EIR’S MERCY', description: 'Restore half a Heart when combat clears.', heal: 1 },
+    'fehu-favor': { kind: 'blessing', label: 'FEHU’S FAVOR', description: 'Receive two silver when combat clears.', silver: 2 }
+};
+const CONDITION_DRAW = [
+    'calm', 'veiled-map', 'calm', 'blind-runes', 'restless-embers', 'calm', 'eir-mercy', 'fehu-favor', 'calm', 'rime-mist'
+];
+export const selectFloorCondition = (floorSeed) => CONDITION_DRAW[rngStream(floorSeed, 'descent:conditions').int(CONDITION_DRAW.length)];
+export const floorCondition = (id = 'calm') => FLOOR_CONDITIONS[id];

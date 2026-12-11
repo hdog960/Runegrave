@@ -70,7 +70,7 @@ export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:nu
  g.restore();
 }
 export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop[],t:number,hero?:Vec2,reducedMotion=false,
- priceAt:(offer:RelicOffer)=>number=offer=>offer.price){
+ priceAt:(offer:RelicOffer)=>number=offer=>offer.price,unidentified=false){
  for(const drop of drops){if(drop.collected)continue;
   if(drop.kind==='gear'){if(drop.equipment)paintEquipment(g,drop,drop.equipment);continue;}
   if(drop.kind==='station'){if(drop.station)paintEconomyStation(g,drop,drop.station);continue;}
@@ -85,7 +85,7 @@ export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop
   g.fillStyle='#061619';g.beginPath();g.ellipse(0,14,16,5,0,0,Math.PI*2);g.fill();
   const glow=g.createRadialGradient(0,-4,2,0,-4,30);glow.addColorStop(0,`rgba(${drop.kind==='heart'?'231,147,138':'196,181,116'},${pulse*.35})`);glow.addColorStop(1,'rgba(20,48,40,0)');g.fillStyle=glow;g.fillRect(-30,-34,60,60);
   g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.ellipse(0,8,13,5,0,0,Math.PI*2);g.stroke();
-  const plinthId:PlinthId=drop.kind==='relic'&&drop.relic?drop.relic.visuals.crest:drop.kind==='relic'?'silver':drop.kind;
+  const plinthId:PlinthId=drop.kind==='relic'&&drop.relic&&!unidentified?drop.relic.visuals.crest:drop.kind==='relic'?'silver':drop.kind;
   paintPickupBoundary(g,plinthId,pickupBand(hero,drop));
   paintSagaPlinth(g,plinthId);
   const bob=reducedMotion?0:Math.sin(t*3+drop.x)*2;
@@ -94,8 +94,9 @@ export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop
     const artId=drop.relic.visuals.crest;
     const crest=RELIC_CRESTS[artId];
     const custom=drop.relic.visuals.custom;
-    const color=custom?.color??crest.color;
-    if(custom)paintRelicInk(g,drop.relic,0,bob-1);
+    const color=unidentified?'#c6bdb0':custom?.color??crest.color;
+    if(unidentified){g.fillStyle=color;g.fillText('?',0,5+bob);}
+    else if(custom)paintRelicInk(g,drop.relic,0,bob-1);
     else{g.save();g.translate(0,bob-1);drawRelicCrest(g,artId);g.restore();}
     // A world-space inscription tells first-time players what the object IS.
     // This is attached to the pedestal and never steals a touch target.
@@ -103,10 +104,11 @@ export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop
     g.strokeStyle='#d7bb83';g.lineWidth=1;g.strokeRect(-41,-41,82,12);
     g.fillStyle=color;g.font='bold 7px system-ui,sans-serif';
     const source=drop.offer?RELIC_SOURCE_LABELS[drop.offer.source]:'RELIC';
-    g.fillText(`${source} · ${custom?drop.relic.name:crest.label}`,0,-33,76);
+    const name=unidentified?'UNIDENTIFIED':custom?drop.relic.name:crest.label;
+    g.fillText(`${source} · ${name}`,0,-33,76);
     // Under-pedestal tablet avoids collision with the actual door plaque.
     const price=drop.offer?priceAt(drop.offer):0;
-    const bonus=drop.offer?(price?`USE · ${price} SILVER`:'USE · CLAIM RELIC'):drop.relic.visuals.pedestal;
+    const bonus=drop.offer?(price?`USE · ${price} SILVER`:'USE · CLAIM RELIC'):unidentified?'BIND TO IDENTIFY':drop.relic.visuals.pedestal;
     g.fillStyle='#0b1b1dcc';g.fillRect(-41,23,82,12);
     g.fillStyle='#cfe8ce';g.font='bold 8px system-ui,sans-serif';g.fillText(bonus,0,32,68);
     for(const s of [-1,1]){
