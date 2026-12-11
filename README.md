@@ -1,3 +1,7 @@
+## v0.29.0 candidate — Expanded relic engine
+
+Explore 300 Ashen Vault room configurations with 30 regular enemy types and eight bosses across the campaign. The 100 relics include combinations such as piercing spreads, frost-shattering lightning, and poison that travels out and back on the same Soulbolt.
+
 ## v0.28.0 candidate — Wave challenges
 
 Open **Wave Challenges** in the pause menu. Each trial has a fixed starting loadout, three waves, and a guardian. A victory unlocks a relic for future descents. Challenge progress saves separately from the campaign.

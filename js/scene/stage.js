@@ -34,7 +34,7 @@ import { challengeDefinition } from '../content/challenges.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
-import { createFloorGraph, OPPOSITE_DOOR } from '../run/floorGraph.js';
+import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
@@ -84,6 +84,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let walking = ZERO, firing = false, world, combat, trial;
     let character = seeds?.character ?? 'wayfarer';
     const challengeId = seeds?.challenge;
+    let generation = FLOOR_GENERATION;
     const challenge = challengeId ? challengeDefinition(challengeId) : undefined;
     const floorTotal = challenge ? 1 : CAMPAIGN_FLOORS;
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
@@ -891,7 +892,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             finishTrial();
             return;
         }
-        floor = createFloorGraph(floor.seed, floor.number + 1);
+        floor = createFloorGraph(floor.seed, floor.number + 1, undefined, generation);
         visited.clear();
         clearedRooms = new Map();
         revealedSecrets.clear();
@@ -1383,10 +1384,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited], challenge: challengeId,
-            challengeUnlocks: [...challengeUnlocks] });
+            challengeUnlocks: [...challengeUnlocks], generation });
     }
     function applyRun(snapshot) {
-        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, challengeId);
+        generation = snapshot.generation ?? 1;
+        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, challengeId, generation);
         const room = floor.rooms[snapshot.room];
         attempt = snapshot.attempt;
         dead = false;
@@ -1573,6 +1575,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 attempt = newAttempt();
                 veteran = seeds.hasCampaignVictory?.() ?? false;
                 challengeUnlocks = seeds.completedChallenges?.() ?? [];
+                generation = FLOOR_GENERATION;
                 floor = createFloorGraph(seeds.next(), 1, challengeId);
                 visited.clear();
                 visited.add(floor.start);

@@ -6,8 +6,8 @@ import { HERO_RADIUS, isPositionFree, moveCircle, safeSpawn, type CollisionWorld
 import { RUNE_BOMB_DAMAGE, RUNE_BOMB_RADIUS, withinRuneBlast } from '../combat/runeBomb.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import type { ExitDirection } from '../run/wayfinding.js';
-import { DEPTH_ENEMIES, isDepthEnemy, type DepthEnemy, type DepthEnemyId } from '../content/deepEnemies.js';
-import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt, type BossAttack, type BossDefinition, type BossId } from '../content/bossCatalog.js';
+import { DEPTH_ENEMIES, depthShotOffsets, isDepthEnemy, type DepthEnemy, type DepthEnemyId } from '../content/deepEnemies.js';
+import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt, bossVolley, type BossAttack, type BossDefinition, type BossId } from '../content/bossCatalog.js';
 import { ENEMY_RANKS, isEnemyRank, type EnemyRank } from './enemyRanks.js';
 import { ASH_DASH, predictiveAim } from './enemyTactics.js';
 import { EMBER_WAKE_RADIUS } from '../run/transformations.js';
@@ -19,7 +19,7 @@ export type EnemyKind=typeof ENEMY_KINDS[number] | 'warden';
 export type EncounterRoom='crypt'|'warden';
 export type EncounterPlan=Readonly<{id:string;waves:readonly (readonly (Exclude<EnemyKind,'warden'>|DepthEnemyId)[])[];strength:number;rank?:EnemyRank}>;
 export type RoomPhase='locked'|'gate'|'finished';
-export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean;bossId?:BossId;bossCast?:BossAttack;variant?:DepthEnemyId;variantUses?:number;rank?:EnemyRank;elements?:ElementalState};
+export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean;bossId?:BossId;bossCast?:BossAttack;bossBurst?:boolean;variant?:DepthEnemyId;variantUses?:number;rank?:EnemyRank;elements?:ElementalState};
 export type HostileBolt={id:number;x:number;y:number;dx:number;dy:number;speed:number;radius:number;damage:number;life:number};
 export type LightningTrace={from:Vec2;to:Vec2;remaining:number};
 export type EncounterSnapshot={room:EncounterRoom;phase:RoomPhase;wave:number;kills:number;bossDefeated:boolean;bossPhase:number;bossId?:BossId;enemies:readonly Enemy[];projectiles:readonly HostileBolt[];shots:number};
@@ -287,6 +287,8 @@ export class HostileEncounter {
     return hit;
   }
   private damageEnemy(e:Enemy,damage:number,impactDirection:Vec2):void {
+    if(e.variant&&e.state==='warning'&&DEPTH_ENEMIES[e.variant].action==='ward'&&
+      impactDirection.x*e.dx+impactDirection.y*e.dy<-.35)damage*=.4;
     e.hp=Math.max(0,e.hp-damage);e.flash=.14;
     if(e.kind==='warden'&&this.boss){
       const phase=bossPhaseAt(e.hp/e.maxHp,this.boss);
@@ -336,9 +338,9 @@ export class HostileEncounter {
   }
   private depthVolley(enemy:Enemy,definition:DepthEnemy):void {
     const heading=Math.atan2(enemy.dy,enemy.dx);
-    for(const offset of definition.angles){
+    for(const offset of depthShotOffsets(definition,enemy.variantUses)){
       const angle=heading+offset;
-      this.shoot(enemy,{x:Math.cos(angle),y:Math.sin(angle)},definition.shotSpeed);
+      this.shoot(enemy,{x:Math.cos(angle),y:Math.sin(angle)},definition.shotSpeed,definition.shotDamage??1);
     }
   }
   private spawnReinforcement(parent:Enemy,hero:Vec2,index:number,variant?:DepthEnemyId):void {
@@ -358,13 +360,13 @@ export class HostileEncounter {
     }
     if(definition.action==='heal'){
       const ally=this.enemies.find(other=>other!==enemy&&other.alive&&other.hp<other.maxHp&&MAG(enemy,other)<104);
-      if(ally)ally.hp=Math.min(ally.maxHp,ally.hp+2);
+      if(ally)ally.hp=Math.min(ally.maxHp,ally.hp+(definition.healing??2));
     }
     if(definition.action==='summon'&&!enemy.variantUses){
-      this.spawnReinforcement(enemy,hero,0);
+      this.spawnReinforcement(enemy,hero,0,isDepthEnemy(definition.summon)?definition.summon:undefined);
       enemy.variantUses=1;
     }
-    if(definition.action==='blink'&&(enemy.variantUses??0)%2===0){
+    if(definition.action==='blink'&&(enemy.variantUses??0)%(definition.blinkCycle??2)===0){
       try{
         const spawn=findEnemySpawn(this.world,{x:hero.x-enemy.dy*52,y:hero.y+enemy.dx*52},enemy.radius,hero,this.enemies);
         enemy.x=spawn.x;enemy.y=spawn.y;
@@ -374,19 +376,24 @@ export class HostileEncounter {
     }
     if(definition.action==='blink')enemy.variantUses=(enemy.variantUses??0)+1;
     this.depthVolley(enemy,definition);
+    if(definition.action==='echo'&&!enemy.variantUses){
+      enemy.variantUses=1;enemy.windup=.36;return;
+    }
+    if(definition.action==='echo')enemy.variantUses=0;
     enemy.state='recover';enemy.windup=.26;
   }
   private stepDepthEnemy(enemy:Enemy,hero:Vec2,toward:Vec2,velocity:Vec2,dt:number):void {
-    const definition=DEPTH_ENEMIES[enemy.variant!];
+    const definition:DepthEnemy=DEPTH_ENEMIES[enemy.variant!];
     const rank=enemy.rank?ENEMY_RANKS[enemy.rank]:undefined;
     const speed=definition.speed*(rank?.moveSpeed??1);
     const distance=MAG(enemy,hero);
     if(enemy.state==='idle'){
       if(definition.movement==='chase')this.chase(enemy,hero,speed,dt);
-      else if(definition.movement==='retreat'&&distance<81)this.move(enemy,{x:-toward.x,y:-toward.y},speed,dt);
+      else if(definition.movement==='retreat'&&distance<(definition.retreatDistance??81))this.move(enemy,{x:-toward.x,y:-toward.y},speed,dt);
       else if(definition.movement==='orbit'){
         const pull=distance>86?.46:distance<50?-.54:0;
-        this.move(enemy,norm(-toward.y+toward.x*pull,toward.x+toward.y*pull),speed,dt);
+        const orbit=definition.orbitDirection??1;
+        this.move(enemy,norm(-toward.y*orbit+toward.x*pull,toward.x*orbit+toward.y*pull),speed,dt);
       }
       if(enemy.cooldown===0&&definition.action!=='contact'&&(definition.action!=='dash'||distance<145)){
         const aim=definition.action==='predict'?predictiveAim(enemy,hero,velocity,definition.shotSpeed):this.aim(enemy,hero);
@@ -396,7 +403,7 @@ export class HostileEncounter {
       enemy.windup-=dt;
       if(enemy.windup<=0)this.releaseDepthAttack(enemy,hero,definition);
     }else if(enemy.state==='charge'){
-      this.move(enemy,{x:enemy.dx,y:enemy.dy},ASH_DASH.speed*(rank?.moveSpeed??1),dt);
+      this.move(enemy,{x:enemy.dx,y:enemy.dy},(definition.dashSpeed??ASH_DASH.speed)*(rank?.moveSpeed??1),dt);
       enemy.windup-=dt;
       if(enemy.windup<=0){this.depthVolley(enemy,definition);enemy.state='recover';enemy.windup=.31;}
     }else if(enemy.state==='recover'){
@@ -404,15 +411,16 @@ export class HostileEncounter {
       if(enemy.windup<=0){enemy.state='idle';enemy.cooldown=definition.cooldown*(rank?.cooldown??1);}
     }
   }
-  private stepBoss(e:Enemy,hero:Vec2,dt:number):void {
+  private stepBoss(e:Enemy,hero:Vec2,velocity:Vec2,dt:number):void {
     const phase=this.boss!.phases[e.phase-1]!;
     if(e.state==='idle'){
       if(MAG(e,hero)>58)this.move(e,this.aim(e,hero),phase.speed,dt);
       if(e.cooldown===0){
         const attack=phase.attacks[this.bossCursor++%phase.attacks.length]!;
-        const heading=attack.aim==='player'?this.aim(e,hero):{x:1,y:0};
+        const heading=attack.aim==='room'?{x:1,y:0}:attack.aim==='lead'?
+          predictiveAim(e,hero,velocity,attack.shots[0]!.speed):this.aim(e,hero);
         e.dx=heading.x;e.dy=heading.y;
-        e.bossCast=attack;e.windup=attack.windup;e.state='warning';
+        e.bossCast=attack;e.bossBurst=false;e.windup=attack.windup;e.state='warning';
       }
       return;
     }
@@ -421,10 +429,14 @@ export class HostileEncounter {
     const attack=e.bossCast??phase.attacks[0]!;
     if(e.state==='warning'){
       const base=Math.atan2(e.dy,e.dx);
-      for(const shot of attack.shots){
+      for(const shot of bossVolley(attack,e.bossBurst)){
         const angle=base+shot.offset;
         this.shoot(e,{x:Math.cos(angle),y:Math.sin(angle)},shot.speed,shot.damage);
       }
+      if(attack.followup&&!e.bossBurst){
+        e.bossBurst=true;e.windup=attack.followup.delay;return;
+      }
+      e.bossBurst=false;
       e.state='recover';e.windup=attack.recovery;
     }else if(e.state==='recover'){
       e.state='idle';e.cooldown=attack.cooldown;e.bossCast=undefined;
@@ -454,7 +466,10 @@ export class HostileEncounter {
         if(damage)this.damageEnemy(e,damage,{x:0,y:0});
         if(!e.alive)continue;
         if(isCharmed(e.elements)){
-          if(e.state==='warning'||e.state==='charge'){e.state='idle';e.windup=0;e.cooldown=Math.max(e.cooldown,.35);}
+          if(e.state==='warning'||e.state==='charge'){
+            e.state='idle';e.windup=0;e.cooldown=Math.max(e.cooldown,.35);
+            if(e.variant&&DEPTH_ENEMIES[e.variant].action==='echo')e.variantUses=0;
+          }
           e.stepping=false;
           continue;
         }
@@ -491,11 +506,12 @@ export class HostileEncounter {
           e.x=p.x;e.y=p.y;e.state='recover';e.windup=.32;
         }}else if(e.state==='recover'){e.windup-=dt;if(e.windup<=0){e.state='idle';e.cooldown=2.1;}}
       }else if(e.kind==='warden'&&this.boss){
-        this.stepBoss(e,hero,dt);
+        this.stepBoss(e,hero,velocity,dt);
       }
       if(e.state!=='hidden'&&MAG(e,hero)<e.radius+HERO_RADIUS-2){
-        const hit=defend?.(e)?health.guard():health.hurt(e.kind==='warden'?2:1,`enemy:${e.variant??e.kind}`);
-        if((hit==='hurt'||hit==='dead')&&e.variant&&DEPTH_ENEMIES[e.variant].action==='drain')e.hp=Math.min(e.maxHp,e.hp+2);
+        const definition:DepthEnemy|undefined=e.variant?DEPTH_ENEMIES[e.variant]:undefined;
+        const hit=defend?.(e)?health.guard():health.hurt(e.kind==='warden'?2:definition?.contactDamage??1,`enemy:${e.variant??e.kind}`);
+        if((hit==='hurt'||hit==='dead')&&definition?.action==='drain')e.hp=Math.min(e.maxHp,e.hp+(definition.healing??2));
       }
       if(health.state.dead)return;
     }

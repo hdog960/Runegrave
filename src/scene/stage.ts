@@ -36,7 +36,7 @@ import { challengeDefinition, type ChallengeId } from '../content/challenges.js'
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
-import { createFloorGraph, OPPOSITE_DOOR, type FloorRoom } from '../run/floorGraph.js';
+import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR, type FloorGeneration, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
@@ -91,6 +91,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let walking:Vector2=ZERO,firing=false,world:CollisionWorld|undefined,combat:SoulboltCombat|undefined,trial:EmberTrial|undefined;
   let character=seeds?.character??'wayfarer';
   const challengeId=seeds?.challenge;
+  let generation:FloorGeneration=FLOOR_GENERATION;
   const challenge=challengeId?challengeDefinition(challengeId):undefined;
   const floorTotal=challenge?1:CAMPAIGN_FLOORS;
   let challengeUnlocks=seeds?.completedChallenges?.()??[];
@@ -719,7 +720,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function finishFloor():void {
     if(!floor||floor.number>=floorTotal){finishTrial();return;}
-    floor=createFloorGraph(floor.seed,floor.number+1);
+    floor=createFloorGraph(floor.seed,floor.number+1,undefined,generation);
     visited.clear();
     clearedRooms=new Map();
     revealedSecrets.clear();roomProps.clear();restoredPropHp.clear();
@@ -1070,10 +1071,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,visited:[...visited],challenge:challengeId,
-      challengeUnlocks:[...challengeUnlocks]});
+      challengeUnlocks:[...challengeUnlocks],generation});
   }
   function applyRun(snapshot:RunSnapshot):void {
-    floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1,challengeId);
+    generation=snapshot.generation??1;
+    floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1,challengeId,generation);
     const room=floor.rooms[snapshot.room]!;
     attempt=snapshot.attempt;
     dead=false;complete=false;
@@ -1188,6 +1190,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
         attempt=newAttempt();
         veteran=seeds.hasCampaignVictory?.()??false;
         challengeUnlocks=seeds.completedChallenges?.()??[];
+        generation=FLOOR_GENERATION;
         floor=createFloorGraph(seeds.next(),1,challengeId);
         visited.clear();
         visited.add(floor.start);

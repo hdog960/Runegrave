@@ -11,6 +11,7 @@ import { EmberTrial } from '../dist/js/health/emberTrial.js';
 import { HostileEncounter } from '../dist/js/enemies/encounters.js';
 import { makeRootvaultWorld, isPositionFree } from '../dist/js/physics/world.js';
 import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
+import { worldWithProp } from '../dist/js/run/chamberProps.js';
 
 const dt=1/120;
 const item=id=>RELIC_REGISTRY.require(id);
@@ -70,6 +71,15 @@ test('an ember wake arms, applies Fire through real encounter damage once, then 
   for(let i=0;i<145;i++)wake.step(dt,point,false,burn);
   assert.equal(enemy.hp,initial-1.25);
   assert.equal(wake.live.length,0);
+});
+
+test('flight follows live prop collision when a crate is destroyed',()=>{
+  const world=makeRootvaultWorld(420,235),point={x:200,y:129};
+  const crate={id:'breakable-flight',kind:'crate',point,radius:10,hp:4,maxHp:4};
+  const flight=airborneWorld(worldWithProp(world,crate));
+  assert.equal(isPositionFree(flight,point),false);
+  crate.hp=0;
+  assert.ok(isPositionFree(flight,point));
 });
 
 test('form definitions and art ship offline',()=>{

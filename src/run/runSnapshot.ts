@@ -14,7 +14,7 @@ import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
 import { CAMPAIGN_FLOORS } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
-import { createFloorGraph } from './floorGraph.js';
+import { createFloorGraph, FLOOR_GENERATION, type FloorGeneration } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
@@ -32,6 +32,7 @@ export type RunSnapshot = Readonly<{
   veteran?:boolean; donated?:number;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
+  generation?:FloorGeneration;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -108,6 +109,7 @@ function parseEncounter(value:unknown,contract:'boss'|'combat',boss:unknown):Enc
     if(enemy.elements!==undefined&&(!enemy.alive||!validElementalState(enemy.elements)))return;
     if(enemy.variantUses!==undefined&&!whole(enemy.variantUses,0,1_000_000))return;
     if(enemy.bossCast!==undefined&&(!record(enemy.bossCast)||!text(enemy.bossCast.id,50)))return;
+    if(enemy.bossBurst!==undefined&&(contract!=='boss'||typeof enemy.bossBurst!=='boolean'||enemy.bossBurst&&!enemy.bossCast))return;
     ids.add(enemy.id);
   }
   return value as unknown as EncounterSave;
@@ -122,6 +124,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
     if(value.character!==undefined&&!isCharacter(value.character))return;
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
+    const generation=value.generation??1;
+    if(generation!==1&&generation!==FLOOR_GENERATION)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
@@ -136,7 +140,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1,CAMPAIGN_FLOORS))return;
-    const floor=createFloorGraph(value.seed,floorNumber,value.challenge);
+    const floor=createFloorGraph(value.seed,floorNumber,value.challenge,generation);
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);

@@ -1,4 +1,4 @@
-import { DEPTH_ENEMIES, type DepthEnemyId } from '../content/deepEnemies.js';
+import { DEPTH_ENEMIES, depthShotOffsets, type DepthEnemy, type DepthEnemyId } from '../content/deepEnemies.js';
 import type { Enemy } from './encounters.js';
 import { ENEMY_RANKS } from './enemyRanks.js';
 import { ASH_DASH } from './enemyTactics.js';
@@ -16,12 +16,24 @@ const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   'ash-siphon':['..ss.ss..','.sccsccs.','scfcscfcs','sccctcccs','.sctttcs.','..stfts..','.scccccs.','sccs.sccs'],
   'shard-husk':['...tts...','.stfttss.','stcfttcfs','sccttccfs','sctttctcs','.sctftcs.','.stffcts.','ss.sss.ss'],
   'husk-shard':['.........','....t....','...tft...','..stffs..','..sffts..','...scs...','....s....','.........'],
-  'thread-seer':['...sss...','..sfffs..','..ctftc..','.sccfccst','scccsccft','.stctcst.','..stcts..','..ss.ss..']
+  'thread-seer':['...sss...','..sfffs..','..ctftc..','.sccfccst','scccsccft','.stctcst.','..stcts..','..ss.ss..'],
+  'mire-slinger':['....s.t..','...sfft..','..scccts.','..scsctts','.sccscts.','..scccs..','..scccs..','..ss.ss..'],
+  'grave-lancer':['...s....t','..sfs...t','..sft...t','..scs..tt','.scccsst.','..sctcts.','..sc.cs..','..ss.ss..'],
+  'troll-knuckler':['..ss.ss..','.sccsccs.','scfcfcfcs','scccccccs','sstccctss','sstscstss','..scccs..','.ss...ss.'],
+  'cold-watcher':['....t....','...tft...','..scccs..','.sccfccs.','..stfts..','...sfs...','..scccs..','.sssssss.'],
+  'mourning-shade':['..sssss..','..sfffs..','..sftfs..','.sfccffs.','.sfccffs.','sfccccffs','scccccccs','ss.ss.ss.'],
+  'cairn-crow':['...s.....','ss.sff...','.scsftfs.','..scccs..','.sccttcs.','....sccs.','.....s.s.','....ss...'],
+  'rift-crab':['s.......s','ss.....ss','scs...scs','.sccfccs.','.sfttfts.','..scccs..','.s.s.s.s.','s..s.s..s'],
+  'coal-wyrm':['..s..ssss','..sssfcfs','.scccfccs','.scccccfs','scccccss.','sccccts..','.scccs...','..sss....'],
+  'tarn-warden':['.sssssss.','.scccccs.','.sfcfcfs.','.sccsccs.','ssssctsss','sccscts.s','sccsccs..','ssss.ss..'],
+  'sable-loom':['t.......t','st..s..ts','.sfsfst..','..scccs..','.sctctcs.','stcsctcts','ts.s.s.st','s..s.s..s'],
+  'root-mender':['..s.t.s..','...sts...','..sctcs..','..scfcs..','.sctctcs.','sctccctcs','.sctctcs.','..s..ss..'],
+  'oath-leech':['...ss....','..sccss..','.sftcfts.','.sctftcs.','sccstcccs','.scccccs.','..sctcs..','...s.s...']
 };
 
 export function paintDepthEnemy(g:CanvasRenderingContext2D,enemy:Enemy,time:number,reduced:boolean):void {
   if(!enemy.variant)return;
-  const definition=DEPTH_ENEMIES[enemy.variant];
+  const definition:DepthEnemy=DEPTH_ENEMIES[enemy.variant];
   g.save();g.translate(Math.round(enemy.x),Math.round(enemy.y));
   g.fillStyle='#152024c4';g.beginPath();g.ellipse(0,9,enemy.radius+2,3,0,0,Math.PI*2);g.fill();
   const cells=MASKS[enemy.variant];
@@ -41,7 +53,7 @@ export function paintDepthEnemy(g:CanvasRenderingContext2D,enemy:Enemy,time:numb
     g.strokeStyle=definition.ink;g.lineWidth=1.5;
     g.beginPath();g.arc(0,0,enemy.radius+4,0,Math.PI*2);g.stroke();
     if(definition.action==='dash'){
-      const reach=ASH_DASH.speed*ASH_DASH.duration*(enemy.rank?ENEMY_RANKS[enemy.rank].moveSpeed:1)*elementalSpeed(enemy.elements);
+      const reach=(definition.dashSpeed??ASH_DASH.speed)*ASH_DASH.duration*(enemy.rank?ENEMY_RANKS[enemy.rank].moveSpeed:1)*elementalSpeed(enemy.elements);
       g.beginPath();g.moveTo(0,0);g.lineTo(enemy.dx*reach,enemy.dy*reach);g.stroke();
     }else if(definition.action==='heal'||definition.action==='summon'||definition.action==='blink'){
       g.fillStyle=definition.ink;g.fillRect(-1,-16,2,6);g.fillRect(-4,-14,8,2);
@@ -49,7 +61,12 @@ export function paintDepthEnemy(g:CanvasRenderingContext2D,enemy:Enemy,time:numb
       g.setLineDash([2,4]);
       const heading=Math.atan2(enemy.dy,enemy.dx);
       const lane=definition.action==='predict'?94:54;
-      for(const offset of definition.angles){
+      if(definition.action==='ward'){
+        g.setLineDash([]);g.lineWidth=2;
+        g.beginPath();g.arc(0,0,enemy.radius+6,heading-.58,heading+.58);g.stroke();
+        g.setLineDash([2,4]);g.lineWidth=1.5;
+      }
+      for(const offset of depthShotOffsets(definition,enemy.variantUses)){
         const angle=heading+offset;
         g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(angle)*lane,Math.sin(angle)*lane);g.stroke();
       }

@@ -84,7 +84,7 @@ test('Ashen Vault progress round-trips the enemy identity, windup, and earned re
   const battle=new HostileEncounter(world,'crypt',door.arrival,encounterPlan(room.encounter));
   const enemy=battle.enemies[0];
   Object.assign(enemy,{state:'warning',windup:.45});
-  const authored={...snapshot,floorNumber:2,room:room.id,actor:door.arrival,world:{x:world.width,y:world.height},
+  const authored={...snapshot,generation:2,floorNumber:2,room:room.id,actor:door.arrival,world:{x:world.width,y:world.height},
     inventory:{...snapshot.inventory,relics:['wyrd-fang','smiths-wage']},encounter:battle.exportSave()};
   const parsed=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:authored})));
   assert.equal(parsed.floorNumber,2);
@@ -95,6 +95,20 @@ test('Ashen Vault progress round-trips the enemy identity, windup, and earned re
   assert.equal(restored.enemies[0].windup,.45);
   parsed.encounter.enemies[0].variant='invalid-variant';
   assert.equal(parseRunSnapshot(parsed),undefined);
+});
+
+test('a pre-expansion root guardian save still resolves the original seeded floor',()=>{
+  const {snapshot,world,hero}=setup();
+  const seed=Array.from({length:100},(_,index)=>`guardian-migration-${index}`).find(value=>{
+    const previous=createFloorGraph(value,1,undefined,1),expanded=createFloorGraph(value);
+    return previous.rooms[previous.boss].boss!==expanded.rooms[expanded.boss].boss;
+  });
+  const floor=createFloorGraph(seed,1,undefined,1);
+  const room=floor.rooms[floor.boss];
+  const encounter=new HostileEncounter(world,'warden',hero,undefined,'north',room.boss);
+  const original={...snapshot,seed,room:room.id,boss:room.boss,encounter:encounter.exportSave()};
+  assert.equal(parseRunSnapshot(original).boss,room.boss);
+  assert.equal(parseRunSnapshot({...original,generation:2}),undefined);
 });
 
 test('offline includes save support and the update waits for a safe checkpoint',()=>{

@@ -19,7 +19,16 @@ export function airborneWorld(world) {
     const cached = flightWorlds.get(world);
     if (cached)
         return cached;
-    const flight = { ...world, solids: world.solids.filter(solid => !solid.id.startsWith('chamber-stone:')) };
+    let previous = world.solids;
+    let passable = previous.filter(solid => !solid.id.startsWith('chamber-stone:'));
+    const flight = { ...world, get solids() {
+            const current = world.solids;
+            if (current !== previous) {
+                previous = current;
+                passable = current.filter(solid => !solid.id.startsWith('chamber-stone:'));
+            }
+            return passable;
+        } };
     flightWorlds.set(world, flight);
     return flight;
 }

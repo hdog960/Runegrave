@@ -13,23 +13,25 @@ const hero={x:211,y:101};
 const open={...makeRootvaultWorld(420,285),solids:[]};
 
 function finishWarning(battle,enemy,health){
-  const shots=battle.snapshot.shots;
   const planned=enemy.bossCast;
   const angle=Math.atan2(enemy.dy,enemy.dx);
-  while(enemy.state==='warning'&&enemy.windup>dt*2){
-    battle.step(dt,hero,health);
-    assert.equal(battle.snapshot.shots,shots,'warning must precede damage');
+  for(const shots of [planned.shots,...(planned.followup?[planned.followup.shots]:[])]){
+    const before=battle.snapshot.shots;
+    while(enemy.state==='warning'&&enemy.windup>dt*2){
+      battle.step(dt,hero,health);
+      assert.equal(battle.snapshot.shots,before,'warning must precede damage');
+    }
+    for(let i=0;i<4&&battle.snapshot.shots===before;i++)battle.step(dt,hero,health);
+    assert.equal(battle.snapshot.shots-before,shots.length);
+    const spawned=battle.snapshot.projectiles.slice(-shots.length);
+    for(const [i,shot] of shots.entries()){
+      const actual=spawned[i];
+      assert.equal(actual.damage,shot.damage);
+      assert.equal(actual.speed,shot.speed);
+      assert.ok(Math.abs(actual.dx-Math.cos(angle+shot.offset))<1e-8);
+    }
   }
-  for(let i=0;i<4&&enemy.state==='warning';i++)battle.step(dt,hero,health);
   assert.equal(enemy.state,'recover');
-  assert.equal(battle.snapshot.shots-shots,planned.shots.length);
-  const spawned=battle.snapshot.projectiles.slice(-planned.shots.length);
-  for(const [i,shot] of planned.shots.entries()){
-    const actual=spawned[i];
-    assert.equal(actual.damage,shot.damage);
-    assert.equal(actual.speed,shot.speed);
-    assert.ok(Math.abs(actual.dx-Math.cos(angle+shot.offset))<1e-8);
-  }
   return planned.id;
 }
 
@@ -48,6 +50,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
     }
   }
   assert.deepEqual(seen,new Set(BOSS_IDS));
+  assert.equal(seen.size,8);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {
@@ -122,4 +125,25 @@ test('a boss damaged into a new phase finishes its already telegraphed attack', 
   enemy.cooldown=0;
   battle.step(dt,hero,health);
   assert.equal(enemy.bossCast.id,'furnace-bloom');
+});
+
+test('an expanded guardian restores a pending follow-up without repeating its first cast',()=>{
+  const battle=new HostileEncounter(open,'warden',hero,undefined,'north','winter-cairn');
+  const [boss]=battle.enemies;
+  const health=new MortalHearts(12);
+  Object.assign(boss,{x:210,y:178,cooldown:0});
+  battle.step(dt,hero,health);
+  boss.windup=0;
+  battle.step(dt,hero,health);
+  assert.equal(boss.bossBurst,true);
+  assert.equal(boss.state,'warning');
+  const followup=boss.bossCast.followup;
+  const resumed=new HostileEncounter(open,'warden',hero,undefined,'north','winter-cairn');
+  resumed.restore(battle.exportSave(),{x:open.width,y:open.height});
+  const [restored]=resumed.enemies;
+  assert.equal(restored.bossBurst,true);
+  restored.windup=0;
+  resumed.step(dt,hero,health);
+  assert.equal(restored.state,'recover');
+  assert.deepEqual(resumed.projectiles.map(shot=>shot.speed),followup.shots.map(shot=>shot.speed));
 });

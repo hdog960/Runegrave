@@ -10,6 +10,7 @@ import { PROJECTILE_RELICS } from './projectileRelics.js';
 import { FORM_TAGS, isTransformation, type TransformationId } from './transformations.js';
 import { isChallenge, type ChallengeId } from './challenges.js';
 import { CHALLENGE_RELICS } from './challengeRelics.js';
+import { SYNERGY_RELICS } from './synergyRelics.js';
 
 export type RelicId = string;
 export const RELIC_ART_IDS = ['wyrd-fang','skald-drum','storm-feather','hugin-lens','ash-anchor','shieldroot','eir-thread','raven-hoard'] as const;
@@ -156,7 +157,8 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...SOURCE_RELICS,
   ...ELEMENTAL_RELICS,
   ...PROJECTILE_RELICS,
-  ...CHALLENGE_RELICS
+  ...CHALLENGE_RELICS,
+  ...SYNERGY_RELICS
 ];
 export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic=>({...relic,forms:FORM_TAGS[relic.id]})), [
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,

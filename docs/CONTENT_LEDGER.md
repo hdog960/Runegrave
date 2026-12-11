@@ -1,3 +1,7 @@
+## v0.29.0 — Relic engine content checkpoint
+
+The build has 100 relics, four playable heroes, 30 regular enemies, eight bosses, 300 Ashen Vault encounter and geometry configurations, and two transformations. Twenty-one added relics have distinct combinations of combat and event effects. Four additional seeded guardians include aimed leading strikes and delayed second volleys.
+
 ## v0.28.0 — Five arena challenges
 
 Ember Watch, Rime Hunt, Iron Fate, Woven Dark, and The Last Vow each have three waves and a guardian. Their five permanent relic rewards bring the total to 79.

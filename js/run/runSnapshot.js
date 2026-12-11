@@ -10,7 +10,7 @@ import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import { CAMPAIGN_FLOORS } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
-import { createFloorGraph } from './floorGraph.js';
+import { createFloorGraph, FLOOR_GENERATION } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { RunLoadout } from './loadout.js';
 import { relicOfferPrice } from './relicPools.js';
@@ -118,6 +118,8 @@ function parseEncounter(value, contract, boss) {
             return;
         if (enemy.bossCast !== undefined && (!record(enemy.bossCast) || !text(enemy.bossCast.id, 50)))
             return;
+        if (enemy.bossBurst !== undefined && (contract !== 'boss' || typeof enemy.bossBurst !== 'boolean' || enemy.bossBurst && !enemy.bossCast))
+            return;
         ids.add(enemy.id);
     }
     return value;
@@ -133,6 +135,9 @@ export function parseRunSnapshot(value) {
         if (value.character !== undefined && !isCharacter(value.character))
             return;
         if (value.challenge !== undefined && !isChallenge(value.challenge))
+            return;
+        const generation = value.generation ?? 1;
+        if (generation !== 1 && generation !== FLOOR_GENERATION)
             return;
         if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > CHALLENGE_IDS.length ||
             new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
@@ -154,7 +159,7 @@ export function parseRunSnapshot(value) {
         const floorNumber = value.floorNumber ?? 1;
         if (!whole(floorNumber, 1, CAMPAIGN_FLOORS))
             return;
-        const floor = createFloorGraph(value.seed, floorNumber, value.challenge);
+        const floor = createFloorGraph(value.seed, floorNumber, value.challenge, generation);
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;

@@ -1,3 +1,8 @@
+## v0.29.0 — Build diversity
+
+- All 300 chamber configurations spawned and cleared to a reachable exit. A 5,000-seed sweep selected all 300 configurations and the full authored enemy roster. Tests exercised all eight guardians, including a saved follow-up attack and an older guardian save.
+- Two high-synergy builds cleared the same ranked encounter in either relic acquisition order, with a bounded projectile count. Chromium completed `first-descent` and `form-8`, the latter with both transformations. A regression test verifies that destroying a prop updates flight collision.
+
 ## v0.28.0 — Wave challenges
 
 - 410 Node tests passed without skips. Coverage checks legal arena spawns, three-wave transitions, guardian routing, challenge-specific snapshots, locked healing, and individual reward eligibility.

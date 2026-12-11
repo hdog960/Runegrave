@@ -1,4 +1,4 @@
-import { BOSS_IDS, type BossId } from '../content/bossCatalog.js';
+import { ROOTVAULT_BOSSES, type BossId } from '../content/bossCatalog.js';
 import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicSource } from '../content/relicRegistry.js';
@@ -19,6 +19,8 @@ export const DOOR_OFFSET: Readonly<Record<ExitDirection, readonly [number, numbe
   north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0]
 };
 const COMBAT_ROOMS = 8;
+export const FLOOR_GENERATION=2 as const;
+export type FloorGeneration=1|typeof FLOOR_GENERATION;
 const MAX_SEED_LENGTH = 160;
 
 type DoorLinks = Partial<Record<ExitDirection, string>>;
@@ -72,7 +74,7 @@ function shuffle<T>(values: readonly T[], rng: SeededRng): T[] {
   return result;
 }
 
-export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId): FloorGraph {
+export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId,generation:FloorGeneration=FLOOR_GENERATION): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
   if(challenge){
     if(number!==1||seed!==challengeDefinition(challenge).seed)throw new RangeError('Invalid challenge floor');
@@ -80,7 +82,7 @@ export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId): 
   }
   const floorSeed=campaignFloorSeed(seed,number);
   const layout = rngStream(floorSeed, 'descent:layout');
-  const encounters = [...(number===1?FIRST_SOUL_ROOMS:ASHEN_ENCOUNTERS)];
+  const encounters = [...(number===1?FIRST_SOUL_ROOMS:generation===1?ASHEN_ENCOUNTERS.slice(0,10):ASHEN_ENCOUNTERS)];
   const encounterStream = rngStream(floorSeed, 'descent:encounters');
   const geometryStream = rngStream(floorSeed, 'descent:chambers');
   const geometries = [...ROOM_GEOMETRY_IDS];
@@ -121,8 +123,9 @@ export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId): 
     if (previous.kind === 'combat') trunk.push(previous);
   }
   const boss = previous;
-  const rootvaultBosses=BOSS_IDS.filter(id=>id!=='ash-vowguard');
-  const bossId=number===1?rootvaultBosses[rngStream(floorSeed,'descent:boss').int(rootvaultBosses.length)]!:'ash-vowguard';
+  const expansion=rngStream(floorSeed,'descent:boss-alt').int(12);
+  const bossId=number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
+    ROOTVAULT_BOSSES[rngStream(floorSeed,'descent:boss').int(3)]!):'ash-vowguard';
 
   // At least the topmost or bottommost combat room has a free outer edge.
   const branches = trunk.flatMap(room => EXIT_DIRECTIONS.filter(d => available(room, d)).map(direction => ({room, direction})));

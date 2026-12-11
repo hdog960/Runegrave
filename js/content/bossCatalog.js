@@ -63,10 +63,71 @@ export const BOSS_CATALOG = {
                         shots: [...ring(6, Math.PI / 6, 122), ...volley([0, Math.PI], 152, 2)] }
                 ] }
         ]
+    },
+    'fen-oath': {
+        name: 'Fen-Oath Bearer', short: 'FEN-OATH', hp: 36, radius: 18, reward: { silver: 17, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 20, attacks: [
+                    { id: 'fen-guided-spear', label: 'FEN SPEAR', aim: 'lead', windup: .94, recovery: .46, cooldown: .94,
+                        shots: [...volley([0], 161, 2), ...volley([-.54, .54], 99)] },
+                    { id: 'reed-encirclement', label: 'REED RING', aim: 'room', windup: .86, recovery: .52, cooldown: .98, shots: ring(7, .12, 107) }
+                ] },
+            { maxHealth: .47, speed: 29, attacks: [
+                    { id: 'fen-returning-rain', label: 'REED RAIN', aim: 'lead', windup: .82, recovery: .45, cooldown: 1,
+                        shots: volley([-.46, 0, .46], 134), followup: { delay: .39, shots: volley([-.23, .23], 151) } }
+                ] }
+        ]
+    },
+    'winter-cairn': {
+        name: 'Winter Cairn', short: 'WINTER CAIRN', hp: 39, radius: 19, reward: { silver: 18, extra: 'bomb' },
+        phases: [
+            { maxHealth: 1, speed: 10, attacks: [
+                    { id: 'winter-spokes', label: 'RIME SPOKES', aim: 'room', windup: 1.04, recovery: .49, cooldown: 1.15,
+                        shots: ring(6, 0, 119), followup: { delay: .45, shots: ring(6, Math.PI / 6, 85) } }
+                ] },
+            { maxHealth: .52, speed: 15, attacks: [
+                    { id: 'cairn-glacier', label: 'GLACIER EDGE', aim: 'player', windup: 1.09, recovery: .4, cooldown: 1,
+                        shots: [...volley([-.92, -.46, .46, .92], 90), ...volley([0], 175, 2)] },
+                    { id: 'winter-twist', label: 'WINTER TWIST', aim: 'room', windup: .88, recovery: .47, cooldown: .95,
+                        shots: ring(8, Math.PI / 8, 114), followup: { delay: .42, shots: ring(4, 0, 145) } }
+                ] }
+        ]
+    },
+    'forge-marshal': {
+        name: 'Forge Marshal', short: 'MARSHAL', hp: 37, radius: 21, reward: { silver: 19, extra: 'bomb' },
+        phases: [
+            { maxHealth: 1, speed: 14, attacks: [
+                    { id: 'forge-slag', label: 'MOLTEN SLAG', aim: 'player', windup: .92, recovery: .50, cooldown: 1.04,
+                        shots: volley([-.72, -.36, 0, .36, .72], 84), followup: { delay: .39, shots: volley([-.34, .34], 158) } },
+                    { id: 'forge-hammers', label: 'TWIN HAMMERS', aim: 'room', windup: 1.1, recovery: .56, cooldown: .9,
+                        shots: [...ring(4, Math.PI / 4, 109), ...volley([0, Math.PI], 144, 2)] }
+                ] },
+            { maxHealth: .44, speed: 24, attacks: [
+                    { id: 'anvil-blow', label: 'ANVIL BLOW', aim: 'player', windup: .86, recovery: .42, cooldown: .82,
+                        shots: volley([-.24, 0, .24], 143, 2), followup: { delay: .44, shots: ring(5, Math.PI / 5, 92) } }
+                ] }
+        ]
+    },
+    'cairn-seer': {
+        name: 'Cairn Seer', short: 'CAIRN SEER', hp: 36, radius: 17, reward: { silver: 17, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 20, attacks: [
+                    { id: 'seer-needle', label: 'FATE NEEDLE', aim: 'lead', windup: 1, recovery: .47, cooldown: 1.04, shots: volley([-.15, .15], 153) }
+                ] },
+            { maxHealth: .64, speed: 25, attacks: [
+                    { id: 'seer-lattice', label: 'FATE LATTICE', aim: 'room', windup: .89, recovery: .48, cooldown: .94, shots: ring(9, Math.PI / 9, 110) }
+                ] },
+            { maxHealth: .27, speed: 32, attacks: [
+                    { id: 'seer-future', label: 'FUTURE THREADS', aim: 'lead', windup: .84, recovery: .39, cooldown: .79,
+                        shots: volley([0], 175, 2), followup: { delay: .41, shots: volley([-.63, -.26, .26, .63], 139) } }
+                ] }
+        ]
     }
 };
 export const BOSS_IDS = Object.keys(BOSS_CATALOG);
 export const DEFAULT_BOSS = 'rootbound-warden';
+export const ROOTVAULT_BOSSES = ['rootbound-warden', 'cinder-jarl', 'barrow-bell', 'fen-oath', 'winter-cairn', 'forge-marshal', 'cairn-seer'];
+export const bossVolley = (attack, followup = false) => followup && attack.followup ? attack.followup.shots : attack.shots;
 export function bossPhaseAt(healthRatio, definition) {
     return definition.phases.reduce((current, phase, index) => healthRatio <= phase.maxHealth ? index + 1 : current, 1);
 }

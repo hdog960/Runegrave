@@ -16,9 +16,9 @@ const world=makeChamberWorld('twin-plinths');
 const hero={x:175,y:103};
 const spawn=(...kinds)=>new HostileEncounter(world,'crypt',hero,{id:'deep-test',strength:1,waves:[kinds]});
 
-test('all 100 authored geometry and enemy combinations spawn valid waves, clear, and reach a real exit',()=>{
-  assert.equal(ASHEN_ROOMS.length,100);
-  assert.equal(new Set(ASHEN_ROOMS.map(room=>room.id)).size,100);
+test('all 300 authored geometry and enemy combinations spawn valid waves, clear, and reach a real exit',()=>{
+  assert.equal(ASHEN_ROOMS.length,300);
+  assert.equal(new Set(ASHEN_ROOMS.map(room=>room.id)).size,300);
   for(const room of ASHEN_ROOMS){
     const chamber=makeChamberWorld(room.geometry);
     const [east,west]=placeFloorDoors(chamber,['east','west']);
@@ -45,10 +45,10 @@ test('all 100 authored geometry and enemy combinations spawn valid waves, clear,
   }
 });
 
-test('seed sampling reaches all 100 Ashen Vault configurations and every authored enemy identity',()=>{
+test('seed sampling reaches all 300 Ashen Vault configurations and every authored enemy identity',()=>{
   const selected=new Set();
   const enemies=new Set();
-  for(let seed=0;seed<2_000;seed++){
+  for(let seed=0;seed<5_000;seed++){
     const floor=createFloorGraph(`ash-layout-${seed}`,2);
     for(const room of Object.values(floor.rooms))if(room.kind==='combat'){
       selected.add(room.configuration);
@@ -57,7 +57,7 @@ test('seed sampling reaches all 100 Ashen Vault configurations and every authore
   }
   assert.deepEqual(selected,new Set(ASHEN_ROOMS.map(room=>room.id)));
   assert.deepEqual(new Set([...enemies,'husk-shard']),new Set(Object.keys(DEPTH_ENEMIES)));
-  assert.equal(ENEMY_KINDS.length+enemies.size+1,18);
+  assert.equal(ENEMY_KINDS.length+enemies.size+1,30);
 });
 
 test('new enemy support, summoning, blinking, charging, and siphoning affect real combat state',()=>{

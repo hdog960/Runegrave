@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.29.0 — Build diversity and expanded encounters
+
+The campaign has 100 relics, 30 regular enemies, eight bosses, and 300 validated Ashen Vault configurations. Twenty-one added relics combine projectiles, elements, or triggered rewards. Expanded guardians use forecast shots and scheduled follow-up attacks. Existing saves retain their original floor generation.
+
 ## v0.28.0 — Wave challenges and permanent relics
 
 Five arena challenges are available from the pause menu. Each has three authored waves, a guardian, a fixed starting loadout, and a distinct risk. A clear unlocks its relic for future campaigns and records the result in a separate challenge profile.

@@ -1,4 +1,4 @@
-import { BOSS_CATALOG } from '../content/bossCatalog.js';
+import { BOSS_CATALOG, bossVolley } from '../content/bossCatalog.js';
 const JARL = [
     '.....s...s.....',
     '....sc...cs....',
@@ -48,15 +48,42 @@ const VOWGUARD = [
     '..scsss.sssccs.',
     '...sss...sss...'
 ];
+const NEW_BOSSES = {
+    'fen-oath': {
+        rows: ['..s.........s..', '..sc.......cs..', '...scs...scs...', '....scssscs....', '...sccfcfccs...',
+            '..scccfffcccs..', '.sscscfcfcscss.', '.scccccccccccs.', 'sscccfcsfcccsss', 'sccscccscccsccs',
+            'ss.scccscccs.ss', '...sccs.sccs...', '....sss.sss....', '...sss...sss...'],
+        stone: '#23312b', body: '#52634c', glow: '#d7dfa0'
+    },
+    'winter-cairn': {
+        rows: ['.......s.......', '.....sscss.....', '....scffcs.....', '...sccfcccss...', '..sscfccfcsss..',
+            '..scccssccccs..', '.sccssffsscccs.', '.sccfcffcfcccs.', '.sccccsscccccs.', 'sccfccccccfcccs',
+            'sccsccccccscccs', 'ssccfccccfccsss', '..sscsssscsss..', '....ss..ss.....'],
+        stone: '#233240', body: '#516e85', glow: '#bde4ef'
+    },
+    'forge-marshal': {
+        rows: ['.....ss.ss.....', '....scscscs....', '....sccfccs....', '...sccfscfcs...', '..sccfffffccs..',
+            '.sscscssscscss.', 'sccscccccccsccs', 'scfsccsfccsfcfs', 'sccsccscscscccs', 'sscssccccscssss',
+            '.sssccsccscss..', '...sccs.sccs...', '...sccs.sccs...', '....sss.sss....'],
+        stone: '#312822', body: '#745142', glow: '#f0bd75'
+    },
+    'cairn-seer': {
+        rows: ['......s.s......', '.....sfcfs.....', '....scffccs....', '....scfscfs....', '....sccfccs....',
+            '...sccsscccs...', '..sccfcfcfccs..', '.scccfcfcfcccs.', '.sccfcsfcfcsccs',
+            'sccfcccscccfccs', 'scscfcccccsccss', 'sssccscsccscsss', '..sscssscsss...', '....sssssss....'],
+        stone: '#2e243a', body: '#5e5376', glow: '#ddc1f2'
+    }
+};
 export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedMotion) {
     if (!e.bossId || e.bossId === 'rootbound-warden')
         return;
     const data = BOSS_CATALOG[e.bossId];
     const cinder = e.bossId === 'cinder-jarl';
     const vowguard = e.bossId === 'ash-vowguard';
-    const stone = vowguard ? '#2a242d' : cinder ? '#322122' : '#202d36';
-    const fill = vowguard ? (e.phase === 2 ? '#8a6272' : '#5f546a') : cinder ? (e.phase === 2 ? '#a75841' : '#6b4538') : (e.phase === 3 ? '#637390' : '#536277');
-    const glow = vowguard ? (e.phase === 2 ? '#ffd8a4' : '#dcb5ce') : cinder ? (e.phase === 2 ? '#ffdb8d' : '#ea9369') : (e.phase === 3 ? '#f2d7ff' : '#adcae1');
+    const form = NEW_BOSSES[e.bossId];
+    const stone = form?.stone ?? (vowguard ? '#2a242d' : cinder ? '#322122' : '#202d36');
+    const fill = form?.body ?? (vowguard ? (e.phase === 2 ? '#8a6272' : '#5f546a') : cinder ? (e.phase === 2 ? '#a75841' : '#6b4538') : (e.phase === 3 ? '#637390' : '#536277'));
+    const glow = form?.glow ?? (vowguard ? (e.phase === 2 ? '#ffd8a4' : '#dcb5ce') : cinder ? (e.phase === 2 ? '#ffdb8d' : '#ea9369') : (e.phase === 3 ? '#f2d7ff' : '#adcae1'));
     const cast = e.bossCast;
     if (e.state === 'warning' && cast) {
         const angle = Math.atan2(e.dy, e.dx);
@@ -65,7 +92,7 @@ export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedM
         g.globalAlpha = .68;
         g.lineWidth = 1.5;
         g.setLineDash([4, 4]);
-        for (const shot of cast.shots) {
+        for (const shot of bossVolley(cast, e.bossBurst)) {
             const aim = angle + shot.offset;
             g.beginPath();
             g.moveTo(e.x, e.y);
@@ -90,7 +117,7 @@ export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedM
     g.beginPath();
     g.ellipse(0, 14, e.radius + 2, 5, 0, 0, Math.PI * 2);
     g.fill();
-    const rows = vowguard ? VOWGUARD : cinder ? JARL : BELL;
+    const rows = form?.rows ?? (vowguard ? VOWGUARD : cinder ? JARL : BELL);
     const stride = reducedMotion ? 0 : e.state === 'warning' ? -1 : e.state === 'recover' ? 1 : Math.sin(time * 4) * .9;
     const palette = { s: stone, c: fill, f: e.flash > 0 ? '#fff7dd' : glow };
     for (const [y, row] of rows.entries())

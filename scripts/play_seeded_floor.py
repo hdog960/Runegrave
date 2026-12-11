@@ -73,14 +73,17 @@ def navigate(page, target, purpose):
         vector = page.evaluate('''([actor,target]) => {
           const {walkableRoute,isPositionFree,physicalWorld} = window.floorTools;
           const world=physicalWorld(actor);
-          const route = walkableRoute(world,actor,target);
-          const candidates = [target,...route.slice(0,7).reverse()];
+          const roomy=walkableRoute(world,actor,target,11);
+          const route=roomy.length?roomy:walkableRoute(world,actor,target);
+          const candidates = [target,...route.slice(0,9).reverse()];
           for (const candidate of candidates) {
             const dx = candidate.x-actor.x, dy=candidate.y-actor.y, length=Math.hypot(dx,dy);
             if(length<.12)continue;
-            const span = Math.min(length,12);
-            const clear=[.25,.5,.75,1].every(q=>isPositionFree(world,{x:actor.x+dx/length*span*q,y:actor.y+dy/length*span*q}));
-            if(clear)return [dx,dy,span];
+            const slices=Math.ceil(length/2.4);
+            let clear=true;
+            for(let i=1;i<=slices&&clear;i++)
+              clear=isPositionFree(world,{x:actor.x+dx*i/slices,y:actor.y+dy*i/slices});
+            if(clear)return [dx,dy,Math.min(length,12)];
           }
           const wider = [[6,0],[-6,0],[0,6],[0,-6]].find(([dx,dy])=>
             [1,2,3].every(step=>isPositionFree(world,{x:actor.x+dx*step/3,y:actor.y+dy*step/3})) &&
