@@ -1,3 +1,4 @@
+import { isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
@@ -144,7 +145,9 @@ export function parseRunSnapshot(value) {
             return;
         if (value.realm !== undefined && (!isPlayableRealm(value.realm) || value.challenge !== undefined))
             return;
-        const biome = value.challenge ? challengeDefinition(value.challenge).theme : value.realm;
+        if (value.branch !== undefined && (!isCampaignBranch(value.branch) || value.realm || value.challenge))
+            return;
+        const biome = value.challenge ? challengeDefinition(value.challenge).theme : value.realm ?? (value.branch && value.floorNumber === 2 ? 'niflheim' : undefined);
         if (value.frost !== undefined && !finite(value.frost, 0, biome === 'niflheim' ? FROST_DURATION : 0))
             return;
         if (value.rooted !== undefined && !finite(value.rooted, 0, biome === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
@@ -159,7 +162,7 @@ export function parseRunSnapshot(value) {
             new Set(knownBrews).size !== knownBrews.length || knownBrews.some(brew => !isBrew(brew))))
             return;
         const generation = value.generation ?? 1;
-        if (generation !== 1 && generation !== 2 && generation !== 3 && generation !== FLOOR_GENERATION)
+        if (generation !== 1 && generation !== 2 && generation !== 3 && generation !== 4 && generation !== FLOOR_GENERATION)
             return;
         if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > CHALLENGE_IDS.length ||
             new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
@@ -183,9 +186,9 @@ export function parseRunSnapshot(value) {
                 return;
         }
         const floorNumber = value.floorNumber ?? 1;
-        if (!whole(floorNumber, 1, campaignFloorCount(generation)))
+        if (!whole(floorNumber, 1, campaignFloorCount(generation)) || value.branch && (floorNumber === 1 || generation < 5))
             return;
-        const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation);
+        const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch);
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;

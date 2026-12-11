@@ -84,6 +84,8 @@ export function mergeCodex(previous, run, date) {
         newMarks.push(`challenge:${run.challenge}`);
     if (complete && run.realm)
         newMarks.push(`realm:${run.realm}`);
+    if (complete && run.branch)
+        newMarks.push(`route:${run.branch}`);
     if (ending)
         newMarks.push('ending:hels-dominion');
     const earlierMarks = codex.marks[character] ?? [];
@@ -93,7 +95,7 @@ export function mergeCodex(previous, run, date) {
     if (run.outcome !== 'running' && !history.some(row => row.attempt === run.attempt)) {
         const entry = { attempt: run.attempt, date, character, outcome: run.outcome, floor: run.floorNumber ?? 1,
             rooms: discoveries?.rooms ?? 0, seconds: Math.floor(discoveries?.seconds ?? 0), wounds: run.health.mortal.hits,
-            realm: run.realm, challenge: run.challenge, ending: ending ? 'hels-dominion' : undefined };
+            realm: run.realm, challenge: run.challenge, branch: run.branch, ending: ending ? 'hels-dominion' : undefined };
         history = [entry, ...history].slice(0, CODEX_HISTORY_LIMIT);
     }
     return items === codex.items && seen === codex.seen && defeated === codex.defeated && marks === codex.marks && history === codex.history ?

@@ -55,13 +55,18 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
     initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,
     onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,realm:realmId,
-    completedChallenges:session?.completedChallenges,hasHelVictory:session?.hasHelVictory
+    completedChallenges:session?.completedChallenges,hasHelVictory:session?.hasHelVictory,hasNiflheimVictory:session?.hasNiflheimVictory
   });
   installFirstRunGuide(controls,!session?.restore);
   installRelicDiscovery(controls);
   const running=stage;
   if(session){
     installSagaCodex(session.codexProgress);
+    const routeHint=document.querySelector<HTMLElement>('#campaign-route-hint');
+    if(routeHint&&!challengeId&&!realmId){
+      routeHint.textContent=session.hasNiflheimVictory()?'Frost Crossing is open after the Rootvault guardian in new campaigns.':'Clear Niflheim to open the Frost Crossing after Rootvault.';
+      routeHint.hidden=false;
+    }
     const chooser=document.querySelector<HTMLElement>('#character-choices');
     if(chooser)chooser.hidden=false;
     const link=(id:CharacterId)=>{

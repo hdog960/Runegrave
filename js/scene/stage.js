@@ -1,3 +1,4 @@
+import { campaignExits, CAMPAIGN_CHAPTERS, isCampaignBranch } from '../run/routeGraph.js';
 import { FamiliarSquad } from '../run/familiarSquad.js';
 import { paintFamiliars } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
@@ -101,15 +102,17 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const challengeId = seeds?.challenge;
     const realmId = seeds?.realm;
     const challenge = challengeId ? challengeDefinition(challengeId) : undefined;
-    const biome = challenge?.theme ?? realmId;
-    const inNiflheim = biome === 'niflheim';
-    const inSvartalfheim = biome === 'svartalfheim';
-    const forest = biome === 'alfheim' || biome === 'vanaheim' ? biome : undefined;
-    const realmTitle = biome === 'helheim' ? 'Helheim' : biome ? PLAYABLE_SIDE_REALMS[biome].name : 'Midgard';
+    const biome = () => floor?.biome ?? challenge?.theme ?? realmId;
+    const inNiflheim = () => biome() === 'niflheim';
+    const inSvartalfheim = () => biome() === 'svartalfheim';
+    const forestSite = () => { const value = biome(); return value === 'alfheim' || value === 'vanaheim' ? value : undefined; };
+    const realmTitle = () => { const value = biome(); return value === 'helheim' ? 'Helheim' : value ? PLAYABLE_SIDE_REALMS[value].name : 'Midgard'; };
     const scenario = challengeId ?? realmId;
     let generation = FLOOR_GENERATION;
+    let branch;
+    let alternateGate;
     const floorTotal = () => scenario ? 1 : campaignFloorCount(generation);
-    const inHel = () => biome === 'helheim' || floor?.number === CAMPAIGN_FLOORS;
+    const inHel = () => biome() === 'helheim' || floor?.number === CAMPAIGN_FLOORS;
     let helWon = seeds?.hasHelVictory?.() ?? false;
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
@@ -291,6 +294,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         paintFloorChart(chart, floorChartNodes(floor, floorRoom.id, visited, revealedSecrets, character === 'hrafn'));
     }
     function emitState() {
+        const forest = forestSite();
         setCanvasData('character', character);
         updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
         const charge = combat?.charging ?? 0;
@@ -384,9 +388,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (floorRoom) {
             setCanvasData('floorSeed', floor.seed);
             setCanvasData('floorRoom', floorRoom.id);
+            setCanvasData('chapter', floor.chapter ?? '');
+            setCanvasData('alternateGate', alternateGate ?? '');
             setCanvasData('floorNumber', String(floor.number));
             setCanvasData('challenge', challengeId ?? '');
-            setCanvasData('realm', inHel() ? 'helheim' : biome ?? 'midgard');
+            setCanvasData('realm', inHel() ? 'helheim' : biome() ?? 'midgard');
             setCanvasData('frosted', String(frost > 0));
             setCanvasData('airborne', String(airborne()));
             setCanvasData('familiars', squad.visible.map(familiar => familiar.id).join(','));
@@ -396,7 +402,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('propHp', String(chamberProp?.hp ?? 0));
             setCanvasData('geometry', floorRoom.geometry ?? '');
             setCanvasData('roomShape', floorRoom.geometry ? ROOM_VARIANTS[floorRoom.geometry].shape : 'standard');
-            if (!biome)
+            if (!biome())
                 setCanvasData('midgardSite', inHel() ? '' : midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind));
             setCanvasData('roomWidth', world?.width.toFixed(2) ?? '');
             setCanvasData('roomHeight', world?.height.toFixed(2) ?? '');
@@ -508,13 +514,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(relicEffect, character === 'hrafn' && nearbyOffer?.station?.action === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description));
         }
         updateText(relicLine, `${relicCount} RELICS`);
-        const heading = mode === 'practice' ? (inNiflheim ? 'FROZEN LANDING' : inSvartalfheim ? 'MINE LANDING' :
+        const heading = mode === 'practice' ? (inNiflheim() ? 'FROZEN LANDING' : inSvartalfheim() ? 'MINE LANDING' :
             forest === 'alfheim' ? 'SUNLIT GATE' : forest ? 'ROOTED GATE' : inHel() ? 'GJÖLL LANDING' : 'ROOTVAULT ANTECHAMBER') :
-            mode === 'crypt' ? ((realmId || inHel() || floorRoom?.kind === 'gauntlet') && currentRoom ? currentRoom.title :
+            mode === 'crypt' ? ((biome() || inHel() || floorRoom?.kind === 'gauntlet') && currentRoom ? currentRoom.title :
                 floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title : currentRoom?.title || 'FIRST SOUL CHAMBER') :
                 mode === 'treasure' ? (floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER') :
                     mode === 'warden' ? BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name : 'DESCENT CLEARED';
-        updateText(floorLabel, `${inHel() ? 'Helheim' : realmTitle} · ${heading}`.toUpperCase());
+        updateText(floorLabel, `${inHel() ? 'Helheim' : realmTitle()} · ${heading}`.toUpperCase());
         // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
         // a heart is actually damaged, healed, gained or reset.
         const heartSignature = `${hs.units}/${hs.maxUnits}`;
@@ -599,6 +605,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         render(lastTime);
     }
     function render(time) {
+        const forest = forestSite();
         if (!metrics || !world)
             return;
         const W = world.width, H = world.height;
@@ -614,12 +621,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         else
             g.setTransform(metrics.pixelWidth / W, 0, 0, metrics.pixelHeight / H, 0, 0);
-        const site = floorRoom && !biome && !inHel() ? midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind) : undefined;
+        const site = floorRoom && !biome() && !inHel() ? midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind) : undefined;
         if (floorRoom) {
             const signature = `${floor.seed}:${floor.number}:${floorRoom.id}`;
-            if (inNiflheim)
+            if (inNiflheim())
                 paintNiflheim(g, world, signature);
-            else if (inSvartalfheim)
+            else if (inSvartalfheim())
                 paintSvartalfheim(g, world, signature);
             else if (forest)
                 paintForest(g, world, forest, signature);
@@ -650,7 +657,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             drawEmberTrial(g, trial, time);
         if (currentRoom && mode === 'crypt')
             paintChamberAmbience(g, W, H, time, currentRoom.family, roomIndex);
-        const opacity = floorRules().mist ?? (inNiflheim ? .29 : 0);
+        const opacity = floorRules().mist ?? (inNiflheim() ? .29 : 0);
         if (opacity) {
             const mist = g.createRadialGradient(actor.x, actor.y, 36, actor.x, actor.y, Math.max(W, H) * .7);
             mist.addColorStop(0, 'rgba(23,33,49,0)');
@@ -659,14 +666,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             g.fillRect(0, 0, W, H);
         }
         const rules = floorRules();
-        if (inNiflheim)
+        if (floorRoom?.kind === 'gauntlet')
+            paintGauntletPads(g, chamberEmbers);
+        else if (inNiflheim())
             paintFrostPads(g, chamberEmbers);
-        else if (inSvartalfheim)
+        else if (inSvartalfheim())
             paintForgeHazards(g, chamberEmbers);
         else if (forest)
             paintForestHazards(g, chamberEmbers, forest);
-        else if (floorRoom?.kind === 'gauntlet')
-            paintGauntletPads(g, chamberEmbers);
         else if (inHel())
             paintDeadLights(g, chamberEmbers);
         else if (fitted)
@@ -748,6 +755,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function floorDoorLabel(direction) {
         const target = floorRoom.doors[direction];
+        if (direction === alternateGate)
+            return CAMPAIGN_CHAPTERS['frost-crossing'].gate;
         if (!target)
             return floor.number < floorTotal() ? 'STAIR' : 'EXIT';
         const destination = floor.rooms[target];
@@ -780,13 +789,18 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function floorDoorsOpen() {
         return mode !== 'complete' && (!encounter || encounter.snapshot.phase === 'gate');
     }
+    const routePrerequisites = () => seeds?.hasNiflheimVictory?.() ? ['niflheim'] : [];
     function layoutFloorDoors() {
         const room = floorRoom;
         const finish = finishDirection(room);
-        floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || direction === finish));
+        const chapter = floor?.chapter;
+        const crossing = finish && chapter && campaignExits(chapter, generation, routePrerequisites()).some(edge => isCampaignBranch(edge.to));
+        alternateGate = crossing ? EXIT_DIRECTIONS.find(direction => !room.doors[direction] && direction !== finish) : undefined;
+        floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || direction === finish || direction === alternateGate));
         gateDirection = finish ?? room.forward ?? floorDoors[0].direction;
     }
     function enterFloorRoom(room, arrival) {
+        const forest = forestSite();
         floorRoom = room;
         visited.add(room.id);
         world = room.geometry ? makeChamberWorld(room.geometry) : makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
@@ -813,8 +827,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         magicPulse = undefined;
         const reserved = [actor, ...floorDoors.flatMap(door => [door.arrival, door.point])];
         const combatRoom = isBattleRoom(room);
-        chamberEmbers = inNiflheim && combatRoom ? placeFrostPads(world, reserved, room.depth >= 4) :
-            inSvartalfheim && combatRoom ? placeForgeHazards(world, reserved) :
+        chamberEmbers = room.kind !== 'gauntlet' && inNiflheim() && combatRoom ? placeFrostPads(world, reserved, room.depth >= 4) :
+            inSvartalfheim() && combatRoom ? placeForgeHazards(world, reserved) :
                 forest && combatRoom ? placeForestHazards(world, reserved, forest) :
                     inHel() && combatRoom && room.kind !== 'gauntlet' ? placeDeadLights(world, reserved) :
                         room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
@@ -1003,12 +1017,19 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (floor && !restoringRun)
             window.dispatchEvent(new Event('runegrave:checkpoint'));
     }
-    function finishFloor() {
-        if (!floor || floor.number >= floorTotal()) {
+    function finishFloor(exit) {
+        const chapter = floor?.chapter;
+        const exits = chapter ? campaignExits(chapter, generation, routePrerequisites()) : [];
+        if (!floor || !exits.length) {
             finishTrial();
             return;
         }
-        floor = createFloorGraph(floor.seed, floor.number + 1, undefined, generation);
+        const destination = exits.find(edge => isCampaignBranch(edge.to) === (exit === alternateGate));
+        if (!destination)
+            return;
+        if (isCampaignBranch(destination.to))
+            branch = destination.to;
+        floor = createFloorGraph(floor.seed, floor.number + 1, undefined, generation, branch);
         visited.clear();
         clearedRooms = new Map();
         revealedSecrets.clear();
@@ -1021,7 +1042,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const landing = combat?.getMovementWorld() ?? world;
         actor = safeSpawn(landing);
         trial = createTrial(world);
-        updateText(pickupInfo, inHel() ? HELS_DOMINION.arrival : `ENTERED · ${FLOOR_TITLES[floor.number - 1].toUpperCase()}`);
+        updateText(pickupInfo, inHel() ? HELS_DOMINION.arrival : `ENTERED · ${(floor.chapter ? CAMPAIGN_CHAPTERS[floor.chapter].title : FLOOR_TITLES[floor.number - 1]).toUpperCase()}`);
         emitState();
         checkpoint();
     }
@@ -1035,7 +1056,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (challenge)
             updateText(document.querySelector('#clear-summary'), `${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
         if (realmId && floorRoom?.boss)
-            updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. ${realmTitle} is cleared.`);
+            updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. ${realmTitle()} is cleared.`);
         const ending = !!floor && reachesHel(floor.number, generation, floorRoom?.boss);
         const epilogue = document.querySelector('#ending-epilogue');
         const reward = document.querySelector('#ending-reward');
@@ -1438,6 +1459,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             bomb = undefined;
     }
     function update(dt) {
+        const forest = forestSite();
         if (paused || dead || complete || !world || !metrics)
             return;
         const input = readInput();
@@ -1467,15 +1489,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             chamberSeconds += dt;
             const rules = floorRules();
             const gauntlet = floorRoom?.kind === 'gauntlet';
-            const hazardTime = chamberSeconds * ((inNiflheim ? rules.frostRate : rules.emberRate) ?? 1);
+            const hazardTime = chamberSeconds * ((inNiflheim() ? rules.frostRate : rules.emberRate) ?? 1);
             for (const pad of chamberEmbers) {
-                const { active, warning } = inNiflheim ? frostPadFlags(hazardTime, pad.phase) : inSvartalfheim ? forgeHazardFlags(hazardTime, pad) :
-                    forest ? forestHazardFlags(hazardTime, pad.phase, forest) : gauntlet ? gauntletPadFlags(hazardTime, pad.phase) : inHel() ? deadLightFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
+                const { active, warning } = gauntlet ? gauntletPadFlags(hazardTime, pad.phase) : inNiflheim() ? frostPadFlags(hazardTime, pad.phase) : inSvartalfheim() ? forgeHazardFlags(hazardTime, pad) :
+                    forest ? forestHazardFlags(hazardTime, pad.phase, forest) : inHel() ? deadLightFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
-                const contact = inSvartalfheim ? forgeContact(pad, actor) : touchesActiveEmber(pad, actor) ? (gauntlet ? 2 : 1) : 0;
-                if (contact && (!flying || inSvartalfheim && isPress(pad) || inHel())) {
-                    if (inNiflheim) {
+                const contact = inSvartalfheim() ? forgeContact(pad, actor) : touchesActiveEmber(pad, actor) ? (gauntlet ? 2 : 1) : 0;
+                if (contact && (!flying || inSvartalfheim() && isPress(pad) || inHel())) {
+                    if (inNiflheim() && !gauntlet) {
                         if (frost === 0)
                             chamberContacts++;
                         frost = FROST_DURATION;
@@ -1575,7 +1597,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 if (target)
                     enterFloorRoom(floor.rooms[target], OPPOSITE_DOOR[door.direction]);
                 else
-                    finishFloor();
+                    finishFloor(door.direction);
                 return;
             }
         }
@@ -1643,11 +1665,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited], challenge: challengeId,
-            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
+            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
     function applyRun(snapshot) {
         generation = snapshot.generation ?? 1;
-        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, scenario, generation);
+        branch = snapshot.branch;
+        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, scenario, generation, branch);
         const room = floor.rooms[snapshot.room];
         attempt = snapshot.attempt;
         dead = false;
@@ -1848,6 +1871,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 veteran = seeds.hasCampaignVictory?.() ?? false;
                 challengeUnlocks = seeds.completedChallenges?.() ?? [];
                 generation = FLOOR_GENERATION;
+                branch = undefined;
                 floor = createFloorGraph(seeds.next(), 1, scenario);
                 visited.clear();
                 visited.add(floor.start);

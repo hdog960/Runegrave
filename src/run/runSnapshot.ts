@@ -1,3 +1,4 @@
+import { isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
@@ -39,7 +40,7 @@ export type RunSnapshot = Readonly<{
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
-  realm?:PlayableRealmId; frost?:number; rooted?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave; familiars?:FamiliarSave;
+  realm?:PlayableRealmId; branch?:CampaignBranch; frost?:number; rooted?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave; familiars?:FamiliarSave;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -132,7 +133,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.character!==undefined&&!isCharacter(value.character))return;
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
-    const biome=value.challenge?challengeDefinition(value.challenge).theme:value.realm;
+    if(value.branch!==undefined&&(!isCampaignBranch(value.branch)||value.realm||value.challenge))return;
+    const biome=value.challenge?challengeDefinition(value.challenge).theme:value.realm??(value.branch&&value.floorNumber===2?'niflheim':undefined);
     if(value.frost!==undefined&&!finite(value.frost,0,biome==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     if(value.familiars!==undefined&&!validFamiliarSave(value.familiars))return;
@@ -142,7 +144,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>3||
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
-    if(generation!==1&&generation!==2&&generation!==3&&generation!==FLOOR_GENERATION)return;
+    if(generation!==1&&generation!==2&&generation!==3&&generation!==4&&generation!==FLOOR_GENERATION)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
@@ -159,8 +161,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
         Boolean(tactics.rage)!==Boolean(tactics.rageTime))return;
     }
     const floorNumber=value.floorNumber??1;
-    if(!whole(floorNumber,1,campaignFloorCount(generation)))return;
-    const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation);
+    if(!whole(floorNumber,1,campaignFloorCount(generation))||value.branch&&(floorNumber===1||generation<5))return;
+    const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch);
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&floorNumber!==campaignFloorCount(generation))return;

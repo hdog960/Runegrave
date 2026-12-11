@@ -1,4 +1,4 @@
-export const FLOOR_GENERATION = 4;
+export const FLOOR_GENERATION = 5;
 export const CAMPAIGN_FLOORS = 3;
 export const FLOOR_TITLES = ['Rootvault', 'Ashen Vault', 'The Halls of Hel'];
 export const HELS_DOMINION = {

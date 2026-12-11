@@ -1,3 +1,7 @@
+## v0.40.0 development candidate — Frost Crossing
+
+Clear Niflheim in a side descent to unlock a second stair after the Rootvault guardian in a new campaign. **FROST PASS** takes your current character and build through a glacial chapter before rejoining the Halls of Hel. The chosen route is saved and earns its own Codex mark.
+
 ## v0.39.0 candidate — Ten trials
 
 Five new challenges bring the total to ten. Face frost traps in Glacier Watch, machinery in Forge Debt, sun blooms in Prism Circuit, root snares in Bramble Oath, and Garmr in The Last Lantern. Each trial grants a unique permanent relic reward.

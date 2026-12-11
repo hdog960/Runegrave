@@ -22,6 +22,7 @@ arguments.add_argument('--require-projectile',action='store_true')
 arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
+arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -46,7 +47,7 @@ def state(page):
       const result = window.__floorAudit();
       const d = document.querySelector('#gameplay-canvas').dataset;
       return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
-              phase:d.roomPhase, bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed, ready:document.documentElement.dataset.doorReady==='true'};
+              phase:d.roomPhase, chapter:d.chapter, alternateGate:d.alternateGate, bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed, ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
 
@@ -274,14 +275,14 @@ def equip_consumable(page, identity):
     assert after['loadout']['consumable']['id']==identity
 
 
-def install_floor_tools(page, seed, scenario):
-    page.evaluate('''async ([seed,scenario]) => {
+def install_floor_tools(page, seed, scenario, branch=None):
+    page.evaluate('''async ([seed,scenario,branch]) => {
           const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js'
           ].map(path=>import(path)));
-          const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2),scenario?undefined:graph.createFloorGraph(seed,3)];
+          const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2,undefined,undefined,branch||undefined),scenario?undefined:graph.createFloorGraph(seed,3,undefined,undefined,branch||undefined)];
           const placedDoors=new Map();
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
             rooms(state){return floors[state.floorNumber].rooms;},
@@ -290,7 +291,7 @@ def install_floor_tools(page, seed, scenario):
               if(placedDoors.has(key))return placedDoors.get(key);
               const room=floors[state.floorNumber].rooms[state.id];
               const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
-              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish);
+              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish||d===state.alternateGate);
               const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
               const placed=doors.placeFloorDoors(base,directions);
               placedDoors.set(key,placed);
@@ -304,7 +305,64 @@ def install_floor_tools(page, seed, scenario):
               const base=window.floorTools.baseWorld(state);
               return state.transformations?.includes('valkyrie')?forms.airborneWorld(base):base;
             }};
-        }''',[seed,scenario])
+        }''',[seed,scenario,branch])
+
+def finish_campaign_route(page,base,seed):
+    branch='frost-crossing'
+    page.goto(f'{base}/?{urlencode({"seed":seed})}')
+    start=page.locator('#guide-start-btn')
+    if start.is_visible():
+        start.click()
+    page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='rootvault'")
+    install_floor_tools(page,seed,None,branch)
+    for number,chapter in enumerate(('rootvault',branch,'halls-of-hel'),start=1):
+        assert state(page)['chapter']==chapter
+        rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+        room=rooms[state(page)['id']]
+        door(page,room['forward'])
+        for depth in range(1,9):
+            room=rooms[state(page)['id']]
+            assert room['depth']==depth
+            fight(page)
+            for kind in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
+                loot(page,kind)
+            door(page,room['forward'])
+        room=rooms[state(page)['id']]
+        assert room['kind']=='boss'
+        fight(page)
+        if number==1:
+            alternate=state(page)['alternateGate']
+            assert alternate and alternate not in room['doors']
+            door(page,alternate)
+            assert state(page)['chapter']==branch
+            assert page.locator('#gameplay-canvas').get_attribute('data-realm')=='niflheim'
+            page.wait_for_function('''([seed,branch]) => (async () => {
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try {
+                const {run,progress}=await readRun(db,runSlot(seed));
+                return run?.current?.floorNumber===2&&run.current.branch===branch&&!progress.ashenClears;
+              } finally {db.close();}
+            })()''',arg=[seed,branch])
+            page.reload()
+            page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='frost-crossing'")
+            install_floor_tools(page,seed,None,branch)
+        else:
+            if number==2:assert room['boss'] in ('rime-thegn','mist-idol')
+            door(page,'south' if 'north' in room['doors'] else 'north')
+    assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+    page.wait_for_function('''([seed,branch]) => (async () => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try {
+        const {run,progress}=await readRun(db,runSlot(seed));
+        return run?.current?.outcome==='complete'&&run.current.branch===branch
+          &&progress.routeVictories?.[branch]===run.current.attempt&&!progress.ashenClears
+          &&progress.codex?.marks?.wayfarer?.includes('route:frost-crossing');
+      } finally {db.close();}
+    })()''',arg=[seed,branch])
+    print('Completed the Frost Crossing route through Helheim, restored the chosen branch, and earned its Codex mark.',flush=True)
+
 
 def choose_character(page, identity):
     page.locator('#pause-btn').click()
@@ -518,6 +576,8 @@ try:
                         break
                     door(page,room['forward'])
                 print('Unlocked Hrafn and verified his raven, floor chart, and free replacement of existing merchant stock.',flush=True)
+            if options.require_route:
+                finish_campaign_route(page,f'http://127.0.0.1:{server.server_port}', 'first-descent')
             assert not errors,errors
             evidence={'niflheim':'encountered frost slowing','svartalfheim':'paid for both forge upgrades and encountered machinery damage',
                 'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare'}[options.realm]

@@ -179,7 +179,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         }
         return lastProgress;
     }
-    return { restore, bind, character, unlocked, codexProgress, hasCampaignVictory: () => unlocked.includes('brynja'), hasHelVictory: () => helVictory, completedChallenges: () => challenges,
+    return { restore, bind, character, unlocked, codexProgress, hasCampaignVictory: () => unlocked.includes('brynja'), hasNiflheimVictory: () => !!lastProgress.realmVictories?.niflheim, hasHelVictory: () => helVictory, completedChallenges: () => challenges,
         saveBeforeSwitch: () => save(),
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {

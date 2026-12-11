@@ -35,6 +35,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.37 Bosses and special rooms | Implemented and locally verified | Optional champion and gauntlet branches on each campaign floor, four new bosses, nine gauntlet lineups, six layouts, and six relics. Chromium cleared Tithe Keeper, the Runebound Jarless, and two gauntlets. 442 Node tests passed. |
 | v0.38 Relics and characters | Implemented and locally verified | 180 relics, seven heroes, five transformations, and two familiars. Chromium unlocked all three new characters and exercised Hrafn’s free shop replacement. 446 Node tests passed. |
 | v0.39 World and visual checkpoint | Technical candidate verified | 185 relics, seven heroes, 60 regular enemies, 20 bosses, 1,124 validated combat configurations, five transformations, ten cleared challenges, and one ending. Player visual review is pending. |
+| v0.40 Route graph | Implemented and locally verified on the route branch | The Niflheim prerequisite opens a separate door after Rootvault. Both routes to Helheim cleared in Chromium. The alternate route survived reload and recorded its own mark. 452 Node tests passed. |
 
 ## Open qualification
 

@@ -1,3 +1,4 @@
+import type { CampaignBranch } from './routeGraph.js';
 import { BOSS_CATALOG } from '../content/bossCatalog.js';
 import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
@@ -24,10 +25,10 @@ const itemIds=new Set([...RELIC_REGISTRY.items.map(item=>item.id),...RELIC_REGIS
 const foeIds=new Set([...Object.keys(ORIGINAL_FOES),...Object.keys(DEPTH_ENEMIES),...Object.keys(BOSS_CATALOG)]);
 
 export type DiscoverySave=Readonly<{items:string[];seen:string[];defeated:string[];rooms:number;seconds:number}>;
-export type CompletionMark=`guardian:${string}`|`challenge:${ChallengeId}`|`realm:${PlayableRealmId}`|'ending:hels-dominion';
+export type CompletionMark=`guardian:${string}`|`challenge:${ChallengeId}`|`realm:${PlayableRealmId}`|`route:${CampaignBranch}`|'ending:hels-dominion';
 export type CodexRun=Readonly<{
   attempt:string;date:number;character:CharacterId;outcome:'dead'|'complete';floor:number;rooms:number;seconds:number;wounds:number;
-  realm?:PlayableRealmId;challenge?:ChallengeId;ending?:'hels-dominion';
+  realm?:PlayableRealmId;challenge?:ChallengeId;branch?:CampaignBranch;ending?:'hels-dominion';
 }>;
 export type CodexProfile=Readonly<{
   items:readonly string[];seen:readonly string[];defeated:readonly string[];
@@ -98,6 +99,7 @@ export function mergeCodex(previous:CodexProfile|undefined,run:RunSnapshot,date:
   if(complete&&run.boss)newMarks.push(`guardian:${run.boss}`);
   if(complete&&run.challenge)newMarks.push(`challenge:${run.challenge}`);
   if(complete&&run.realm)newMarks.push(`realm:${run.realm}`);
+  if(complete&&run.branch)newMarks.push(`route:${run.branch}`);
   if(ending)newMarks.push('ending:hels-dominion');
   const earlierMarks=codex.marks[character]??[];
   const earned=union(earlierMarks,newMarks);
@@ -107,7 +109,7 @@ export function mergeCodex(previous:CodexProfile|undefined,run:RunSnapshot,date:
   if(run.outcome!=='running'&&!history.some(row=>row.attempt===run.attempt)){
     const entry:CodexRun={attempt:run.attempt,date,character,outcome:run.outcome,floor:run.floorNumber??1,
       rooms:discoveries?.rooms??0,seconds:Math.floor(discoveries?.seconds??0),wounds:run.health.mortal.hits,
-      realm:run.realm,challenge:run.challenge,ending:ending?'hels-dominion':undefined};
+      realm:run.realm,challenge:run.challenge,branch:run.branch,ending:ending?'hels-dominion':undefined};
     history=[entry,...history].slice(0,CODEX_HISTORY_LIMIT);
   }
   return items===codex.items&&seen===codex.seen&&defeated===codex.defeated&&marks===codex.marks&&history===codex.history?

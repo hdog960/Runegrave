@@ -1,3 +1,4 @@
+import { CAMPAIGN_CHAPTERS, isCampaignBranch } from '../run/routeGraph.js';
 import { BOSS_CATALOG, BOSS_IDS } from '../content/bossCatalog.js';
 import { CHARACTER_CATALOG } from '../content/characters.js';
 import { CHALLENGES, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
@@ -47,6 +48,8 @@ function markName(mark) {
         return CHALLENGES[id].name;
     if (family === 'realm' && isPlayableRealm(id))
         return PLAYABLE_SIDE_REALMS[id].name;
+    if (family === 'route' && isCampaignBranch(id))
+        return CAMPAIGN_CHAPTERS[id].title;
     if (mark === 'ending:hels-dominion')
         return HELS_DOMINION.name;
 }
@@ -62,11 +65,13 @@ function characterMarks(progress, character) {
 }
 function runName(run) {
     if (run.ending === 'hels-dominion')
-        return HELS_DOMINION.name;
+        return run.branch ? `${HELS_DOMINION.name} via ${CAMPAIGN_CHAPTERS[run.branch].title}` : HELS_DOMINION.name;
     if (run.challenge && isChallenge(run.challenge))
         return CHALLENGES[run.challenge].name;
     if (run.realm && isPlayableRealm(run.realm))
         return PLAYABLE_SIDE_REALMS[run.realm].name;
+    if (run.branch)
+        return CAMPAIGN_CHAPTERS[run.branch].title;
     return 'Campaign';
 }
 export function codexSection(category, progress) {

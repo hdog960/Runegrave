@@ -1,3 +1,4 @@
+import { campaignChapter } from './routeGraph.js';
 import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, ROOTVAULT_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
@@ -46,9 +47,11 @@ function shuffle(values, rng) {
     }
     return result;
 }
-export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_GENERATION) {
+export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_GENERATION, branch) {
     if (!seed.trim() || seed.length > MAX_SEED_LENGTH)
         throw new RangeError('Expected a seed of 1–160 characters');
+    if (branch && (generation < 5 || scenario || number === 1))
+        throw new RangeError('Invalid campaign branch');
     if (isChallenge(scenario)) {
         if (number !== 1 || seed !== challengeDefinition(scenario).seed)
             throw new RangeError('Invalid challenge floor');
@@ -57,10 +60,13 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const realm = isPlayableRealm(scenario) ? scenario : undefined;
     if (scenario && (!realm || number !== 1))
         throw new RangeError('Invalid realm floor');
-    const floorSeed = realm ? `${seed}::${realm}` : campaignFloorSeed(seed, number, generation);
-    const underworld = number === 3;
+    const chapter = scenario ? undefined : campaignChapter(number, branch);
+    const crossing = chapter === 'frost-crossing';
+    const biome = realm ?? (crossing ? 'niflheim' : undefined);
+    const floorSeed = realm ? `${seed}::${realm}` : crossing ? `${seed}::campaign-frost-crossing` : campaignFloorSeed(seed, number, generation);
+    const underworld = chapter === 'halls-of-hel';
     const layout = rngStream(floorSeed, 'descent:layout');
-    const realmFloor = realm ? REALM_FLOORS[realm] : undefined;
+    const realmFloor = biome ? REALM_FLOORS[biome] : undefined;
     const encounters = [...(realmFloor?.encounters ?? (number === 1 ? FIRST_SOUL_ROOMS :
             underworld ? HEL_CHAMBERS : generation === 1 ? ASHEN_ENCOUNTERS.slice(0, 10) : ASHEN_ENCOUNTERS))];
     const encounterStream = rngStream(floorSeed, 'descent:encounters');
@@ -105,13 +111,13 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const boss = previous;
     const expansion = rngStream(floorSeed, 'descent:boss-alt').int(12);
     const realmBosses = realmFloor?.bosses;
-    const bossId = realmBosses ? realmBosses[rngStream(floorSeed, `${realm}:boss`).int(realmBosses.length)] :
+    const bossId = realmBosses ? realmBosses[rngStream(floorSeed, `${biome}:boss`).int(realmBosses.length)] :
         underworld ? HELS_DOMINION.boss : number === 1 ? (generation >= 2 && expansion < 4 ? ROOTVAULT_BOSSES[3 + expansion] :
             ROOTVAULT_BOSSES[rngStream(floorSeed, 'descent:boss').int(3)]) : 'ash-vowguard';
     // At least the topmost or bottommost combat room has a free outer edge.
     const branches = trunk.flatMap(room => EXIT_DIRECTIONS.filter(d => available(room, d)).map(direction => ({ room, direction })));
-    const branch = branches[layout.int(branches.length)];
-    const treasure = addRoom(branch.room, branch.direction, 'treasure', branch.room.depth);
+    const hoardBranch = branches[layout.int(branches.length)];
+    const treasure = addRoom(hoardBranch.room, hoardBranch.direction, 'treasure', hoardBranch.room.depth);
     const secretStream = rngStream(floorSeed, 'descent:secret');
     const secretBranches = trunk.filter(room => room.depth >= 2 && room.depth <= 7)
         .flatMap(room => EXIT_DIRECTIONS.filter(direction => available(room, direction)).map(direction => ({ room, direction })));
@@ -171,7 +177,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
             relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
         }
-        const configuration = number === 2 && room.kind === 'combat' && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
+        const configuration = number === 2 && !crossing && room.kind === 'combat' && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
         const rank = room.kind === 'gauntlet' ? 'quickened' : configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
         const relicSource = room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind];
         const shopAdjustment = room.kind === 'shop' ? rngStream(floorSeed, `shop-quote:${room.id}`).int(5) - 2 : undefined;
@@ -179,5 +185,5 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             geometry, configuration: configuration?.id, relic, rank, relicSource, shopAdjustment, boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss : undefined });
     }
     const condition = underworld ? 'gjoll-lights' : (realmFloor?.condition ?? selectFloorCondition)(floorSeed);
-    return Object.freeze({ seed, number, realm, condition, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
+    return Object.freeze({ seed, number, realm, chapter, biome, condition, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

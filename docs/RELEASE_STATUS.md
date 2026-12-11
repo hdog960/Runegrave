@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.0 — Campaign route graph development candidate
+
+Frost Crossing is an alternate route through the middle campaign chapter. It opens after a separate Niflheim clear and leads through a seeded glacial chapter to the same Helheim ending. The Rootvault and Ashen route remains available. The candidate lives on the route development branch while the preview serves v0.39 for player review.
+
 ## v0.39.0 — World checkpoint candidate
 
 Ten challenges, 185 relics, seven heroes, 60 regular enemies, 20 bosses, 1,124 validated combat configurations, five transformations, and the Hel’s Dominion ending are playable. The new trials use hazards and art from Niflheim, Svartalfheim, Alfheim, Vanaheim, and Helheim. The candidate is available in the private development preview. Player review of the realm art, controls, and menus remains open.
