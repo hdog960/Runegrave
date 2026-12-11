@@ -1,8 +1,9 @@
+import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
-import { FOCUS_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
+import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY, type RelicSource } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
@@ -38,7 +39,7 @@ export type RunSnapshot = Readonly<{
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
-  realm?:PlayableRealmId; frost?:number; rooted?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave;
+  realm?:PlayableRealmId; frost?:number; rooted?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave; familiars?:FamiliarSave;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -133,6 +134,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
     if(value.frost!==undefined&&!finite(value.frost,0,value.realm==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,value.realm==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
+    if(value.familiars!==undefined&&!validFamiliarSave(value.familiars))return;
     const discoveries=parseDiscoveries(value.discoveries);
     if(value.discoveries!==undefined&&!discoveries)return;
     const knownBrews=value.knownBrews;
@@ -151,6 +153,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       if(!record(tactics)||!finite(tactics.focus,0,ability==='focus'?FOCUS_SECONDS:0)||
         !finite(tactics.guardCooldown,0,ability==='guard'?GUARD_COOLDOWN:0)||
         typeof tactics.counter!=='boolean'||ability!=='guard'&&tactics.counter)return;
+      if(tactics.rage!==undefined&&!whole(tactics.rage,0,ability==='frenzy'?FRENZY_CAP:0)||
+        tactics.rageTime!==undefined&&!finite(tactics.rageTime,0,ability==='frenzy'?FRENZY_SECONDS:0)||
+        Boolean(tactics.rage)!==Boolean(tactics.rageTime))return;
     }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1,campaignFloorCount(generation)))return;

@@ -2,9 +2,9 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
-  speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
+  cursed?:number;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
   wayfarer:{name:'Vargr, the Fallen',short:'Vargr',hearts:3,bone:0,spirit:0,speed:WALK_SPEED,profile:SOULBOLT_STATS,ability:'stride',
     description:'Balanced movement and rapid Soulbolts. Shots deal extra damage while moving.'},
@@ -16,23 +16,38 @@ export const CHARACTER_CATALOG = {
     description:'Fast movement and long Soulbolt reach. Stand still to focus your next shot for double damage.'},
   brynja:{name:'Brynja, the Shieldmaiden',short:'Brynja',hearts:4,bone:1,spirit:0,speed:92,ability:'guard',
     profile:{damage:3,cooldown:.33,speed:232,range:250,knockback:14},
-    description:'Face an attack and release fire to block it. Your next Soulbolt counters for extra damage.'}
+    description:'Face an attack and release fire to block it. Your next Soulbolt counters for extra damage.'},
+  hrafn:{name:'Hrafn, the Seer',short:'Hrafn',hearts:3,bone:0,spirit:1,speed:100,ability:'foresight',
+    profile:{damage:1.9,cooldown:.25,speed:293,range:306,knockback:8},
+    description:'Read the floor ahead and replace shop stock once for free. A Knot Raven strikes nearby foes.'},
+  sigrun:{name:'Sigrun, the Valkyrie',short:'Sigrun',hearts:2,bone:0,spirit:2,speed:112,ability:'flight',
+    profile:{damage:1.75,cooldown:.26,speed:316,range:302,knockback:8},
+    description:'Fly over low scenery and floor traps. Soulbolts mark targets with Spectral energy.'},
+  ulf:{name:'Ulf, the Berserker',short:'Ulf',hearts:3,bone:0,spirit:0,cursed:2,speed:107,ability:'frenzy',
+    profile:{damage:2.4,cooldown:.29,speed:247,range:238,knockback:16},
+    description:'Begin with a Cursed Heart. Each wound builds a damage frenzy up to three stacks.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
+type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean}>;
+
 export function availableCharacters(victories:Readonly<Record<string,string>>,
-  victor:Readonly<Record<string,CharacterId>>={},ashenClears:readonly CharacterId[]=[]):CharacterId[] {
+  victor:Readonly<Record<string,CharacterId>>={},ashenClears:readonly CharacterId[]=[],milestones:HeroMilestones={}):CharacterId[] {
   const playable:CharacterId[]=['wayfarer','eira'];
   const clears=Object.keys(victories).filter(attempt=>victories[attempt]==='ash-vowguard');
   // Older profiles recorded only the boss. Brynja was gated behind a Vargr clear.
   if(ashenClears.includes('wayfarer')||clears.some(attempt=>(victor[attempt]??'wayfarer')==='wayfarer'))playable.push('skadi');
   if(ashenClears.length||brynjaUnlocked(Object.values(victories)))playable.push('brynja');
+  if(milestones.niflheim)playable.push('hrafn');
+  if(milestones.hel)playable.push('sigrun');
+  if(milestones.emberWatch)playable.push('ulf');
   return playable;
 }
 
 export function grantCharacterProtection(character:CharacterDefinition,health:{grantProtection(kind:ProtectionKind,units:number):number}):void {
   if(character.bone)health.grantProtection('bone',character.bone);
   if(character.spirit)health.grantProtection('spirit',character.spirit);
+  if(character.cursed)health.grantProtection('cursed',character.cursed);
 }

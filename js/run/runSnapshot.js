@@ -1,8 +1,9 @@
+import { validFamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
 import { CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
 import { isPlayableRealm } from '../content/realmCatalog.js';
-import { FOCUS_SECONDS, GUARD_COOLDOWN } from '../combat/characterTactics.js';
+import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES } from '../enemies/encounters.js';
@@ -147,6 +148,8 @@ export function parseRunSnapshot(value) {
             return;
         if (value.rooted !== undefined && !finite(value.rooted, 0, value.realm === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
             return;
+        if (value.familiars !== undefined && !validFamiliarSave(value.familiars))
+            return;
         const discoveries = parseDiscoveries(value.discoveries);
         if (value.discoveries !== undefined && !discoveries)
             return;
@@ -172,6 +175,10 @@ export function parseRunSnapshot(value) {
             if (!record(tactics) || !finite(tactics.focus, 0, ability === 'focus' ? FOCUS_SECONDS : 0) ||
                 !finite(tactics.guardCooldown, 0, ability === 'guard' ? GUARD_COOLDOWN : 0) ||
                 typeof tactics.counter !== 'boolean' || ability !== 'guard' && tactics.counter)
+                return;
+            if (tactics.rage !== undefined && !whole(tactics.rage, 0, ability === 'frenzy' ? FRENZY_CAP : 0) ||
+                tactics.rageTime !== undefined && !finite(tactics.rageTime, 0, ability === 'frenzy' ? FRENZY_SECONDS : 0) ||
+                Boolean(tactics.rage) !== Boolean(tactics.rageTime))
                 return;
         }
         const floorNumber = value.floorNumber ?? 1;

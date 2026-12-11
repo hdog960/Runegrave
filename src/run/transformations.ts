@@ -3,7 +3,7 @@ import type { CollisionWorld, Vec2 } from '../physics/world.js';
 
 export function countTransformations(items:readonly Readonly<{id:string;forms?:readonly TransformationId[]}>[]):
   Readonly<Record<TransformationId,number>> {
-  const counted=new Set<string>(),counts:Record<TransformationId,number>={muspel:0,valkyrie:0};
+  const counted=new Set<string>(),counts=Object.fromEntries(TRANSFORMATION_IDS.map(id=>[id,0])) as Record<TransformationId,number>;
   for(const item of items){
     if(counted.has(item.id))continue;
     counted.add(item.id);

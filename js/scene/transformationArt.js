@@ -68,5 +68,43 @@ export function paintTransformation(g, at, forms, time, moving, reduced) {
             g.restore();
         }
     }
+    if (forms.includes('norn')) {
+        g.strokeStyle = '#e4d296';
+        g.lineWidth = 1.5;
+        for (const offset of [-7, 0, 7]) {
+            g.beginPath();
+            g.moveTo(offset - 5, -20);
+            g.lineTo(offset, -26);
+            g.lineTo(offset + 5, -20);
+            g.lineTo(offset, -16);
+            g.closePath();
+            g.stroke();
+        }
+    }
+    if (forms.includes('helbound')) {
+        g.strokeStyle = '#caabdd';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(0, 13, 21, 6, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = '#693d76';
+        g.fillRect(-13, -12, 4, 19);
+        g.fillRect(9, -12, 4, 19);
+        g.fillStyle = '#dfa6df';
+        g.fillRect(-14, -17, 2, 8);
+        g.fillRect(12, -17, 2, 8);
+    }
+    if (forms.includes('storm')) {
+        g.strokeStyle = '#b9c4ee';
+        g.lineWidth = 1.3;
+        for (const side of [-1, 1]) {
+            g.beginPath();
+            g.moveTo(8 * side, -10);
+            g.lineTo(14 * side, -17);
+            g.lineTo(13 * side, -10);
+            g.lineTo(20 * side, -12);
+            g.stroke();
+        }
+    }
     g.restore();
 }

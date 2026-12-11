@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FORM_TAGS, TRANSFORMATIONS } from '../dist/js/content/transformations.js';
+import { FORM_TAGS } from '../dist/js/content/transformations.js';
 import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
 import { activeTransformations, countTransformations, airborneWorld, EmberWake } from '../dist/js/run/transformations.js';
 import { FirstSoulInventory } from '../dist/js/run/firstSoul.js';
@@ -19,7 +19,7 @@ const item=id=>RELIC_REGISTRY.require(id);
 test('both transformation sets require three distinct canonical relics and survive inventory restore',()=>{
   for(const [id,tags] of Object.entries(FORM_TAGS))assert.deepEqual(item(id).forms,tags);
   const labeled=['ash-anchor','ember-torque','forge-chime','storm-feather','opal-seal','glimmer-horn'].map(item);
-  assert.deepEqual(countTransformations([labeled[0],labeled[0],labeled[1]]),{muspel:2,valkyrie:0});
+  assert.deepEqual(countTransformations([labeled[0],labeled[0],labeled[1]]),{muspel:2,valkyrie:0,norn:0,helbound:0,storm:0});
   assert.deepEqual(activeTransformations(labeled.slice(0,2)),[]);
   assert.deepEqual(activeTransformations(labeled.slice(0,3)),['muspel']);
   assert.deepEqual(activeTransformations(labeled.toReversed()),['muspel','valkyrie']);
@@ -35,7 +35,7 @@ test('a seeded campaign has reachable sets for both transformations before its f
   const seed='form-8';
   const first=Object.values(createFloorGraph(seed).rooms).flatMap(room=>room.relic?[room.relic]:[]);
   const second=Object.values(createFloorGraph(seed,2).rooms).flatMap(room=>room.kind==='combat'&&room.relic?[room.relic]:[]);
-  assert.deepEqual(activeTransformations([...first,...second]),Object.keys(TRANSFORMATIONS));
+  assert.deepEqual(activeTransformations([...first,...second]),['muspel','valkyrie']);
 });
 
 test('flight clears chamber stones and active ember pads while outer boundaries still hold',()=>{

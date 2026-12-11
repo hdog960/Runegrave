@@ -1,6 +1,6 @@
 import { TRANSFORMATION_IDS, TRANSFORMATIONS } from '../content/transformations.js';
 export function countTransformations(items) {
-    const counted = new Set(), counts = { muspel: 0, valkyrie: 0 };
+    const counted = new Set(), counts = Object.fromEntries(TRANSFORMATION_IDS.map(id => [id, 0]));
     for (const item of items) {
         if (counted.has(item.id))
             continue;

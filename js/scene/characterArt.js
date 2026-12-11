@@ -12,6 +12,27 @@ const HEROES = {
             '...sfppps...t.', '..sfpppfss..t.', '.sfppppffstttt', '.ssfpptps...t.', '..sftpfps..t..',
             '...sppps......', '...sp.ss......', '..ss..sp......', '..ss..ss......'
         ], palette: { s: '#1a2834', p: '#466874', f: '#a6cad3', t: '#ddebcb' }, light: '#bdf3ed'
+    },
+    hrafn: {
+        cells: [
+            '....sss.......', '...spsps......', '..spppps......', '..spftfs...t..', '...pffffs..t..', '...sffps..ttt.',
+            '..spspps...t..', '..spppps...t..', '.spptppsstst..', '.spppppptstt..', '..sppppps..t..', '...sppps...t..',
+            '..sppsps......', '..sss.sss.....', '..ss...ss.....'
+        ], palette: { s: '#232232', p: '#564f6d', f: '#a29cb4', t: '#e7c572' }, light: '#e4c5e9'
+    },
+    sigrun: {
+        cells: [
+            '...tssst......', '...sttts......', '..stfftts.....', '..stfpfps.....', '...sfffss.....', '...stpps..t...',
+            '..stpppts..t..', '..sppptps..tt.', '...spppptstt..', '..sttpppsttt..', '.spppspps.t...',
+            '..sppspps.....', '...spsps......', '...ss.ss......', '...ss.ss......'
+        ], palette: { s: '#262c43', p: '#8d829e', f: '#d6c8be', t: '#f4e6c7' }, light: '#e8cdf6'
+    },
+    ulf: {
+        cells: [
+            '....sss.......', '...stfts......', '..stfffts.....', '..sffpffs.....', '..spppffs.....', '...stfts......',
+            '..spppptts....', '.sftppppffsst.', 'sffpptppfttst.', '.sftpptpptst..', '..stppts..tt..', '..spppps...t..',
+            '..spppps......', '..spssps......', '..ss..ss......'
+        ], palette: { s: '#392626', p: '#874c47', f: '#c1926c', t: '#e49c70' }, light: '#f7b280'
     }
 };
 export function paintCharacter(g, hero, point, time, move, aim, firing, reduced, grace) {

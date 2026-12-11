@@ -1,3 +1,4 @@
+import { isFamiliar, type FamiliarId } from './familiars.js';
 import { assertUniqueIds, contentId } from '../core/ids.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
 import { ASHEN_RELICS } from './ashenRelics.js';
@@ -10,6 +11,7 @@ import { PROJECTILE_RELICS } from './projectileRelics.js';
 import { FORM_TAGS, isTransformation, type TransformationId } from './transformations.js';
 import { isChallenge, type ChallengeId } from './challenges.js';
 import { CHALLENGE_RELICS } from './challengeRelics.js';
+import { SAGA_RELICS } from './sagaRelics.js';
 import { SPECIAL_RELICS } from './specialRelics.js';
 import { HEL_RELICS } from './helRelics.js';
 import { SYNERGY_RELICS } from './synergyRelics.js';
@@ -43,6 +45,7 @@ export type RelicDefinition = Readonly<{
   infusions?:readonly Infusion[];
   projectiles?:readonly ProjectileModifier[];
   forms?:readonly TransformationId[];
+  familiar?:FamiliarId;
   eligibility?:Readonly<{minFloor?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string;challenge?:ChallengeId}>;
 }>;
 
@@ -65,7 +68,7 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
   });
   assertUniqueIds(ids);
   const items=Object.freeze(definitions.map(definition=>{
-    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks,eligibility,infusions,projectiles,forms}=definition;
+    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks,eligibility,infusions,projectiles,forms,familiar}=definition;
     if(![name,rune,description,visuals?.pedestal].every(text)||!RELIC_ART_IDS.includes(visuals.crest)||
       (visuals.custom?(!RELIC_FORMS.includes(visuals.custom.form)||!/^#[0-9a-f]{6}$/i.test(visuals.custom.color)):
         (!visuals.mark||!visualMarks.includes(visuals.mark)))){
@@ -75,7 +78,8 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
       !pools.length||new Set(pools).size!==pools.length||pools.some(pool=>!RELIC_POOLS.includes(pool))){
       throw new Error(`Invalid quality, rarity or pool for relic ${id}`);
     }
-    if(!modifiers.length&&!hooks.length&&!infusions?.length&&!projectiles?.length)throw new Error(`Relic ${id} has no effect`);
+    if(!modifiers.length&&!hooks.length&&!infusions?.length&&!projectiles?.length&&!familiar)throw new Error(`Relic ${id} has no effect`);
+    if(familiar!==undefined&&!isFamiliar(familiar))throw new Error(`Invalid familiar on relic ${id}`);
     if(infusions&&(new Set(infusions.map(infusion=>infusion.element)).size!==infusions.length||
       infusions.some(infusion=>!isElement(infusion.element)||!Number.isSafeInteger(infusion.stacks)||
         infusion.stacks<1||infusion.stacks>ELEMENT_RULES[infusion.element].cap)))throw new Error(`Invalid infusion on relic ${id}`);
@@ -163,6 +167,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...SYNERGY_RELICS,
   ...HEL_RELICS,
   ...SPECIAL_RELICS,
+  ...SAGA_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',
     quality:3,rarity:'uncommon',pools:['forge'],visuals:{crest:'wyrd-fang',pedestal:'DMG +1 · PIERCE',custom:{form:'knife',color:'#dce0cd'}},
     modifiers:[{stat:'damage',operation:'add',value:1}],projectiles:[{kind:'pierce',amount:1}],hooks:[]},
@@ -176,7 +181,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
     quality:3,rarity:'uncommon',pools:['growth'],visuals:{crest:'wyrd-fang',pedestal:'BONE · ROOM HEAL',custom:{form:'pendant',color:'#c4d3a5'}},
     modifiers:[],hooks:[{event:'acquire',effect:'bone',amount:2},{event:'room-clear',effect:'heal',amount:1}]}
 ];
-export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic=>({...relic,forms:FORM_TAGS[relic.id]})), [
+export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic=>({...relic,forms:relic.forms??FORM_TAGS[relic.id]})), [
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,
     effect:{kind:'ward',units:2}},
   {id:'thunder-stone',name:'Thunder Stone',rune:'ᚦ',description:'Blast nearby enemies with a lightning pulse',color:'#e7c383',cost:3,

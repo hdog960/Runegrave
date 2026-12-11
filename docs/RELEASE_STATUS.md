@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.38.0 — Seven heroes and 180 relics
+
+Hrafn charts unexplored rooms, can replace merchant stock for free, and starts with a Raven. Sigrun flies and marks foes with Spectral Soulbolts. Ulf builds frenzy from wounds. The 59 added relics include eight familiar sources and pieces for the Norn, Helbound, and Storm Raven transformations. The Raven and Hound attack through the normal combat engine.
+
 ## v0.37.0 — Champions and gauntlets
 
 Each floor of a new campaign gains two optional chambers. Champion chambers feature three minibosses and an elite Runebound Jarless variant. Gauntlets have three waves and timed spikes. Nine gauntlet lineups, six arena layouts, and six relics expand side routes. Previous saves keep their original floor graphs.

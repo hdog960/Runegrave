@@ -43,11 +43,12 @@ export type EconomyTransaction=Readonly<{ok:false;message:string}|{
 }>;
 
 /** Quote the complete exchange before applying any of its costs or rewards. */
-export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:SeededRng):EconomyTransaction {
+export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:SeededRng,freeRestock=false):EconomyTransaction {
   const {action,uses}=station;
   const terms:Terms=STATION_TERMS[action];
+  const price=action==='restock'&&freeRestock?0:terms.price;
   if(uses>=terms.limit)return {ok:false,message:'THIS OFFER HAS BEEN USED'};
-  if(wallet[terms.currency]<terms.price)return {ok:false,message:`REQUIRES ${terms.price} ${terms.currency.toUpperCase()}`};
+  if(wallet[terms.currency]<price)return {ok:false,message:`REQUIRES ${price} ${terms.currency.toUpperCase()}`};
   if(terms.key&&wallet.key+terms.key>SUPPLY_CAPACITY)return {ok:false,message:'KEY POUCH IS FULL'};
   if(terms.donation&&wallet.donated+terms.donation>DONATION_LIMIT)return {ok:false,message:'OFFERING BOWL IS FULL'};
   const won=terms.odds===undefined||rng.int(terms.odds)===0;
@@ -56,5 +57,5 @@ export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:See
   const message=terms.gift?`GRANTED · ${terms.gift.kind.toUpperCase()} HEART`:terms.odds?(won?`WON ${silver} SILVER`:'THE RUNE DRAW LOST'):
     donated?`DONATED ${wallet.donated+donated} SILVER TOTAL`:
       action==='exchange'?'EXCHANGED A BOMB FOR A KEY':action==='beggar'?'GAVE A KEY · 7 SILVER AND HEALING':'NEW STOCK ARRIVED';
-  return {ok:true,action,uses:uses+1,currency:terms.currency,price:terms.price,silver,keys,donated,healing,gift:terms.gift,message};
+  return {ok:true,action,uses:uses+1,currency:terms.currency,price,silver,keys,donated,healing,gift:terms.gift,message};
 }

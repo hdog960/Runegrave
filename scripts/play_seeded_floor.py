@@ -22,6 +22,7 @@ arguments.add_argument('--require-projectile',action='store_true')
 arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
+arguments.add_argument('--require-roster',action='store_true')
 options=arguments.parse_args()
 if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
@@ -272,6 +273,45 @@ def equip_consumable(page, identity):
     assert after['loadout']['consumable']['id']==identity
 
 
+def install_floor_tools(page, seed, scenario):
+    page.evaluate('''async ([seed,scenario]) => {
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms]=await Promise.all([
+            './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
+            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
+            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js'
+          ].map(path=>import(path)));
+          const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2),scenario?undefined:graph.createFloorGraph(seed,3)];
+          const placedDoors=new Map();
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
+            rooms(state){return floors[state.floorNumber].rooms;},
+            roomDoors(state){
+              const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight].join('|');
+              if(placedDoors.has(key))return placedDoors.get(key);
+              const room=floors[state.floorNumber].rooms[state.id];
+              const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
+              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish);
+              const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
+              const placed=doors.placeFloorDoors(base,directions);
+              placedDoors.set(key,placed);
+              return placed;
+            },
+            baseWorld(state){
+              const base=state.geometry?geometry.makeChamberWorld(state.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
+              return state.prop?props.worldWithProp(base,state.prop):base;
+            },
+            physicalWorld(state){
+              const base=window.floorTools.baseWorld(state);
+              return state.transformations?.includes('valkyrie')?forms.airborneWorld(base):base;
+            }};
+        }''',[seed,scenario])
+
+def choose_character(page, identity):
+    page.locator('#pause-btn').click()
+    page.locator('#character-choices > summary').click()
+    page.locator(f'#character-choices [data-choose-character={identity}]').click()
+    page.wait_for_function("id=>document.querySelector('#gameplay-canvas').dataset.character===id",arg=identity)
+
+
 def clear_special_chamber(page, graph, direction, target):
     venue=graph['rooms'][target]
     door(page,direction)
@@ -390,36 +430,7 @@ try:
         if options.challenge:
             page.wait_for_function('''id=>document.querySelector('#gameplay-canvas').dataset.challenge===id''',arg=options.challenge)
             SEED=page.locator('#gameplay-canvas').get_attribute('data-floor-seed')
-        page.evaluate('''async ([seed,scenario]) => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms]=await Promise.all([
-            './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
-            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
-            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js'
-          ].map(path=>import(path)));
-          const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2),scenario?undefined:graph.createFloorGraph(seed,3)];
-          const placedDoors=new Map();
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
-            rooms(state){return floors[state.floorNumber].rooms;},
-            roomDoors(state){
-              const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight].join('|');
-              if(placedDoors.has(key))return placedDoors.get(key);
-              const room=floors[state.floorNumber].rooms[state.id];
-              const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
-              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish);
-              const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
-              const placed=doors.placeFloorDoors(base,directions);
-              placedDoors.set(key,placed);
-              return placed;
-            },
-            baseWorld(state){
-              const base=state.geometry?geometry.makeChamberWorld(state.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
-              return state.prop?props.worldWithProp(base,state.prop):base;
-            },
-            physicalWorld(state){
-              const base=window.floorTools.baseWorld(state);
-              return state.transformations?.includes('valkyrie')?forms.airborneWorld(base):base;
-            }};
-        }''',[SEED,options.challenge or options.realm])
+        install_floor_tools(page,SEED,options.challenge or options.realm)
         graph=page.evaluate('([seed,scenario])=>window.floorTools.createFloorGraph(seed,1,scenario||undefined)',[SEED,options.challenge or options.realm])
         room=graph['rooms'][graph['start']]
         assert state(page)['id']==room['id']
@@ -479,10 +490,37 @@ try:
                   &&!Object.keys(progress.victories).length&&!campaign.run;
               }finally{db.close();}
             })()''',arg=[SEED,options.realm])
+            guardian=room['boss']
+            if options.require_roster and options.realm=='niflheim':
+                page.locator('#trial-new-run-btn').click()
+                choose_character(page,'hrafn')
+                install_floor_tools(page,SEED,options.realm)
+                assert page.locator('#gameplay-canvas').get_attribute('data-familiars')=='raven'
+                page.locator('#pause-btn').click()
+                page.locator('#floor-chart-panel > summary').click()
+                page.wait_for_function("document.querySelectorAll('[data-floor-chart] [data-chart-room]').length>8")
+                page.locator('#resume-btn').click()
+                room=graph['rooms'][graph['start']]
+                door(page,room['forward'])
+                while True:
+                    room=graph['rooms'][state(page)['id']]
+                    fight(page)
+                    merchant=next(((direction,target) for direction,target in room['doors'].items()
+                                   if graph['rooms'][target]['kind']=='shop'),None)
+                    if merchant:
+                        door(page,merchant[0])
+                        before,after=use_station(page,'restock')
+                        old=next(drop for drop in before['drops'] if drop.get('offer',{}).get('source')=='shop')
+                        stock=next(drop for drop in after['drops'] if not drop['collected'] and drop.get('offer',{}).get('source')=='shop')
+                        assert old['relic']['id']!=stock['relic']['id']
+                        assert after['inventory']['silver']==before['inventory']['silver']
+                        break
+                    door(page,room['forward'])
+                print('Unlocked Hrafn and verified his raven, floor chart, and free replacement of existing merchant stock.',flush=True)
             assert not errors,errors
             evidence={'niflheim':'encountered frost slowing','svartalfheim':'paid for both forge upgrades and encountered machinery damage',
                 'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare'}[options.realm]
-            print(f'Cleared {options.realm} against {room["boss"]}, {evidence}, and saved the realm victory.',flush=True)
+            print(f'Cleared {options.realm} against {guardian}, {evidence}, and saved the realm victory.',flush=True)
             browser.close()
             raise SystemExit(0)
         if options.challenge:
@@ -509,6 +547,12 @@ try:
                   &&!Object.keys(progress.victories).length&&!campaign.run;
               }finally{db.close();}
             })()''',arg=[SEED,options.challenge])
+            if options.require_roster and options.challenge=='ember-watch':
+                page.locator('#trial-new-run-btn').click()
+                choose_character(page,'ulf')
+                assert state(page)['protection']['cursed']==2
+                assert page.locator('[data-character-ability]').inner_text()=='FRENZY READY'
+                print('Unlocked Ulf and verified his Cursed Heart and frenzy readout.',flush=True)
             assert not errors,errors
             print(f'Cleared all three waves and guardian in {options.challenge}, unlocking its permanent relic.',flush=True)
             browser.close()
@@ -727,7 +771,7 @@ try:
         fight(page)
         assert state(page)['encounter']['bossDefeated']
         if options.require_forms:
-            assert set(state(page)['transformations'])=={'muspel','valkyrie'}
+            assert {'muspel','valkyrie'}.issubset(state(page)['transformations'])
             assert flight_seen and wake_seen
             print('Observed flight over real chamber stone and ember wakes during combat.',flush=True)
         finish='south' if 'north' in room['doors'] else 'north'
@@ -828,6 +872,12 @@ try:
         page.locator('#character-choices [data-choose-character=eira]').click()
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='eira'")
         assert abs(state(page)['x']-eira['x'])<.1
+        if options.require_roster:
+            choose_character(page,'sigrun')
+            assert page.locator('#gameplay-canvas').get_attribute('data-airborne')=='true'
+            assert state(page)['health']['containers']==2
+            assert page.locator('[data-character-ability]').inner_text()=='SPECTRAL FLIGHT'
+            print('Unlocked Sigrun and entered a new campaign with spectral flight.',flush=True)
         if options.require_elemental:
             assert elemental_seen, 'No elemental effect was observed on an enemy'
             print(f'Observed live elemental states: {", ".join(sorted(elemental_seen))}.',flush=True)

@@ -23,13 +23,14 @@ export function shopPrice(base, adjustment, donated) {
     return Math.max(1, base + adjustment - (donated >= DONATION_DISCOUNT_THRESHOLD ? 3 : 0));
 }
 /** Quote the complete exchange before applying any of its costs or rewards. */
-export function quoteStation(station, wallet, rng) {
+export function quoteStation(station, wallet, rng, freeRestock = false) {
     const { action, uses } = station;
     const terms = STATION_TERMS[action];
+    const price = action === 'restock' && freeRestock ? 0 : terms.price;
     if (uses >= terms.limit)
         return { ok: false, message: 'THIS OFFER HAS BEEN USED' };
-    if (wallet[terms.currency] < terms.price)
-        return { ok: false, message: `REQUIRES ${terms.price} ${terms.currency.toUpperCase()}` };
+    if (wallet[terms.currency] < price)
+        return { ok: false, message: `REQUIRES ${price} ${terms.currency.toUpperCase()}` };
     if (terms.key && wallet.key + terms.key > SUPPLY_CAPACITY)
         return { ok: false, message: 'KEY POUCH IS FULL' };
     if (terms.donation && wallet.donated + terms.donation > DONATION_LIMIT)
@@ -40,5 +41,5 @@ export function quoteStation(station, wallet, rng) {
     const message = terms.gift ? `GRANTED · ${terms.gift.kind.toUpperCase()} HEART` : terms.odds ? (won ? `WON ${silver} SILVER` : 'THE RUNE DRAW LOST') :
         donated ? `DONATED ${wallet.donated + donated} SILVER TOTAL` :
             action === 'exchange' ? 'EXCHANGED A BOMB FOR A KEY' : action === 'beggar' ? 'GAVE A KEY · 7 SILVER AND HEALING' : 'NEW STOCK ARRIVED';
-    return { ok: true, action, uses: uses + 1, currency: terms.currency, price: terms.price, silver, keys, donated, healing, gift: terms.gift, message };
+    return { ok: true, action, uses: uses + 1, currency: terms.currency, price, silver, keys, donated, healing, gift: terms.gift, message };
 }

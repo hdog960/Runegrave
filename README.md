@@ -1,3 +1,7 @@
+## v0.38.0 candidate — Seven heroes and familiars
+
+Clear Niflheim to unlock Hrafn, reach the Helheim ending to unlock Sigrun, and win Ember Watch to unlock Ulf. New relics can summon a Knot Raven or Grave Hound. Three more relic sets bring the total to five transformations, and the catalog now holds 180 relics.
+
 ## v0.37.0 candidate — Champions and gauntlets
 
 New campaigns have optional **CHAMPION** and **GAUNTLET** doors on each floor. Champions have their own attacks and trophies. Gauntlets have three waves, timed spikes, and a prize. You can return to the main route after either fight.

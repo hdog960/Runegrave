@@ -7,13 +7,14 @@ const GLYPH:Readonly<Record<FloorRoom['kind'],string>>={
 const LABEL:Readonly<Record<FloorRoom['kind'],string>>={
   start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard',forge:'Forge',miniboss:'Miniboss',gauntlet:'Gauntlet'
 };
-type ChartNode=Readonly<{room:FloorRoom;current:boolean;visited:boolean}>;
-export function floorChartNodes(floor:FloorGraph,current:string,visited:ReadonlySet<string>,revealed:ReadonlySet<string>):ChartNode[] {
+type ChartNode=Readonly<{room:FloorRoom;current:boolean;visited:boolean;foreseen?:boolean}>;
+export function floorChartNodes(floor:FloorGraph,current:string,visited:ReadonlySet<string>,revealed:ReadonlySet<string>,foresight=false):ChartNode[] {
   const here=floor.rooms[current];
   if(!here)return [];
   const hiding=floorCondition(floor.condition).hideMap;
   const reachable=new Set<string>([current]);
-  if(!hiding){
+  if(foresight)for(const id of Object.keys(floor.rooms))reachable.add(id);
+  else if(!hiding){
     for(const id of visited){
       const room=floor.rooms[id];
       if(!room)continue;
@@ -23,7 +24,7 @@ export function floorChartNodes(floor:FloorGraph,current:string,visited:Readonly
   }
   return [...reachable].flatMap(id=>{
     const room=floor.rooms[id];
-    return !room||room.kind==='secret'&&!revealed.has(id)?[]:[{room,current:id===current,visited:visited.has(id)}];
+    return !room||room.kind==='secret'&&!revealed.has(id)?[]:[{room,current:id===current,visited:visited.has(id),foreseen:foresight&&!visited.has(id)}];
   });
 }
 
@@ -37,16 +38,16 @@ export function paintFloorChart(element:HTMLElement,nodes:readonly ChartNode[]):
   const connections=new Set<string>();
   const chartElement=element.ownerDocument;
   for(const node of nodes){
-    const {room,current,visited}=node;
+    const {room,current,visited,foreseen}=node;
     const x=(room.x-left)*2+1,y=(room.y-top)*2+1;
     const marker=chartElement.createElement('span');
     marker.style.gridColumn=String(x);marker.style.gridRow=String(y);
     marker.dataset.chartRoom=current?'current':visited?'visited':'unexplored';
-    marker.textContent=current?'◆':visited?GLYPH[room.kind]:'?';
-    marker.title=current?'Current chamber':visited?LABEL[room.kind]:'Unexplored door';
+    marker.textContent=current?'◆':visited||foreseen?GLYPH[room.kind]:'?';
+    marker.title=current?'Current chamber':visited||foreseen?LABEL[room.kind]:'Unexplored door';
     marker.setAttribute('aria-label',marker.title);
     element.append(marker);
-    if(!visited)continue;
+    if(!visited&&!foreseen)continue;
     for(const id of Object.values(room.doors)){
       const neighbor=byId.get(id)?.room;
       if(!neighbor)continue;

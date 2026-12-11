@@ -100,6 +100,7 @@ export class FirstSoulInventory {
   infusions(){return this.relics.flatMap(relic=>relic.infusions??[]);}
   projectileRules(){return compileProjectileRules(this.relics.flatMap(relic=>relic.projectiles??[]));}
   transformations(){return activeTransformations(this.relics);}
+  familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}
   restore({silver,heartsRestored,relics}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||
       !Array.isArray(relics)||relics.length>this.registry.items.length||new Set(relics).size!==relics.length||

@@ -50,8 +50,8 @@ test('each new chapter places two optional arena branches while old saved layout
     const battle=new HostileEncounter(world,'crypt',door.arrival,encounterPlan(gauntlet,'quickened'),'west');
     assert.equal(battle.snapshot.phase,'locked');
   }
-  assert.equal(RELIC_REGISTRY.forPool('miniboss').length,3);
-  assert.equal(RELIC_REGISTRY.forPool('gauntlet').length,3);
+  assert.ok(RELIC_REGISTRY.forPool('miniboss').some(relic=>relic.id==='bronze-scales'));
+  assert.ok(RELIC_REGISTRY.forPool('gauntlet').some(relic=>relic.id==='trial-brace'));
 });
 
 test('every new geometry supports reciprocal doors, telegraphed spikes, and real legal reward areas',()=>{

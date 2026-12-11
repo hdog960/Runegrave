@@ -33,6 +33,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.35 First full story ending | Implemented and locally verified | Helheim connects to the Midgard campaign with eight chambers, three local enemies, a three-phase guardian, and a permanent reward. Chromium cleared all 24 combat chambers and three guardians, recorded the ending, and verified the unlocked relic in a new run. 436 Node tests passed. |
 | v0.36 Saga Codex and completion records | Implemented and locally verified | Persistent item and foe discoveries, guardian and ending records, per-hero marks, and a 40-run history. Chromium verified the Codex offline and the full story clear in the history and marks. 439 Node tests passed. |
 | v0.37 Bosses and special rooms | Implemented and locally verified | Optional champion and gauntlet branches on each campaign floor, four new bosses, nine gauntlet lineups, six layouts, and six relics. Chromium cleared Tithe Keeper, the Runebound Jarless, and two gauntlets. 442 Node tests passed. |
+| v0.38 Relics and characters | Implemented and locally verified | 180 relics, seven heroes, five transformations, and two familiars. Chromium unlocked all three new characters and exercised Hrafn’s free shop replacement. 446 Node tests passed. |
 
 ## Open qualification
 

@@ -1,3 +1,9 @@
+## v0.38.0 — Seven heroes and 180 relics
+
+- 446 Node tests passed. Tests validate all 59 new relics and their eligible sources, the three set requirements, the three starting abilities, and distinct companion attacks and save timers. The Hound consumes a Spectral mark from the Raven for bonus damage in the combat engine.
+- Chromium cleared Niflheim on `ice-2`, selected Hrafn, inspected his expanded floor chart, and replaced an unbought merchant offering without spending silver. Completing Ember Watch unlocked Ulf with Cursed protection. A full Helheim campaign unlocked Sigrun and verified spectral flight on her new run.
+- The Chromium viewport, backup, and service-worker offline audit passed.
+
 ## v0.37.0 — Champions and gauntlets
 
 - 442 Node tests passed. A 1,800-floor sweep checked branch placement, recurrence, champion selection, and legacy graphs. Every new layout passed door routing and spike clearance. Both new room types round-tripped active save snapshots.

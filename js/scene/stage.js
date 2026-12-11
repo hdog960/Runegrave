@@ -1,3 +1,5 @@
+import { FamiliarSquad } from '../run/familiarSquad.js';
+import { paintFamiliars } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
  * All actual game content stays strictly inside the measured gameplay canvas.
  */
@@ -123,11 +125,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let mode = 'practice';
     let inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
     let forms = [];
+    const airborne = () => character === 'sigrun' || forms.includes('valkyrie');
+    const shotInfusions = () => character === 'sigrun' ? [...inventory.infusions(), { element: 'spectral', stacks: 1 }] : inventory.infusions();
     const wake = new EmberWake();
     const burnWake = (point) => encounter?.scorchWake(point) ?? 0;
     const supplies = new RunSupplies();
     const loadout = new RunLoadout();
     const discoveries = new RunDiscoveries();
+    const squad = new FamiliarSquad();
     const knownBrews = new Set();
     const describeConsumable = (id) => consumablePresentation(id, floor?.seed ?? '', knownBrews);
     const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks });
@@ -233,10 +238,19 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const score = document.querySelector('[data-combat-score]');
     const createTrial = (roomWorld) => realmId ? undefined :
         new EmberTrial(roomWorld, actor, combat?.targets ?? [], !challenge?.shrineLocked);
+    function syncFamiliars() {
+        const companions = inventory.familiars();
+        if (character === 'hrafn')
+            companions.push('raven');
+        if (forms.includes('storm'))
+            companions.push('raven');
+        squad.sync(companions, actor);
+    }
     function attachCombat(nextWorld) {
+        syncFamiliars();
         combat = new SoulboltCombat(nextWorld, actor, mode === 'practice');
         combat.setProfile(inventory.profile());
-        combat.setInfusions(inventory.infusions());
+        combat.setInfusions(shotInfusions());
         combat.setProjectileRules(inventory.projectileRules());
         if (chamberProp)
             combat.setSceneryHitHandler((point, radius, damage) => {
@@ -273,7 +287,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (signature === chartSignature)
             return;
         chartSignature = signature;
-        paintFloorChart(chart, floorChartNodes(floor, floorRoom.id, visited, revealedSecrets));
+        paintFloorChart(chart, floorChartNodes(floor, floorRoom.id, visited, revealedSecrets, character === 'hrafn'));
     }
     function emitState() {
         setCanvasData('character', character);
@@ -373,6 +387,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('challenge', challengeId ?? '');
             setCanvasData('realm', inHel() ? 'helheim' : realmId ?? 'midgard');
             setCanvasData('frosted', String(frost > 0));
+            setCanvasData('airborne', String(airborne()));
+            setCanvasData('familiars', squad.visible.map(familiar => familiar.id).join(','));
             updateText(floorNumberLabel, challenge ? 'CHALLENGE' : `FLOOR ${floor.number}/${floorTotal()}`);
             setCanvasData('bossId', floorRoom.boss ?? '');
             setCanvasData('secretRevealed', String(revealedSecrets.size));
@@ -487,7 +503,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (relicEffect) {
             const price = nearbyOffer?.offer ? quotedOfferPrice(nearbyOffer.offer) : 0;
             const description = concealedRelic ? 'REVEALED WHEN BOUND' : displayRelic?.description || 'GOLD PICKUP = NEW POWER';
-            updateText(relicEffect, station?.hint ?? (price ? `${price} SILVER · ${description}` : description));
+            updateText(relicEffect, character === 'hrafn' && nearbyOffer?.station?.action === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description));
         }
         updateText(relicLine, `${relicCount} RELICS`);
         const heading = mode === 'practice' ? (inNiflheim ? 'FROZEN LANDING' : inSvartalfheim ? 'MINE LANDING' :
@@ -701,15 +717,17 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintEarnedSoulboltArt(g, combat.bolts, inventory.state.relics, time, reduced.matches);
         }
         drawCombatSparks(g, sparks);
+        paintFamiliars(g, squad.visible, time, reduced.matches);
         paintSoulboltHeading(g, actor, lastAim, firing, time, reduced.matches);
         feedback.paint(g, W, H);
         woundInk.paint(g, W, H, reduced.matches);
         // A subtle flicker is a shape-independent i-frame indicator; no HUD covers the playfield.
         // Keep the real invulnerable actor visible with an authentic scar pose.
-        paintTransformation(g, actor, forms, time, Math.hypot(walking.x, walking.y) > .15, reduced.matches);
+        const visibleForms = character === 'sigrun' && !forms.includes('valkyrie') ? [...forms, 'valkyrie'] : forms;
+        paintTransformation(g, actor, visibleForms, time, Math.hypot(walking.x, walking.y) > .15, reduced.matches);
         if (character === 'brynja')
             paintBrynja(g, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace);
-        else if (character === 'eira' || character === 'skadi')
+        else if (character !== 'wayfarer')
             paintCharacter(g, character, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace);
         else
             drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
@@ -862,9 +880,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function quotedOfferPrice(offer) {
         return offer.source === 'shop' ? shopPrice(offer.price, floorRoom?.shopAdjustment ?? 0, donated) : offer.price;
     }
-    function newOffering(source, suffix, x, y) {
+    function newOffering(source, suffix, x, y, excluded) {
         const room = floorRoom;
-        const relic = drawRelicFromPool(source, relicEligibility(), rngStream(floor.seed, `relic-source:${floor.number}:${room.id}:${source}${suffix}`));
+        const eligibility = relicEligibility();
+        const relic = drawRelicFromPool(source, excluded ? { ...eligibility, owned: [...eligibility.owned, excluded] } : eligibility, rngStream(floor.seed, `relic-source:${floor.number}:${room.id}:${source}${suffix}`));
         return relic ? { id: `${room.id}:offering${suffix}`, kind: 'relic', x, y, relic, amount: 1, collected: false,
             offer: { source, price: relicOfferPrice(source, relic) } } : undefined;
     }
@@ -889,7 +908,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const rules = floorRules();
             inventory.roomCleared(health);
             tactics.roomCleared(health);
-            loadout.recharge();
+            if (forms.includes('norn'))
+                loadout.refill();
+            else
+                loadout.recharge();
             if (rules.heal)
                 health.heal(rules.heal);
             if (rules.silver)
@@ -1081,8 +1103,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const updatedForms = inventory.transformations();
         const activated = updatedForms.filter(form => !forms.includes(form));
         forms = updatedForms;
+        if (activated.includes('helbound'))
+            health.grantProtection('cursed', 2);
+        syncFamiliars();
         combat?.setProfile(inventory.profile());
-        combat?.setInfusions(inventory.infusions());
+        combat?.setInfusions(shotInfusions());
         combat?.setProjectileRules(inventory.projectileRules());
         feedback.add(drop, 'relic');
         updateText(pickupInfo, `RELIC BOUND: ${relic.description}`);
@@ -1138,7 +1163,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const station = drop.station;
         const wallet = { silver: inventory.state.silver, key: supplies.state.keys, bomb: supplies.state.bombs, donated };
         const roll = rngStream(floor.seed, `economy:${floor.number}:${floorRoom.id}:${station.action}:${station.uses}`);
-        const quote = quoteStation(station, wallet, roll);
+        const seer = character === 'hrafn';
+        const quote = quoteStation(station, wallet, roll, seer);
         if (!quote.ok) {
             updateText(pickupInfo, quote.message);
             return false;
@@ -1147,13 +1173,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(pickupInfo, 'PROTECTION ALREADY FULL');
             return false;
         }
-        let stock;
+        let stock, stockToReplace;
         if (station.action === 'restock') {
-            if (drops.some(item => item.offer?.source === 'shop' && !item.collected)) {
+            stockToReplace = drops.find(item => item.offer?.source === 'shop' && !item.collected);
+            if (stockToReplace && !seer) {
                 updateText(pickupInfo, 'BUY THE CURRENT RELIC BEFORE RESTOCKING');
                 return false;
             }
-            stock = newOffering('shop', `:${quote.uses}`, world.width * .51, (world.minY + world.maxY) / 2 - 38);
+            stock = newOffering('shop', `:${quote.uses}`, world.width * .51, (world.minY + world.maxY) / 2 - 38, stockToReplace?.relic?.id);
             if (!stock) {
                 updateText(pickupInfo, 'NO ELIGIBLE RELICS REMAIN');
                 return false;
@@ -1172,6 +1199,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (quote.gift)
             health.grantProtection(quote.gift.kind, quote.gift.units);
         donated += quote.donated;
+        if (stockToReplace)
+            stockToReplace.collected = true;
         if (stock)
             drops.push(stock);
         drop.station = { action: station.action, uses: quote.uses };
@@ -1322,8 +1351,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     supplies.collect('key', 1);
                     supplies.collect('bomb', 1);
                 }
-                if (brew.effect === 'poison')
-                    health.hurt(1, 'nettle-venom');
+                if (brew.effect === 'poison' && health.hurt(1, 'nettle-venom') === 'hurt')
+                    tactics.wounded();
                 text = `${brew.name.toUpperCase()} · ${brew.description.toUpperCase()}`;
                 break;
             }
@@ -1417,12 +1446,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         walking = input.move;
         firing = input.firing;
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
-        const airborne = forms.includes('valkyrie');
+        const flying = airborne();
         const previous = actor;
         frost = Math.max(0, frost - dt);
         rooted = Math.max(0, rooted - dt);
         const speed = archetype.speed * frostSpeed(frost) * rootSlow(rooted);
-        actor = moveCircle(airborne ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * speed, y: input.move.y * speed }, dt, HERO_RADIUS);
+        actor = moveCircle(flying ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * speed, y: input.move.y * speed }, dt, HERO_RADIUS);
         const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * speed * dt;
         tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
@@ -1431,7 +1460,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const previousHealthUnits = health.totalUnits;
         health.step(dt);
         stepBomb(dt);
-        trial?.step(dt, actor, health, airborne);
+        trial?.step(dt, actor, health, flying);
         if (chamberEmbers.length) {
             chamberSeconds += dt;
             const rules = floorRules();
@@ -1443,7 +1472,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
                 const contact = inSvartalfheim ? forgeContact(pad, actor) : touchesActiveEmber(pad, actor) ? (gauntlet ? 2 : 1) : 0;
-                if (contact && (!airborne || inSvartalfheim && isPress(pad) || inHel())) {
+                if (contact && (!flying || inSvartalfheim && isPress(pad) || inHel())) {
                     if (inNiflheim) {
                         if (frost === 0)
                             chamberContacts++;
@@ -1470,6 +1499,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 feedback.add(actor, 'shatter');
             return blocked;
         } : undefined;
+        squad.step(dt, actor, physicalWorld, encounter);
         encounter?.step(dt, actor, health, defend);
         if (magicPulse) {
             magicPulse.remaining -= dt;
@@ -1478,8 +1508,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         const charges = health.takeCurseRetaliation();
         if (charges && !health.state.dead) {
-            encounter?.cursePulse(actor, charges);
-            magicPulse = { origin: { ...actor }, remaining: .24, radius: CURSE_PULSE_RADIUS, color: '#c793db' };
+            const helbound = forms.includes('helbound'), radius = CURSE_PULSE_RADIUS * (helbound ? 1.6 : 1);
+            if (helbound)
+                encounter?.shockwave(actor, radius, 2.7 * charges);
+            else
+                encounter?.cursePulse(actor, charges);
+            magicPulse = { origin: { ...actor }, remaining: .24, radius, color: helbound ? '#edbcf3' : '#c793db' };
         }
         if (encounter) {
             motionTrails.observeEnemies(encounter.enemies);
@@ -1494,6 +1528,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 .sort((a, b) => Math.hypot(a.x - actor.x, a.y - actor.y) - Math.hypot(b.x - actor.x, b.y - actor.y))[0] : undefined;
             const sourcePad = trial?.pads.find(p => p.id === hurtSource) ?? chamberEmbers.find(p => p.id === hurtSource) ?? (hurtSource === 'rune-bomb' ? bomb?.position : undefined);
             const lost = previousHealthUnits - health.totalUnits;
+            tactics.wounded();
             feedback.add(actor, 'hurt', lost);
             woundInk.record(actor, hurtSource, sourceEnemy || sourcePad, lost);
         }
@@ -1606,7 +1641,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited], challenge: challengeId,
-            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state() });
+            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
     function applyRun(snapshot) {
         generation = snapshot.generation ?? 1;
@@ -1652,12 +1687,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             restoredPropHp.set(id, hp);
         const entry = EXIT_DIRECTIONS.find(direction => room.doors[direction] !== undefined);
         enterFloorRoom(room, entry);
+        squad.restore(snapshot.familiars);
         if (snapshot.aim)
             lastAim = snapshot.aim;
         const currentWorld = world;
         const physical = propWorld ?? currentWorld;
         const scaled = (point) => ({ x: point.x * currentWorld.width / snapshot.world.x, y: point.y * currentWorld.height / snapshot.world.y });
-        actor = safeSpawn(forms.includes('valkyrie') ? airborneWorld(physical) : physical, scaled(snapshot.actor));
+        actor = safeSpawn(airborne() ? airborneWorld(physical) : physical, scaled(snapshot.actor));
         if (snapshot.encounter) {
             if (!encounter) {
                 const boss = !!room.boss;
@@ -1786,6 +1822,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             roomIndex = -1;
             currentRoom = undefined;
             gateDirection = 'east';
+            squad.restore();
             supplies.reset();
             loadout.reset();
             knownBrews.clear();
