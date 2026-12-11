@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -83,10 +84,10 @@ test('one original 25-chamber adventure, 8 real relics, user-approved PWA upgrad
  const versions=read('../dist/js/core/version.js'),sw=read('../dist/sw.js'),enemyArt=read('../dist/js/enemies/enemyArt.js');
  assert.equal(FIRST_SOUL_ROOMS.length,25);
  assert.equal(FIRST_SOUL_RELICS.length,8);
- assert.match(versions,/APP_VERSION = '0\.10\.0'/);
- assert.match(versions,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(versions,APP_VERSION_PATTERN);
+ assert.match(versions,ROADMAP_VERSION_PATTERN);
  assert.match(versions,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.match(enemyArt,/paintHostileProjectiles\(g,\s*state\.projectiles,\s*t\)/);
  assert.ok(sw.includes('./js/enemies/hostileProjectileArt.js'));
 });

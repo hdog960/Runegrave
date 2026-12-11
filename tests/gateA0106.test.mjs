@@ -1,3 +1,4 @@
+import { APP_RELEASE, ROADMAP_RELEASE } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {paintRuneThreshold,drawRuneDoor} from '../dist/js/scene/doorArt.js';
@@ -30,5 +31,5 @@ test('all 25 authored rooms retain deterministic five-variant bounded stone fini
  assert.equal(new Set(variants).size,5);}
 });
 test('Gate A and save schema remain locked despite new artwork',async()=>{
- const v=await import('../dist/js/core/version.js');assert.equal(v.ROADMAP_VERSION,'v0.10');assert.ok(v.PLAYER_APPROVAL_GATES.includes('v0.09'));assert.equal(v.SAVE_SCHEMA_VERSION,1);assert.equal(v.APP_VERSION,'0.10.0');
+ const v=await import('../dist/js/core/version.js');assert.equal(v.ROADMAP_VERSION,ROADMAP_RELEASE);assert.ok(v.PLAYER_APPROVAL_GATES.includes('v0.09'));assert.equal(v.SAVE_SCHEMA_VERSION,1);assert.equal(v.APP_VERSION,APP_RELEASE);
 });

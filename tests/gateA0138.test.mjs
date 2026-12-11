@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -59,9 +60,9 @@ test('shipping renderer calls production painter, retains actual target identity
 });
 test('v0.09 Gate A, honest updated shell cache, separate rails and unchanged schema1',()=>{
  const v=read('../dist/js/core/version.js');
- assert.match(v,/ROADMAP_VERSION = 'v0\.10'/);assert.match(v,/APP_VERSION = '0\.10\.0'/);assert.match(v,/SAVE_SCHEMA_VERSION = 1/);
+ assert.match(v,ROADMAP_VERSION_PATTERN);assert.match(v,APP_VERSION_PATTERN);assert.match(v,/SAVE_SCHEMA_VERSION = 1/);
  const shell=read('../dist/sw.js');assert.equal(shell,read('../sw.js'));assert.equal(shell,read('../public/sw.js'));
- assert.match(shell,/runegrave-shell-v0\.10\.0/);assert.ok(shell.includes('./js/combat/sagaPracticeCarvings.js'));
+ assert.match(shell,CACHE_TAG_PATTERN);assert.ok(shell.includes('./js/combat/sagaPracticeCarvings.js'));
  assert.ok(shell.includes('ACTIVATE_UPDATE')&&shell.includes('cache.addAll(ASSETS.map('));
  const html=read('../dist/index.html');assert.ok(html.includes('grip grip-left')&&html.includes('grip grip-right'));
 });

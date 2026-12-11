@@ -10,8 +10,8 @@ import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, WALK_SPEED, 
 import { SoulboltCombat } from '../combat/soulbolts.js';
 import { drawPracticeTargets, drawSoulbolts, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
-import { EmberTrial } from '../health/emberTrial.js';
-import { drawEmberTrial } from '../health/healthArt.js';
+import { EmberTrial, emberPadFlags, touchesActiveEmber, type EmberPad } from '../health/emberTrial.js';
+import { drawEmberPads, drawEmberTrial } from '../health/healthArt.js';
 import { HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory, type FirstRoom } from '../run/firstSoul.js';
@@ -20,6 +20,8 @@ import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { createFloorGraph, OPPOSITE_DOOR, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
+import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
+import { paintChamberScenery } from './chamberScenery.js';
 import { drawRuneDoor } from './doorArt.js';
 import { paintRoomFamily } from './familyArt.js';
 import { carvedWaystones, paintWaystones } from './routeArt.js';
@@ -67,6 +69,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let floor=seeds&&createFloorGraph(seeds.initial);
   let floorRoom=floor?.rooms[floor.start];
   let floorDoors:FloorDoor[]=[];
+  let chamberEmbers:EmberPad[]=[], chamberSeconds=0, chamberContacts=0;
   let clearedRooms=new Map<string,RoomDrop[]>();
   let drops:RoomDrop[]=[],roomRewardPlaced=false;
   const silverCounter=document.querySelector<HTMLElement>('[data-silver]');
@@ -154,7 +157,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     setCanvasData('heartUnits',String(hs.units));setCanvasData('heartMax',String(hs.maxUnits));
     setCanvasData('invulnerability',hs.grace.toFixed(4));setCanvasData('dead',String(hs.dead));
     setCanvasData('healthHits',String(hs.hits));setCanvasData('healthHealed',String(hs.healed));
-    setCanvasData('hazardHits',String(trial?.state.contacts||0));
+    setCanvasData('hazardHits',String(trial?.state.contacts??chamberContacts));
     setCanvasData('shrineReady',String(trial?.shrine.ready??false));
     setCanvasData('restarts',String(restarts));
     const activeExit=floorRoom?floorDoors.find(door=>door.direction===gateDirection)?.point:encounter?.exit||practiceExit;
@@ -174,6 +177,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floorRoom){
       setCanvasData('floorSeed',floor!.seed);
       setCanvasData('floorRoom',floorRoom.id);
+      setCanvasData('geometry',floorRoom.geometry??'');
+      setCanvasData('roomShape',floorRoom.geometry?ROOM_VARIANTS[floorRoom.geometry].shape:'standard');
+      setCanvasData('roomWidth',world?.width.toFixed(2)??'');
+      setCanvasData('roomHeight',world?.height.toFixed(2)??'');
     }
     setRootData('doorReady',String(Boolean(exitOpen)));
     setCanvasData('roomPhase',encounter?.snapshot.phase|| (complete?'finished':'gate'));
@@ -213,7 +220,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(relicReadout){const last=inventory.state.relics.at(-1);const item=FIRST_SOUL_RELICS.find(x=>x.id===last);updateText(relicReadout,item?item.name.toUpperCase():'UNBOUND');}
     if(relicEffect){const newest=FIRST_SOUL_RELICS.find(x=>x.id===inventory.state.relics.at(-1));updateText(relicEffect,newest?.description||'GOLD PICKUP = NEW POWER');}
     updateText(relicLine,`${inventory.state.relics.length}/8 RELICS`);
-    updateText(floorLabel,mode==='practice'?'MIDGARD · ROOTVAULT ANTECHAMBER':mode==='crypt'?`MIDGARD · ${currentRoom?.title||'FIRST SOUL CHAMBER'}`:mode==='treasure'?'MIDGARD · TREASURE CHAMBER':mode==='warden'?'MIDGARD · ROOTBOUND WARDEN':'MIDGARD · ROOTVAULT CLEARED');
+    updateText(floorLabel,mode==='practice'?'MIDGARD · ROOTVAULT ANTECHAMBER':mode==='crypt'?`MIDGARD · ${floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase():currentRoom?.title||'FIRST SOUL CHAMBER'}`:mode==='treasure'?'MIDGARD · TREASURE CHAMBER':mode==='warden'?'MIDGARD · ROOTBOUND WARDEN':'MIDGARD · ROOTVAULT CLEARED');
     // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
     // a heart is actually damaged, healed, gained or reset.
     const heartSignature=`${hs.units}/${hs.maxUnits}`;
@@ -235,6 +242,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     // CSS can briefly report implausible dimensions during orientation changes. Avoid spawning into clipped geometry.
     if(next.cameraHeight<148)return;
     metrics=next;
+    canvas.width=next.pixelWidth;canvas.height=next.pixelHeight;
+    setCanvasData('cameraWidth',next.cameraWidth.toFixed(2));setCanvasData('cameraHeight',next.cameraHeight.toFixed(2));
+    // Authored chambers keep their collision and combat state when the display is resized.
+    if(floorRoom?.geometry&&world){render(lastTime);return;}
     world=makeRootvaultWorld(next.cameraWidth,next.cameraHeight);
     if(!initialized){actor=safeSpawn(world);initialized=true;}
     else if(!isPositionFree(world,actor))actor=safeSpawn(world,actor);
@@ -254,14 +265,19 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!isPositionFree(movement,actor))actor=safeSpawn(movement,actor);
     trial=mode==='practice'?new EmberTrial(world,actor,combat?.targets||[]):undefined;
     if(previous&&trial)trial.restoreState(previous);
-    canvas.width=next.pixelWidth;canvas.height=next.pixelHeight;
-    setCanvasData('cameraWidth',next.cameraWidth.toFixed(2));setCanvasData('cameraHeight',next.cameraHeight.toFixed(2));
     emitState();render(lastTime);
   }
   function render(time:number){
-    if(!metrics)return;
-    const W=metrics.cameraWidth,H=metrics.cameraHeight;
-    g!.setTransform(metrics.pixelWidth/W,0,0,metrics.pixelHeight/H,0,0);
+    if(!metrics||!world)return;
+    const W=world.width,H=world.height;
+    const fitted=floorRoom?.geometry?fitRoomFrame(metrics.pixelWidth,metrics.pixelHeight,W,H):undefined;
+    if(fitted){
+      g!.resetTransform();
+      rect(g!,0,0,metrics.pixelWidth,metrics.pixelHeight,'#080f11');
+      g!.save();
+      g!.setTransform(fitted.scale,0,0,fitted.scale,fitted.x,fitted.y);
+      g!.beginPath();g!.rect(0,0,W,H);g!.clip();
+    }else g!.setTransform(metrics.pixelWidth/W,0,0,metrics.pixelHeight/H,0,0);
     paintSanctuary(g!,W,H,time,currentRoom?.family||'ROOT',roomIndex);
     if(currentRoom&&mode==='crypt')paintChronicleFloor(g!,W,H,currentRoom.family as ChronicleFamily,Number(currentRoom.id.slice(-2))-1,reduced.matches);
     if(currentRoom&&mode==='crypt')paintEddicCornice(g!,W,H,time,currentRoom.family as EddicFamily,Number(currentRoom.id.slice(-2))-1,reduced.matches);
@@ -276,6 +292,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     // Paired 25-room lower-wall historical masonry paints strictly UNDER all threats/loot.
     if(currentRoom&&mode==='crypt')paintThresholdReliefs(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',Number(currentRoom.id.slice(-2))-1);
     if(currentRoom&&mode==='crypt')paintChamberAmbience(g!,W,H,time,currentRoom.family as ChamberAmbientFamily,roomIndex);
+    if(fitted){paintChamberScenery(g!,world);drawEmberPads(g!,chamberEmbers,time);}
     motionTrails.paintGround(g!,W,H,currentRoom?.family||'ROOT',reduced.matches);
         motionTrails.paintDissolves(g!,W,H,reduced.matches);
     if(exitTrail.length)paintWaystones(g!,exitTrail,time);
@@ -300,6 +317,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const e=embers[i]!,y=(e.y-time*6*e.pace%340+340)%340;
       if(y<H)rect(g!,e.x,y,e.s,e.s,i%3===0?'#e9c582':'#6d9e94');
     }
+    if(fitted)g!.restore();
   }
   function finishDirection(room:FloorRoom):ExitDirection|undefined {
     if(room.kind==='boss')return room.doors.north===undefined?'north':'south';
@@ -323,6 +341,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function enterFloorRoom(room:FloorRoom,arrival:ExitDirection):void {
     floorRoom=room;
+    world=room.geometry?makeChamberWorld(room.geometry):makeRootvaultWorld(metrics!.cameraWidth,metrics!.cameraHeight);
     currentRoom=room.encounter;
     roomIndex=room.depth-1;
     mode=room.kind==='start'?'practice':room.kind==='boss'?'warden':room.kind==='treasure'?'treasure':'crypt';
@@ -338,12 +357,17 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     motionTrails.reset();
     drops=clearedRooms.get(room.id)??[];
     roomRewardPlaced=clearedRooms.has(room.id);
+    chamberSeconds=0;
+    const reserved=[actor,...floorDoors.flatMap(door=>[door.arrival,door.point])];
+    chamberEmbers=room.geometry?placeChamberPads(room.geometry,world,reserved).map((point,id)=>({
+      ...point, id:`chamber-ember:${id}`, radius:CHAMBER_PAD_RADIUS, phase:-id*1.1, active:false, warning:false
+    })):[];
     if(!roomRewardPlaced&&(mode==='crypt'||mode==='warden')){
       const plan=currentRoom?encounterPlan(currentRoom):undefined;
-      encounter=new HostileEncounter(world!,mode,actor,plan,gateDirection);
+      encounter=new HostileEncounter(world,mode,actor,plan,gateDirection);
       motionTrails.observeEnemies(encounter.snapshot.enemies);
     }
-    attachCombat(world!);
+    attachCombat(world);
     if(mode==='treasure'&&!roomRewardPlaced)placeFloorDrops();
     else if(drops.some(drop=>!drop.collected))positionFloorDrops();
     walking=ZERO;
@@ -445,7 +469,19 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(Math.hypot(input.aim.x,input.aim.y)>.04)lastAim=input.aim;
     combat?.update(dt,actor,lastAim,input.firing);
     health.step(dt);
-    const outcome=trial?.step(dt,actor,health);
+    trial?.step(dt,actor,health);
+    if(chamberEmbers.length){
+      chamberSeconds+=dt;
+      for(const pad of chamberEmbers){
+        const {active,warning}=emberPadFlags(chamberSeconds,pad.phase);
+        pad.active=active&&!roomRewardPlaced;
+        pad.warning=warning&&!roomRewardPlaced;
+        if(touchesActiveEmber(pad,actor)){
+          const damage=health.hurt(1,pad.id);
+          if(damage==='hurt'||damage==='dead')chamberContacts++;
+        }
+      }
+    }
     encounter?.step(dt,actor,health);
     if(encounter)motionTrails.observeEnemies(encounter.snapshot.enemies);
     motionTrails.step(dt,actor,walking);
@@ -454,7 +490,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
        const sourceEnemy=hurtSource?.startsWith('enemy:')?encounter?.snapshot.enemies
          .filter(e=>e.alive&&e.kind===hurtSource.slice(6))
          .sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y))[0]:undefined;
-       const sourcePad=trial?.pads.find(p=>p.id===hurtSource);
+       const sourcePad=trial?.pads.find(p=>p.id===hurtSource)??chamberEmbers.find(p=>p.id===hurtSource);
        feedback.add(actor,'hurt',previousHeartUnits-health.state.units);
        woundInk.record(actor,hurtSource,sourceEnemy||sourcePad,previousHeartUnits-health.state.units);
      }
@@ -539,6 +575,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(seeds){
         floor=createFloorGraph(seeds.next());
         floorRoom=floor.rooms[floor.start];
+        world=makeRootvaultWorld(metrics!.cameraWidth,metrics!.cameraHeight);
+        chamberEmbers=[];chamberContacts=0;
         clearedRooms=new Map();
         layoutFloorDoors();
       }else route=createFirstSoulRoute(`first-soul-${String(restarts+1).padStart(4,'0')}`);

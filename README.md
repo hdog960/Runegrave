@@ -1,3 +1,9 @@
+## v0.11.0 candidate — Rootvault chamber geometry
+
+Seeded combat rooms now use ten authored layouts across standard, long, wide, and double chambers. Stone fixtures block movement and shots. Ember runes warn before activating, and the camera fits the whole arena inside the central display. The early chambers draw lighter encounters and leave ember traps for later rooms.
+
+Pause shows the current seed. Add `?seed=first-descent` to replay that floor, or choose **Play First Soul** in the pause menu for the original route. See [the development ledger](docs/DEVELOPMENT_PROGRESS.md) for qualification and the next milestone.
+
 ## v0.10.0 candidate — seeded Rootvault floors
 
 The default run uses a seeded floor with an antechamber, eight combat rooms, an optional treasure chamber, and the Rootbound Warden. Defeat the enemies to open the doors. Follow **DEEPER** or **BOSS** to advance, **HOARD** to find treasure, or **BACK** to revisit earlier rooms.

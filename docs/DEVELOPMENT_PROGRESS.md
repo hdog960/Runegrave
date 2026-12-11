@@ -1,0 +1,20 @@
+# Runegrave development progress
+
+The current development worktree is `v010-seeded-floor-graphs`, based on GitHub `main` at `9a7ec72`. The public Pages release was verified at v0.09.48 when work began. The records below describe development candidates in the attached worktree.
+
+| Milestone | State | Evidence |
+| --- | --- | --- |
+| v0.01–v0.09 First Soul | Playable technical baseline | v0.09.48 source, Pages artifacts, 319 historical tests, and Chromium input and offline qualification. Gate A owner acceptance is open. |
+| v0.10 Seeded floor graphs | Implemented and locally verified | `07d0b43`, a 5,000-seed graph sweep, 323 passing tests, a Chromium run through the Warden, and offline seed replay. |
+| v0.11 Room geometry and encounter variety | Implemented and locally verified | Ten authored variants, weighted encounters across four shape classes, a 1,000-seed budget check, 328 passing tests, and Chromium entry and resize checks across all four shapes. |
+| v0.12 Pickups and inventory resources | Next | Keys, bombs, chests, resource-driven doors, additional pickup types, and exterior counters. |
+
+## Open qualification
+
+- Gate A owner judgment of artwork, physical-iPhone controls, and native installed PWA behavior.
+- The full 1.0 baseline audit and formal phase closeout are still open beyond the verified build and test evidence above. The original design and [release roadmap](ROADMAP.md) govern the remaining milestone sequence.
+- This floor still uses run-local state. Multi-floor progression and robust run-save migration are later milestones.
+
+## Resume development
+
+Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.

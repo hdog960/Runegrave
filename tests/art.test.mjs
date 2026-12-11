@@ -1,3 +1,4 @@
+import { CACHE_TAG_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -31,7 +32,7 @@ test('v0.07 training stage and PWA retain independent scene and controller modul
   assert.match(stage,/drawWayfarer/);
   assert.match(stage,/stageMetrics/);assert.match(stage,/moveCircle/);
   const sw=readFileSync(dist('sw.js'),'utf8');
-  assert.match(sw,/runegrave-shell-v0\.10\.0/);
+  assert.match(sw,CACHE_TAG_PATTERN);
   assert.match(sw,/js\/scene\/sanctuaryArt\.js/);
   assert.ok(!sw.split("self.addEventListener('install'")[1].split("self.addEventListener('activate'")[0].includes('skipWaiting'));
   const html=readFileSync(dist('index.html'),'utf8');

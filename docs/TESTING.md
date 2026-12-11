@@ -1,3 +1,8 @@
+## v0.11.0 — Authored chamber geometry
+
+- 328 Node tests passed with no skips. Coverage includes the existing 5,000-seed graph sweep, 1,000 seeds for encounter budgets and weighted chamber selection, every door combination in the ten variants, minimum-scale framing math, ember timing, enemy pursuit around authored scenery, and representative high-budget spawn clearance.
+- Chromium checks cover all four room shapes through the real touch surface, resizing active rooms, offline replay, and the original First Soul route. An input-driven `first-descent` playthrough cleared all eight combat rooms, revisited the treasure branch, defeated the Rootbound Warden, and restarted successfully. Owner artwork acceptance and native physical-iPhone testing remain open under Gate A.
+
 ## v0.10.0 — Seeded Rootvault floor candidate
 
 - `npm test` passed 323 tests with zero skips. The 5,000-seed sweep verifies reproducibility, reciprocal doors, reachability of every room, and a reachable boss with the treasure branch skipped. Additional tests check doorway clearance and paths at compact camera heights, valid encounter spawns, and offline cache inclusion.

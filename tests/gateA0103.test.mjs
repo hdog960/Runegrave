@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -64,9 +65,9 @@ test('25 authored rooms and eight functional relics remain; no unauthorized road
  assert.equal(FIRST_SOUL_ROOMS.length,25);assert.equal(FIRST_SOUL_RELICS.length,8);
  const version=readFileSync(new URL('../src/core/version.ts',import.meta.url),'utf8');
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
+ assert.match(version,APP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  for(const file of ['js/scene/vaultDepthArt.js','js/scene/wayfarerFrameArt.js','js/enemies/attackPoseFrames.js']) assert.ok(sw.includes(file),file);
 });

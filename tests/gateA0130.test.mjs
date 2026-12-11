@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -106,11 +107,11 @@ test('v0.10.0 stays in Gate A: actual 25 rooms, eight real relics, schema1, cons
  const read=x=>readFileSync(new URL(x,import.meta.url),'utf8');
  assert.equal(FIRST_SOUL_ROOMS.length,25);
  assert.equal(FIRST_SOUL_RELICS.length,8);
- assert.match(read('../dist/js/core/version.js'),/APP_VERSION = '0\.10\.0'/);
- assert.match(read('../dist/js/core/version.js'),/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(read('../dist/js/core/version.js'),APP_VERSION_PATTERN);
+ assert.match(read('../dist/js/core/version.js'),ROADMAP_VERSION_PATTERN);
  assert.match(read('../dist/js/core/version.js'),/SAVE_SCHEMA_VERSION = 1/);
  const cache=read('../dist/sw.js'),root=read('../sw.js');
- assert.match(cache,/runegrave-shell-v0\.10\.0/);
+ assert.match(cache,CACHE_TAG_PATTERN);
  assert.equal(cache,root);
  assert.ok(cache.includes('./js/scene/sagaVitalRunes.js'));
  assert.ok(read('../js/scene/sagaVitalRunes.js').includes('paintVitalRunePlaque'));

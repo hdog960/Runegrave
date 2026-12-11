@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -100,12 +101,12 @@ test('Gate A protected 25 original chambers, 8 relics, single old boss, save1, o
  assert.equal(FIRST_SOUL_ROOMS.length,25);
  assert.equal(FIRST_SOUL_RELICS.length,8);
  const version=read('../dist/js/core/version.js');
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(version,APP_VERSION_PATTERN);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
  const sw=read('../dist/sw.js');
  assert.equal(sw,read('../sw.js'));
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('./js/combat/sagaImpactCarvings.js'));
  assert.ok(sw.includes('ACTIVATE_UPDATE')&&sw.includes('cache.addAll(ASSETS.map('));
  const html=read('../dist/index.html');

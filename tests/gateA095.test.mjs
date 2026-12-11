@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -81,12 +82,12 @@ test('physical stick feedback covers 8 vectors, resets on release, and is never 
 });
 test('v0.09.5 PWA precaches every new runtime module; canonical Gate A gates remain unchanged',()=>{
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  for(const file of ['js/scene/landmarkArt.js','js/enemies/visualMotion.js']){
    assert.ok(sw.includes(file),file);
    assert.ok(existsSync(new URL(`../dist/${file}`,import.meta.url)),file);
  }
  const v=readFileSync(new URL('../dist/js/core/version.js',import.meta.url),'utf8');
- assert.match(v,/ROADMAP_VERSION = 'v0\.10'/);assert.match(v,/APP_VERSION = '0\.10\.0'/);
+ assert.match(v,ROADMAP_VERSION_PATTERN);assert.match(v,APP_VERSION_PATTERN);
  assert.match(v,/\['v0\.09', 'v0\.39', 'v0\.79', 'v0\.99'\]/);
 });

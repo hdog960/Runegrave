@@ -1,3 +1,10 @@
+## v0.11.0 — Authored chamber geometry
+
+- Added ten authored chamber variants spanning standard, long, wide, and double world dimensions.
+- Added collidable stone fixtures, telegraphed ember pads, and bounded pathfinding for pursuing enemies around chamber scenery.
+- Added weighted room selection and encounter budgets that increase with depth, with independent random streams for geometry, encounters, layout, and rewards.
+- Fitted each chamber into the unobstructed display, preserving combat state when the viewport changes.
+
 ## v0.10.0 — Seeded Rootvault floor candidate
 
 - Added reproducible floor graphs with reciprocal cardinal doors and separate seeds for layout, combat room selection, and relic rewards.

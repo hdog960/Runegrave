@@ -20,11 +20,12 @@ def dismiss_guide(page):
         guide.click()
 
 
-def check_floor(page):
-    page.wait_for_function('''() => {
+def check_floor(page, seed='first-descent'):
+
+    page.wait_for_function('''seed => {
         const data = document.querySelector('#gameplay-canvas').dataset;
-        return data.floorSeed === 'first-descent' && data.floorRoom === '0,0' && data.exitX;
-    }''')
+        return data.floorSeed === seed && data.floorRoom === '0,0' && data.exitX;
+    }''', arg=seed)
     dismiss_guide(page)
     metrics = page.evaluate('''() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
@@ -80,10 +81,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             page = context.new_page()
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
+            for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
+                page.goto(base + '?seed=' + seed)
+                check_floor(page, seed)
+                enter_first_room(page)
+                canvas = page.locator('#gameplay-canvas')
+                assert canvas.get_attribute('data-room-shape') == shape
+                assert canvas.get_attribute('data-safe-spawn') == 'true'
+                original = (canvas.get_attribute('data-room-width'), canvas.get_attribute('data-room-height'))
+                page.set_viewport_size({'width': 667, 'height': 375})
+                page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.safeSpawn === 'true'")
+                assert original == (canvas.get_attribute('data-room-width'), canvas.get_attribute('data-room-height'))
+                page.set_viewport_size({'width': 844, 'height': 390})
             page.goto(base + '?seed=first-descent')
             check_floor(page)
             page.wait_for_function('''async () => navigator.serviceWorker.controller &&
-                !!await caches.match('./js/run/floorGraph.js') && !!await caches.match('./js/run/floorDoors.js')''')
+                !!await caches.match('./js/run/floorGraph.js') && !!await caches.match('./js/run/floorDoors.js') &&
+                !!await caches.match('./js/run/roomGeometry.js') && !!await caches.match('./js/scene/chamberScenery.js')''')
             enter_first_room(page)
             assert page.evaluate("fetch('./uncached-offline-probe').then(response => response.status)") == 404
             server.shutdown()
@@ -103,4 +117,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
         if worker.is_alive():
             server.shutdown()
 
-print('v0.10 Chromium: seeded floor, live touch entry, locked encounter, offline replay and First Soul fallback passed.')
+print('Chromium: four room shapes, live touch entry, viewport resizing, offline replay and First Soul fallback passed.')

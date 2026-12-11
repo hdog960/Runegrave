@@ -138,10 +138,13 @@ export class HostileEncounter {
   private shots=0;
   private lastId=0;
   private bossDefeated=false;
+  private readonly authoredScenery:boolean;
+  private readonly chasePaths=new WeakMap<Enemy,{points:Vec2[];next:number;expires:number}>();
   spawn:Vec2;
   constructor(private world:CollisionWorld,room:EncounterRoom,hero?:Vec2,private readonly plan?:EncounterPlan,exitDirection:ExitDirection='east'){
     if(plan&&(room!=='crypt'||!plan.id||plan.waves.length<1||plan.waves.length>3||plan.waves.some(w=>w.length<1||w.length>3)||!Number.isSafeInteger(plan.strength)||plan.strength<1||plan.strength>4))throw new RangeError('Invalid authored encounter plan');
     this.room=room;this.exitDirection=exitDirection;
+    this.authoredScenery=world.solids.some(solid=>solid.id.startsWith('chamber-stone:'));
     this.spawn=hero?{...hero}:safeSpawn(world,{x:world.width*.27,y:world.minY+24});
     this.exit=placeDirectedExit(world,this.spawn,this.exitDirection);
     if(room==='warden'){
@@ -211,6 +214,23 @@ export class HostileEncounter {
     this.shots++;e.attackCount++;
   }
   private aim(e:Enemy,hero:Vec2):Vec2 {return norm(hero.x-e.x,hero.y-e.y);}
+  private chase(e:Enemy,hero:Vec2,speed:number,dt:number):void {
+    if(!this.authoredScenery){this.move(e,this.aim(e,hero),speed,dt);return;}
+    let path=this.chasePaths.get(e);
+    if(!path||e.time>=path.expires){
+      const slices=Math.ceil(MAG(e,hero)/6);
+      let blocked=false;
+      for(let i=1;i<=slices&&!blocked;i++){
+        const q=i/slices;
+        blocked=!isPositionFree(this.world,{x:e.x+(hero.x-e.x)*q,y:e.y+(hero.y-e.y)*q},e.radius);
+      }
+      const points=blocked?walkableRoute(this.world,e,hero,e.radius):[];
+      path={points,next:0,expires:e.time+.65};
+      this.chasePaths.set(e,path);
+    }
+    while(path.next<path.points.length&&MAG(e,path.points[path.next]!)<=2.5)path.next++;
+    this.move(e,this.aim(e,path.points[path.next]??hero),speed,dt);
+  }
   /** Simulate one fixed tick. Damage is never applied in telegraph state. */
   step(dt:number,hero:Vec2,health:MortalHearts):void {
     if(!Number.isFinite(dt)||dt<=0||dt>DT_LIMIT)throw new RangeError('Hostile simulation requires bounded fixed steps');
@@ -220,7 +240,7 @@ export class HostileEncounter {
       e.stepping=false;e.time+=dt;e.flash=Math.max(0,e.flash-dt);e.cooldown=Math.max(0,e.cooldown-dt);
       const distance=MAG(e,hero),toward=this.aim(e,hero);
       if(e.kind==='draugr'){
-        this.move(e,toward,ENEMY_SPEED.draugr,dt);
+        this.chase(e,hero,ENEMY_SPEED.draugr,dt);
       }else if(e.kind==='wisp'){
         const tangent={x:-toward.y,y:toward.x};
         const dir=norm(tangent.x*.77+toward.x*(distance>78?.46:distance<52?-.55:0),tangent.y*.77+toward.y*(distance>78?.46:distance<52?-.55:0));
@@ -232,7 +252,7 @@ export class HostileEncounter {
         else if(e.state==='warning'){e.windup-=dt;if(e.windup<=0){this.shoot(e,{x:e.dx,y:e.dy},155);e.state='idle';e.cooldown=1.6;}}
         else if(distance<86)this.move(e,{x:-toward.x,y:-toward.y},ENEMY_SPEED.archer,dt);
       }else if(e.kind==='charger'){
-        if(e.state==='idle'){if(e.cooldown===0){e.state='warning';e.windup=.8;e.dx=toward.x;e.dy=toward.y;}else this.move(e,toward,22,dt);}
+        if(e.state==='idle'){if(e.cooldown===0){e.state='warning';e.windup=.8;e.dx=toward.x;e.dy=toward.y;}else this.chase(e,hero,22,dt);}
         else if(e.state==='warning'){e.windup-=dt;if(e.windup<=0){e.state='charge';e.windup=CHARGER_DASH_DURATION;}}
         else if(e.state==='charge'){this.move(e,{x:e.dx,y:e.dy},CHARGER_DASH_SPEED,dt);e.windup-=dt;if(e.windup<=0){e.state='recover';e.windup=.65;}}
         else if(e.state==='recover'){e.windup-=dt;if(e.windup<=0){e.state='idle';e.cooldown=1.0;}}

@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -100,12 +101,12 @@ test('actual shipping live projectile painter is new authentic art and old gener
 });
 test('new visuals preserve frozen v0.09 Gate A, root production parity, schema1 and user-consented OFFLINE PWA',()=>{
  const v=text('../dist/js/core/version.js');
- assert.match(v,/APP_VERSION = '0\.10\.0'/);
- assert.match(v,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(v,APP_VERSION_PATTERN);
+ assert.match(v,ROADMAP_VERSION_PATTERN);
  assert.match(v,/SAVE_SCHEMA_VERSION = 1/);
  const sw=text('../dist/sw.js');
  assert.equal(sw,text('../sw.js'));
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('./js/combat/sagaSoulboltRuneInk.js'));
  assert.ok(sw.includes('ACTIVATE_UPDATE')&&sw.includes('cache.addAll(ASSETS.map('),'player must approve new offline update');
  const html=text('../dist/index.html');

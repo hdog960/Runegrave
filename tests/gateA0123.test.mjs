@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -91,10 +92,10 @@ test('v0.10.0 stays inside original Gate A contract, keeps proper root/offline m
  assert.match(enemies,/e\.stepping = false/);
  assert.match(stage,/drawEncounter\(/);
  assert.ok(root.includes('export function inkedTravelBody')&&read('../dist/js/scene/sagaFootfalls.js').includes('export function inkedTravelBody'),'both root and built gait entrypoints must be functional');
- assert.match(v,/APP_VERSION = '0\.10\.0'/);
- assert.match(v,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(v,APP_VERSION_PATTERN);
+ assert.match(v,ROADMAP_VERSION_PATTERN);
  assert.match(v,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('./js/scene/sagaFootfalls.js'));
  assert.ok(read('../sw.js').includes('./js/scene/sagaFootfalls.js'));
  assert.equal(FIRST_SOUL_ROOMS.length,25);assert.equal(FIRST_SOUL_RELICS.length,8);

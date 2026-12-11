@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -107,10 +108,10 @@ test('real runtime uses exactly one authored near-body weapon and retains author
  assert.doesNotMatch(enemy,/paintOathEnemyStrike\(/,'old extra weapon outline removed');
  assert.match(enemy,/runeWarning\(g, e, t, hero\)/,'real dash, arrowhead, label, circular warning are all preserved');
  assert.match(enemy,/paintHostileAtlas\(/);
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,APP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('scene/sagaWeaponAtlas.js')&&sw.includes('scene/sagaFloorFrieze.js'));
  assert.equal(FIRST_SOUL_RELICS.length,8);assert.equal(FIRST_SOUL_ROOMS.length,25);
 });

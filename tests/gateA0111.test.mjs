@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -98,10 +99,10 @@ test('real renderers now use one inked atlas per actor without old layered-body 
  assert.match(read('../dist/js/scene/pixelSpriteAtlas.js'),/paintEnemySagaWeapon\(/);
  assert.ok(enemy.includes('runeWarning(g, e, t, hero)'),'world warning rays remain intact');
  assert.ok(cache.includes('scene/pixelSpriteAtlas.js'),'offline PWA contains newly compiled sprite');
- assert.match(cache,/runegrave-shell-v0\.10\.0/);
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(cache,CACHE_TAG_PATTERN);
+ assert.match(version,APP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
 });
 
 test('post-cast negative windup is legitimate idle/recover data and never crashes a live sprite',()=>{

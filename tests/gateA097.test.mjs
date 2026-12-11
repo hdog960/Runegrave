@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -77,10 +78,10 @@ test('north/south/east/west entrance arrows point toward real collision gate',()
 test('v0.09.7 remains an unapproved Gate A polish patch, with all relics and PWA modules intact',()=>{
  assert.equal(FIRST_SOUL_RELICS.length,8);
  const v=readFileSync(new URL('../dist/js/core/version.js',import.meta.url),'utf8');
- assert.match(v,/ROADMAP_VERSION = 'v0\.10'/);assert.match(v,/APP_VERSION = '0\.10\.0'/);
+ assert.match(v,ROADMAP_VERSION_PATTERN);assert.match(v,APP_VERSION_PATTERN);
  assert.match(v,/\['v0\.09', 'v0\.39', 'v0\.79', 'v0\.99'\]/);
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  for(const mod of ['js/scene/wayfarerMotion.js','js/enemies/gestureArt.js','js/scene/familyTrim.js']){
   assert.ok(sw.includes(mod),`missing offline asset ${mod}`);
   assert.ok(existsSync(new URL(`../dist/${mod}`,import.meta.url)));

@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -96,12 +97,12 @@ test('real compiled stage, hero, enemies, PWA all use new art without touching l
  assert.match(atlas,/paintWayfarerMovingHem\(/);
  assert.doesNotMatch(atlas,/paintHostileKineticInk\(/,'retired duplicate body-weapon art must not reappear');
  assert.match(atlas,/paintEnemySagaWeapon\(/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('scene/chronicleFloor.js'));
  assert.ok(sw.includes('scene/kineticInk.js'));
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,APP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
  assert.equal(FIRST_SOUL_ROOMS.length,25);
  assert.equal(FIRST_SOUL_RELICS.length,8);
 });

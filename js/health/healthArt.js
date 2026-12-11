@@ -1,7 +1,7 @@
 /** Only in-world interactive art belongs here; every health display lives in a grip. */
-export function drawEmberTrial(g, trial, time) {
+export function drawEmberPads(g, pads, time) {
     const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h); };
-    for (const p of trial.pads) {
+    for (const p of pads) {
         g.save();
         g.translate(Math.round(p.x), Math.round(p.y));
         g.globalAlpha = .94;
@@ -41,6 +41,10 @@ export function drawEmberTrial(g, trial, time) {
         }
         g.restore();
     }
+}
+export function drawEmberTrial(g, trial, time) {
+    drawEmberPads(g, trial.pads, time);
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const shrine = trial.shrine;
     g.save();
     g.translate(Math.round(shrine.x), Math.round(shrine.y));

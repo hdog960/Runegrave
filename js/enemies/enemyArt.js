@@ -36,8 +36,8 @@ function runeWarning(g, e, t, hero) {
     // The old generic flickering ring and four spinning dots are intentionally gone.
     // Seven original non-colour-only clan wards now frame the SAME genuine windup.
     const tf = g.getTransform();
-    const worldWidth = tf.a > 0 ? g.canvas.width / tf.a : 420;
-    const worldHeight = tf.d > 0 ? g.canvas.height / tf.d : 240;
+    const worldWidth = tf.a > 0 ? (g.canvas.width - 2 * (tf.e || 0)) / tf.a : 420;
+    const worldHeight = tf.d > 0 ? (g.canvas.height - 2 * (tf.f || 0)) / tf.d : 240;
     g.save();
     paintSagaCastWards(g, e, worldWidth, worldHeight);
     if (e.kind === 'charger' || e.kind === 'archer' || e.kind === 'warden') {
@@ -93,8 +93,8 @@ function sprite(g, e, t, reducedMotion = false) {
     // Its bounds are the same center-only world canvas; existing windup labels
     // remain above the actor, and enemy projectiles render afterwards.
     const tform = typeof g.getTransform === 'function' ? g.getTransform() : undefined;
-    const viewWidth = tform && tform.a > 0 && g.canvas ? g.canvas.width / tform.a : 420;
-    const viewHeight = tform && tform.d > 0 && g.canvas ? g.canvas.height / tform.d : 235;
+    const viewWidth = tform && tform.a > 0 && g.canvas ? (g.canvas.width - 2 * (tform.e || 0)) / tform.a : 420;
+    const viewHeight = tform && tform.d > 0 && g.canvas ? (g.canvas.height - 2 * (tform.f || 0)) / tform.d : 235;
     paintVitalRunePlaque(g, e, viewWidth, viewHeight);
 }
 export function drawEncounter(g, encounter, t, relicCollected = true, reducedMotion = false, hero, paintDoor = true) {

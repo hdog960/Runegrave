@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -81,9 +82,9 @@ test('World heraldry art is bounded, noninteractive and respects mobile draw bud
 test('Gate A source preserves seven authorities, saved controller preferences and offline FX modules',()=>{
  assert.equal(FIRST_SOUL_RELICS.length,8);
  const version=readFileSync(new URL('../dist/js/core/version.js',import.meta.url),'utf8');
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);assert.match(version,APP_VERSION_PATTERN);
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  for(const file of ['js/scene/motionTrails.js','js/scene/roomHeraldry.js']){
   assert.ok(sw.includes(file),file);assert.ok(existsSync(new URL('../dist/'+file,import.meta.url)));
  }

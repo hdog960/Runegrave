@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -124,10 +125,10 @@ test('live compiled renderer preserves stateful door, hero/enemy ink and version
  assert.match(hero,/paintHostileSagaFace\(/);
  assert.match(enemy,/runeWarning\(g, e, t, hero\)/,'genuine threat geometry remains used');
  assert.match(stage,/paintChronicleFloor\(/);
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,APP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('scene/sagaGateArt.js'));
  assert.ok(sw.includes('scene/sagaExpression.js'));
  assert.equal(FIRST_SOUL_RELICS.length,8);

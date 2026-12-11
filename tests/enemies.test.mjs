@@ -1,3 +1,4 @@
+import { CACHE_TAG } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMY_KINDS, HostileEncounter, placeRoomExit, walkableRoute } from '../dist/js/enemies/encounters.js';
@@ -106,6 +107,6 @@ test('the enemy art, sixfold crypt status and finish menu ship inside the separa
  assert.match(html,/THE FIRST SOUL/);
  assert.ok(!html.includes('onmousemove='));
  for(const name of ['js/enemies/encounters.js','js/enemies/enemyArt.js'])assert.ok(existsSync(f(name)));
- const sw=readFileSync(f('sw.js'),'utf8');assert.ok(sw.includes('runegrave-shell-v0.10.0'));
+ const sw=readFileSync(f('sw.js'),'utf8');assert.ok(sw.includes(CACHE_TAG));
  assert.ok(sw.includes('js/enemies/encounters.js')&&sw.includes('js/enemies/enemyArt.js'));
 });

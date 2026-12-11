@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -115,12 +116,12 @@ test('full Gate A game and locked controller/PWA acceptance remains unchanged',(
  assert.equal(FIRST_SOUL_ROOMS.length,25);
  assert.equal(FIRST_SOUL_RELICS.length,8);
  const version=source('../dist/js/core/version.js');
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(version,APP_VERSION_PATTERN);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
  const sw=source('../dist/sw.js');
  assert.equal(sw,source('../sw.js'));
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('./js/scene/sagaWayfarerOathstaff.js'));
  assert.ok(sw.includes('ACTIVATE_UPDATE'),'PWA consent must remain');
  assert.ok(source('../dist/index.html').includes('grip grip-left')&&source('../dist/index.html').includes('grip grip-right'));

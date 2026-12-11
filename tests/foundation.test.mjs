@@ -1,3 +1,4 @@
+import { CACHE_TAG_PATTERN, ROADMAP_RELEASE } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { stageMetrics } from '../dist/js/scene/stage.js';
 const dist = (file) => new URL(`../dist/${file}`, import.meta.url);
 
 test('v0.07 physics milestone and four player approval gates stay explicit', () => {
-  assert.equal(ROADMAP_VERSION,'v0.10');
+  assert.equal(ROADMAP_VERSION,ROADMAP_RELEASE);
   assert.deepEqual(PLAYER_APPROVAL_GATES, ['v0.09','v0.39','v0.79','v0.99']);
 });
 test('stable content IDs reject malformed and duplicated entries', () => {
@@ -52,7 +53,7 @@ test('PWA manifest, icons, service worker are within relative Pages project scop
     const icon=readFileSync(dist(`icons/runegrave-${size}.png`));
     assert.equal(icon.readUInt32BE(16),size);assert.equal(icon.readUInt32BE(20),size);
   }
-  const sw=readFileSync(dist('sw.js'),'utf8');assert.match(sw,/CACHE_NAME = 'runegrave-shell-v0\.10\.0'/);
+  const sw=readFileSync(dist('sw.js'),'utf8');assert.match(sw,new RegExp(`CACHE_NAME = '${CACHE_TAG_PATTERN.source}'`));
   assert.match(sw,/ACTIVATE_UPDATE/);assert.match(sw,/registration\.scope/);
   const installBlock=sw.split("self.addEventListener('install'")[1].split("self.addEventListener('activate'")[0];
   assert.ok(!installBlock.includes('skipWaiting('),'installation must not forcibly activate over live gameplay');

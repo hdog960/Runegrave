@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -79,9 +80,9 @@ test('open original Norse doorway includes visible split leaves and stays world-
 test('Gate A remains unapproved with eight relics and correct offline precache',()=>{
  assert.equal(FIRST_SOUL_ROOMS.length,25);assert.equal(FIRST_SOUL_RELICS.length,8);
  const version=readFileSync(new URL('../dist/js/core/version.js',import.meta.url),'utf8');
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);assert.match(version,APP_VERSION_PATTERN);
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  for(const mod of ['js/scene/combatFeedback.js','js/scene/familyRelief.js']){
   assert.ok(sw.includes(mod));assert.ok(existsSync(new URL('../dist/'+mod,import.meta.url)));
  }

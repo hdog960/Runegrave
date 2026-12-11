@@ -20,7 +20,7 @@ with sync_playwright() as p:
    const c=b('#gameplay-canvas'),left=b('.grip-left'),right=b('.grip-right');
    return {c:[c.left,c.right],left:left.right,right:right.left,version:document.documentElement.dataset.version};
   }""")
-  assert metrics['version']=='0.10.0',metrics
+  assert metrics['version']==base.APP_RELEASE,metrics
   assert metrics['c'][0]>=metrics['left']-2 and metrics['c'][1]<=metrics['right']+2,(label,metrics)
   exit=page.evaluate("""() => {const c=document.querySelector('#gameplay-canvas');return [+c.dataset.exitX,+c.dataset.exitY];}""")
   page.evaluate("pt=>window.__runegraveTest.stage.testJump({x:pt[0],y:pt[1]})",exit)
@@ -955,21 +955,21 @@ with sync_playwright() as p:
  try:
   target=f'http://127.0.0.1:{server.server_port}/?mode=first-soul'
   offline_page.goto(target,wait_until='domcontentloaded',timeout=18000)
-  offline_page.wait_for_function("""() => navigator.serviceWorker?.controller && document.documentElement.dataset.version==='0.10.0'""",timeout=20000)
-  offline_page.wait_for_function("""async () => {
+  offline_page.wait_for_function("version => navigator.serviceWorker?.controller && document.documentElement.dataset.version===version",arg=base.APP_RELEASE,timeout=20000)
+  offline_page.wait_for_function("""async cacheName => {
     const names=await caches.keys();
-    if(!names.includes('runegrave-shell-v0.10.0'))return false;
-    const cache=await caches.open('runegrave-shell-v0.10.0');
+    if(!names.includes(cacheName))return false;
+    const cache=await caches.open(cacheName);
     const wanted=['index.html','js/main.js','js/scene/woundSigilInk.js','js/enemies/ritualWarningInk.js','js/run/sagaPlinthArt.js','js/scene/sagaDeathRites.js','js/enemies/sagaCastWards.js','js/scene/sagaThresholdReliefs.js','js/enemies/sagaFlightRunes.js','js/scene/sagaWayfarerOathstaff.js','js/run/sagaEarnedRelicSeals.js','js/combat/sagaImpactCarvings.js','js/combat/sagaSoulboltRuneInk.js','styles.css'];
     const keys=(await cache.keys()).map(k=>new URL(k.url).pathname);
     return wanted.every(file=>keys.some(path=>path.endsWith('/'+file)));
-  }""",timeout=20000)
+  }""",arg=base.CACHE_TAG,timeout=20000)
   if offline_page.locator('#guide-start-btn').is_visible():offline_page.locator('#guide-start-btn').click()
   offline_context.set_offline(True)
   offline_page.reload(wait_until='domcontentloaded',timeout=18000)
-  offline_page.wait_for_function("""() => document.documentElement.dataset.version==='0.10.0'
+  offline_page.wait_for_function("""version => document.documentElement.dataset.version===version
     && document.querySelector('#gameplay-canvas')?.dataset.actorX
-    && navigator.serviceWorker?.controller""",timeout=20000)
+    && navigator.serviceWorker?.controller""",arg=base.APP_RELEASE,timeout=20000)
   if offline_page.locator('#guide-start-btn').is_visible():offline_page.locator('#guide-start-btn').click()
   offline_page.locator('#gameplay-canvas').wait_for(state='visible',timeout=15000)
   for selector,pid in [('#move-rune-disc',72),('#aim-rune-disc',73)]:

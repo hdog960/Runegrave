@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -104,10 +105,10 @@ test('art is wired into actual game, all 25 chambers, eight functional relics an
  assert.match(stage,/Number\(currentRoom\.id\.slice\(-2\)\)\s*-\s*1/);
  assert.match(atlas,/paintHeroSagaMantle\(/);
  assert.match(atlas,/paintHostileSagaGuard\(/);
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(version,APP_VERSION_PATTERN);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('scene/sagaPillarRelief.js'));
  assert.equal(FIRST_SOUL_RELICS.length,8);assert.equal(FIRST_SOUL_ROOMS.length,25);
  const src=file('../dist/js/enemies/enemyArt.js');

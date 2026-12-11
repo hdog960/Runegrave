@@ -61,7 +61,7 @@ export function drawRuneDoor(g:CanvasRenderingContext2D,pos:Vec2,direction:ExitD
  // Edge exits are physically near the wall. Inset the *art* slightly so labels and
  // the whole arch remain visible; the actual collision/door hit zone stays unchanged.
  const tf=g.getTransform();
- const viewW=tf.a>0?g.canvas.width/tf.a:420;
+ const viewW=tf.a>0?(g.canvas.width-2*(tf.e||0))/tf.a:420;
  const artX=Math.min(viewW-44,Math.max(44,pos.x));
  g.save();g.translate(Math.round(artX),Math.round(pos.y));
  // Three staggered stone stairs lead INTO the actual exit, not to a fake icon.

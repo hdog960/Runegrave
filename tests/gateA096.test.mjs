@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -45,11 +46,11 @@ test('crests and warning frames are compiled, precached, and controller changes 
   assert.ok(existsSync(new URL(src,prefix)),src);
   assert.ok(sw.includes(src),`not precached: ${src}`);
  }
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  const css=readFileSync(new URL('styles.css',prefix),'utf8');
  assert.match(css,/@media \(hover:none\) and \(pointer:coarse\)/);
  assert.match(css,/\.rune-socket \{?/);
  const version=readFileSync(new URL('js/core/version.js',prefix),'utf8');
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
+ assert.match(version,APP_VERSION_PATTERN);
 });

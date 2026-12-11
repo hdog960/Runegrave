@@ -1,5 +1,7 @@
 import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_RELICS, FIRST_SOUL_ROOMS, type FirstRoom, type RelicDefinition } from './firstSoul.js';
+import { pickWeighted, selectEncounter } from './encounterSelection.js';
+import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
@@ -21,6 +23,7 @@ export type FloorRoom = Readonly<{
   forward?: ExitDirection;
   doors: Readonly<DoorLinks>;
   encounter?: FirstRoom;
+  geometry?: RoomGeometryId;
   relic?: RelicDefinition;
 }>;
 export type FloorGraph = Readonly<{
@@ -56,7 +59,10 @@ function shuffle<T>(values: readonly T[], rng: SeededRng): T[] {
 export function createFloorGraph(seed: string): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
   const layout = rngStream(seed, 'descent:layout');
-  const encounters = shuffle(FIRST_SOUL_ROOMS, rngStream(seed, 'descent:encounters'));
+  const encounters = [...FIRST_SOUL_ROOMS];
+  const encounterStream = rngStream(seed, 'descent:encounters');
+  const geometryStream = rngStream(seed, 'descent:chambers');
+  const geometries = [...ROOM_GEOMETRY_IDS];
   const rewards = rngStream(seed, 'descent:rewards');
   const relics = shuffle(FIRST_SOUL_RELICS, rewards);
   const coordinate = (x: number, y: number) => `${x},${y}`;
@@ -96,13 +102,20 @@ export function createFloorGraph(seed: string): FloorGraph {
   const rooms: Record<string, FloorRoom> = {};
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
-    const encounter = room.kind === 'combat' ? encounters[combatIndex] : undefined;
+    let encounter: FirstRoom | undefined;
+    let geometry: RoomGeometryId | undefined;
+    if (room.kind === 'combat') {
+      encounter = selectEncounter(encounters, room.depth, encounterStream);
+      const choices = room.depth <= 2 ? geometries.filter(id => !ROOM_VARIANTS[id].sockets.length) : geometries;
+      geometry = pickWeighted(choices, id => ROOM_VARIANTS[id].weight, geometryStream);
+      geometries.splice(geometries.indexOf(geometry), 1);
+    }
     let relic: RelicDefinition | undefined;
     if (room === treasure) relic = relics[COMBAT_ROOMS - 1];
     else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
     }
-    rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter, relic});
+    rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter, geometry, relic});
   }
   return Object.freeze({ seed, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

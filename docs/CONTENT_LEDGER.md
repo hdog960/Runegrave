@@ -1,3 +1,7 @@
+## v0.11.0 — Authored chamber geometry
+
+The seeded floor draws eight distinct combat geometries from ten authored presets. The preset library includes four world shapes, ten sets of tangible stone fixtures, and three layouts with telegraphed ember hazards. Encounter compositions draw from the existing 25 combat configurations under depth budgets. Geometry/encounter combinations are tracked separately from authored entries.
+
 ## v0.10.0 — Seeded Rootvault floor candidate
 
 Each seeded floor has 11 connected rooms: one start, eight combat chambers drawn from 25 authored configurations, one optional treasure chamber, and one boss room. The run uses the existing Wayfarer, six regular enemy species, two-phase Rootbound Warden, and eight functional relics. Seven relics are available along the main route and one is in the treasure chamber.

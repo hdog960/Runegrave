@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -49,8 +50,8 @@ test('Gate A remains v0.09 and offline preload has the new module; input prefs a
  const version=readFileSync(new URL('../src/core/version.ts',import.meta.url),'utf8');
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
  const stage=readFileSync(new URL('../src/scene/stage.ts',import.meta.url),'utf8');
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);assert.match(version,/APP_VERSION = '0\.10\.0'/);
- assert.match(version,/SAVE_SCHEMA_VERSION = 1/);assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(version,ROADMAP_VERSION_PATTERN);assert.match(version,APP_VERSION_PATTERN);
+ assert.match(version,/SAVE_SCHEMA_VERSION = 1/);assert.match(sw,CACHE_TAG_PATTERN);
  assert.match(sw,/js\/run\/relicBattleArt\.js/);
  assert.match(stage,/paintEarnedSoulboltArt\(/);assert.match(stage,/paintBoundRuneHalo\(/);
  assert.doesNotMatch(stage,/setInterval|setTimeout/);

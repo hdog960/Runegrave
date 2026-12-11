@@ -1,8 +1,8 @@
-import type { EmberTrial } from './emberTrial.js';
+import type { EmberPad, EmberTrial } from './emberTrial.js';
 /** Only in-world interactive art belongs here; every health display lives in a grip. */
-export function drawEmberTrial(g:CanvasRenderingContext2D,trial:EmberTrial,time:number){
+export function drawEmberPads(g:CanvasRenderingContext2D,pads:readonly EmberPad[],time:number){
   const px=(x:number,y:number,w:number,h:number,color:string)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h);};
-  for(const p of trial.pads){
+  for(const p of pads){
     g.save();g.translate(Math.round(p.x),Math.round(p.y));
     g.globalAlpha=.94;
     g.fillStyle=p.active?'#753b23':p.warning?'#5c4630':'#283b3d';
@@ -19,6 +19,11 @@ export function drawEmberTrial(g:CanvasRenderingContext2D,trial:EmberTrial,time:
     if(p.warning){g.strokeStyle='#f2d18e';g.beginPath();g.moveTo(-8,-9);g.lineTo(8,9);g.moveTo(-8,9);g.lineTo(8,-9);g.stroke();}
     g.restore();
   }
+}
+
+export function drawEmberTrial(g:CanvasRenderingContext2D,trial:EmberTrial,time:number){
+  drawEmberPads(g,trial.pads,time);
+  const px=(x:number,y:number,w:number,h:number,color:string)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h);};
   const shrine=trial.shrine;
   g.save();g.translate(Math.round(shrine.x),Math.round(shrine.y));
   g.globalAlpha=shrine.ready?1:.4;

@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -68,12 +69,12 @@ test('all seven enemy species get bounded, distinctive hand-authored accents',()
 });
 test('the new art modules are offline-preloaded; Gate A version and saved schema remain locked',()=>{
  const source=readFileSync(new URL('../src/core/version.ts',import.meta.url),'utf8');
- assert.match(source,/ROADMAP_VERSION = 'v0\.10'/);
- assert.match(source,/APP_VERSION = '0\.10\.0'/);
+ assert.match(source,ROADMAP_VERSION_PATTERN);
+ assert.match(source,APP_VERSION_PATTERN);
  assert.match(source,/SAVE_SCHEMA_VERSION = 1/);
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
  for(const file of ['scene/chamberSetpieces','scene/wayfarerEmblems','enemies/armorAccents'])assert.ok(sw.includes(`js/${file}.js`));
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(html,/grip grip-left/);assert.match(html,/grip grip-right/);assert.match(html,/id="world-frame"/);
 });

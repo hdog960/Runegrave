@@ -9,6 +9,15 @@ export const PULSE_PERIOD=2.4;
 export const PULSE_START=.70;
 export const PULSE_END=1.55;
 export type EmberPad={id:string;x:number;y:number;radius:number;phase:number;active:boolean;warning:boolean};
+
+export function emberPadFlags(seconds:number, offset:number): Pick<EmberPad,'active'|'warning'> {
+  const phase=(seconds+offset)%PULSE_PERIOD;
+  return {active:phase>=PULSE_START&&phase<PULSE_END,warning:phase>=.35&&phase<PULSE_START};
+}
+export function touchesActiveEmber(pad:EmberPad, hero:Vec2):boolean {
+  return pad.active&&Math.hypot(pad.x-hero.x,pad.y-hero.y)<pad.radius+HERO_RADIUS-2;
+}
+
 export type HealingShrine={x:number;y:number;radius:number;ready:boolean;cooldown:number};
 export type TrialResult={damage:HurtResult|null;healed:number;source:string|null};
 
@@ -49,9 +58,7 @@ export class EmberTrial {
   }
   private recompute(){
     for(const pad of this.pads){
-      const phase=(this.seconds+pad.phase)%PULSE_PERIOD;
-      pad.active=phase>=PULSE_START&&phase<PULSE_END;
-      pad.warning=phase>=.35&&phase<PULSE_START;
+      Object.assign(pad,emberPadFlags(this.seconds,pad.phase));
     }
   }
   exportState(){return {seconds:this.seconds,contacts:this.contacts,healEvents:this.healEvents,ready:this.shrine.ready,cooldown:this.shrine.cooldown};}
@@ -72,7 +79,7 @@ export class EmberTrial {
     }
     let damage:HurtResult|null=null,source:string|null=null;
     for(const pad of this.pads){
-      if(pad.active&&Math.hypot(pad.x-hero.x,pad.y-hero.y)<pad.radius+HERO_RADIUS-2){
+      if(touchesActiveEmber(pad,hero)){
         damage=health.hurt(1,pad.id);source=pad.id;
         if(damage==='hurt'||damage==='dead')this.contacts++;
         if(damage==='dead')return {damage,healed:0,source};

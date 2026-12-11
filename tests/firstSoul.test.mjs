@@ -1,3 +1,4 @@
+import { CACHE_TAG } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FIRST_SOUL_ROOMS,FIRST_SOUL_RELICS,FIRST_SOUL_CHAMBERS,FirstSoulInventory,createFirstSoulRoute,encounterPlan} from '../dist/js/run/firstSoul.js';
@@ -108,7 +109,7 @@ test('PWA precaches v0.09 run modules and Gate A artwork approval is not silentl
  const read=x=>readFileSync(new URL(`../dist/${x}`,import.meta.url),'utf8');
  const sw=read('sw.js'),html=read('index.html'),stage=read('js/scene/stage.js');
  for(const p of ['js/run/firstSoul.js','js/run/lootArt.js'])assert.ok(sw.includes(p));
- assert.ok(sw.includes('runegrave-shell-v0.10.0'));
+ assert.ok(sw.includes(CACHE_TAG));
  assert.match(html,/GATE A .*APPROVAL REQUIRED/);
  assert.match(html,/data-relic-line/);assert.match(html,/data-silver/);
  assert.match(stage,/setCanvasData\('roomIndex'|data\.roomIndex|dataset\.roomIndex/);

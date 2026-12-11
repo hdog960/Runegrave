@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -107,10 +108,10 @@ test('v0.10.0 stays in Gate A and preserves every real content, save, dual-thumb
  const v=read('../dist/js/core/version.js'),sw=read('../dist/sw.js');
  assert.equal(FIRST_SOUL_ROOMS.length,25);
  assert.equal(FIRST_SOUL_RELICS.length,8);
- assert.match(v,/APP_VERSION = '0\.10\.0'/);
- assert.match(v,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(v,APP_VERSION_PATTERN);
+ assert.match(v,ROADMAP_VERSION_PATTERN);
  assert.match(v,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('./js/enemies/sagaCastWards.js'));
  assert.equal(sw,read('../sw.js'));
  assert.ok(read('../js/enemies/sagaCastWards.js').includes('paintSagaCastWards'));

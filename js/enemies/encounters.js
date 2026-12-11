@@ -7,12 +7,14 @@ export const ENEMY_KINDS = ['draugr', 'wisp', 'archer', 'charger', 'sentinel', '
 /** Exact original six-shot casting direction. The existing enemy attack
  * counter advances only after a real shot is spawned; do not change its
  * timing, angle, damage, radius or cooldown for artwork. */
-export function sentinelShotVector(slot,attackCount) {
- if(!Number.isInteger(slot)||slot<0||slot>=6||!Number.isSafeInteger(attackCount)||attackCount<0)throw new RangeError('Invalid original sentinel volley frame');
- const theta=(slot+attackCount*.10)*Math.PI/3;
- return {x:Math.cos(theta),y:Math.sin(theta)};
+export function sentinelShotVector(slot, attackCount) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= 6 || !Number.isSafeInteger(attackCount) || attackCount < 0)
+        throw new RangeError('Invalid original sentinel volley frame');
+    const theta = (slot + attackCount * .10) * Math.PI / 3;
+    return { x: Math.cos(theta), y: Math.sin(theta) };
 }
 const EPS = 1e-8;
+/** Actual charger dash constants, also used by the readable danger footprint. */
 export const CHARGER_DASH_SPEED = 160, CHARGER_DASH_DURATION = .38;
 const DT_LIMIT = 1 / 30;
 const MAG = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -160,6 +162,8 @@ export class HostileEncounter {
     shots = 0;
     lastId = 0;
     bossDefeated = false;
+    authoredScenery;
+    chasePaths = new WeakMap();
     spawn;
     constructor(world, room, hero, plan, exitDirection = 'east') {
         this.world = world;
@@ -168,6 +172,7 @@ export class HostileEncounter {
             throw new RangeError('Invalid authored encounter plan');
         this.room = room;
         this.exitDirection = exitDirection;
+        this.authoredScenery = world.solids.some(solid => solid.id.startsWith('chamber-stone:'));
         this.spawn = hero ? { ...hero } : safeSpawn(world, { x: world.width * .27, y: world.minY + 24 });
         this.exit = placeDirectedExit(world, this.spawn, this.exitDirection);
         if (room === 'warden') {
@@ -272,6 +277,27 @@ export class HostileEncounter {
         e.attackCount++;
     }
     aim(e, hero) { return norm(hero.x - e.x, hero.y - e.y); }
+    chase(e, hero, speed, dt) {
+        if (!this.authoredScenery) {
+            this.move(e, this.aim(e, hero), speed, dt);
+            return;
+        }
+        let path = this.chasePaths.get(e);
+        if (!path || e.time >= path.expires) {
+            const slices = Math.ceil(MAG(e, hero) / 6);
+            let blocked = false;
+            for (let i = 1; i <= slices && !blocked; i++) {
+                const q = i / slices;
+                blocked = !isPositionFree(this.world, { x: e.x + (hero.x - e.x) * q, y: e.y + (hero.y - e.y) * q }, e.radius);
+            }
+            const points = blocked ? walkableRoute(this.world, e, hero, e.radius) : [];
+            path = { points, next: 0, expires: e.time + .65 };
+            this.chasePaths.set(e, path);
+        }
+        while (path.next < path.points.length && MAG(e, path.points[path.next]) <= 2.5)
+            path.next++;
+        this.move(e, this.aim(e, path.points[path.next] ?? hero), speed, dt);
+    }
     /** Simulate one fixed tick. Damage is never applied in telegraph state. */
     step(dt, hero, health) {
         if (!Number.isFinite(dt) || dt <= 0 || dt > DT_LIMIT)
@@ -287,7 +313,7 @@ export class HostileEncounter {
             e.cooldown = Math.max(0, e.cooldown - dt);
             const distance = MAG(e, hero), toward = this.aim(e, hero);
             if (e.kind === 'draugr') {
-                this.move(e, toward, ENEMY_SPEED.draugr, dt);
+                this.chase(e, hero, ENEMY_SPEED.draugr, dt);
             }
             else if (e.kind === 'wisp') {
                 const tangent = { x: -toward.y, y: toward.x };
@@ -333,7 +359,7 @@ export class HostileEncounter {
                         e.dy = toward.y;
                     }
                     else
-                        this.move(e, toward, 22, dt);
+                        this.chase(e, hero, 22, dt);
                 }
                 else if (e.state === 'warning') {
                     e.windup -= dt;
@@ -366,9 +392,8 @@ export class HostileEncounter {
                 else if (e.state === 'warning') {
                     e.windup -= dt;
                     if (e.windup <= 0) {
-                        for (let a = 0; a < 6; a++) {
+                        for (let a = 0; a < 6; a++)
                             this.shoot(e, sentinelShotVector(a, e.attackCount), 90);
-                        }
                         e.state = 'idle';
                         e.cooldown = 2.7;
                     }

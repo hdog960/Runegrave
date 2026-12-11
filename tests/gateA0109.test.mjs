@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -57,8 +58,8 @@ test('compiled stage uses canonical fs-XX room serial rather than current run po
  assert.ok(stage.includes('paintSagaStandards'));
  assert.match(door,/paintRuneGateMechanism\(g, open\)/);
  assert.ok(sw.includes('scene/ageStoneArt.js'));
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
- assert.match(core,/APP_VERSION = '0\.10\.0'/);
+ assert.match(sw,CACHE_TAG_PATTERN);
+ assert.match(core,APP_VERSION_PATTERN);
  assert.match(core,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(core,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(core,ROADMAP_VERSION_PATTERN);
 });

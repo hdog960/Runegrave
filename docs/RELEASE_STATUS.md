@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.11.0 — Authored chamber geometry development candidate
+
+The seeded floor selects from ten authored combat geometries spanning four shapes. Chamber collision, entry, hazard clearance, enemy pursuit, encounter budgets, and offline loading are covered by the qualification suite. The public release record remains v0.09.48. Gate A owner artwork and native iPhone control acceptance are pending. The next development milestone is v0.12 resource pickups and inventory.
+
 ## v0.10.0 — Seeded floor development candidate
 
 The next roadmap milestone is implemented on the `v010-seeded-floor-graphs` development branch, based on `9a7ec72`. The candidate has a playable start-to-Warden route, an optional treasure branch, reciprocal doors, and seed replay. The public build documented below is v0.09.48. Gate A owner artwork and native iPhone control acceptance are pending.

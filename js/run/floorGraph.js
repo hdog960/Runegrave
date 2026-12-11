@@ -1,5 +1,7 @@
 import { rngStream } from '../core/rng.js';
 import { FIRST_SOUL_RELICS, FIRST_SOUL_ROOMS } from './firstSoul.js';
+import { pickWeighted, selectEncounter } from './encounterSelection.js';
+import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
@@ -25,7 +27,10 @@ export function createFloorGraph(seed) {
     if (!seed.trim() || seed.length > MAX_SEED_LENGTH)
         throw new RangeError('Expected a seed of 1–160 characters');
     const layout = rngStream(seed, 'descent:layout');
-    const encounters = shuffle(FIRST_SOUL_ROOMS, rngStream(seed, 'descent:encounters'));
+    const encounters = [...FIRST_SOUL_ROOMS];
+    const encounterStream = rngStream(seed, 'descent:encounters');
+    const geometryStream = rngStream(seed, 'descent:chambers');
+    const geometries = [...ROOM_GEOMETRY_IDS];
     const rewards = rngStream(seed, 'descent:rewards');
     const relics = shuffle(FIRST_SOUL_RELICS, rewards);
     const coordinate = (x, y) => `${x},${y}`;
@@ -64,14 +69,21 @@ export function createFloorGraph(seed) {
     const rooms = {};
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
-        const encounter = room.kind === 'combat' ? encounters[combatIndex] : undefined;
+        let encounter;
+        let geometry;
+        if (room.kind === 'combat') {
+            encounter = selectEncounter(encounters, room.depth, encounterStream);
+            const choices = room.depth <= 2 ? geometries.filter(id => !ROOM_VARIANTS[id].sockets.length) : geometries;
+            geometry = pickWeighted(choices, id => ROOM_VARIANTS[id].weight, geometryStream);
+            geometries.splice(geometries.indexOf(geometry), 1);
+        }
         let relic;
         if (room === treasure)
             relic = relics[COMBAT_ROOMS - 1];
         else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
             relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
         }
-        rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter, relic });
+        rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter, geometry, relic });
     }
     return Object.freeze({ seed, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

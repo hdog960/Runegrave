@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -82,10 +83,10 @@ test('real production hostile atlas paints all three health-dependent Warden var
 test('v0.10.0 Gate A keeps all mechanics, real eight relics, 25 rooms, separate grips and user-consented offline SW update',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
  const version=read('../dist/js/core/version.js'),sw=read('../dist/sw.js');
- assert.match(version,/APP_VERSION = '0\.10\.0'/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(version,APP_VERSION_PATTERN);
+ assert.match(version,ROADMAP_VERSION_PATTERN);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('./js/scene/wardenUnboundInk.js'));
  assert.ok(read('../sw.js').includes('./js/scene/wardenUnboundInk.js'));
  assert.ok(read('../js/scene/wardenUnboundInk.js').includes('export function inkedWardenPhaseBody'));

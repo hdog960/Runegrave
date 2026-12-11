@@ -1,3 +1,4 @@
+import { APP_VERSION_PATTERN, CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -83,10 +84,10 @@ test('the LIVE player health-loss code binds enemy/ember coordinates, but not fi
  assert.match(src,/woundInk\.step\(dt\)/);
  assert.match(src,/woundInk\.reset\(\)/);
  assert.ok(!src.includes('sourceProjectile'),'never infer a consumed bolt origin');
- assert.match(read('../dist/js/core/version.js'),/APP_VERSION = '0\.10\.0'/);
- assert.match(read('../dist/js/core/version.js'),/ROADMAP_VERSION = 'v0\.10'/);
+ assert.match(read('../dist/js/core/version.js'),APP_VERSION_PATTERN);
+ assert.match(read('../dist/js/core/version.js'),ROADMAP_VERSION_PATTERN);
  assert.match(read('../dist/js/core/version.js'),/SAVE_SCHEMA_VERSION = 1/);
- assert.match(read('../dist/sw.js'),/runegrave-shell-v0\.10\.0/);
+ assert.match(read('../dist/sw.js'),CACHE_TAG_PATTERN);
  assert.ok(read('../dist/sw.js').includes('./js/scene/woundSigilInk.js'));
  assert.ok(read('../sw.js').includes('./js/scene/woundSigilInk.js'));
  assert.equal(FIRST_SOUL_ROOMS.length,25);assert.equal(FIRST_SOUL_RELICS.length,8);

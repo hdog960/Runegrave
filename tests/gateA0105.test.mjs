@@ -1,3 +1,4 @@
+import { CACHE_TAG_PATTERN, ROADMAP_VERSION_PATTERN } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -45,9 +46,9 @@ test('attack poses follow real remaining windup, not decorative time',()=>{
 test('v0.10.0 PWA caches animation modules; eight relics, 25 rooms and gates stay locked',()=>{
  const sw=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
  const ver=readFileSync(new URL('../dist/js/core/version.js',import.meta.url),'utf8');
- assert.match(sw,/runegrave-shell-v0\.10\.0/);
+ assert.match(sw,CACHE_TAG_PATTERN);
  assert.ok(sw.includes('scene/heroActionSilhouette.js'));assert.ok(sw.includes('enemies/strikeSilhouettes.js'));
- assert.match(ver,/ROADMAP_VERSION = 'v0\.10'/);assert.match(ver,/SAVE_SCHEMA_VERSION = 1/);
+ assert.match(ver,ROADMAP_VERSION_PATTERN);assert.match(ver,/SAVE_SCHEMA_VERSION = 1/);
  assert.match(ver,/v0\.09.*v0\.39.*v0\.79.*v0\.99/);
  assert.equal(FIRST_SOUL_ROOMS.length,25);assert.equal(FIRST_SOUL_RELICS.length,8);
 });
