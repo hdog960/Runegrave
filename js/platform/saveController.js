@@ -1,5 +1,5 @@
 import { availableCharacters, isCharacter } from '../content/characters.js';
-import { CAMPAIGN_FLOORS } from '../run/campaign.js';
+import { clearedAshenVault } from '../run/campaign.js';
 import { isChallenge } from '../content/challenges.js';
 import { parseRunSnapshot, record } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun } from './runSaves.js';
@@ -94,7 +94,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 preserveRecord = false;
                 fingerprint = signature;
                 saveText('Run saved on this device.');
-                if (snapshot.outcome === 'complete' || snapshot.floorNumber === CAMPAIGN_FLOORS && (!unlocked.includes('brynja') || character === 'wayfarer' && !unlocked.includes('skadi'))) {
+                if (snapshot.outcome === 'complete' || clearedAshenVault(snapshot) && (!unlocked.includes('brynja') || character === 'wayfarer' && !unlocked.includes('skadi'))) {
                     void readRun(db, slot).then(({ progress }) => {
                         lastProgress = progress;
                         if (wins)

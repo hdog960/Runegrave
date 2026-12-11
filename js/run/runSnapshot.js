@@ -13,7 +13,7 @@ import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import { FROST_DURATION } from '../health/frost.js';
 import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
-import { campaignEndingFor, campaignFloorCount } from './campaign.js';
+import { campaignEndingFor } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, FLOOR_GENERATION } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
@@ -181,7 +181,7 @@ export function parseRunSnapshot(value) {
                 return;
         }
         const floorNumber = value.floorNumber ?? 1;
-        if (!whole(floorNumber, 1, campaignFloorCount(generation)) || value.branch && (floorNumber === 1 || generation < 5))
+        if (!whole(floorNumber, 1))
             return;
         const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch);
         const biome = value.challenge ? challengeDefinition(value.challenge).theme : floor.biome;

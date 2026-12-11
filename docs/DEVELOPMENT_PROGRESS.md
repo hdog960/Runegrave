@@ -37,6 +37,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.39 World and visual checkpoint | Technical candidate verified | 185 relics, seven heroes, 60 regular enemies, 20 bosses, 1,124 validated combat configurations, five transformations, ten cleared challenges, and one ending. Player visual review is pending. |
 | v0.40 Route graph | Implemented and locally verified on the route branch | The Niflheim prerequisite opens a separate door after Rootvault. Both routes to Helheim cleared in Chromium. The alternate route survived reload and recorded its own mark. 452 Node tests passed. |
 | v0.40.1 Campaign exits and endings | Locally verified on the route branch | A single door assignment drives labels and transitions. The ending catalog drives victory marks and new-run rewards. Both routes to Helheim still clear, and 453 Node tests passed. |
+| v0.40.2 Campaign chapter progression | Locally verified on the route branch | The campaign graph now determines chapter order, save validation, and Ashen Vault credit. 455 Node tests passed, and 1,200 generated floors matched v0.40.1 across all five generations. |
 
 ## Open qualification
 
@@ -47,6 +48,6 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.41, the Asgard path. Gate B player acceptance governs downstream content production. The route branch has reusable door placement and ending records for that work.
+The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, gate labels, and ending reward. v0.41 still needs the divine halls, guardians, treasure and shrine pools, and a playable ending for the story of Odin's absence.
 
 Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.

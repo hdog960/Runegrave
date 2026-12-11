@@ -1,5 +1,5 @@
 import { availableCharacters, isCharacter, type CharacterId } from '../content/characters.js';
-import { CAMPAIGN_FLOORS, type CampaignEndingId } from '../run/campaign.js';
+import { clearedAshenVault, type CampaignEndingId } from '../run/campaign.js';
 import { isChallenge, type ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
@@ -90,7 +90,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         const saved=await writeRun(db,slot,revision,snapshot,needsRecovery);
         revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
         saveText('Run saved on this device.');
-        if(snapshot.outcome==='complete'||snapshot.floorNumber===CAMPAIGN_FLOORS&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
+        if(snapshot.outcome==='complete'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
           void readRun(db,slot).then(({progress})=>{
             lastProgress=progress;
             if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} CAMPAIGN CLEARS RECORDED`;

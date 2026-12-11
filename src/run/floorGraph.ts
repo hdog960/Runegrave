@@ -96,18 +96,18 @@ function shuffle<T>(values: readonly T[], rng: SeededRng): T[] {
 
 export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|PlayableRealmId,generation:FloorGeneration=FLOOR_GENERATION,branch?:CampaignBranch): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
-  if(branch&&(generation<5||scenario||number===1))throw new RangeError('Invalid campaign branch');
+  const chapter=scenario?undefined:campaignChapter(number,generation,branch);
+  if(branch&&!chapter)throw new RangeError('Invalid campaign branch');
   if(isChallenge(scenario)){
     if(number!==1||seed!==challengeDefinition(scenario).seed)throw new RangeError('Invalid challenge floor');
     return createChallengeFloor(scenario);
   }
   const realm=isPlayableRealm(scenario)?scenario:undefined;
   if(scenario&&(!realm||number!==1))throw new RangeError('Invalid realm floor');
-  const chapter=scenario?undefined:campaignChapter(number,branch);
   const ending=campaignEndingIn(chapter);
   const crossing=chapter==='frost-crossing';
   const biome=realm??(crossing?'niflheim':undefined);
-  const floorSeed=realm?`${seed}::${realm}`:crossing?`${seed}::campaign-frost-crossing`:campaignFloorSeed(seed,number,generation);
+  const floorSeed=realm?`${seed}::${realm}`:campaignFloorSeed(seed,number,generation,branch);
   const underworld=chapter==='halls-of-hel';
   const layout = rngStream(floorSeed, 'descent:layout');
   const realmFloor=biome?REALM_FLOORS[biome]:undefined;

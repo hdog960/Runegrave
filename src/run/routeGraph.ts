@@ -4,7 +4,7 @@ import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 export const CAMPAIGN_CHAPTERS={
   rootvault:{title:'Rootvault',gate:'ROOTVAULT'},
   'ashen-vault':{title:'Ashen Vault',gate:'ASHEN STAIR'},
-  'frost-crossing':{title:'Frost Crossing',gate:'FROST PASS',biome:'niflheim'},
+  'frost-crossing':{title:'Frost Crossing',gate:'FROST PASS',biome:'niflheim',seedSuffix:'campaign-frost-crossing'},
   'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim'}
 } as const;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
@@ -12,6 +12,7 @@ export type CampaignBranch='frost-crossing';
 export type RoutePrerequisite='niflheim';
 type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:RoutePrerequisite;minGeneration?:FloorGeneration}>;
 export type CampaignExitDoor=Readonly<{direction:ExitDirection;edge?:RouteEdge}>;
+type CampaignStep=Readonly<{chapter:CampaignChapter;branch?:CampaignBranch}>;
 
 export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]>>={
   rootvault:[{to:'ashen-vault'},{to:'frost-crossing',branch:'frost-crossing',requires:'niflheim',minGeneration:5}],
@@ -22,10 +23,26 @@ export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]
 
 export const isCampaignBranch=(value:unknown):value is CampaignBranch=>value==='frost-crossing';
 
-export function campaignChapter(floor:number,branch?:CampaignBranch):CampaignChapter|undefined {
-  if(floor===1)return 'rootvault';
-  if(floor===2)return branch??'ashen-vault';
-  if(floor===3)return 'halls-of-hel';
+export function campaignPath(generation:FloorGeneration,branch?:CampaignBranch):readonly CampaignStep[] {
+  const path:CampaignStep[]=[];
+  let chapter:CampaignChapter|undefined='rootvault';
+  let enteredBranch:CampaignBranch|undefined;
+  while(chapter){
+    if(path.some(step=>step.chapter===chapter))throw new RangeError('Campaign path contains a cycle');
+    path.push({chapter,branch:enteredBranch});
+    const edges:readonly RouteEdge[]=CAMPAIGN_EDGES[chapter];
+    const eligible=edges.filter(edge=>generation>=(edge.minGeneration??1));
+    // A saved branch records a past choice. Its original unlock is checked only at the gate.
+    const next=(branch&&!enteredBranch?eligible.find(edge=>edge.branch===branch):undefined)??eligible.find(edge=>!edge.branch);
+    enteredBranch=next?.branch??enteredBranch;
+    chapter=next?.to;
+  }
+  return path;
+}
+
+export function campaignChapter(floor:number,generation:FloorGeneration,branch?:CampaignBranch):CampaignChapter|undefined {
+  const step=campaignPath(generation,branch)[floor-1];
+  if(step&&step.branch===branch)return step.chapter;
 }
 
 export function campaignExits(chapter:CampaignChapter,generation:FloorGeneration,unlocked:readonly RoutePrerequisite[]):readonly RouteEdge[] {

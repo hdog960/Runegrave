@@ -37,6 +37,7 @@ jobs:
       - run: python scripts/v010_browser_audit.py && python scripts/play_seeded_floor.py
       - run: python scripts/play_seeded_floor.py --challenge ember-watch
       - run: python scripts/play_seeded_floor.py --realm niflheim --seed ice-1
+      - run: python scripts/play_seeded_floor.py --realm niflheim --seed ice-2 --require-route
       - run: python scripts/play_seeded_floor.py --realm svartalfheim --seed forge-0
       - uses: actions/upload-artifact@v4
         if: always()

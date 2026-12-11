@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
+arguments.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
 arguments.add_argument('--seed', default='first-descent')
 arguments.add_argument('--challenge')
 arguments.add_argument('--realm')
@@ -465,7 +466,8 @@ worker=Thread(target=server.serve_forever,daemon=True)
 worker.start()
 try:
     with sync_playwright() as playwright:
-        browser=playwright.chromium.launch(headless=True,args=['--no-sandbox'])
+        browser_type=getattr(playwright,options.engine)
+        browser=browser_type.launch(headless=True,args=['--no-sandbox'] if options.engine=='chromium' else [])
         context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,reduced_motion='reduce',service_workers='block')
         page=context.new_page()
         errors=[]

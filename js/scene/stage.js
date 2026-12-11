@@ -111,7 +111,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let generation = FLOOR_GENERATION;
     let branch;
     let exitDoors = [];
-    const floorTotal = () => scenario ? 1 : campaignFloorCount(generation);
+    const floorTotal = () => scenario ? 1 : campaignFloorCount(generation, branch);
     const inHel = () => biome() === 'helheim' || floor?.chapter === 'halls-of-hel';
     const completedEndings = new Set();
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];

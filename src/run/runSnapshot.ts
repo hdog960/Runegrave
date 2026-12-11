@@ -17,7 +17,7 @@ import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
-import { campaignEndingFor, campaignFloorCount } from './campaign.js';
+import { campaignEndingFor } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, type FloorGeneration } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
@@ -158,7 +158,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
         Boolean(tactics.rage)!==Boolean(tactics.rageTime))return;
     }
     const floorNumber=value.floorNumber??1;
-    if(!whole(floorNumber,1,campaignFloorCount(generation))||value.branch&&(floorNumber===1||generation<5))return;
+    if(!whole(floorNumber,1))return;
     const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch);
     const biome=value.challenge?challengeDefinition(value.challenge).theme:floor.biome;
     if(value.frost!==undefined&&!finite(value.frost,0,biome==='niflheim'?FROST_DURATION:0))return;

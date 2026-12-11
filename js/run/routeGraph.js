@@ -2,7 +2,7 @@ import { EXIT_DIRECTIONS } from './wayfinding.js';
 export const CAMPAIGN_CHAPTERS = {
     rootvault: { title: 'Rootvault', gate: 'ROOTVAULT' },
     'ashen-vault': { title: 'Ashen Vault', gate: 'ASHEN STAIR' },
-    'frost-crossing': { title: 'Frost Crossing', gate: 'FROST PASS', biome: 'niflheim' },
+    'frost-crossing': { title: 'Frost Crossing', gate: 'FROST PASS', biome: 'niflheim', seedSuffix: 'campaign-frost-crossing' },
     'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim' }
 };
 export const CAMPAIGN_EDGES = {
@@ -12,13 +12,27 @@ export const CAMPAIGN_EDGES = {
     'halls-of-hel': []
 };
 export const isCampaignBranch = (value) => value === 'frost-crossing';
-export function campaignChapter(floor, branch) {
-    if (floor === 1)
-        return 'rootvault';
-    if (floor === 2)
-        return branch ?? 'ashen-vault';
-    if (floor === 3)
-        return 'halls-of-hel';
+export function campaignPath(generation, branch) {
+    const path = [];
+    let chapter = 'rootvault';
+    let enteredBranch;
+    while (chapter) {
+        if (path.some(step => step.chapter === chapter))
+            throw new RangeError('Campaign path contains a cycle');
+        path.push({ chapter, branch: enteredBranch });
+        const edges = CAMPAIGN_EDGES[chapter];
+        const eligible = edges.filter(edge => generation >= (edge.minGeneration ?? 1));
+        // A saved branch records a past choice. Its original unlock is checked only at the gate.
+        const next = (branch && !enteredBranch ? eligible.find(edge => edge.branch === branch) : undefined) ?? eligible.find(edge => !edge.branch);
+        enteredBranch = next?.branch ?? enteredBranch;
+        chapter = next?.to;
+    }
+    return path;
+}
+export function campaignChapter(floor, generation, branch) {
+    const step = campaignPath(generation, branch)[floor - 1];
+    if (step && step.branch === branch)
+        return step.chapter;
 }
 export function campaignExits(chapter, generation, unlocked) {
     return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1) && (!edge.requires || unlocked.includes(edge.requires)));

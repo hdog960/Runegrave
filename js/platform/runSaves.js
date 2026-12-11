@@ -1,4 +1,4 @@
-import { CAMPAIGN_FLOORS, campaignEndingFor } from '../run/campaign.js';
+import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex } from '../run/codex.js';
 export const RUN_SAVE_SCHEMA = 2;
 const DATABASE = 'runegrave-progress';
@@ -74,7 +74,6 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
             runs.put(saved, slot);
             const { realm, challenge, boss, attempt, branch } = snapshot;
             const completed = snapshot.outcome === 'complete' && !!boss;
-            const enteredHel = !realm && !challenge && !branch && snapshot.floorNumber === CAMPAIGN_FLOORS && (snapshot.generation ?? 1) >= 3;
             const existing = profiles.get(PROFILE_KEY);
             existing.onsuccess = () => {
                 const previous = existing.result ?? EMPTY_PROGRESS;
@@ -99,7 +98,7 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                 const character = snapshot.character ?? 'wayfarer';
                 const victories = profile.victories && typeof profile.victories === 'object' ? profile.victories : {};
                 const newVictory = completed && !Object.hasOwn(victories, attempt);
-                const newAshen = enteredHel && !profile.ashenClears?.[character];
+                const newAshen = !profile.ashenClears?.[character] && clearedAshenVault(snapshot);
                 const ending = campaignEndingFor(snapshot);
                 const newEnding = ending && !profile.endingVictories?.[ending] ? ending : undefined;
                 const newRoute = branch && completed && !profile.routeVictories?.[branch];

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.2 — Campaign chapter progression
+
+Chapter order, save validation, and the Ashen Vault hero unlock now follow the campaign graph. A compatibility check matched 1,200 floors against v0.40.1, including the original two-floor runs and Frost Crossing. Both builds use the same save schema and generation IDs.
+
 ## v0.40.1 — Campaign exits and ending records
 
 Campaign gates now take their destination and label from the same data. The ending catalog supplies the final guardian, story, Codex mark, and starting relic earned for later runs. The Rootvault and Ashen Vault path and Frost Crossing still converge in Helheim. The v0.39 player review build remains available while the Asgard content milestone awaits Gate B feedback.

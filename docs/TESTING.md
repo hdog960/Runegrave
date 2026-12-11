@@ -1,4 +1,12 @@
+## v0.40.2 — Campaign chapter progression
+
+- 455 Node tests passed. The route tests cover all five generations, reject a save that claims Frost Crossing before its gate, and check Ashen Vault unlock credit against the chapters actually passed.
+- A direct comparison of 1,200 floor graphs against v0.40.1 matched the full layouts, encounters, rewards, and guardians on both campaign routes.
+- Chromium completed both campaign routes, restored the Frost Crossing save after reload, and kept its victory separate from Ashen Vault unlock credit. The CI workflow now runs that branch playthrough. Chromium also passed the input, backup, offline recovery, and First Soul comparison audit.
+- Linux WebKit completed Frost Crossing, resumed the branch after reload, and earned its Codex mark. Chromium and Linux WebKit restored a live save after an approved v0.40.1 to v0.40.2 update and offline reload. Chromium also passed the direct update from the v0.39 preview build.
+
 ## v0.40.1 — Campaign exits and ending records
+
 - 453 Node tests passed. The 800-seed door audit exercises the production door assignment. Ending tests check chapter, guardian, and completion state, and keep challenge and side-realm finishes separate from campaign endings.
 - Chromium cleared the Ashen Vault and Frost Crossing routes through Helheim. The alternate route resumed after reload and earned its Codex mark. The Ashen Vault run verified the Loose Thread reward in a new campaign.
 - The Chromium input, backup, offline recovery, and First Soul comparison audit passed. Chromium and Linux WebKit kept the v0.39 save active until the player approved the v0.40.1 update, then restored it after the HTTP origin went offline.

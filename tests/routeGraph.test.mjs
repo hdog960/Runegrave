@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { HostileEncounter, walkableRoute } from '../dist/js/enemies/encounters.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { makeRootvaultWorld } from '../dist/js/physics/world.js';
+import { campaignFloorSeed } from '../dist/js/run/campaign.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
-import { CAMPAIGN_CHAPTERS, campaignChapter, campaignExitDoors, campaignExits } from '../dist/js/run/routeGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignChapter, campaignExitDoors, campaignExits, campaignPath } from '../dist/js/run/routeGraph.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('Frost Crossing requires a Niflheim clear and both branch choices can reach Helheim',()=>{
@@ -18,9 +19,21 @@ test('Frost Crossing requires a Niflheim clear and both branch choices can reach
   assert.deepEqual(destinations('ashen-vault',5,[]),['halls-of-hel']);
   assert.deepEqual(destinations('frost-crossing',5,['niflheim']),['halls-of-hel']);
   assert.deepEqual(destinations('halls-of-hel',5,['niflheim']),[]);
-  assert.equal(campaignChapter(2),'ashen-vault');
-  assert.equal(campaignChapter(2,'frost-crossing'),'frost-crossing');
   assert.equal(CAMPAIGN_CHAPTERS['frost-crossing'].biome,'niflheim');
+});
+
+test('saved route chapters and seed identities follow the edges available in each generation',()=>{
+  const chapters=(generation,branch)=>campaignPath(generation,branch).map(step=>step.chapter);
+  for(const generation of [1,2])assert.deepEqual(chapters(generation),['rootvault','ashen-vault']);
+  for(const generation of [3,4,5])assert.deepEqual(chapters(generation),['rootvault','ashen-vault','halls-of-hel']);
+  const branch='frost-crossing';
+  assert.deepEqual(chapters(5,branch),['rootvault','frost-crossing','halls-of-hel']);
+  assert.equal(campaignChapter(1,5,branch),undefined);
+  assert.equal(campaignChapter(2,4,branch),undefined);
+  assert.equal(campaignChapter(2,5,branch),'frost-crossing');
+  assert.equal(campaignChapter(3,5,branch),'halls-of-hel');
+  assert.equal(campaignFloorSeed('glacier',2,5,branch),'glacier::campaign-frost-crossing');
+  assert.equal(campaignFloorSeed('glacier',3,5,branch),'glacier::campaign-floor:3');
 });
 
 test('800 seeded runs keep both chapter doors reachable and preserve older main routes',()=>{
@@ -66,6 +79,8 @@ test('branch saves restore the correct guardian, reject invalid routes, and work
   assert.equal(parseRunSnapshot(snapshot).branch,branch);
   assert.equal(parseRunSnapshot({...snapshot,branch:undefined}),undefined);
   assert.equal(parseRunSnapshot({...snapshot,generation:4}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,floorNumber:'2'}),undefined);
+  assert.equal(parseRunSnapshot({...snapshot,floorNumber:4}),undefined);
   assert.equal(parseRunSnapshot({...snapshot,branch:'unreachable'}),undefined);
   assert.throws(()=>createFloorGraph(seed,1,undefined,5,branch),/Invalid campaign branch/);
   const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');

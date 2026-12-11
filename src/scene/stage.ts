@@ -119,7 +119,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let generation:FloorGeneration=FLOOR_GENERATION;
   let branch:CampaignBranch|undefined;
   let exitDoors:CampaignExitDoor[]=[];
-  const floorTotal=()=>scenario?1:campaignFloorCount(generation);
+  const floorTotal=()=>scenario?1:campaignFloorCount(generation,branch);
   const inHel=()=>biome()==='helheim'||floor?.chapter==='halls-of-hel';
   const completedEndings=new Set<CampaignEndingId>();
   let challengeUnlocks=seeds?.completedChallenges?.()??[];

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
-import { CAMPAIGN_FLOORS, campaignFloorCount, campaignFloorSeed } from '../dist/js/run/campaign.js';
+import { campaignFloorCount, campaignFloorSeed, clearedAshenVault } from '../dist/js/run/campaign.js';
 import { CHARACTER_CATALOG, availableCharacters, brynjaUnlocked, grantCharacterProtection } from '../dist/js/content/characters.js';
 import { FirstSoulInventory } from '../dist/js/run/firstSoul.js';
 import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
@@ -15,7 +15,7 @@ import { makeRootvaultWorld } from '../dist/js/physics/world.js';
 
 test('campaign uses three reproducible floors and preserves the original first-floor seed identity',()=>{
   const seed='campaign-audit';
-  assert.equal(CAMPAIGN_FLOORS,3);
+  assert.equal(campaignFloorCount(5),3);
   assert.equal(campaignFloorCount(2),2);
   assert.equal(campaignFloorSeed(seed,1),seed);
   assert.throws(()=>campaignFloorSeed(seed,3,2),RangeError);
@@ -28,6 +28,16 @@ test('campaign uses three reproducible floors and preserves the original first-f
   assert.notEqual(first.rooms[first.boss].boss,'ash-vowguard');
   assert.deepEqual(second,createFloorGraph(seed,2));
   assert.notDeepEqual(first.rooms,second.rooms);
+});
+
+test('Ashen Vault credit follows the chapters the current run has passed',()=>{
+  assert.equal(clearedAshenVault({floorNumber:2,generation:5}),false);
+  assert.equal(clearedAshenVault({floorNumber:3,generation:5}),true);
+  assert.equal(clearedAshenVault({floorNumber:3,generation:3}),true);
+  assert.equal(clearedAshenVault({floorNumber:3,generation:2}),false);
+  assert.equal(clearedAshenVault({floorNumber:3,generation:5,branch:'frost-crossing'}),false);
+  assert.equal(clearedAshenVault({floorNumber:3,generation:5,realm:'niflheim'}),false);
+  assert.equal(clearedAshenVault({floorNumber:3,generation:5,challenge:'ember-watch'}),false);
 });
 
 test('Brynja unlocks on an Ash Vowguard clear and keeps a separate run with heavier, slower shots',()=>{
