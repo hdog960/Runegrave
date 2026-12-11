@@ -34,7 +34,7 @@ const SHAPES:Readonly<Record<WoundKind,readonly (readonly [number,number,number,
 export function woundKind(source:string|null|undefined):WoundKind{
  if(typeof source!=='string')return 'unknown';
  if(source.startsWith('enemy:'))return 'contact';
- if(source==='east-ember'||source==='west-ember'||source.startsWith('chamber-ember:'))return 'ember';
+ if(source==='east-ember'||source==='west-ember'||source==='rune-bomb'||source.startsWith('chamber-ember:'))return 'ember';
  if(source.startsWith('soulshot:'))return 'projectile';
  return 'unknown';
 }

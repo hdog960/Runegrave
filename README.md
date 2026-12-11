@@ -1,3 +1,9 @@
+## v0.12.0 candidate — Rootvault resources
+
+Pick up silver, keys, bombs, and healing as you explore. Press **USE** beside a chest or the locked hoard door. Iron chests and the hoard each cost one key. Press **BOMB** during an encounter and step clear of the blast. Both actions and the resource counters are on the side grips. The keyboard shortcuts are **E** and **B**.
+
+Open `?seed=first-descent` to replay the qualified floor. See [the development ledger](docs/DEVELOPMENT_PROGRESS.md) for the candidate and next milestone.
+
 ## v0.11.0 candidate — Rootvault chamber geometry
 
 Seeded combat rooms now use ten authored layouts across standard, long, wide, and double chambers. Stone fixtures block movement and shots. Ember runes warn before activating, and the camera fits the whole arena inside the central display. The early chambers draw lighter encounters and leave ember traps for later rooms.

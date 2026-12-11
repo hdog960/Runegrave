@@ -2,6 +2,8 @@
  * All elements are world-space props, never floating gameplay controls or HUD.
  */
 import type { FirstRoom,RelicDefinition } from './firstSoul.js';
+import { paintSupplyProp } from '../scene/supplyArt.js';
+import type { ChestKind } from './supplies.js';
 import type { Vec2 } from '../physics/world.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand, type PlinthId } from './sagaPlinthArt.js';
@@ -13,7 +15,7 @@ export const RELIC_PEDESTAL_BONUS=Object.freeze({
  'eir-thread':'ROOM HEAL','raven-hoard':'SILVER +3'
 } as const satisfies Record<import('./firstSoul.js').RelicId,string>);
 
-export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart';x:number;y:number;relic?:RelicDefinition;amount:number;collected:boolean};
+export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart'|'key'|'bomb'|'chest';x:number;y:number;relic?:RelicDefinition;chest?:ChestKind;amount:number;collected:boolean};
 export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:number,room:FirstRoom){
  const x=W*.5,y=Math.min(H-33,H*.39),col=room.accent;
  g.save();g.globalAlpha=.68;g.strokeStyle=col;g.lineWidth=1.1;
@@ -27,6 +29,10 @@ export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:nu
 }
 export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop[],t:number,hero?:Vec2,reducedMotion=false){
  for(const drop of drops){if(drop.collected)continue;
+  if(drop.kind==='key'||drop.kind==='bomb'||drop.kind==='chest'){
+    paintSupplyProp(g,drop,drop.kind,drop.chest,drop.amount);
+    continue;
+  }
   const pulse=reducedMotion?.65:.55+.2*Math.sin(t*3+drop.x*.03);
   const col=drop.kind==='relic'?'#dbb576':drop.kind==='silver'?'#bfdcc7':'#e2a6a0';
   g.save();g.translate(drop.x,drop.y);g.globalAlpha=.8;
@@ -60,7 +66,7 @@ export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop
   }else{
     g.fillText(drop.kind==='heart'?'♥':'ᚠ',0,5+bob);
     g.fillStyle='#f0dfb6';g.font='bold 7px system-ui,sans-serif';
-    g.fillText(drop.kind==='heart'?'HEAL':'SILVER',0,-19);
+    g.fillText(drop.kind==='heart'?(drop.amount>2?'GREATER HEAL':'HEAL'):(drop.amount>4?'SILVER CACHE':'SILVER'),0,-19);
   }
   g.restore();
  }

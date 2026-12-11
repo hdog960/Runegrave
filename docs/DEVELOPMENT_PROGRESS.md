@@ -6,8 +6,9 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | --- | --- | --- |
 | v0.01–v0.09 First Soul | Playable technical baseline | v0.09.48 source, Pages artifacts, 319 historical tests, and Chromium input and offline qualification. Gate A owner acceptance is open. |
 | v0.10 Seeded floor graphs | Implemented and locally verified | `07d0b43`, a 5,000-seed graph sweep, 323 passing tests, a Chromium run through the Warden, and offline seed replay. |
-| v0.11 Room geometry and encounter variety | Implemented and locally verified | Ten authored variants, weighted encounters across four shape classes, a 1,000-seed budget check, 328 passing tests, and Chromium entry and resize checks across all four shapes. |
-| v0.12 Pickups and inventory resources | Next | Keys, bombs, chests, resource-driven doors, additional pickup types, and exterior counters. |
+| v0.11 Room geometry and encounter variety | Implemented and locally verified | `4ba35ed`, ten authored variants, weighted encounters across four shape classes, a 1,000-seed budget check, 328 passing tests, and Chromium entry and resize checks across all four shapes. |
+| v0.12 Pickups and inventory resources | Implemented and locally verified | Three chest types, keys, bombs, hoard locks, 332 passing tests, and a complete Chromium resource playthrough. |
+| v0.13 Multiple health types | Next | Spirit protection, Cursed retaliation, Bone containers, healing conversion, and an exterior health readout. |
 
 ## Open qualification
 

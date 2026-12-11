@@ -1,13 +1,13 @@
+import { paintSupplyProp } from '../scene/supplyArt.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand } from './sagaPlinthArt.js';
-/** Mechanics-accurate runic pedestal engraving for all eight real relics. */
-export const RELIC_PEDESTAL_BONUS=Object.freeze({
- 'wyrd-fang':'DMG +1','skald-drum':'FIRE +20%',
- 'storm-feather':'BOLT +25%','hugin-lens':'REACH +30%',
- 'ash-anchor':'PUSH +70%','shieldroot':'HEART +1',
- 'eir-thread':'ROOM HEAL','raven-hoard':'SILVER +3'
+/** Mechanics-accurate small engravings: exact values from the eight functional relics. */
+export const RELIC_PEDESTAL_BONUS = Object.freeze({
+    'wyrd-fang': 'DMG +1', 'skald-drum': 'FIRE +20%',
+    'storm-feather': 'BOLT +25%', 'hugin-lens': 'REACH +30%',
+    'ash-anchor': 'PUSH +70%', 'shieldroot': 'HEART +1',
+    'eir-thread': 'ROOM HEAL', 'raven-hoard': 'SILVER +3'
 });
-
 export function paintRoomSigil(g, W, H, t, room) {
     const x = W * .5, y = Math.min(H - 33, H * .39), col = room.accent;
     g.save();
@@ -43,6 +43,10 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
     for (const drop of drops) {
         if (drop.collected)
             continue;
+        if (drop.kind === 'key' || drop.kind === 'bomb' || drop.kind === 'chest') {
+            paintSupplyProp(g, drop, drop.kind, drop.chest, drop.amount);
+            continue;
+        }
         const pulse = reducedMotion ? .65 : .55 + .2 * Math.sin(t * 3 + drop.x * .03);
         const col = drop.kind === 'relic' ? '#dbb576' : drop.kind === 'silver' ? '#bfdcc7' : '#e2a6a0';
         g.save();
@@ -86,12 +90,18 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
             g.fillStyle = crest.color;
             g.font = 'bold 7px system-ui,sans-serif';
             g.fillText(`RELIC · ${crest.label}`, 0, -33);
+            // Under-pedestal tablet avoids collision with the actual door plaque.
             const bonus = RELIC_PEDESTAL_BONUS[drop.relic.id];
-            g.fillStyle = '#0b1b1dcc'; g.fillRect(-41, 23, 82, 12);
-            g.fillStyle = '#cfe8ce'; g.font = 'bold 8px system-ui,sans-serif'; g.fillText(bonus, 0, 32);
-            for (const side of [-1, 1]) {
-                g.fillStyle = crest.color; g.fillRect(side * 37 - 1, 24, 3, 9);
-                g.fillStyle = '#efd9a3'; g.fillRect(side * 37, 26, 1, 4);
+            g.fillStyle = '#0b1b1dcc';
+            g.fillRect(-41, 23, 82, 12);
+            g.fillStyle = '#cfe8ce';
+            g.font = 'bold 8px system-ui,sans-serif';
+            g.fillText(bonus, 0, 32);
+            for (const s of [-1, 1]) {
+                g.fillStyle = crest.color;
+                g.fillRect(s * 37 - 1, 24, 3, 9);
+                g.fillStyle = '#efd9a3';
+                g.fillRect(s * 37, 26, 1, 4);
             }
             g.strokeStyle = '#eacb89';
             g.lineWidth = 1.4;
@@ -105,7 +115,7 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
             g.fillText(drop.kind === 'heart' ? '♥' : 'ᚠ', 0, 5 + bob);
             g.fillStyle = '#f0dfb6';
             g.font = 'bold 7px system-ui,sans-serif';
-            g.fillText(drop.kind === 'heart' ? 'HEAL' : 'SILVER', 0, -19);
+            g.fillText(drop.kind === 'heart' ? (drop.amount > 2 ? 'GREATER HEAL' : 'HEAL') : (drop.amount > 4 ? 'SILVER CACHE' : 'SILVER'), 0, -19);
         }
         g.restore();
     }

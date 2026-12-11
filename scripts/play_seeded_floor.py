@@ -1,0 +1,259 @@
+"""Play a seeded floor with normal stick and keyboard input in Chromium.
+
+The test-only observer reads the production stage state without changing it.
+"""
+from datetime import datetime, timedelta, timezone
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+SEED = 'first-descent'
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def state(page):
+    return page.evaluate('''() => {
+      const result = window.__floorAudit();
+      const d = document.querySelector('#gameplay-canvas').dataset;
+      return {...result, id:d.floorRoom, mode:d.room, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
+              phase:d.roomPhase, bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, ready:document.documentElement.dataset.doorReady==='true'};
+    }''')
+
+
+def step(page, move=None, aim=None, ms=120):
+    page.evaluate('''([move, aim]) => {
+      for (const [index, [selector, vector]] of [['#move-rune-disc',move],['#aim-rune-disc',aim]].entries()) {
+        const pad = document.querySelector(selector), rect=pad.getBoundingClientRect();
+        const held = pad.dataset.held==='true';
+        if (!vector&&!held) continue;
+        const [x,y] = vector||[0,0], mag=Math.hypot(x,y)||1;
+        const span=Math.min(rect.width,rect.height)*.56;
+        const type=vector?(held?'pointermove':'pointerdown'):'pointerup';
+        pad.dispatchEvent(new PointerEvent(type, {bubbles:true,cancelable:true,pointerId:61+index,
+           pointerType:'touch',isPrimary:index===0,clientX:rect.left+rect.width/2+x/mag*span,
+           clientY:rect.top+rect.height/2+y/mag*span}));
+      }
+    }''', [move, aim])
+    page.clock.run_for(ms)
+
+
+def navigate(page, target, purpose):
+    before = state(page)
+    for _ in range(100):
+        current = state(page)
+        if current['id'] != before['id'] or current['mode']=='complete':
+            assert purpose=='door', (before, current)
+            break
+        if page.locator('#relic-reveal-continue').is_visible():
+            page.locator('#relic-reveal-continue').click()
+        if purpose=='near' and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < 20:
+            break
+        if purpose=='drop' and not any(drop['id']==target['id'] and not drop['collected'] for drop in current['drops']):
+            break
+        vector = page.evaluate('''([actor,target]) => {
+          const {makeRootvaultWorld,makeChamberWorld,walkableRoute,isPositionFree} = window.floorTools;
+          const world=actor.geometry?makeChamberWorld(actor.geometry):makeRootvaultWorld(actor.gridWidth,actor.gridHeight);
+          const route = walkableRoute(world,actor,target);
+          const candidates = [target,...route.slice(1,7).reverse()];
+          for (const candidate of candidates) {
+            const dx = candidate.x-actor.x, dy=candidate.y-actor.y, length=Math.hypot(dx,dy);
+            if(length<.6)continue;
+            const span = Math.min(length,12);
+            const clear=[.25,.5,.75,1].every(q=>isPositionFree(world,{x:actor.x+dx/length*span*q,y:actor.y+dy/length*span*q}));
+            if(clear)return [dx,dy,span];
+          }
+          return null;
+        }''',[current,target])
+        assert vector, (purpose, target, current)
+        step(page,vector[:2],ms=max(17,int(vector[2]/104*1000)))
+    else:
+        raise AssertionError((purpose,target,state(page)))
+    step(page,ms=17)
+
+
+def fight(page):
+    for _ in range(180):
+        current = state(page)
+        assert not current['health']['dead'], current
+        if current['phase']=='gate':
+            step(page,ms=17)
+            return
+        vector = page.evaluate('''(current) => {
+          const {makeRootvaultWorld, makeChamberWorld, isPositionFree, walkableRoute} = window.floorTools;
+          const {x,y,gridHeight,gridWidth,geometry,encounter}=current;
+          const world=geometry?makeChamberWorld(geometry):makeRootvaultWorld(gridWidth,gridHeight);
+          const enemies=encounter.enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+          const clear=(dx,dy,span,radius)=>[.25,.5,.75,1].every(q=>isPositionFree(world,{x:x+dx*span*q,y:y+dy*span*q},radius));
+          const visible=enemies.find(e=>{
+            const len=Math.hypot(e.x-x,e.y-y);
+            return len<270&&clear((e.x-x)/len,(e.y-y)/len,len*.97,3);
+          });
+          const e=visible||enemies[0];
+          if(!e)return [null,null];
+          const dx=e.x-x,dy=e.y-y,len=Math.hypot(dx,dy);
+          const direction=[dx/len,dy/len];
+          if(!visible){
+            const route=walkableRoute(world,current,e);
+            const next=route.slice(1,8).reverse().find(p=>{
+              const dx=p.x-x,dy=p.y-y,span=Math.hypot(dx,dy);
+              return span>3&&clear(dx/span,dy/span,Math.min(span,12),10);
+            });
+            if(next)return [[next.x-x,next.y-y],direction];
+          }
+          const choices=[[0,0],[1,0],[-1,0],[0,-1],[0,1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707]];
+          const score=([a,b])=>{
+            if(!clear(a,b,16,10))return -Infinity;
+            const px=x+a*18,py=y+b*18;
+            const spacing=Math.min(...enemies.map(e=>Math.hypot(e.x-px,e.y-py)));
+            const dodge=Math.min(100,...encounter.projectiles.map(bolt=>{
+              const bx=bolt.x+bolt.dx*bolt.speed*.16,by=bolt.y+bolt.dy*bolt.speed*.16;
+              return Math.hypot(bx-px,by-py);
+            }));
+            const targetDistance=Math.hypot(e.x-px,e.y-py);
+            return Math.min(75,spacing)*1.45+Math.min(45,dodge)*2-Math.abs(targetDistance-88)*.45
+              +(!visible&&targetDistance<len?10:0)-Math.abs(py-gridHeight*.63)*.18;
+          };
+          choices.sort((a,b)=>score(b)-score(a));
+          const [mx,my]=choices[0];
+          return [mx||my?[mx,my]:null,direction];
+        }''',current)
+        step(page,*vector,ms=120)
+    raise AssertionError(('Combat did not finish',state(page)))
+
+
+def loot(page, kind):
+    current = state(page)
+    if kind=='heart' and current['health']['units']==current['health']['maxUnits']:
+        return
+    for drop in current['drops']:
+        if not drop['collected'] and drop['kind']==kind:
+            navigate(page,drop,'drop')
+    if page.locator('#relic-reveal-continue').is_visible():
+        page.locator('#relic-reveal-continue').click()
+
+
+def door(page, direction, purpose='door'):
+    target = page.evaluate('''([seed,id,height,direction]) => {
+      const {createFloorGraph,placeFloorDoors,makeRootvaultWorld,makeChamberWorld,EXIT_DIRECTIONS}=window.floorTools;
+      const room=createFloorGraph(seed).rooms[id];
+      const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
+      const directions=EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish);
+      const door=placeFloorDoors(room.geometry?makeChamberWorld(room.geometry):makeRootvaultWorld(420,height),directions).find(door=>door.direction===direction);
+      return door.point;
+    }''',[SEED,state(page)['id'],state(page)['gridHeight'],direction])
+    navigate(page,target,purpose)
+
+
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT/'dist')))
+worker=Thread(target=server.serve_forever,daemon=True)
+worker.start()
+try:
+    with sync_playwright() as playwright:
+        browser=playwright.chromium.launch(headless=True,args=['--no-sandbox'])
+        context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,reduced_motion='reduce',service_workers='block')
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        def read_only_snapshot(route):
+            response=route.fetch()
+            route.fulfill(response=response,body=response.text()+'''
+              window.__floorAudit = () => ({...stage.getActor(), drops:stage.getDrops(),
+                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), inventory:stage.getInventory(), supplies:stage.getSupplies()});
+            ''')
+        page.route('**/js/main.js',read_only_snapshot)
+        start=datetime.now(timezone.utc)
+        page.clock.install(time=start)
+        page.clock.pause_at(start+timedelta(seconds=1))
+        url=f'http://127.0.0.1:{server.server_port}/?seed={SEED}'
+        page.goto(url)
+        page.locator('#guide-start-btn').click()
+        page.evaluate('''async () => {
+          const [graph,doors,world,encounters,wayfinding,geometry]=await Promise.all([
+            './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
+            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js'
+          ].map(path=>import(path)));
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry};
+        }''')
+        graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed)',SEED)
+        room=graph['rooms'][graph['start']]
+        assert state(page)['id']==room['id']
+        door(page,room['forward'])
+        for depth in range(1,9):
+            current=state(page)
+            room=graph['rooms'][current['id']]
+            assert room['depth']==depth
+            if depth==2:
+                before=state(page)
+                page.keyboard.press('b')
+                assert state(page)['supplies']['bombs']==before['supplies']['bombs']-1
+                assert state(page)['bombState']=='fuse'
+                for _ in range(10):
+                    step(page,ms=100)
+                assert state(page)['bombState']=='blast'
+                assert state(page)['health']['source']=='rune-bomb', state(page)
+            fight(page)
+            for kind in ('heart','relic','silver','key','bomb'):
+                loot(page,kind)
+            chest=next((drop for drop in state(page)['drops'] if drop['kind']=='chest'),None)
+            if chest:
+                navigate(page,chest,'near')
+                before=state(page)['supplies']['keys']
+                page.keyboard.press('e')
+                expected=before-int(chest['chest']=='iron')
+                assert state(page)['supplies']['keys']==expected
+                assert any(drop['id'].startswith(chest['id']+':') for drop in state(page)['drops'])
+                page.keyboard.press('e')
+                assert state(page)['supplies']['keys']==expected
+                for kind in ('heart','silver','bomb'):
+                    loot(page,kind)
+            for direction,target in room['doors'].items():
+                if graph['rooms'][target]['kind']=='treasure':
+                    before=state(page)
+                    door(page,direction,'near')
+                    assert state(page)['id']==room['id']
+                    assert state(page)['hoardUnlocked']=='false'
+                    page.keyboard.press('e')
+                    assert state(page)['supplies']['keys']==before['supplies']['keys']-1
+                    assert state(page)['hoardUnlocked']=='true'
+                    door(page,direction)
+                    assert state(page)['mode']=='treasure'
+                    loot(page,'relic')
+                    assert len(state(page)['inventory']['relics'])==len(before['inventory']['relics'])+1
+                    chest=next(drop for drop in state(page)['drops'] if drop['kind']=='chest')
+                    navigate(page,chest,'near')
+                    page.keyboard.press('e')
+                    loot(page,'silver')
+                    back=next(iter(graph['rooms'][target]['doors']))
+                    door(page,back)
+                    assert state(page)['id']==room['id'] and not state(page).get('encounter')
+                    door(page,direction)
+                    assert state(page)['supplies']['keys']==before['supplies']['keys']-1
+                    assert next(drop for drop in state(page)['drops'] if drop['id']==chest['id'])['collected']
+                    door(page,back)
+            print(f'Cleared chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
+            door(page,room['forward'])
+        current=state(page)
+        assert current['id']==graph['boss'] and current['mode']=='warden'
+        fight(page)
+        assert state(page)['encounter']['bossDefeated']
+        room=graph['rooms'][graph['boss']]
+        finish='south' if 'north' in room['doors'] else 'north'
+        door(page,finish)
+        assert page.locator('#trial-clear-overlay').is_visible(), state(page)
+        page.locator('#trial-new-run-btn').click()
+        assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==[]
+        assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'
+        assert not errors,errors
+        print('Completed seeded floor through gameplay input, including paid locks, three chest types, bomb ignition and blast, the Warden, and inventory reset.',flush=True)
+        browser.close()
+finally:
+    server.shutdown()
+    server.server_close()

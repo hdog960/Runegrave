@@ -1,3 +1,7 @@
+## v0.12.0 — Resources and chests
+
+The seeded floor has collectible keys, individual bombs and bomb bundles, silver caches, and two healing amounts. Three chest types award distinct bundles. Iron chests and the optional hoard consume one key each. The existing eight relics, ten geometry presets, 25 encounter configurations, six ordinary enemies, and Warden remain the current authored libraries.
+
 ## v0.11.0 — Authored chamber geometry
 
 The seeded floor draws eight distinct combat geometries from ten authored presets. The preset library includes four world shapes, ten sets of tangible stone fixtures, and three layouts with telegraphed ember hazards. Encounter compositions draw from the existing 25 combat configurations under depth budgets. Geometry/encounter combinations are tracked separately from authored entries.

@@ -1,3 +1,10 @@
+## v0.12.0 — Resource pickups and inventory
+
+- Added limited key and bomb inventory with controls and counters in the exterior grips.
+- Added wooden, iron, and gilded chests, silver caches, and additional healing and bomb amounts. The hoard opens with a key and stays open throughout the run.
+- Added timed bombs that damage targets within their visible radius when open floor connects the target to the blast. Bombs use the normal encounter damage and boss phase rules.
+- Added Chromium qualification of a full seeded floor driven by normal input, including locks, all chest types, bomb use, and restart.
+
 ## v0.11.0 — Authored chamber geometry
 
 - Added ten authored chamber variants spanning standard, long, wide, and double world dimensions.

@@ -1,3 +1,8 @@
+## v0.12.0 — Resource pickups and inventory
+
+- 332 Node tests passed with no skips. Coverage includes 500 seeds for key availability before the hoard, bounded inventory, bomb collision and damage, exterior actions, and cache inclusion.
+- The `first-descent` Chromium playthrough opens all three chest types with normal input, pays both one-key costs, checks that the treasure stays collected on reentry, sets off a timed bomb, defeats the Warden, and verifies inventory reset. The dedicated browser audit also verifies offline replay with the origin server stopped.
+
 ## v0.11.0 — Authored chamber geometry
 
 - 328 Node tests passed with no skips. Coverage includes the existing 5,000-seed graph sweep, 1,000 seeds for encounter budgets and weighted chamber selection, every door combination in the ten variants, minimum-scale framing math, ember timing, enemy pursuit around authored scenery, and representative high-budget spawn clearance.

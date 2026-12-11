@@ -32,7 +32,7 @@ export function woundKind(source) {
         return 'unknown';
     if (source.startsWith('enemy:'))
         return 'contact';
-    if (source === 'east-ember' || source === 'west-ember' || source.startsWith('chamber-ember:'))
+    if (source === 'east-ember' || source === 'west-ember' || source === 'rune-bomb' || source.startsWith('chamber-ember:'))
         return 'ember';
     if (source.startsWith('soulshot:'))
         return 'projectile';

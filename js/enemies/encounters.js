@@ -3,6 +3,7 @@
  * The compact central viewport is the complete arena: no concealed offscreen attacks.
  */
 import { HERO_RADIUS, isPositionFree, moveCircle, safeSpawn } from '../physics/world.js';
+import { RUNE_BOMB_DAMAGE, withinRuneBlast } from '../combat/runeBomb.js';
 export const ENEMY_KINDS = ['draugr', 'wisp', 'archer', 'charger', 'sentinel', 'shade'];
 /** Exact original six-shot casting direction. The existing enemy attack
  * counter advances only after a real shot is spawned; do not change its
@@ -227,31 +228,47 @@ export class HostileEncounter {
         for (const e of this.enemies) {
             if (!e.alive || e.state === 'hidden' || MAG(e, p) > e.radius + boltRadius)
                 continue;
-            e.hp = Math.max(0, e.hp - damage);
-            e.flash = .14;
-            if (e.kind === 'warden' && e.hp <= e.maxHp / 2 && e.phase === 1) {
-                e.phase = 2;
-                e.cooldown = .35;
-            }
-            if (e.hp === 0) {
-                e.alive = false;
-                this.kills++;
-                if (e.kind === 'warden') {
-                    this.bossDefeated = true;
-                    this.projectiles.length = 0;
-                    this.state = 'gate';
-                }
-            }
-            else if (e.kind !== 'warden' && e.kind !== 'sentinel') {
-                const pushed = moveCircle(this.world, { x: e.x, y: e.y }, { x: impactDirection.x * 75, y: impactDirection.y * 75 }, .065, e.radius);
-                if (isPositionFree(this.world, pushed, e.radius)) {
-                    e.x = pushed.x;
-                    e.y = pushed.y;
-                }
-            }
+            this.damageEnemy(e, damage, impactDirection);
             return e.id;
         }
         return null;
+    }
+    /** A bomb damages each visible enemy once, using the same death/phase pipeline as Soulbolts. */
+    blast(origin) {
+        if (this.state !== 'locked')
+            return 0;
+        let hit = 0;
+        for (const enemy of this.enemies) {
+            if (!enemy.alive || enemy.state === 'hidden' || !withinRuneBlast(this.world, origin, enemy))
+                continue;
+            this.damageEnemy(enemy, RUNE_BOMB_DAMAGE, norm(enemy.x - origin.x, enemy.y - origin.y));
+            hit++;
+        }
+        return hit;
+    }
+    damageEnemy(e, damage, impactDirection) {
+        e.hp = Math.max(0, e.hp - damage);
+        e.flash = .14;
+        if (e.kind === 'warden' && e.hp <= e.maxHp / 2 && e.phase === 1) {
+            e.phase = 2;
+            e.cooldown = .35;
+        }
+        if (e.hp === 0) {
+            e.alive = false;
+            this.kills++;
+            if (e.kind === 'warden') {
+                this.bossDefeated = true;
+                this.projectiles.length = 0;
+                this.state = 'gate';
+            }
+        }
+        else if (e.kind !== 'warden' && e.kind !== 'sentinel') {
+            const pushed = moveCircle(this.world, { x: e.x, y: e.y }, { x: impactDirection.x * 75, y: impactDirection.y * 75 }, .065, e.radius);
+            if (isPositionFree(this.world, pushed, e.radius)) {
+                e.x = pushed.x;
+                e.y = pushed.y;
+            }
+        }
     }
     move(e, dir, speed, dt) {
         const p = moveCircle(this.world, e, { x: dir.x * speed, y: dir.y * speed }, dt, e.radius);

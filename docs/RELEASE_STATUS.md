@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.12.0 — Resource pickups and inventory development candidate
+
+Keys, bombs, and the three chest types are available in seeded floors. The optional hoard consumes a key and stays open across revisits. Resource counters and actions sit on the side grips. See [testing evidence](TESTING.md) for the Chromium floor and offline runs. The next roadmap milestone is v0.13 multiple health types.
+
 ## v0.11.0 — Authored chamber geometry development candidate
 
 The seeded floor selects from ten authored combat geometries spanning four shapes. Chamber collision, entry, hazard clearance, enemy pursuit, encounter budgets, and offline loading are covered by the qualification suite. The public release record remains v0.09.48. Gate A owner artwork and native iPhone control acceptance are pending. The next development milestone is v0.12 resource pickups and inventory.

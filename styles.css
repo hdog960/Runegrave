@@ -216,3 +216,9 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 [data-descent=seeded] .floor-seed{display:block;overflow-wrap:anywhere}
 .floor-seed code{user-select:text;-webkit-user-select:text}
 #run-mode-link{text-decoration:none;display:block}
+
+.supply-hud{width:100%;display:flex;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}
+.supply-hud [data-key-count],.supply-hud [data-bomb-count]{display:none}
+[data-descent=seeded] .supply-hud [data-key-count],[data-descent=seeded] .supply-hud [data-bomb-count]{display:inline;color:#e4c896}
+[data-descent=seeded] .grip-left .etched-line{display:none}
+.rune-key:not(:disabled){cursor:pointer;color:#f4ddaa;border-color:#be9d63}
