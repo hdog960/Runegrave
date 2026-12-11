@@ -1,3 +1,4 @@
+import { CHALLENGE_IDS, challengeDefinition } from '../dist/js/content/challenges.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -58,8 +59,9 @@ test('all seeded boss identities are reachable and stable across replay', () => 
       seen.add(forest.rooms[forest.boss].boss);
     }
   }
+  for(const id of CHALLENGE_IDS)seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,19);
+  assert.equal(seen.size,20);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {

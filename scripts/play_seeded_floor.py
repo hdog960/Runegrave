@@ -23,6 +23,7 @@ arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
 arguments.add_argument('--require-roster',action='store_true')
+arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
 if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
@@ -524,8 +525,16 @@ try:
             browser.close()
             raise SystemExit(0)
         if options.challenge:
+            expected_theme={'glacier-watch':'niflheim','forge-debt':'svartalfheim','prism-circuit':'alfheim',
+                            'bramble-oath':'vanaheim','last-lantern':'helheim'}.get(options.challenge)
+            if expected_theme:
+                assert page.locator('#gameplay-canvas').get_attribute('data-realm')==expected_theme
+            if options.capture_dir:
+                options.capture_dir.mkdir(parents=True,exist_ok=True)
+                page.screenshot(path=str(options.capture_dir/f'{options.challenge}-arena.png'))
             room=graph['rooms'][state(page)['id']]
             assert len(room['encounter']['waves'])==3
+            assert page.locator('[data-run-status]').inner_text()=='CLEAR THREE WAVES · DEFEAT THE GUARDIAN'
             fight(page)
             assert state(page)['encounter']['wave']==3
             for kind in ('heart','relic','silver','spirit','cursed','bone','bomb'):
@@ -533,6 +542,8 @@ try:
             door(page,room['forward'])
             room=graph['rooms'][graph['boss']]
             assert state(page)['encounter']['bossId']==room['boss']
+            if options.capture_dir:
+                page.screenshot(path=str(options.capture_dir/f'{options.challenge}-guardian.png'))
             fight(page)
             door(page,'south' if 'north' in room['doors'] else 'north')
             assert page.locator('#trial-clear-overlay').is_visible()

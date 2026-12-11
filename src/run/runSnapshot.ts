@@ -1,7 +1,7 @@
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
-import { CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
+import { challengeDefinition, CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
@@ -132,8 +132,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.character!==undefined&&!isCharacter(value.character))return;
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
-    if(value.frost!==undefined&&!finite(value.frost,0,value.realm==='niflheim'?FROST_DURATION:0))return;
-    if(value.rooted!==undefined&&!finite(value.rooted,0,value.realm==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
+    const biome=value.challenge?challengeDefinition(value.challenge).theme:value.realm;
+    if(value.frost!==undefined&&!finite(value.frost,0,biome==='niflheim'?FROST_DURATION:0))return;
+    if(value.rooted!==undefined&&!finite(value.rooted,0,biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     if(value.familiars!==undefined&&!validFamiliarSave(value.familiars))return;
     const discoveries=parseDiscoveries(value.discoveries);
     if(value.discoveries!==undefined&&!discoveries)return;

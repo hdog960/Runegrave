@@ -13,7 +13,37 @@ export const CHALLENGES = {
         art: 'fs-23', starterRelic: 'glimmer-horn', arenaRelic: 'hel-glass', reward: 'Weaver’s Lantern', bombs: 1 },
     'last-vow': { name: 'The Last Vow', risk: 'The landing shrine cannot heal you. Defeat the Ash Vowguard.', seed: 'trial-last-vow', geometry: 'great-hearth',
         condition: 'veiled-map', waves: [['spear-wight', 'rime-moth'], ['ash-siphon', 'shard-husk'], ['grave-herald', 'thread-seer', 'bone-stalker']],
-        boss: 'ash-vowguard', art: 'fs-12', starterRelic: 'mercy-chain', arenaRelic: 'ember-torque', reward: 'Last Vow Seal', bombs: 2, shrineLocked: true }
+        boss: 'ash-vowguard', art: 'fs-12', starterRelic: 'mercy-chain', arenaRelic: 'ember-torque', reward: 'Last Vow Seal', bombs: 2, shrineLocked: true },
+    'glacier-watch': {
+        name: 'Glacier Watch', risk: 'Frost pads slow movement. A Quickened summoner leads the last wave.',
+        seed: 'trial-glacier-watch', geometry: 'pillar-passage', condition: 'black-ice', theme: 'niflheim', rank: 'quickened',
+        waves: [['rime-surveyor', 'ice-midge'], ['white-ram', 'ice-midge'], ['rime-summoner', 'frost-wolf']], boss: 'rime-thegn',
+        art: 'fs-16', starterRelic: 'seam-shears', arenaRelic: 'lament-bone', reward: 'Surveyor’s Rune', bombs: 2
+    },
+    'forge-debt': {
+        name: 'Forge Debt', risk: 'Molten vents and overhead presses. The landing shrine starts closed.',
+        seed: 'trial-forge-debt', geometry: 'iron-choir', condition: 'pressure-surge', theme: 'svartalfheim', shrineLocked: true,
+        waves: [['slag-gull', 'tongs-construct'], ['ore-tally', 'slag-gull'], ['stamp-guard', 'iron-hound']], boss: 'foundry-engine',
+        art: 'fs-02', starterRelic: 'dwarf-forged-edge', arenaRelic: 'trial-brace', reward: 'Paid in Iron', bombs: 3
+    },
+    'prism-circuit': {
+        name: 'Prism Circuit', risk: 'Sun blooms flash and burn. Begin with two Mortal Hearts.',
+        seed: 'trial-prism-circuit', geometry: 'cairn-wheel', condition: 'calm', theme: 'alfheim', hearts: 2,
+        waves: [['glass-finch', 'sun-moth'], ['dawn-spear', 'glass-finch'], ['mirror-satyr', 'prism-spirit']], boss: 'golden-hart',
+        art: 'fs-17', starterRelic: 'heartwood-acorn', arenaRelic: 'seam-shears', reward: 'Prism Banner', bombs: 2
+    },
+    'bramble-oath': {
+        name: 'Bramble Oath', risk: 'Root snares awaken more often. An Ironclad foe guards the third wave.',
+        seed: 'trial-bramble-oath', geometry: 'ring-of-witnesses', condition: 'root-surge', theme: 'vanaheim', rank: 'ironclad',
+        waves: [['sap-witch', 'root-tangler'], ['fern-buck', 'spore-satyr'], ['briar-boar', 'sap-witch', 'fern-buck']], boss: 'briar-matron',
+        art: 'fs-13', starterRelic: 'lantern-brim', arenaRelic: 'jarless-crown', reward: 'Fern Harness', bombs: 2
+    },
+    'last-lantern': {
+        name: 'The Last Lantern', risk: 'Dead lights reach up from Gjöll. Defeat Garmr at the gate.',
+        seed: 'trial-last-lantern', geometry: 'chain-crossing', condition: 'gjoll-lights', theme: 'helheim',
+        waves: [['gjoll-reaver', 'river-wight'], ['ash-midwife', 'mourning-shade'], ['oath-collector', 'gjoll-reaver', 'ash-midwife']], boss: 'garmr',
+        art: 'fs-25', starterRelic: 'grave-leash', arenaRelic: 'seam-shears', reward: 'Garmr’s Chain', bombs: 3
+    }
 };
 export const CHALLENGE_IDS = Object.keys(CHALLENGES);
 export const isChallenge = (value) => typeof value === 'string' && Object.hasOwn(CHALLENGES, value);

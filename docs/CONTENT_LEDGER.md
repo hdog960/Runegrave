@@ -1,3 +1,18 @@
+## v0.39.0 — World checkpoint candidate
+
+| Content | Verified count |
+| --- | ---: |
+| Functional relics | 185 |
+| Playable standard heroes | 7 |
+| Regular enemies | 60 |
+| Boss encounters | 20 |
+| Combat configurations | 1,124 |
+| Transformations | 5 |
+| Challenges | 10 |
+| Story endings | 1 |
+
+The physical configurations were observed on 360 seeds per campaign chapter and side realm. The audit deduplicates combat geometry, enemy waves, and encounter strength, then exercises the spawn, combat clear, and legal exit for each sample. Champion arenas and visual variants are outside this count.
+
 ## v0.32.0 — Svartalfheim
 
 Svartalfheim adds four construct enemies, two guardians, molten vents, overhead presses, and a forge with two exclusive weapon upgrades. The total is 102 relics, 37 regular enemies, and 12 bosses.

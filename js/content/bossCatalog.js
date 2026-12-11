@@ -296,6 +296,25 @@ export const BOSS_CATALOG = {
                         shots: [...volley([-.23, .23], 174, 2), ...volley([-.85, 0, .85], 117)], followup: { delay: .39, shots: volley([-.45, .45], 159, 2) } }
                 ] }
         ]
+    },
+    garmr: {
+        name: 'Garmr', short: 'GATE HOUND', hp: 57, radius: 20, reward: { silver: 29, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 32, attacks: [
+                    { id: 'garmr-gate-bark', label: 'GATE BARK', aim: 'lead', windup: 1.02, recovery: .5, cooldown: 1.15,
+                        shots: volley([-.44, 0, .44], 129), followup: { delay: .38, shots: volley([-.23, .23], 157, 2) } },
+                    { id: 'garmr-chain', label: 'CHAIN SWEEP', aim: 'room', windup: .97, recovery: .52, cooldown: 1.1,
+                        shots: [...ring(8, 0, 102), ...volley([0, Math.PI], 138, 2)] }
+                ] },
+            { maxHealth: .59, speed: 42, attacks: [
+                    { id: 'garmr-pursuit', label: 'GATE PURSUIT', aim: 'lead', windup: .87, recovery: .43, cooldown: .93,
+                        shots: [...volley([-.16, .16], 166, 2), ...volley([-.74, .78], 108)] }
+                ] },
+            { maxHealth: .25, speed: 46, attacks: [
+                    { id: 'garmr-last-howl', label: 'LAST HOWL', aim: 'room', windup: .9, recovery: .47, cooldown: .9,
+                        shots: ring(9, Math.PI / 9, 114), followup: { delay: .41, shots: ring(7, Math.PI / 7, 133) } }
+                ] }
+        ]
     }
 };
 export const BOSS_IDS = Object.keys(BOSS_CATALOG);

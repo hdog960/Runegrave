@@ -1,7 +1,7 @@
 import { validFamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
-import { CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
+import { challengeDefinition, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
 import { isPlayableRealm } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
@@ -144,9 +144,10 @@ export function parseRunSnapshot(value) {
             return;
         if (value.realm !== undefined && (!isPlayableRealm(value.realm) || value.challenge !== undefined))
             return;
-        if (value.frost !== undefined && !finite(value.frost, 0, value.realm === 'niflheim' ? FROST_DURATION : 0))
+        const biome = value.challenge ? challengeDefinition(value.challenge).theme : value.realm;
+        if (value.frost !== undefined && !finite(value.frost, 0, biome === 'niflheim' ? FROST_DURATION : 0))
             return;
-        if (value.rooted !== undefined && !finite(value.rooted, 0, value.realm === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
+        if (value.rooted !== undefined && !finite(value.rooted, 0, biome === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
             return;
         if (value.familiars !== undefined && !validFamiliarSave(value.familiars))
             return;

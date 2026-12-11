@@ -38,11 +38,43 @@ export const DEPTH_ENEMIES = {
     'briar-boar': { label: 'BRIAR BOAR', family: 'charger', hp: 9, radius: 11, speed: 29, cost: 4, movement: 'chase', action: 'dash', windup: .94, cooldown: 1.72, shotSpeed: 99, angles: [-1.15, 1.15], dashSpeed: 175, contactDamage: 2, ink: '#d5c798', body: '#645848' },
     'oath-collector': { label: 'OATH COLLECTOR', family: 'charger', hp: 11, radius: 11, speed: 31, cost: 5, movement: 'chase', action: 'dash', windup: 1, cooldown: 1.56, shotSpeed: 98, angles: [-.86, .86], dashSpeed: 165, contactDamage: 2, ink: '#d9c5e9', body: '#58476d' },
     'river-wight': { label: 'RIVER WIGHT', family: 'wisp', hp: 6, radius: 8, speed: 25, cost: 3, movement: 'orbit', action: 'volley', windup: .87, cooldown: 1.55, shotSpeed: 113, angles: [-.36, 0, .36], ink: '#c1e9e3', body: '#345d62' },
-    'lament-weaver': { label: 'LAMENT WEAVER', family: 'wisp', hp: 8, radius: 9, speed: 21, cost: 4, movement: 'retreat', action: 'heal', windup: 1, cooldown: 1.9, shotSpeed: 101, angles: [], healing: 2, ink: '#d6bddf', body: '#6b4d65' }
+    'lament-weaver': { label: 'LAMENT WEAVER', family: 'wisp', hp: 8, radius: 9, speed: 21, cost: 4, movement: 'retreat', action: 'heal', windup: 1, cooldown: 1.9, shotSpeed: 101, angles: [], healing: 2, ink: '#d6bddf', body: '#6b4d65' },
+    'rime-surveyor': { label: 'RIME SURVEYOR', family: 'archer', hp: 8, radius: 9, speed: 20, cost: 4, movement: 'retreat', action: 'predict',
+        windup: 1.08, cooldown: 1.88, shotSpeed: 151, angles: [-.52, .18], ink: '#9bd3ed', body: '#455e77' },
+    'white-ram': { label: 'WHITE RAM', family: 'charger', hp: 10, radius: 12, speed: 29, cost: 5, movement: 'chase', action: 'dash',
+        windup: 1.13, cooldown: 1.74, shotSpeed: 89, angles: [-.66, 0, .66], dashSpeed: 195, contactDamage: 2, ink: '#d8eef2', body: '#738895' },
+    'rime-summoner': { label: 'RIME SUMMONER', family: 'shade', hp: 7, radius: 8, speed: 24, cost: 4, movement: 'orbit', action: 'summon',
+        windup: 1.05, cooldown: 2, shotSpeed: 95, angles: [], summon: 'ice-midge', ink: '#bfd4f9', body: '#496383' },
+    'ice-midge': { label: 'ICE MIDGE', family: 'wisp', hp: 3, radius: 6, speed: 59, cost: 1, movement: 'orbit', action: 'contact',
+        windup: 1.1, cooldown: 1.35, shotSpeed: 92, angles: [], orbitDirection: -1, contactDamage: 1, ink: '#e3f3fa', body: '#6a9bba' },
+    'slag-gull': { label: 'SLAG GULL', family: 'wisp', hp: 7, radius: 8, speed: 44, cost: 4, movement: 'orbit', action: 'echo',
+        windup: .84, cooldown: 1.42, shotSpeed: 128, angles: [-.61, .22], orbitDirection: -1, ink: '#efb184', body: '#866150' },
+    'ore-tally': { label: 'ORE TALLY', family: 'sentinel', hp: 9, radius: 10, speed: 0, cost: 4, movement: 'still', action: 'heal',
+        windup: .98, cooldown: 1.64, shotSpeed: 98, angles: [], healing: 3, ink: '#d4ba98', body: '#68545a' },
+    'stamp-guard': { label: 'STAMP GUARD', family: 'sentinel', hp: 11, radius: 11, speed: 23, cost: 5, movement: 'chase', action: 'ward',
+        windup: 1.16, cooldown: 1.68, shotSpeed: 134, angles: [-.14, .14, Math.PI], shotDamage: 2, ink: '#f4c29f', body: '#715446' },
+    'glass-finch': { label: 'GLASS FINCH', family: 'wisp', hp: 5, radius: 7, speed: 55, cost: 3, movement: 'orbit', action: 'volley',
+        windup: .77, cooldown: 1.24, shotSpeed: 111, angles: [-.77, -.25, .35], orbitDirection: -1, ink: '#ebdfae', body: '#6e626d' },
+    'dawn-spear': { label: 'DAWN SPEAR', family: 'archer', hp: 8, radius: 9, speed: 24, cost: 4, movement: 'retreat', action: 'predict',
+        windup: 1.09, cooldown: 1.43, shotSpeed: 163, angles: [0], shotDamage: 2, retreatDistance: 129, ink: '#f1d3a0', body: '#746757' },
+    'mirror-satyr': { label: 'MIRROR SATYR', family: 'shade', hp: 8, radius: 9, speed: 35, cost: 4, movement: 'orbit', action: 'blink',
+        windup: .9, cooldown: 1.28, shotSpeed: 108, angles: [-.62, 0, .62], blinkCycle: 2.15, ink: '#eacfea', body: '#7c637e' },
+    'sap-witch': { label: 'SAP WITCH', family: 'shade', hp: 8, radius: 9, speed: 27, cost: 4, movement: 'orbit', action: 'drain',
+        windup: .99, cooldown: 1.57, shotSpeed: 93, angles: [-.36, .36], ink: '#c7d48a', body: '#4e6856' },
+    'fern-buck': { label: 'FERN BUCK', family: 'charger', hp: 11, radius: 12, speed: 30, cost: 5, movement: 'chase', action: 'dash',
+        windup: .88, cooldown: 1.74, shotSpeed: 111, angles: [-1.04, 1.04, Math.PI], dashSpeed: 154, contactDamage: 2, ink: '#e3d9a0', body: '#5a654c' },
+    'gjoll-reaver': { label: 'GJÖLL REAVER', family: 'draugr', hp: 10, radius: 11, speed: 34, cost: 5, movement: 'chase', action: 'drain',
+        windup: 1.02, cooldown: 1.49, shotSpeed: 121, angles: [-.18, 0, .18], shotDamage: 2, ink: '#a7cfd5', body: '#526272' },
+    'ash-midwife': { label: 'ASH MIDWIFE', family: 'shade', hp: 9, radius: 10, speed: 16, cost: 4, movement: 'retreat', action: 'summon',
+        windup: 1.1, cooldown: 1.77, shotSpeed: 96, angles: [], summon: 'cairn-crow', retreatDistance: 114, ink: '#d5bbdb', body: '#665975' }
 };
 export const isDepthEnemy = (value) => typeof value === 'string' && Object.hasOwn(DEPTH_ENEMIES, value);
 export const NIFLHEIM_ENEMY_IDS = ['frost-wolf', 'icicle-sower', 'mist-binder'];
 export const SVARTALFHEIM_ENEMY_IDS = ['tongs-construct', 'slag-sprite', 'anvil-hauler', 'iron-hound'];
 export const FOREST_ENEMY_IDS = ['sun-moth', 'prism-spirit', 'lantern-deer', 'spore-satyr', 'root-tangler', 'briar-boar'];
 export const HEL_ENEMY_IDS = ['oath-collector', 'river-wight', 'lament-weaver'];
+export const ARENA_ENEMY_IDS = [
+    'rime-surveyor', 'white-ram', 'rime-summoner', 'ice-midge', 'slag-gull', 'ore-tally', 'stamp-guard', 'glass-finch',
+    'dawn-spear', 'mirror-satyr', 'sap-witch', 'fern-buck', 'gjoll-reaver', 'ash-midwife'
+];
 export const depthShotOffsets = (definition, cast = 0) => definition.action === 'echo' && cast > 0 ? definition.angles.map(angle => angle + .29) : definition.angles;

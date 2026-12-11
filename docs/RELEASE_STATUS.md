@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.39.0 — World checkpoint candidate
+
+Ten challenges, 185 relics, seven heroes, 60 regular enemies, 20 bosses, 1,124 validated combat configurations, five transformations, and the Hel’s Dominion ending are playable. The new trials use hazards and art from Niflheim, Svartalfheim, Alfheim, Vanaheim, and Helheim. The candidate is available in the private development preview. Player review of the realm art, controls, and menus remains open.
+
 ## v0.38.0 — Seven heroes and 180 relics
 
 Hrafn charts unexplored rooms, can replace merchant stock for free, and starts with a Raven. Sigrun flies and marks foes with Spectral Soulbolts. Ulf builds frenzy from wounds. The 59 added relics include eight familiar sources and pieces for the Norn, Helbound, and Storm Raven transformations. The Raven and Hound attack through the normal combat engine.

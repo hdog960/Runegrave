@@ -1,4 +1,5 @@
 """Exercise the published entry point and service worker for a replayable floor."""
+from argparse import ArgumentParser
 import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -8,6 +9,9 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 DIST = Path(__file__).resolve().parent.parent / 'dist'
+arguments=ArgumentParser(description=__doc__)
+arguments.add_argument('--engine',choices=['chromium','webkit'],default='chromium')
+engine=arguments.parse_args().engine
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -30,11 +34,19 @@ def check_floor(page, seed='first-descent', room='0,0'):
     metrics = page.evaluate('''() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
         const canvas = rect('#gameplay-canvas');
+        const overlaps=[...document.querySelectorAll('.grip,.rune-socket,.rune-key,[data-hud],#pause-btn')]
+          .filter(element=>{
+            const r=element.getBoundingClientRect();
+            return r.width>0&&r.height>0&&Math.min(r.right,canvas.right)>Math.max(r.left,canvas.left)
+              &&Math.min(r.bottom,canvas.bottom)>Math.max(r.top,canvas.top);
+          }).map(element=>element.id||element.className);
         return {canvas: [canvas.left,canvas.right], left: rect('.grip-left').right,
-                right: rect('.grip-right').left};
+                right: rect('.grip-right').left, overlaps};
     }''')
-    assert metrics['canvas'][0] >= metrics['left'] - 1, metrics
-    assert metrics['canvas'][1] <= metrics['right'] + 1, metrics
+    assert metrics['canvas'][0] >= metrics['left'], metrics
+    assert metrics['canvas'][1] <= metrics['right'], metrics
+    assert not metrics['overlaps'], metrics
+
 
 
 def enter_first_room(page):
@@ -76,7 +88,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
     base = f'http://127.0.0.1:{server.server_port}/'
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True, args=['--no-sandbox'])
+            browser_type=getattr(playwright,engine)
+            browser=browser_type.launch(headless=True,args=['--no-sandbox'] if engine=='chromium' else [])
             context = browser.new_context(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True)
             page = context.new_page()
             errors = []
@@ -89,10 +102,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 assert canvas.get_attribute('data-room-shape') == shape
                 assert canvas.get_attribute('data-safe-spawn') == 'true'
                 original = (canvas.get_attribute('data-room-width'), canvas.get_attribute('data-room-height'))
-                page.set_viewport_size({'width': 667, 'height': 375})
-                page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.safeSpawn === 'true'")
-                assert original == (canvas.get_attribute('data-room-width'), canvas.get_attribute('data-room-height'))
-                page.set_viewport_size({'width': 844, 'height': 390})
+                for width,height in [(667,375),(932,430),(1024,440),(844,390)]:
+                    page.set_viewport_size({'width':width,'height':height})
+                    check_floor(page,seed,'1,0')
+                    page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.safeSpawn === 'true'")
+                    assert original == (canvas.get_attribute('data-room-width'), canvas.get_attribute('data-room-height'))
             for seed, condition, count in [('condition-5', 'calm', 2), ('condition-32', 'veiled-map', 1)]:
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)
@@ -213,7 +227,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             server.shutdown()
             server.server_close()
             worker.join()
-            context.set_offline(True)
+            if engine=='chromium':context.set_offline(True)
             assert page.evaluate("fetch('./offline-network-probe',{cache:'no-store'}).then(() => false, () => true)")
             page.reload()
             check_floor(page, room='1,0')
@@ -231,4 +245,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
         if worker.is_alive():
             server.shutdown()
 
-print('Chromium: four room shapes, live touch entry, floor charts and curses, JSON backup validation, offline save recovery and First Soul fallback passed.')
+print(f'{engine}: four room shapes, live touch entry, floor charts and curses, JSON backup validation, offline save recovery and First Soul fallback passed.')

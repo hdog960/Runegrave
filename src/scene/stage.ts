@@ -108,15 +108,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let character=seeds?.character??'wayfarer';
   const challengeId=seeds?.challenge;
   const realmId=seeds?.realm;
-  const inNiflheim=realmId==='niflheim';
-  const inSvartalfheim=realmId==='svartalfheim';
-  const forest=realmId==='alfheim'||realmId==='vanaheim'?realmId:undefined;
-  const realmTitle=realmId?PLAYABLE_SIDE_REALMS[realmId].name:'Midgard';
+  const challenge=challengeId?challengeDefinition(challengeId):undefined;
+  const biome=challenge?.theme??realmId;
+  const inNiflheim=biome==='niflheim';
+  const inSvartalfheim=biome==='svartalfheim';
+  const forest=biome==='alfheim'||biome==='vanaheim'?biome:undefined;
+  const realmTitle=biome==='helheim'?'Helheim':biome?PLAYABLE_SIDE_REALMS[biome].name:'Midgard';
   const scenario=challengeId??realmId;
   let generation:FloorGeneration=FLOOR_GENERATION;
-  const challenge=challengeId?challengeDefinition(challengeId):undefined;
   const floorTotal=()=>scenario?1:campaignFloorCount(generation);
-  const inHel=()=>floor?.number===CAMPAIGN_FLOORS;
+  const inHel=()=>biome==='helheim'||floor?.number===CAMPAIGN_FLOORS;
   let helWon=seeds?.hasHelVictory?.()??false;
   let challengeUnlocks=seeds?.completedChallenges?.()??[];
   let veteran=seeds?.hasCampaignVictory?.()??false;
@@ -359,7 +360,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('floorRoom',floorRoom.id);
       setCanvasData('floorNumber',String(floor!.number));
       setCanvasData('challenge',challengeId??'');
-      setCanvasData('realm',inHel()?'helheim':realmId??'midgard');
+      setCanvasData('realm',inHel()?'helheim':biome??'midgard');
       setCanvasData('frosted',String(frost>0));
       setCanvasData('airborne',String(airborne()));
       setCanvasData('familiars',squad.visible.map(familiar=>familiar.id).join(','));
@@ -369,7 +370,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('propHp',String(chamberProp?.hp??0));
       setCanvasData('geometry',floorRoom.geometry??'');
       setCanvasData('roomShape',floorRoom.geometry?ROOM_VARIANTS[floorRoom.geometry].shape:'standard');
-      if(!realmId)setCanvasData('midgardSite',inHel()?'':midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind));
+      if(!biome)setCanvasData('midgardSite',inHel()?'':midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind));
       setCanvasData('roomWidth',world?.width.toFixed(2)??'');
       setCanvasData('roomHeight',world?.height.toFixed(2)??'');
       const {keys,bombs}=supplies.state;
@@ -420,6 +421,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       ?visibleDoors.map(door=>`${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction)?'KEY':floorDoorLabel(door.direction)}`).join(' · ')
       :undefined;
     setRootData('roomPhase',doorChoices??(service&&offerAvailable?'APPROACH THE OFFERING · PRESS USE':
+      challenge&&mode==='crypt'&&!exitOpen?'CLEAR THREE WAVES · DEFEAT THE GUARDIAN':
       floorRoom?.kind==='secret'?'USE CHEST · RETURN THROUGH THE DOOR':mode==='treasure'
       ?(missingRelic?'CLAIM THE GOLD RELIC':'RETURN THROUGH THE DOOR')
       :objectiveText({
@@ -432,7 +434,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(lastObjective!==objective){lastObjective=objective;updateText(statusFooter,objective);}
     updateText(doorHint,`${EXIT_LABELS[gateDirection].arrow} ${EXIT_LABELS[gateDirection].label} DOOR`);
     updateText(silverCounter,`SILVER ${inventory.state.silver}`);
-    updateText(ledgerCurrency,`ᚠ ${inventory.state.silver} SILVER · ${roomIndex+1}/${FIRST_SOUL_CHAMBERS} CHAMBERS`);
+    updateText(ledgerCurrency,`ᚠ ${inventory.state.silver} SILVER${challenge?'':` · ${roomIndex+1}/${FIRST_SOUL_CHAMBERS} CHAMBERS`}`);
     const ids=inventory.state.relics;
     const relicCount=floor?String(ids.length):`${ids.length}/${FIRST_SOUL_RELICS.length}`;
     if(ledger)updateText(ledger.querySelector('summary'),`ᛟ BOUND RELICS · ${relicCount}`);
@@ -525,7 +527,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       g!.setTransform(fitted.scale,0,0,fitted.scale,fitted.x,fitted.y);
       g!.beginPath();g!.rect(0,0,W,H);g!.clip();
     }else g!.setTransform(metrics.pixelWidth/W,0,0,metrics.pixelHeight/H,0,0);
-    const site=floorRoom&&!realmId?midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind):undefined;
+    const site=floorRoom&&!biome&&!inHel()?midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind):undefined;
     if(floorRoom){
       const signature=`${floor!.seed}:${floor!.number}:${floorRoom.id}`;
       if(inNiflheim)paintNiflheim(g!,world,signature);

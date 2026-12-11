@@ -1,3 +1,7 @@
+## v0.39.0 candidate — Ten trials
+
+Five new challenges bring the total to ten. Face frost traps in Glacier Watch, machinery in Forge Debt, sun blooms in Prism Circuit, root snares in Bramble Oath, and Garmr in The Last Lantern. Each trial grants a unique permanent relic reward.
+
 ## v0.38.0 candidate — Seven heroes and familiars
 
 Clear Niflheim to unlock Hrafn, reach the Helheim ending to unlock Sigrun, and win Ember Watch to unlock Ulf. New relics can summon a Knot Raven or Grave Hound. Three more relic sets bring the total to five transformations, and the catalog now holds 180 relics.

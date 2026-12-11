@@ -1,3 +1,9 @@
+## v0.39.0 — World checkpoint candidate
+
+- 449 Node tests passed. The world audit observed and exercised 1,124 distinct combat geometry, wave, and strength combinations. Tests also cover all 60 regular enemies, 20 bosses, ten challenge rewards, and themed challenge save timers.
+- Input-driven Chromium cleared all ten challenges and completed a full Helheim campaign. Real captures were inspected for Glacier Watch, Prism Circuit, and Garmr’s arena. The browser audit measured zero HUD and control intersection with the canvas during active play in four iPhone-like landscape sizes and verified offline reload and save recovery.
+- Linux WebKit completed the online checks before an internal error during the offline reload. Physical iPhone Safari and installed Home Screen testing remain open.
+
 ## v0.38.0 — Seven heroes and 180 relics
 
 - 446 Node tests passed. Tests validate all 59 new relics and their eligible sources, the three set requirements, the three starting abilities, and distinct companion attacks and save timers. The Hound consumes a Spectral mark from the Raven for bonus damage in the combat engine.

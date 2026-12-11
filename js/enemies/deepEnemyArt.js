@@ -42,7 +42,21 @@ const MASKS = {
     'briar-boar': ['..t.t.t..', '..sssss..', 'ssccfsfts', 'scccctfss', 'scccccccs', '.sctccss.', '..ss..ss.', '..s....s.'],
     'oath-collector': ['..t.s.t..', '..sctcs..', '.stfffts.', 'sttccctts', 'stcccccfs', 'stccctcfs', '.ssccctf.', '..ss.ss..'],
     'river-wight': ['....s....', '..sstss..', '.stfffts.', '.sccsccs.', '..scccs..', '...ctts..', '....cbs..', '.....ss..'],
-    'lament-weaver': ['...s.s...', '..scccs..', '..sftfs..', '.sccsccs.', 'stccsccts', 'ssccsccss', '.scs.scs.', '..s...s..']
+    'lament-weaver': ['...s.s...', '..scccs..', '..sftfs..', '.sccsccs.', 'stccsccts', 'ssccsccss', '.scs.scs.', '..s...s..'],
+    'rime-surveyor': ['..stfts..', '..scccs.t', '.stcccts.', 'stfcccfts', 'stccsccss', '.scccccs.', '..sc.cs..', '..ss.ss..'],
+    'white-ram': ['.t..s..t.', '.tsssss.t', '..scfcs..', '.sffcffss', 'scccccccs', 'sccctcccs', '.sccsccs.', '..s...s..'],
+    'rime-summoner': ['...stt...', '..stcfs..', '.sccfccs.', '.stcfccts', 'stccsccss', 'scccscccs', '.sscccss.', '...sss...'],
+    'ice-midge': ['.........', '..t.s.t..', '.tfsfsft.', '..scfcs..', '...scs...', '....s....', '.........'],
+    'slag-gull': ['.t.....t.', '.cc.s.cc.', 'stccfctcs', '.scffccs.', '..scccs..', '...sts...', '....c....', '...s.....'],
+    'ore-tally': ['..s.ts...', '.ssscsss.', '.stsssfs.', '.stcfcfs.', 'stccsccfs', 'stcfcfcfs', '.sccccc.s', '..ss.ss..'],
+    'stamp-guard': ['..sssss..', '.stcccfs.', 'stcfffcts', 'stcscscts', 'stcccccfs', 'stcssscfs', '.sccccc.s', '..ss.ss..'],
+    'glass-finch': ['.f.....f.', '.cf.s.fc.', 'stcfcfcts', '.scttccs.', '..scccs..', '...sfs...', '....s....', '.........'],
+    'dawn-spear': ['..s.t.s..', '..sctcs.t', '..scfcs.t', '.stcccs.t', 'stccfctft', '.sscccs.t', '..sccs..t', '..ss.ss..'],
+    'mirror-satyr': ['t..s.s..t', '.tstftst.', '..scccs..', '.sfcscfs.', 'stccfctss', '..scccs..', '..sc.cs..', '..ss.ss..'],
+    'sap-witch': ['....t....', '..sttts..', '..scfcs..', '.sccfccs.', 'stccsctss', 'stccfctss', '.scccccs.', '...sss...'],
+    'fern-buck': ['t...s...t', 'tt.scs.tt', '.ttccctt.', '..sffcs..', '.scccscts', 'sccccccts', '.sccsccs.', '..s...s..'],
+    'gjoll-reaver': ['...ts....', '..scfts..', '..sfffs.t', '.scccscft', 'stccsccft', 'stccfctfs', '.sccsccs.', '..ss.ss..'],
+    'ash-midwife': ['...sts...', '..scccs..', '.stcfcst.', 'stccsccfs', 'scctfctcs', 'scccccccs', '.sccccc.s', '..s.s.s..']
 };
 export function paintDepthEnemy(g, enemy, time, reduced) {
     if (!enemy.variant)

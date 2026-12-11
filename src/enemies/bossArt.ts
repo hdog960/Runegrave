@@ -142,6 +142,12 @@ const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[]
       '..sccffcffccs..','.scccfcfcfcccs.','sscccscccscccss','sccfccsfsccfccs','sccccscccsccccs',
       'sscscccfccscsss','..scccssscccs..','...sccc.sccs...','...ssss.ssss...'],
     stone:'#3a2b3e',body:'#734d70',glow:'#ffe2c9'
+  },
+  garmr:{
+    rows:['..........s.s..','......s..sc.ss.','.....sccsscsss.','...ssccfcffcss.','..scccttccfffs.',
+      'sscccsfcsscccs.','sscccsccscsss..','.sccsccscccs...','..scccccscs....','...scsccscs....',
+      '...scs..scs....','...sss..sss....','..sss...sss....','...............'],
+    stone:'#2f2639',body:'#665276',glow:'#e5cdc2'
   }
 };
 

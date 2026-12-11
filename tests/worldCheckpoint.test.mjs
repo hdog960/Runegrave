@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BOSS_IDS } from '../dist/js/content/bossCatalog.js';
+import { CHALLENGE_IDS, challengeDefinition } from '../dist/js/content/challenges.js';
+import { CHARACTER_CATALOG } from '../dist/js/content/characters.js';
+import { ARENA_ENEMY_IDS, DEPTH_ENEMIES } from '../dist/js/content/deepEnemies.js';
+import { PLAYABLE_SIDE_REALMS } from '../dist/js/content/realmCatalog.js';
+import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
+import { TRANSFORMATION_IDS } from '../dist/js/content/transformations.js';
+import { ENEMY_KINDS, HostileEncounter, walkableRoute } from '../dist/js/enemies/encounters.js';
+import { MortalHearts } from '../dist/js/health/mortalHearts.js';
+import { isPositionFree } from '../dist/js/physics/world.js';
+import { encounterPlan } from '../dist/js/run/firstSoul.js';
+import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
+import { createFloorGraph } from '../dist/js/run/floorGraph.js';
+import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
+import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
+
+test('world checkpoint counts functional content and every new foe appears in a playable trial',()=>{
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,185);
+  assert.equal(Object.keys(CHARACTER_CATALOG).length,7);
+  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,60);
+  assert.equal(BOSS_IDS.length,20);
+  assert.equal(TRANSFORMATION_IDS.length,5);
+  assert.equal(CHALLENGE_IDS.length,10);
+  const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);
+  assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,5);
+  const hired=arenas.flatMap(challenge=>challenge.waves.flat());
+  assert.ok(ARENA_ENEMY_IDS.every(foe=>hired.includes(foe)));
+  for(const challenge of arenas){
+    const floor=createFloorGraph(challenge.seed,1,CHALLENGE_IDS.find(id=>challengeDefinition(id)===challenge));
+    assert.equal(floor.rooms[floor.boss].boss,challenge.boss);
+    assert.ok(RELIC_REGISTRY.forPool('specialty').some(relic=>relic.name===challenge.reward));
+  }
+});
+
+test('at least 900 actual encounter and layout combinations spawn, clear, and have reachable exits',()=>{
+  const configurations=new Map();
+  const locations=[[1],[2],[3],...Object.keys(PLAYABLE_SIDE_REALMS).map(realm=>[1,realm])];
+  for(let index=0;index<360;index++)for(const [number,realm] of locations){
+    const floor=createFloorGraph(`configuration-ledger-${index}`,number,realm);
+    for(const room of Object.values(floor.rooms)){
+      if(room.kind!=='combat'&&room.kind!=='gauntlet')continue;
+      const key=JSON.stringify([room.geometry,room.encounter.waves,room.encounter.strength]);
+      if(!configurations.has(key))configurations.set(key,room);
+    }
+  }
+  assert.equal(configurations.size,1124);
+  for(const room of configurations.values()){
+    const world=makeChamberWorld(room.geometry),doors=placeFloorDoors(world,Object.keys(room.doors));
+    const [entrance]=doors;
+    for(const door of doors)assert.ok(walkableRoute(world,entrance.arrival,door.point).length>1);
+    const battle=new HostileEncounter(world,'crypt',entrance.arrival,encounterPlan(room.encounter,room.rank),entrance.direction);
+    const health=new MortalHearts(12);
+    for(let frame=0;frame<24&&battle.snapshot.phase==='locked';frame++){
+      for(const enemy of battle.enemies.filter(enemy=>enemy.alive)){
+        assert.ok(isPositionFree(world,enemy,enemy.radius),room.encounter.id);
+        battle.hitAt(enemy,1,100,{x:0,y:0});
+      }
+      battle.step(1/120,entrance.arrival,health);
+    }
+    assert.equal(battle.snapshot.phase,'gate',room.encounter.id);
+  }
+});
+
+test('the themed Frost and Root arena timers survive valid saves for those challenges',()=>{
+  for(const [challenge,status] of [['glacier-watch','frost'],['bramble-oath','rooted']]){
+    const {seed}=challengeDefinition(challenge),floor=createFloorGraph(seed,1,challenge);
+    const snapshot={attempt:'arena-theme',seed,challenge,room:floor.start,outcome:'running',actor:{x:180,y:110},world:{x:420,y:235},
+      health:new MortalHearts().exportSave(),inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},
+      revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0,[status]:.35};
+    assert.equal(parseRunSnapshot(snapshot)[status],.35);
+    assert.equal(parseRunSnapshot({...snapshot,challenge:undefined}),undefined);
+  }
+});

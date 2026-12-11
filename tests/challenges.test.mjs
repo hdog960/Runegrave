@@ -15,8 +15,8 @@ import { eligibleRelics } from '../dist/js/run/relicPools.js';
 import { runSlot } from '../dist/js/platform/runSaves.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
-test('five curated challenges spawn and clear three distinct waves into their guardian doors',()=>{
-  assert.equal(CHALLENGE_IDS.length,5);
+test('ten curated challenges spawn and clear three distinct waves into their guardian doors',()=>{
+  assert.equal(CHALLENGE_IDS.length,10);
   const signatures=new Set();
   for(const id of CHALLENGE_IDS){
     const {seed,boss,starterRelic,arenaRelic}=challengeDefinition(id);
@@ -43,7 +43,7 @@ test('five curated challenges spawn and clear three distinct waves into their gu
     assert.ok(walkableRoute(world,west.arrival,east.point).length>1);
     signatures.add(JSON.stringify(arena.encounter.waves));
   }
-  assert.equal(signatures.size,5);
+  assert.equal(signatures.size,10);
 });
 
 test('each reward is eligible only after its own challenge completion',()=>{
@@ -56,7 +56,7 @@ test('each reward is eligible only after its own challenge completion',()=>{
     assert.equal(unlocks.length,1);
     assert.equal(unlocks[0].name,challengeDefinition(id).reward);
   }
-  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,'wayfarer',id))).size,5);
+  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,'wayfarer',id))).size,10);
   assert.notEqual(runSlot('trial-ember-watch'),runSlot('trial-ember-watch','wayfarer','ember-watch'));
 });
 
