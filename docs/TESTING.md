@@ -1,3 +1,8 @@
+## v0.40.1 — Campaign exits and ending records
+- 453 Node tests passed. The 800-seed door audit exercises the production door assignment. Ending tests check chapter, guardian, and completion state, and keep challenge and side-realm finishes separate from campaign endings.
+- Chromium cleared the Ashen Vault and Frost Crossing routes through Helheim. The alternate route resumed after reload and earned its Codex mark. The Ashen Vault run verified the Loose Thread reward in a new campaign.
+- The Chromium input, backup, offline recovery, and First Soul comparison audit passed. Chromium and Linux WebKit kept the v0.39 save active until the player approved the v0.40.1 update, then restored it after the HTTP origin went offline.
+
 ## v0.40.0 — Campaign route graph
 
 - 452 Node tests passed. An 800-seed test checked alternate guardian selection, reachable Rootvault doors, stable pre-existing floors, and valid branch snapshots.

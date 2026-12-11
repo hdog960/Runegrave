@@ -31,7 +31,6 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let needsRecovery = false;
     let preserveRecord = false;
     let progressCount = 0;
-    let helVictory = false;
     let lastProgress = EMPTY_PROGRESS;
     try {
         db = await openRunDatabase();
@@ -43,7 +42,6 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         const { run, progress } = character === 'wayfarer' && !challenge && !realm ? starting : await readRun(db, slot);
         lastProgress = progress;
         progressCount = Object.keys(progress.victories ?? {}).length;
-        helVictory = !!progress.endingVictories?.['hels-dominion'];
         if (run) {
             revision = Number.isSafeInteger(run.revision) && run.revision >= 1 ? run.revision : 0;
             if (run.schema === RUN_SAVE_SCHEMA) {
@@ -101,7 +99,6 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                         lastProgress = progress;
                         if (wins)
                             wins.textContent = `${Object.keys(progress.victories ?? {}).length} CAMPAIGN CLEARS RECORDED`;
-                        helVictory = !!progress.endingVictories?.['hels-dominion'];
                         unlocked = unlockedFrom(progress);
                         challenges = challengesFrom(progress);
                         window.dispatchEvent(new CustomEvent('runegrave:characters-unlocked', { detail: unlocked }));
@@ -179,7 +176,8 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         }
         return lastProgress;
     }
-    return { restore, bind, character, unlocked, codexProgress, hasCampaignVictory: () => unlocked.includes('brynja'), hasNiflheimVictory: () => !!lastProgress.realmVictories?.niflheim, hasHelVictory: () => helVictory, completedChallenges: () => challenges,
+    return { restore, bind, character, unlocked, codexProgress, hasCampaignVictory: () => unlocked.includes('brynja'), hasNiflheimVictory: () => !!lastProgress.realmVictories?.niflheim,
+        hasEndingVictory: (id) => !!lastProgress.endingVictories?.[id], completedChallenges: () => challenges,
         saveBeforeSwitch: () => save(),
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {

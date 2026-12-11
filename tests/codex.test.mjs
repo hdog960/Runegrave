@@ -69,3 +69,16 @@ test('offline builds contain the real Codex and keep its menu inside the paused 
   assert.ok(html.indexOf('id="saga-codex-panel"')>html.indexOf('id="pause-overlay"'));
   assert.ok(html.indexOf('id="saga-codex-panel"')<html.indexOf('id="resume-btn"'));
 });
+
+test('only a completed campaign finale grants an ending mark',()=>{
+  const final={...starting,outcome:'complete',floorNumber:3,boss:'hel'};
+  for(const mismatch of [{outcome:'dead'},{generation:2},{floorNumber:2},
+    {boss:'rime-thegn',branch:'frost-crossing'},{realm:'niflheim'},{challenge:'ember-watch'}]){
+    const profile=mergeCodex(undefined,{...final,...mismatch},now);
+    assert.ok(!profile.marks.wayfarer?.includes('ending:hels-dominion'));
+    assert.equal(profile.history[0].ending,undefined);
+  }
+  const crossing=mergeCodex(undefined,{...final,generation:5,branch:'frost-crossing'},now);
+  assert.deepEqual(crossing.marks.wayfarer,['guardian:hel','route:frost-crossing','ending:hels-dominion']);
+  assert.match(codexSection('history',{codex:crossing}).entries[0].name,/Hel’s Dominion via Frost Crossing/);
+});

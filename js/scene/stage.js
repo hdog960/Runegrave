@@ -1,4 +1,4 @@
-import { campaignExits, CAMPAIGN_CHAPTERS, isCampaignBranch } from '../run/routeGraph.js';
+import { campaignExitDoors, campaignExits, CAMPAIGN_CHAPTERS } from '../run/routeGraph.js';
 import { FamiliarSquad } from '../run/familiarSquad.js';
 import { paintFamiliars } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
@@ -46,7 +46,7 @@ import { paintForest, paintForestHazards } from './forestArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { RunDiscoveries } from '../run/codex.js';
-import { CAMPAIGN_FLOORS, FLOOR_TITLES, HELS_DOMINION, campaignFloorCount, reachesHel } from '../run/campaign.js';
+import { CAMPAIGN_ENDINGS, CAMPAIGN_ENDING_IDS, campaignEndingFor, campaignEndingIn, campaignFloorCount } from '../run/campaign.js';
 import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, OPPOSITE_DOOR } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
@@ -110,10 +110,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const scenario = challengeId ?? realmId;
     let generation = FLOOR_GENERATION;
     let branch;
-    let alternateGate;
+    let exitDoors = [];
     const floorTotal = () => scenario ? 1 : campaignFloorCount(generation);
-    const inHel = () => biome() === 'helheim' || floor?.number === CAMPAIGN_FLOORS;
-    let helWon = seeds?.hasHelVictory?.() ?? false;
+    const inHel = () => biome() === 'helheim' || floor?.chapter === 'halls-of-hel';
+    const completedEndings = new Set();
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
     let donated = 0;
@@ -147,8 +147,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         supplies.collect('bomb', challenge.bombs);
     };
     const grantEndingReward = () => {
-        if (seeds && !scenario && (helWon || seeds.hasHelVictory?.()))
-            inventory.acquire(HELS_DOMINION.reward, health);
+        if (!seeds || scenario)
+            return;
+        for (const id of CAMPAIGN_ENDING_IDS) {
+            if (completedEndings.has(id) || seeds.hasEndingVictory?.(id))
+                inventory.acquire(CAMPAIGN_ENDINGS[id].reward, health);
+        }
     };
     grantChallengeKit();
     if (!seeds?.saved)
@@ -389,7 +393,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('floorSeed', floor.seed);
             setCanvasData('floorRoom', floorRoom.id);
             setCanvasData('chapter', floor.chapter ?? '');
-            setCanvasData('alternateGate', alternateGate ?? '');
+            setCanvasData('alternateGate', exitDoors.find(door => door.edge?.branch)?.direction ?? '');
             setCanvasData('floorNumber', String(floor.number));
             setCanvasData('challenge', challengeId ?? '');
             setCanvasData('realm', inHel() ? 'helheim' : biome() ?? 'midgard');
@@ -749,16 +753,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (fitted)
             g.restore();
     }
-    function finishDirection(room) {
-        if (room.kind === 'boss')
-            return room.doors.north === undefined ? 'north' : 'south';
-    }
     function floorDoorLabel(direction) {
         const target = floorRoom.doors[direction];
-        if (direction === alternateGate)
-            return CAMPAIGN_CHAPTERS['frost-crossing'].gate;
-        if (!target)
-            return floor.number < floorTotal() ? 'STAIR' : 'EXIT';
+        if (!target) {
+            const edge = exitDoors.find(door => door.direction === direction)?.edge;
+            return edge?.branch ? CAMPAIGN_CHAPTERS[edge.to].gate : edge ? 'STAIR' : 'EXIT';
+        }
         const destination = floor.rooms[target];
         if (destination.kind === 'treasure')
             return 'HOARD';
@@ -792,12 +792,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const routePrerequisites = () => seeds?.hasNiflheimVictory?.() ? ['niflheim'] : [];
     function layoutFloorDoors() {
         const room = floorRoom;
-        const finish = finishDirection(room);
         const chapter = floor?.chapter;
-        const crossing = finish && chapter && campaignExits(chapter, generation, routePrerequisites()).some(edge => isCampaignBranch(edge.to));
-        alternateGate = crossing ? EXIT_DIRECTIONS.find(direction => !room.doors[direction] && direction !== finish) : undefined;
-        floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || direction === finish || direction === alternateGate));
-        gateDirection = finish ?? room.forward ?? floorDoors[0].direction;
+        const exits = chapter ? campaignExits(chapter, generation, routePrerequisites()) : [];
+        exitDoors = room.kind === 'boss' ? campaignExitDoors(room.doors, exits) : [];
+        floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || exitDoors.some(door => door.direction === direction)));
+        gateDirection = exitDoors[0]?.direction ?? room.forward ?? floorDoors[0].direction;
     }
     function enterFloorRoom(room, arrival) {
         const forest = forestSite();
@@ -1018,17 +1017,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             window.dispatchEvent(new Event('runegrave:checkpoint'));
     }
     function finishFloor(exit) {
-        const chapter = floor?.chapter;
-        const exits = chapter ? campaignExits(chapter, generation, routePrerequisites()) : [];
-        if (!floor || !exits.length) {
+        const door = exitDoors.find(door => door.direction === exit);
+        if (!floor || !door)
+            return;
+        if (!door.edge) {
             finishTrial();
             return;
         }
-        const destination = exits.find(edge => isCampaignBranch(edge.to) === (exit === alternateGate));
-        if (!destination)
-            return;
-        if (isCampaignBranch(destination.to))
-            branch = destination.to;
+        branch = door.edge.branch ?? branch;
         floor = createFloorGraph(floor.seed, floor.number + 1, undefined, generation, branch);
         visited.clear();
         clearedRooms = new Map();
@@ -1042,7 +1038,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const landing = combat?.getMovementWorld() ?? world;
         actor = safeSpawn(landing);
         trial = createTrial(world);
-        updateText(pickupInfo, inHel() ? HELS_DOMINION.arrival : `ENTERED · ${(floor.chapter ? CAMPAIGN_CHAPTERS[floor.chapter].title : FLOOR_TITLES[floor.number - 1]).toUpperCase()}`);
+        const ending = campaignEndingIn(floor.chapter);
+        updateText(pickupInfo, ending ? CAMPAIGN_ENDINGS[ending].arrival : `ENTERED · ${CAMPAIGN_CHAPTERS[door.edge.to].title.toUpperCase()}`);
         emitState();
         checkpoint();
     }
@@ -1057,19 +1054,20 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(document.querySelector('#clear-summary'), `${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
         if (realmId && floorRoom?.boss)
             updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. ${realmTitle()} is cleared.`);
-        const ending = !!floor && reachesHel(floor.number, generation, floorRoom?.boss);
+        const endingId = campaignEndingFor({ outcome: 'complete', floorNumber: floor?.number, generation, boss: floorRoom?.boss, branch, realm: realmId, challenge: challengeId });
         const epilogue = document.querySelector('#ending-epilogue');
         const reward = document.querySelector('#ending-reward');
         if (epilogue)
-            epilogue.hidden = !ending;
+            epilogue.hidden = !endingId;
         if (reward)
-            reward.hidden = !ending;
-        if (ending) {
-            helWon = true;
-            updateText(document.querySelector('#clear-heading'), HELS_DOMINION.name);
-            updateText(document.querySelector('#clear-summary'), HELS_DOMINION.revelation);
-            updateText(epilogue, HELS_DOMINION.epilogue);
-            updateText(reward, `UNLOCKED · ${RELIC_REGISTRY.require(HELS_DOMINION.reward).name.toUpperCase()}`);
+            reward.hidden = !endingId;
+        if (endingId) {
+            const ending = CAMPAIGN_ENDINGS[endingId];
+            completedEndings.add(endingId);
+            updateText(document.querySelector('#clear-heading'), ending.name);
+            updateText(document.querySelector('#clear-summary'), ending.revelation);
+            updateText(epilogue, ending.epilogue);
+            updateText(reward, `UNLOCKED · ${RELIC_REGISTRY.require(ending.reward).name.toUpperCase()}`);
         }
         else if (floor && !scenario)
             updateText(document.querySelector('#clear-heading'), 'ROOTVAULT DESCENT CLEARED');

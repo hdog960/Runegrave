@@ -13,7 +13,7 @@ import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import { FROST_DURATION } from '../health/frost.js';
 import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
-import { campaignFloorCount } from './campaign.js';
+import { campaignEndingFor, campaignFloorCount } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, FLOOR_GENERATION } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
@@ -147,11 +147,6 @@ export function parseRunSnapshot(value) {
             return;
         if (value.branch !== undefined && (!isCampaignBranch(value.branch) || value.realm || value.challenge))
             return;
-        const biome = value.challenge ? challengeDefinition(value.challenge).theme : value.realm ?? (value.branch && value.floorNumber === 2 ? 'niflheim' : undefined);
-        if (value.frost !== undefined && !finite(value.frost, 0, biome === 'niflheim' ? FROST_DURATION : 0))
-            return;
-        if (value.rooted !== undefined && !finite(value.rooted, 0, biome === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
-            return;
         if (value.familiars !== undefined && !validFamiliarSave(value.familiars))
             return;
         const discoveries = parseDiscoveries(value.discoveries);
@@ -189,10 +184,16 @@ export function parseRunSnapshot(value) {
         if (!whole(floorNumber, 1, campaignFloorCount(generation)) || value.branch && (floorNumber === 1 || generation < 5))
             return;
         const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch);
+        const biome = value.challenge ? challengeDefinition(value.challenge).theme : floor.biome;
+        if (value.frost !== undefined && !finite(value.frost, 0, biome === 'niflheim' ? FROST_DURATION : 0))
+            return;
+        if (value.rooted !== undefined && !finite(value.rooted, 0, biome === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
+            return;
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;
-        if (value.outcome === 'complete' && generation >= 3 && !value.challenge && !value.realm && floorNumber !== campaignFloorCount(generation))
+        if (value.outcome === 'complete' && generation >= 3 && !value.challenge && !value.realm &&
+            !campaignEndingFor({ outcome: 'complete', floorNumber, generation, boss: room.boss, branch: value.branch }))
             return;
         const health = new MortalHearts();
         health.restore(value.health);

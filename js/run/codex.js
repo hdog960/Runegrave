@@ -1,7 +1,7 @@
 import { BOSS_CATALOG } from '../content/bossCatalog.js';
 import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { reachesHel } from './campaign.js';
+import { campaignEndingFor } from './campaign.js';
 import { CONSUMABLES } from './consumables.js';
 import { TALISMANS } from './loadout.js';
 export const ORIGINAL_FOES = {
@@ -75,7 +75,7 @@ export function mergeCodex(previous, run, date) {
     const defeated = union(codex.defeated, discoveries?.defeated ?? []);
     const character = run.character ?? 'wayfarer';
     const complete = run.outcome === 'complete';
-    const ending = complete && reachesHel(run.floorNumber ?? 1, run.generation ?? 1, run.boss);
+    const ending = campaignEndingFor(run);
     const newMarks = (discoveries?.defeated ?? [])
         .filter(id => Object.hasOwn(BOSS_CATALOG, id)).map(id => `guardian:${id}`);
     if (complete && run.boss)
@@ -87,7 +87,7 @@ export function mergeCodex(previous, run, date) {
     if (complete && run.branch)
         newMarks.push(`route:${run.branch}`);
     if (ending)
-        newMarks.push('ending:hels-dominion');
+        newMarks.push(`ending:${ending}`);
     const earlierMarks = codex.marks[character] ?? [];
     const earned = union(earlierMarks, newMarks);
     const marks = earned === earlierMarks ? codex.marks : { ...codex.marks, [character]: earned };
@@ -95,7 +95,7 @@ export function mergeCodex(previous, run, date) {
     if (run.outcome !== 'running' && !history.some(row => row.attempt === run.attempt)) {
         const entry = { attempt: run.attempt, date, character, outcome: run.outcome, floor: run.floorNumber ?? 1,
             rooms: discoveries?.rooms ?? 0, seconds: Math.floor(discoveries?.seconds ?? 0), wounds: run.health.mortal.hits,
-            realm: run.realm, challenge: run.challenge, branch: run.branch, ending: ending ? 'hels-dominion' : undefined };
+            realm: run.realm, challenge: run.challenge, branch: run.branch, ending };
         history = [entry, ...history].slice(0, CODEX_HISTORY_LIMIT);
     }
     return items === codex.items && seen === codex.seen && defeated === codex.defeated && marks === codex.marks && history === codex.history ?

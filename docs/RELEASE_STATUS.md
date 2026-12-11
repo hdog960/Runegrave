@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.1 — Campaign exits and ending records
+
+Campaign gates now take their destination and label from the same data. The ending catalog supplies the final guardian, story, Codex mark, and starting relic earned for later runs. The Rootvault and Ashen Vault path and Frost Crossing still converge in Helheim. The v0.39 player review build remains available while the Asgard content milestone awaits Gate B feedback.
+
 ## v0.40.0 — Campaign route graph development candidate
 
 Frost Crossing is an alternate route through the middle campaign chapter. It opens after a separate Niflheim clear and leads through a seeded glacial chapter to the same Helheim ending. The Rootvault and Ashen route remains available. The candidate lives on the route development branch while the preview serves v0.39 for player review.

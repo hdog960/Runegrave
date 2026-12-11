@@ -5,7 +5,7 @@ import { CHALLENGES, CHALLENGE_IDS, isChallenge } from '../content/challenges.js
 import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { isPlayableRealm, PLAYABLE_SIDE_REALMS } from '../content/realmCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { HELS_DOMINION } from '../run/campaign.js';
+import { CAMPAIGN_ENDINGS, CAMPAIGN_ENDING_IDS, isCampaignEnding } from '../run/campaign.js';
 import { EMPTY_CODEX, ORIGINAL_FOES } from '../run/codex.js';
 import { CONSUMABLES } from '../run/consumables.js';
 import { TALISMANS } from '../run/loadout.js';
@@ -50,8 +50,8 @@ function markName(mark) {
         return PLAYABLE_SIDE_REALMS[id].name;
     if (family === 'route' && isCampaignBranch(id))
         return CAMPAIGN_CHAPTERS[id].title;
-    if (mark === 'ending:hels-dominion')
-        return HELS_DOMINION.name;
+    if (family === 'ending' && isCampaignEnding(id))
+        return CAMPAIGN_ENDINGS[id].name;
 }
 function characterMarks(progress, character) {
     const marks = new Set(progress.codex?.marks[character] ?? []);
@@ -64,8 +64,10 @@ function characterMarks(progress, character) {
     return [...marks].map(markName).filter((name) => !!name);
 }
 function runName(run) {
-    if (run.ending === 'hels-dominion')
-        return run.branch ? `${HELS_DOMINION.name} via ${CAMPAIGN_CHAPTERS[run.branch].title}` : HELS_DOMINION.name;
+    if (isCampaignEnding(run.ending)) {
+        const { name } = CAMPAIGN_ENDINGS[run.ending];
+        return run.branch ? `${name} via ${CAMPAIGN_CHAPTERS[run.branch].title}` : name;
+    }
     if (run.challenge && isChallenge(run.challenge))
         return CHALLENGES[run.challenge].name;
     if (run.realm && isPlayableRealm(run.realm))
@@ -99,9 +101,10 @@ export function codexSection(category, progress) {
                 })) };
         }
         case 'endings': {
-            const unlocked = !!progress.endingVictories?.['hels-dominion'];
-            return { hint: knownCount(Number(unlocked), 1), entries: unlocked ?
-                    [{ name: HELS_DOMINION.name, note: HELS_DOMINION.revelation, state: 'Completed' }] : [] };
+            const unlocked = CAMPAIGN_ENDING_IDS.filter(id => progress.endingVictories?.[id]);
+            return { hint: knownCount(unlocked.length, CAMPAIGN_ENDING_IDS.length), entries: unlocked.map(id => ({
+                    name: CAMPAIGN_ENDINGS[id].name, note: CAMPAIGN_ENDINGS[id].revelation, state: 'Completed'
+                })) };
         }
         case 'marks':
             return { hint: 'Completion marks by character', entries: Object.entries(CHARACTER_CATALOG)

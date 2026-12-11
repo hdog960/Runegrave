@@ -2,7 +2,7 @@ import type { CampaignBranch } from '../run/routeGraph.js';
 import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
-import { CAMPAIGN_FLOORS, reachesHel } from '../run/campaign.js';
+import { CAMPAIGN_FLOORS, campaignEndingFor, type CampaignEndingId } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, type CodexProfile } from '../run/codex.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
 
@@ -17,7 +17,7 @@ export type PermanentProgress = Readonly<{victories:Readonly<Record<string,strin
   codex?:CodexProfile;
   routeVictories?:Readonly<Partial<Record<CampaignBranch,string>>>;
   ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
-  endingVictories?:Readonly<Partial<Record<'hels-dominion',string>>>;
+  endingVictories?:Readonly<Partial<Record<CampaignEndingId,string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>;
   challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>;
   realmVictories?:Readonly<Partial<Record<PlayableRealmId,string>>>}>;
@@ -104,12 +104,13 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
         const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
         const newVictory=completed&&!Object.hasOwn(victories,attempt);
         const newAshen=enteredHel&&!profile.ashenClears?.[character];
-        const newEnding=completed&&reachesHel(snapshot.floorNumber??1,snapshot.generation??1,boss)&&!profile.endingVictories?.['hels-dominion'];
+        const ending=campaignEndingFor(snapshot);
+        const newEnding=ending&&!profile.endingVictories?.[ending]?ending:undefined;
         const newRoute=branch&&completed&&!profile.routeVictories?.[branch];
         if(newVictory||newAshen||newEnding||newRoute)profiles.put({...profile,
           routeVictories:newRoute?{...profile.routeVictories,[branch]:attempt}:profile.routeVictories,
           ashenClears:newAshen?{...profile.ashenClears,[character]:attempt}:profile.ashenClears,
-          endingVictories:newEnding?{...profile.endingVictories,'hels-dominion':attempt}:profile.endingVictories,
+          endingVictories:newEnding?{...profile.endingVictories,[newEnding]:attempt}:profile.endingVictories,
           victories:newVictory?{...victories,[attempt]:boss!}:victories,
           victoryCharacters:newVictory?{...profile.victoryCharacters,[attempt]:character}:profile.victoryCharacters},PROFILE_KEY);
         else if(profile!==previous)profiles.put(profile,PROFILE_KEY);

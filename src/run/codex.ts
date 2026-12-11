@@ -6,7 +6,7 @@ import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import type { Enemy } from '../enemies/encounters.js';
-import { reachesHel } from './campaign.js';
+import { campaignEndingFor, type CampaignEndingId } from './campaign.js';
 import { CONSUMABLES } from './consumables.js';
 import { TALISMANS } from './loadout.js';
 import type { RunSnapshot } from './runSnapshot.js';
@@ -25,10 +25,10 @@ const itemIds=new Set([...RELIC_REGISTRY.items.map(item=>item.id),...RELIC_REGIS
 const foeIds=new Set([...Object.keys(ORIGINAL_FOES),...Object.keys(DEPTH_ENEMIES),...Object.keys(BOSS_CATALOG)]);
 
 export type DiscoverySave=Readonly<{items:string[];seen:string[];defeated:string[];rooms:number;seconds:number}>;
-export type CompletionMark=`guardian:${string}`|`challenge:${ChallengeId}`|`realm:${PlayableRealmId}`|`route:${CampaignBranch}`|'ending:hels-dominion';
+export type CompletionMark=`guardian:${string}`|`challenge:${ChallengeId}`|`realm:${PlayableRealmId}`|`route:${CampaignBranch}`|`ending:${CampaignEndingId}`;
 export type CodexRun=Readonly<{
   attempt:string;date:number;character:CharacterId;outcome:'dead'|'complete';floor:number;rooms:number;seconds:number;wounds:number;
-  realm?:PlayableRealmId;challenge?:ChallengeId;branch?:CampaignBranch;ending?:'hels-dominion';
+  realm?:PlayableRealmId;challenge?:ChallengeId;branch?:CampaignBranch;ending?:CampaignEndingId;
 }>;
 export type CodexProfile=Readonly<{
   items:readonly string[];seen:readonly string[];defeated:readonly string[];
@@ -93,14 +93,14 @@ export function mergeCodex(previous:CodexProfile|undefined,run:RunSnapshot,date:
   const defeated=union(codex.defeated,discoveries?.defeated??[]);
   const character=run.character??'wayfarer';
   const complete=run.outcome==='complete';
-  const ending=complete&&reachesHel(run.floorNumber??1,run.generation??1,run.boss);
+  const ending=campaignEndingFor(run);
   const newMarks:CompletionMark[]=(discoveries?.defeated??[])
     .filter(id=>Object.hasOwn(BOSS_CATALOG,id)).map<CompletionMark>(id=>`guardian:${id}`);
   if(complete&&run.boss)newMarks.push(`guardian:${run.boss}`);
   if(complete&&run.challenge)newMarks.push(`challenge:${run.challenge}`);
   if(complete&&run.realm)newMarks.push(`realm:${run.realm}`);
   if(complete&&run.branch)newMarks.push(`route:${run.branch}`);
-  if(ending)newMarks.push('ending:hels-dominion');
+  if(ending)newMarks.push(`ending:${ending}`);
   const earlierMarks=codex.marks[character]??[];
   const earned=union(earlierMarks,newMarks);
   const marks=earned===earlierMarks?codex.marks:{...codex.marks,[character]:earned};
@@ -109,7 +109,7 @@ export function mergeCodex(previous:CodexProfile|undefined,run:RunSnapshot,date:
   if(run.outcome!=='running'&&!history.some(row=>row.attempt===run.attempt)){
     const entry:CodexRun={attempt:run.attempt,date,character,outcome:run.outcome,floor:run.floorNumber??1,
       rooms:discoveries?.rooms??0,seconds:Math.floor(discoveries?.seconds??0),wounds:run.health.mortal.hits,
-      realm:run.realm,challenge:run.challenge,branch:run.branch,ending:ending?'hels-dominion':undefined};
+      realm:run.realm,challenge:run.challenge,branch:run.branch,ending};
     history=[entry,...history].slice(0,CODEX_HISTORY_LIMIT);
   }
   return items===codex.items&&seen===codex.seen&&defeated===codex.defeated&&marks===codex.marks&&history===codex.history?

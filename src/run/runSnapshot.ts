@@ -17,7 +17,7 @@ import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
-import { campaignFloorCount } from './campaign.js';
+import { campaignEndingFor, campaignFloorCount } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, type FloorGeneration } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
@@ -134,9 +134,6 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
     if(value.branch!==undefined&&(!isCampaignBranch(value.branch)||value.realm||value.challenge))return;
-    const biome=value.challenge?challengeDefinition(value.challenge).theme:value.realm??(value.branch&&value.floorNumber===2?'niflheim':undefined);
-    if(value.frost!==undefined&&!finite(value.frost,0,biome==='niflheim'?FROST_DURATION:0))return;
-    if(value.rooted!==undefined&&!finite(value.rooted,0,biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     if(value.familiars!==undefined&&!validFamiliarSave(value.familiars))return;
     const discoveries=parseDiscoveries(value.discoveries);
     if(value.discoveries!==undefined&&!discoveries)return;
@@ -163,9 +160,13 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1,campaignFloorCount(generation))||value.branch&&(floorNumber===1||generation<5))return;
     const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch);
+    const biome=value.challenge?challengeDefinition(value.challenge).theme:floor.biome;
+    if(value.frost!==undefined&&!finite(value.frost,0,biome==='niflheim'?FROST_DURATION:0))return;
+    if(value.rooted!==undefined&&!finite(value.rooted,0,biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
-    if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&floorNumber!==campaignFloorCount(generation))return;
+    if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&
+      !campaignEndingFor({outcome:'complete',floorNumber,generation,boss:room.boss,branch:value.branch}))return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);
     if(health.state.dead!==(value.outcome==='dead'))return;
     new FirstSoulInventory().restore(value.inventory as RuneResource);

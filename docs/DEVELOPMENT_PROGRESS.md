@@ -1,6 +1,6 @@
 # Runegrave development progress
 
-The current development worktree is `v010-seeded-floor-graphs`, based on GitHub `main` at `9a7ec72`. The public Pages release was verified at v0.09.48 when work began. The records below describe development candidates in the attached worktree.
+Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-graphs` worktree serves the v0.39 player review build. Both descend from GitHub `main` at `9a7ec72`. The public Pages release was verified at v0.09.48 when work began.
 
 | Milestone | State | Evidence |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.38 Relics and characters | Implemented and locally verified | 180 relics, seven heroes, five transformations, and two familiars. Chromium unlocked all three new characters and exercised Hrafn’s free shop replacement. 446 Node tests passed. |
 | v0.39 World and visual checkpoint | Technical candidate verified | 185 relics, seven heroes, 60 regular enemies, 20 bosses, 1,124 validated combat configurations, five transformations, ten cleared challenges, and one ending. Player visual review is pending. |
 | v0.40 Route graph | Implemented and locally verified on the route branch | The Niflheim prerequisite opens a separate door after Rootvault. Both routes to Helheim cleared in Chromium. The alternate route survived reload and recorded its own mark. 452 Node tests passed. |
+| v0.40.1 Campaign exits and endings | Locally verified on the route branch | A single door assignment drives labels and transitions. The ending catalog drives victory marks and new-run rewards. Both routes to Helheim still clear, and 453 Node tests passed. |
 
 ## Open qualification
 
@@ -45,5 +46,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 - The campaign still needs physical mobile play and a live Pages update for release qualification.
 
 ## Resume development
+
+The next content milestone is v0.41, the Asgard path. Gate B player acceptance governs downstream content production. The route branch has reusable door placement and ending records for that work.
 
 Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.

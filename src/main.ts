@@ -55,7 +55,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
     initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,
     onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,realm:realmId,
-    completedChallenges:session?.completedChallenges,hasHelVictory:session?.hasHelVictory,hasNiflheimVictory:session?.hasNiflheimVictory
+    completedChallenges:session?.completedChallenges,hasEndingVictory:session?.hasEndingVictory,hasNiflheimVictory:session?.hasNiflheimVictory
   });
   installFirstRunGuide(controls,!session?.restore);
   installRelicDiscovery(controls);

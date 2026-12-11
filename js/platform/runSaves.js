@@ -1,4 +1,4 @@
-import { CAMPAIGN_FLOORS, reachesHel } from '../run/campaign.js';
+import { CAMPAIGN_FLOORS, campaignEndingFor } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex } from '../run/codex.js';
 export const RUN_SAVE_SCHEMA = 2;
 const DATABASE = 'runegrave-progress';
@@ -100,13 +100,14 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                 const victories = profile.victories && typeof profile.victories === 'object' ? profile.victories : {};
                 const newVictory = completed && !Object.hasOwn(victories, attempt);
                 const newAshen = enteredHel && !profile.ashenClears?.[character];
-                const newEnding = completed && reachesHel(snapshot.floorNumber ?? 1, snapshot.generation ?? 1, boss) && !profile.endingVictories?.['hels-dominion'];
+                const ending = campaignEndingFor(snapshot);
+                const newEnding = ending && !profile.endingVictories?.[ending] ? ending : undefined;
                 const newRoute = branch && completed && !profile.routeVictories?.[branch];
                 if (newVictory || newAshen || newEnding || newRoute)
                     profiles.put({ ...profile,
                         routeVictories: newRoute ? { ...profile.routeVictories, [branch]: attempt } : profile.routeVictories,
                         ashenClears: newAshen ? { ...profile.ashenClears, [character]: attempt } : profile.ashenClears,
-                        endingVictories: newEnding ? { ...profile.endingVictories, 'hels-dominion': attempt } : profile.endingVictories,
+                        endingVictories: newEnding ? { ...profile.endingVictories, [newEnding]: attempt } : profile.endingVictories,
                         victories: newVictory ? { ...victories, [attempt]: boss } : victories,
                         victoryCharacters: newVictory ? { ...profile.victoryCharacters, [attempt]: character } : profile.victoryCharacters }, PROFILE_KEY);
                 else if (profile !== previous)

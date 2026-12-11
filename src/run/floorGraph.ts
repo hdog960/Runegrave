@@ -10,7 +10,7 @@ import { drawSpecialChambers } from './specialChambers.js';
 import { HEL_CHAMBERS } from './helChambers.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
-import { campaignFloorSeed, FLOOR_GENERATION, HELS_DOMINION, type FloorGeneration } from './campaign.js';
+import { CAMPAIGN_ENDINGS, campaignEndingIn, campaignFloorSeed, FLOOR_GENERATION, type FloorGeneration } from './campaign.js';
 import { selectAlfheimCondition, selectFloorCondition, selectForgeCondition, selectNiflheimCondition, selectVanaheimCondition,
   type FloorConditionId } from './floorConditions.js';
 import { challengeDefinition, isChallenge, type ChallengeId } from '../content/challenges.js';
@@ -104,6 +104,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const realm=isPlayableRealm(scenario)?scenario:undefined;
   if(scenario&&(!realm||number!==1))throw new RangeError('Invalid realm floor');
   const chapter=scenario?undefined:campaignChapter(number,branch);
+  const ending=campaignEndingIn(chapter);
   const crossing=chapter==='frost-crossing';
   const biome=realm??(crossing?'niflheim':undefined);
   const floorSeed=realm?`${seed}::${realm}`:crossing?`${seed}::campaign-frost-crossing`:campaignFloorSeed(seed,number,generation);
@@ -155,7 +156,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const expansion=rngStream(floorSeed,'descent:boss-alt').int(12);
   const realmBosses=realmFloor?.bosses;
   const bossId=realmBosses?realmBosses[rngStream(floorSeed,`${biome}:boss`).int(realmBosses.length)]!:
-    underworld?HELS_DOMINION.boss:number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
+    ending?CAMPAIGN_ENDINGS[ending].boss:number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
     ROOTVAULT_BOSSES[rngStream(floorSeed,'descent:boss').int(3)]!):'ash-vowguard';
 
   // At least the topmost or bottommost combat room has a free outer edge.

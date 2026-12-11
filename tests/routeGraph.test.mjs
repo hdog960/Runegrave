@@ -6,7 +6,7 @@ import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { makeRootvaultWorld } from '../dist/js/physics/world.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
-import { CAMPAIGN_CHAPTERS, campaignChapter, campaignExits } from '../dist/js/run/routeGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignChapter, campaignExitDoors, campaignExits } from '../dist/js/run/routeGraph.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('Frost Crossing requires a Niflheim clear and both branch choices can reach Helheim',()=>{
@@ -25,7 +25,7 @@ test('Frost Crossing requires a Niflheim clear and both branch choices can reach
 
 test('800 seeded runs keep both chapter doors reachable and preserve older main routes',()=>{
   const outcomes=new Set(),entries=new Set(),world=makeRootvaultWorld(420,148);
-  const directions=['north','east','south','west'],accessCache=new Set();
+  const accessCache=new Set();
   for(let i=0;i<800;i++){
     const seed=`crossing-${i}`,root=createFloorGraph(seed),legacy=createFloorGraph(seed,1,undefined,4);
     const destination=createFloorGraph(seed,2,undefined,5,'frost-crossing');
@@ -39,11 +39,16 @@ test('800 seeded runs keep both chapter doors reachable and preserve older main 
     assert.equal(createFloorGraph(seed,3,undefined,5,'frost-crossing').chapter,'halls-of-hel');
     const room=root.rooms[root.boss],entry=Object.keys(room.doors)[0];
     entries.add(entry);
-    const ash=entry==='north'?'south':'north',frost=directions.find(direction=>direction!==entry&&direction!==ash);
-    const signature=[entry,ash,frost].join(':');
+    const exits=campaignExitDoors(room.doors,campaignExits('rootvault',5,['niflheim']));
+    assert.deepEqual(exits.map(exit=>exit.edge.to),['ashen-vault','frost-crossing']);
+    assert.equal(exits[0].direction,entry==='north'?'south':'north');
+    assert.equal(exits[1].edge.branch,'frost-crossing');
+    assert.ok(exits.every(exit=>!room.doors[exit.direction]));
+    const directions=[entry,...exits.map(exit=>exit.direction)];
+    const signature=directions.join(':');
     if(accessCache.has(signature))continue;
     accessCache.add(signature);
-    const doors=placeFloorDoors(world,[entry,ash,frost]),arrival=doors.find(door=>door.direction===entry).arrival;
+    const doors=placeFloorDoors(world,directions),arrival=doors.find(door=>door.direction===entry).arrival;
     for(const door of doors)assert.ok(walkableRoute(world,arrival,door.point).length>1);
   }
   assert.deepEqual(outcomes,new Set(['rime-thegn','mist-idol']));
