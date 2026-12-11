@@ -1,3 +1,7 @@
+## v0.19 development — Two-floor Rootvault campaign
+
+Descend from Rootvault into the Ashen Vault with health, relics, resources, and gear intact. The Ash Vowguard guards the campaign exit. Defeating it unlocks Brynja, a slower shield bearer with heavier Soulbolts and Bone protection. The pause menu opens her separate saved run.
+
 ## v0.18.0 candidate — Save and resume
 
 The seeded run autosaves to this browser. Reopening the same seed restores the room, equipment, enemy state, opened passages, and collected rewards. Pause and open **Save and backup** to save immediately or export and import a JSON backup. The backup is portable across browsers running the same save format.

@@ -104,7 +104,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/run/loadout.js') && !!await caches.match('./js/scene/loadoutArt.js') &&
                 !!await caches.match('./js/content/bossCatalog.js') && !!await caches.match('./js/enemies/bossArt.js') &&
                 !!await caches.match('./js/run/chamberProps.js') && !!await caches.match('./js/scene/destructibleArt.js') &&
-                !!await caches.match('./js/platform/runSaves.js') && !!await caches.match('./js/run/runSnapshot.js')''')
+                !!await caches.match('./js/platform/runSaves.js') && !!await caches.match('./js/run/runSnapshot.js') &&
+                !!await caches.match('./js/content/characters.js') && !!await caches.match('./js/run/campaign.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
             page.locator('#run-save-panel > summary').click()

@@ -46,11 +46,13 @@ export function encounterPlan(room) {
 export const FIRST_SOUL_RELICS = RELIC_REGISTRY.forPool('first-soul');
 export class FirstSoulInventory {
     registry;
+    baseProfile;
     owned = new Set();
     silver = 0;
     healed = 0;
-    constructor(registry = RELIC_REGISTRY) {
+    constructor(registry = RELIC_REGISTRY, baseProfile) {
         this.registry = registry;
+        this.baseProfile = baseProfile;
     }
     get state() { return { silver: this.silver, heartsRestored: this.healed, relics: [...this.owned] }; }
     has(id) { return this.owned.has(id); }
@@ -74,7 +76,7 @@ export class FirstSoulInventory {
     roomCleared(health) {
         this.healed += applyRelicHealing(this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'room-clear'), health);
     }
-    profile() { return relicCombatProfile(this.relics); }
+    profile() { return relicCombatProfile(this.relics, this.baseProfile); }
     restore({ silver, heartsRestored, relics }) {
         if (!Number.isSafeInteger(silver) || silver < 0 || !Number.isSafeInteger(heartsRestored) || heartsRestored < 0 ||
             !Array.isArray(relics) || relics.length > this.registry.items.length || new Set(relics).size !== relics.length ||

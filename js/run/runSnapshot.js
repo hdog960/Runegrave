@@ -1,7 +1,9 @@
+import { isCharacter } from '../content/characters.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS } from '../enemies/encounters.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
+import { CAMPAIGN_FLOORS } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
@@ -91,7 +93,12 @@ export function parseRunSnapshot(value) {
             !finite(value.world.x, 240, 700) || !finite(value.world.y, 148, 1000) || !finite(value.chamberSeconds, 0, 100_000) ||
             !whole(value.chamberContacts) || typeof value.hoardUnlocked !== 'boolean')
             return;
-        const floor = createFloorGraph(value.seed);
+        if (value.character !== undefined && !isCharacter(value.character))
+            return;
+        const floorNumber = value.floorNumber ?? 1;
+        if (!whole(floorNumber, 1, CAMPAIGN_FLOORS))
+            return;
+        const floor = createFloorGraph(value.seed, floorNumber);
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;

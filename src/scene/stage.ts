@@ -6,7 +6,7 @@ import { paintSanctuary, drawWayfarer } from './sanctuaryArt.js';
 import { ZERO, type Vector2 } from '../input/vector.js';
 import type { InputSnapshot } from '../input/twinStick.js';
 import { FixedStepClock } from '../physics/fixedStep.js';
-import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, WALK_SPEED, HERO_RADIUS, type CollisionWorld } from '../physics/world.js';
+import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, HERO_RADIUS, type CollisionWorld } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
 import { drawPracticeTargets, drawSoulbolts, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
@@ -15,12 +15,15 @@ import { EmberTrial, emberPadFlags, touchesActiveEmber, type EmberPad } from '..
 import { drawEmberPads, drawEmberTrial } from '../health/healthArt.js';
 import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
+import { CHARACTER_CATALOG, type CharacterId } from '../content/characters.js';
+import { paintBrynja } from './brynjaArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS, type BossDefinition } from '../content/bossCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory, type FirstRoom } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRoomSigil, nearDrop, type RoomDrop } from '../run/lootArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
+import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
 import { createFloorGraph, OPPOSITE_DOOR, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
@@ -62,7 +65,7 @@ export function stageMetrics(cssWidth:number,cssHeight:number,devicePixelRatio=1
 }
 function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,h);}
 
-type FloorSeeds = Readonly<{initial:string; next:()=>string;saved?:RunSnapshot;onRestoreFailure?:()=>void}>;
+type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;onRestoreFailure?:()=>void}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
 export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=()=>({move:ZERO,aim:ZERO,firing:false,paused:false}),onDeath:()=>void=()=>{},seeds?:FloorSeeds){
@@ -73,9 +76,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const clock=new FixedStepClock();
   let raf=0,lastTime=0,lastFrameMs=-Infinity,paused=false,initialized=false;
   let walking:Vector2=ZERO,firing=false,world:CollisionWorld|undefined,combat:SoulboltCombat|undefined,trial:EmberTrial|undefined;
-  const health=new MortalHearts();let dead=false,complete=false,restarts=0;
+  let character=seeds?.character??'wayfarer';
+  let archetype=CHARACTER_CATALOG[character];
+  let health=new MortalHearts(archetype.hearts);
+  if(archetype.bone)health.grantProtection('bone',archetype.bone);
+  let dead=false,complete=false,restarts=0;
   let mode:'practice'|'crypt'|'treasure'|'warden'|'complete'='practice';
-  const inventory=new FirstSoulInventory();
+  let inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);
   const supplies=new RunSupplies();
   const loadout=new RunLoadout();
   let hoardUnsealed=false;
@@ -102,6 +109,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const pickupInfo=document.querySelector<HTMLElement>('[data-pickup-info]');
   const doorHint=document.querySelector<HTMLElement>('[data-door-hint]');
   const seedLabel=document.querySelector<HTMLElement>('[data-floor-seed]');
+  const floorNumberLabel=document.querySelector<HTMLElement>('#run-mode-label');
+  const characterName=document.querySelector<HTMLElement>('[data-character-name]');
   const keyCounter=document.querySelector<HTMLElement>('[data-key-count]');
   const bombCounter=document.querySelector<HTMLElement>('[data-bomb-count]');
   const bombButton=document.querySelector<HTMLButtonElement>('#rune-bomb-btn');
@@ -171,6 +180,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let metrics:StageMetrics|undefined;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function emitState(){
+    setCanvasData('character',character);
+    updateText(characterName,archetype.name.toUpperCase());
     setCanvasData('actorX',actor.x.toFixed(2));setCanvasData('actorY',actor.y.toFixed(2));
     const state=combat?.state;
     setCanvasData('boltCount',String(state?.activeBolts||0));
@@ -230,6 +241,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floorRoom){
       setCanvasData('floorSeed',floor!.seed);
       setCanvasData('floorRoom',floorRoom.id);
+      setCanvasData('floorNumber',String(floor!.number));
+      updateText(floorNumberLabel,`FLOOR ${floor!.number}/${CAMPAIGN_FLOORS}`);
       setCanvasData('bossId',floorRoom.boss??'');
       setCanvasData('secretRevealed',String(revealedSecrets.size));
       setCanvasData('propHp',String(chamberProp?.hp??0));
@@ -414,7 +427,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
      woundInk.paint(g!,W,H,reduced.matches);
     // A subtle flicker is a shape-independent i-frame indicator; no HUD covers the playfield.
     // Keep the real invulnerable actor visible with an authentic scar pose.
-      drawWayfarer(g!,actor.x,actor.y,time,walking.x,walking.y,lastAim.x,lastAim.y,firing,reduced.matches,health.state.grace);
+    if(character==='brynja')paintBrynja(g!,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace);
+    else drawWayfarer(g!,actor.x,actor.y,time,walking.x,walking.y,lastAim.x,lastAim.y,firing,reduced.matches,health.state.grace);
     paintBoundRuneHalo(g!,actor,inventory.state.relics,time,reduced.matches);
     for(let i=0;i<embers.length;i++){
       const e=embers[i]!,y=(e.y-time*6*e.pace%340+340)%340;
@@ -427,7 +441,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function floorDoorLabel(direction:ExitDirection):string {
     const target=floorRoom!.doors[direction];
-    if(!target)return 'EXIT';
+    if(!target)return floor!.number<CAMPAIGN_FLOORS?'STAIR':'EXIT';
     const destination=floor!.rooms[target]!;
     if(destination.kind==='treasure')return 'HOARD';
     if(destination.kind==='secret')return 'CACHE';
@@ -552,6 +566,20 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function checkpoint():void {
     if(floor&&!restoringRun)window.dispatchEvent(new Event('runegrave:checkpoint'));
+  }
+  function finishFloor():void {
+    if(!floor||floor.number>=CAMPAIGN_FLOORS){finishTrial();return;}
+    floor=createFloorGraph(floor.seed,floor.number+1);
+    clearedRooms=new Map();
+    revealedSecrets.clear();roomProps.clear();restoredPropHp.clear();
+    hoardUnsealed=false;chamberContacts=0;
+    health.heal(2);
+    enterFloorRoom(floor.rooms[floor.start]!,'east');
+    const landing=combat?.getMovementWorld()??world!;
+    actor=safeSpawn(landing);
+    trial=new EmberTrial(world!,actor,combat?.targets??[]);
+    updateText(pickupInfo,`ENTERED · ${FLOOR_TITLES[floor.number-1]!.toUpperCase()}`);
+    emitState();checkpoint();
   }
   function finishTrial(){
     mode='complete';complete=true;walking=ZERO;firing=false;
@@ -726,7 +754,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const input=readInput();if(input.paused)return;
     walking=input.move;firing=input.firing;
     const physicalWorld=propWorld??combat?.getMovementWorld()??world;
-    actor=moveCircle(physicalWorld,actor,{x:input.move.x*WALK_SPEED,y:input.move.y*WALK_SPEED},dt,HERO_RADIUS);
+    actor=moveCircle(physicalWorld,actor,{x:input.move.x*archetype.speed,y:input.move.y*archetype.speed},dt,HERO_RADIUS);
     if(Math.hypot(input.aim.x,input.aim.y)>.04)lastAim=input.aim;
     combat?.update(dt,actor,lastAim,input.firing);
     const previousHealthUnits=health.totalUnits;
@@ -796,7 +824,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(door){
         const target=floorRoom.doors[door.direction];
         if(target)enterFloorRoom(floor!.rooms[target]!,OPPOSITE_DOOR[door.direction]);
-        else finishTrial();
+        else finishFloor();
         return;
       }
     }else if(mode==='practice'&&practiceExit&&Math.hypot(actor.x-practiceExit.x,actor.y-practiceExit.y)<18){enterRoom('crypt');return;}
@@ -820,20 +848,22 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!floor||!floorRoom||!world||pendingRestore)return;
     const propHp=new Map(restoredPropHp);
     for(const [id,prop] of roomProps)propHp.set(id,prop.hp);
-    return structuredClone({attempt,seed:floor.seed,room:floorRoom.id,boss:floorRoom.boss,
+    return structuredClone({attempt,seed:floor.seed,character,floorNumber:floor.number,room:floorRoom.id,boss:floorRoom.boss,
       outcome:complete?'complete':dead?'dead':'running', actor,world:{x:world.width,y:world.height},
       health:health.exportSave(),inventory:inventory.state,supplies:supplies.state,loadout:loadout.state,
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts});
   }
   function applyRun(snapshot:RunSnapshot):void {
-    floor=createFloorGraph(snapshot.seed);
+    floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1);
     const room=floor.rooms[snapshot.room]!;
     attempt=snapshot.attempt;
     dead=false;complete=false;
     if(deathOverlay)deathOverlay.hidden=true;
     if(completeOverlay)completeOverlay.hidden=true;
-    health.restore(snapshot.health);inventory.restore(snapshot.inventory);
+    character=snapshot.character??'wayfarer';archetype=CHARACTER_CATALOG[character];
+    health=new MortalHearts(archetype.hearts);health.restore(snapshot.health);
+    inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);inventory.restore(snapshot.inventory);
     supplies.restore(snapshot.supplies);loadout.restore(snapshot.loadout);
     clearedRooms=new Map(structuredClone(snapshot.cleared));
     revealedSecrets.clear();
@@ -916,7 +946,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     getPathToExit:()=>world&&walkableRoute(world,actor,(floorRoom?floorDoors.find(door=>door.direction===gateDirection)?.point:encounter?.exit||practiceExit)||actor),
     restart:()=>{
       if(!world||(!dead&&!complete))return false;
-      health.reset();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
+      health.reset();if(archetype.bone)health.grantProtection('bone',archetype.bone);feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       supplies.reset();loadout.reset();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       revealedSecrets.clear();roomProps.clear();chamberProp=undefined;propWorld=undefined;

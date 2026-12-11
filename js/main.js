@@ -6,10 +6,13 @@ import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { readFloorSeed } from './run/floorGraph.js';
+import { isCharacter } from './content/characters.js';
 import { PLANNED_REALMS } from './content/realmCatalog.js';
 const parameters = new URLSearchParams(window.location.search);
 const firstSoul = parameters.get('mode') === 'first-soul';
 const explicitSeed = readFloorSeed(parameters);
+const selected = parameters.get('character');
+const requested = isCharacter(selected) ? selected : 'wayfarer';
 const newSeed = () => explicitSeed ?? crypto.getRandomValues(new Uint32Array(2)).join('-');
 const version = document.querySelector('[data-release]');
 if (version)
@@ -22,11 +25,11 @@ if (modeLink) {
     modeLink.textContent = firstSoul ? 'PLAY SEEDED FLOOR' : 'PLAY FIRST SOUL';
 }
 const modeText = {
-    '#guide-intro': 'Survive the Rootvault, collect relics, and defeat the guardian at the end. The floor has an optional treasure chamber.',
+    '#guide-intro': 'Descend through Rootvault and the Ashen Vault. Defeat each guardian to reach the stairs or complete the descent.',
     '#guide-advance': 'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
     '#pause-route': 'USE equips gear and opens chests. Active relics recharge after combat. Soulbolts shatter crates. A bomb can break reinforced stones or reveal a passage behind cracked masonry.',
     '#keyboard-guide': 'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F RUNE · ESC PAUSE',
-    '#clear-heading': 'ROOTVAULT FLOOR CLEARED',
+    '#clear-heading': 'ROOTVAULT DESCENT CLEARED',
     '#clear-summary': 'The guardian has fallen and you reached the exit.',
     '#run-mode-label': 'SEEDED FLOOR'
 };
@@ -43,11 +46,39 @@ let stage;
 const controls = new TwinStickControls(paused => stage?.setPaused(paused));
 function begin(session) {
     stage = mountStage(canvas, () => controls.snapshot, () => controls.setDead(true), firstSoul ? undefined : {
-        initial: session?.restore?.seed ?? newSeed(), next: newSeed, saved: session?.restore, onRestoreFailure: session?.restoreFailure
+        initial: session?.restore?.seed ?? newSeed(), next: newSeed, character: session?.character, saved: session?.restore, onRestoreFailure: session?.restoreFailure
     });
     installFirstRunGuide(controls, !session?.restore);
     installRelicDiscovery(controls);
     const running = stage;
+    if (session) {
+        const chooser = document.querySelector('#character-choices');
+        if (chooser)
+            chooser.hidden = false;
+        const link = (id) => {
+            const params = new URLSearchParams();
+            if (explicitSeed)
+                params.set('seed', explicitSeed);
+            if (id === 'brynja')
+                params.set('character', id);
+            return params.size ? `?${params}` : './';
+        };
+        const wayfarer = document.querySelector('#choose-wayfarer');
+        if (wayfarer)
+            wayfarer.href = link('wayfarer');
+        const offerBrynja = () => {
+            document.querySelectorAll('[data-choose-brynja]').forEach(option => {
+                option.hidden = false;
+                option.href = link('brynja');
+            });
+            const locked = document.querySelector('#brynja-lock');
+            if (locked)
+                locked.hidden = true;
+        };
+        if (session.unlocked)
+            offerBrynja();
+        window.addEventListener('runegrave:brynja-unlocked', offerBrynja);
+    }
     session?.bind({ snapshot: running.saveRun, restore: snapshot => {
             if (!running.restoreRun(snapshot))
                 return false;
@@ -64,7 +95,7 @@ function begin(session) {
 if (firstSoul)
     begin();
 else
-    void startRunSaves(explicitSeed).then(begin);
+    void startRunSaves(explicitSeed, requested).then(begin);
 document.querySelector('#active-relic-btn')?.addEventListener('click', () => stage?.activateRelic());
 document.querySelector('#consume-item-btn')?.addEventListener('click', () => stage?.consumeHeld());
 document.querySelector('#rune-bomb-btn')?.addEventListener('click', () => stage?.plantBomb());

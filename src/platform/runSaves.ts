@@ -1,3 +1,4 @@
+import type { CharacterId } from '../content/characters.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
 
 export const RUN_SAVE_SCHEMA=2;
@@ -13,7 +14,10 @@ export class SaveConflictError extends Error {
   constructor(){super('Another tab updated this run');this.name='SaveConflictError';}
 }
 
-export function runSlot(seed:string|undefined):string {return seed?`seed:${seed}`:'main';}
+export function runSlot(seed:string|undefined,character:CharacterId='wayfarer'):string {
+  const key=seed?`seed:${seed}`:'main';
+  return character==='wayfarer'?key:`hero:${character}:${key}`;
+}
 export function openRunDatabase():Promise<IDBDatabase> {
   return new Promise((resolve,reject)=>{
     const request=indexedDB.open(DATABASE,1);

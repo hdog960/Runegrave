@@ -7,7 +7,10 @@ export const EMPTY_PROGRESS = { victories: {} };
 export class SaveConflictError extends Error {
     constructor() { super('Another tab updated this run'); this.name = 'SaveConflictError'; }
 }
-export function runSlot(seed) { return seed ? `seed:${seed}` : 'main'; }
+export function runSlot(seed, character = 'wayfarer') {
+    const key = seed ? `seed:${seed}` : 'main';
+    return character === 'wayfarer' ? key : `hero:${character}:${key}`;
+}
 export function openRunDatabase() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DATABASE, 1);

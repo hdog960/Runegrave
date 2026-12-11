@@ -1,10 +1,10 @@
 import { SOULBOLT_STATS } from '../combat/soulbolts.js';
 import { COMBAT_STATS } from '../content/relicRegistry.js';
 /** Apply adds, then multipliers, then limits, in canonical relic order. */
-export function relicCombatProfile(owned) {
+export function relicCombatProfile(owned, base = SOULBOLT_STATS) {
     const modifiers = [...owned].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).flatMap(item => item.modifiers);
-    const profile = { damage: SOULBOLT_STATS.damage, cooldown: SOULBOLT_STATS.cooldown, speed: SOULBOLT_STATS.speed,
-        range: SOULBOLT_STATS.range, knockback: SOULBOLT_STATS.knockback };
+    const profile = { damage: base.damage, cooldown: base.cooldown, speed: base.speed,
+        range: base.range, knockback: base.knockback };
     for (const stat of COMBAT_STATS) {
         let add = 0, multiplier = 1;
         for (const modifier of modifiers) {

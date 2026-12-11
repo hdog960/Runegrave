@@ -32,14 +32,31 @@ const BELL = [
     '......sfs......',
     '.......s.......'
 ];
+const VOWGUARD = [
+    '....s.....s....',
+    '...sc.....cs...',
+    '...sccsssccs...',
+    '..sccscfscsccs.',
+    '.ssccfffffccss.',
+    'ssccsfcfcfsccss',
+    'scsccfffffccscs',
+    'scccsccsccscccs',
+    '.sccscfscfsccs.',
+    'scccsfcsfcscccs',
+    'sscscfcsfcscsss',
+    '.sscsscsscssss.',
+    '..scsss.sssccs.',
+    '...sss...sss...'
+];
 export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedMotion) {
     if (!e.bossId || e.bossId === 'rootbound-warden')
         return;
     const data = BOSS_CATALOG[e.bossId];
     const cinder = e.bossId === 'cinder-jarl';
-    const stone = cinder ? '#322122' : '#202d36';
-    const fill = cinder ? (e.phase === 2 ? '#a75841' : '#6b4538') : (e.phase === 3 ? '#637390' : '#536277');
-    const glow = cinder ? (e.phase === 2 ? '#ffdb8d' : '#ea9369') : (e.phase === 3 ? '#f2d7ff' : '#adcae1');
+    const vowguard = e.bossId === 'ash-vowguard';
+    const stone = vowguard ? '#2a242d' : cinder ? '#322122' : '#202d36';
+    const fill = vowguard ? (e.phase === 2 ? '#8a6272' : '#5f546a') : cinder ? (e.phase === 2 ? '#a75841' : '#6b4538') : (e.phase === 3 ? '#637390' : '#536277');
+    const glow = vowguard ? (e.phase === 2 ? '#ffd8a4' : '#dcb5ce') : cinder ? (e.phase === 2 ? '#ffdb8d' : '#ea9369') : (e.phase === 3 ? '#f2d7ff' : '#adcae1');
     const cast = e.bossCast;
     if (e.state === 'warning' && cast) {
         const angle = Math.atan2(e.dy, e.dx);
@@ -73,7 +90,7 @@ export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedM
     g.beginPath();
     g.ellipse(0, 14, e.radius + 2, 5, 0, 0, Math.PI * 2);
     g.fill();
-    const rows = cinder ? JARL : BELL;
+    const rows = vowguard ? VOWGUARD : cinder ? JARL : BELL;
     const stride = reducedMotion ? 0 : e.state === 'warning' ? -1 : e.state === 'recover' ? 1 : Math.sin(time * 4) * .9;
     const palette = { s: stone, c: fill, f: e.flash > 0 ? '#fff7dd' : glow };
     for (const [y, row] of rows.entries())

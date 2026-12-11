@@ -1,3 +1,9 @@
+## v0.18.1 — Campaign foundation for v0.19
+
+- Linked Rootvault and the Ashen Vault into a two-floor campaign with a complete victory against the Ash Vowguard.
+- Added Brynja as a permanent campaign unlock, with distinct speed, starting health, Soulbolt profile, artwork, and save slot.
+- Added floor and character fields to the existing save format, with defaults for earlier Rootvault backups.
+
 ## v0.18.0 — Run saves and recovery
 
 - Added versioned IndexedDB snapshots with a previous-save backup, revision checks, and separate lifetime victory records.

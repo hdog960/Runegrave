@@ -1,3 +1,4 @@
+import { isCharacter, type CharacterId } from '../content/characters.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, type EncounterSave } from '../enemies/encounters.js';
 import { MortalHearts, type HeartSave } from '../health/mortalHearts.js';
@@ -6,6 +7,7 @@ import type { EmberTrial } from '../health/emberTrial.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
+import { CAMPAIGN_FLOORS } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
@@ -14,7 +16,7 @@ import type { RoomDrop } from './lootArt.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
 export type RunSnapshot = Readonly<{
-  attempt:string; seed:string; room:string; boss?:string; outcome:'running'|'dead'|'complete';
+  attempt:string; seed:string; character?:CharacterId; floorNumber?:number; room:string; boss?:string; outcome:'running'|'dead'|'complete';
   actor:Vec2; world:Vec2; health:HeartSave; inventory:RuneResource; supplies:SupplySnapshot; loadout:LoadoutSave;
   revealed:string[]; hoardUnlocked:boolean; cleared:Array<[string,RoomDrop[]]>; currentDrops:RoomDrop[];
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
@@ -88,7 +90,10 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !['running','dead','complete'].includes(value.outcome as string)||!vector(value.actor)||!vector(value.world)||
       !finite(value.world.x,240,700)||!finite(value.world.y,148,1000)||!finite(value.chamberSeconds,0,100_000)||
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
-    const floor=createFloorGraph(value.seed);
+    if(value.character!==undefined&&!isCharacter(value.character))return;
+    const floorNumber=value.floorNumber??1;
+    if(!whole(floorNumber,1,CAMPAIGN_FLOORS))return;
+    const floor=createFloorGraph(value.seed,floorNumber);
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);

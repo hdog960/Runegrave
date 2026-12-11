@@ -13,14 +13,14 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.15 Active relics, charges, and talisman slot | Implemented and locally verified | `4850f5d`, two active relics, two talismans, two held consumables, 345 passing tests, and a Chromium completion run. |
 | v0.16 Boss phase architecture | Implemented and locally verified | `edc113b`, three distinct bosses, scheduled telegraphed volleys, 350 passing tests, and completed Chromium runs against both new bosses. |
 | v0.17 Destructibles and hidden chambers | Implemented and locally verified | `ada84d8`, a seeded concealed cache, two breakable prop types, 354 passing tests, and a Chromium secret route clear. |
-| v0.18 Robust save and resume | Implemented and locally verified | Versioned IndexedDB snapshots, previous-save recovery, validated JSON backups, permanent victory records, and 358 passing tests. |
-| v0.19 First complete miniature game | Next | Multiple floors, a campaign win, a second playable character, permanent rewards, and the planned content totals. |
+| v0.18 Robust save and resume | Implemented and locally verified | `f08106b`, versioned IndexedDB snapshots, previous-save recovery, validated JSON backups, permanent victory records, and 358 passing tests. |
+| v0.19 First complete miniature game | In development | Two floors, a full campaign win, the fourth boss, and Brynja’s permanent unlock passed Chromium. The relic, enemy, and qualified room targets are in progress. |
 
 ## Open qualification
 
 - Gate A owner judgment of artwork, physical-iPhone controls, and native installed PWA behavior.
 - The full 1.0 baseline audit and formal phase closeout are still open beyond the verified build and test evidence above. The original design and [release roadmap](ROADMAP.md) govern the remaining milestone sequence.
-- The seeded candidate has one floor, with IndexedDB save and resume. Multi-floor progression and the v0.19 content targets are in the next milestone.
+- The two-floor campaign uses IndexedDB save and resume. The v0.19 relic, enemy, and qualified room counts remain in progress.
 
 ## Resume development
 

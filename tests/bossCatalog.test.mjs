@@ -37,13 +37,15 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   const seen=new Set();
   for(let i=0;i<300;i++){
     const seed=`boss-${i}`;
-    const first=createFloorGraph(seed);
-    const second=createFloorGraph(seed);
-    const room=first.rooms[first.boss];
-    assert.equal(room.boss,second.rooms[second.boss].boss);
-    assert.ok(BOSS_IDS.includes(room.boss));
-    assert.equal(room.kind,'boss');
-    seen.add(room.boss);
+    for(const number of [1,2]){
+      const first=createFloorGraph(seed,number);
+      const second=createFloorGraph(seed,number);
+      const room=first.rooms[first.boss];
+      assert.equal(room.boss,second.rooms[second.boss].boss);
+      assert.ok(BOSS_IDS.includes(room.boss));
+      assert.equal(room.kind,'boss');
+      seen.add(room.boss);
+    }
   }
   assert.deepEqual(seen,new Set(BOSS_IDS));
 });

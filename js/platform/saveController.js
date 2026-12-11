@@ -1,3 +1,4 @@
+import { brynjaUnlocked } from '../content/characters.js';
 import { parseRunSnapshot, record } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun } from './runSaves.js';
 const MAX_EXPORT_BYTES = 1_000_000;
@@ -9,11 +10,13 @@ const saveText = (text) => {
 export function decodeRunBackup(value) {
     return record(value) && value.schema === RUN_SAVE_SCHEMA ? parseRunSnapshot(value.run) : undefined;
 }
-export async function startRunSaves(seed) {
+export async function startRunSaves(seed, requested = 'wayfarer') {
     const panel = document.querySelector('#run-save-panel');
     if (panel)
         panel.hidden = false;
-    const slot = runSlot(seed);
+    let character = 'wayfarer';
+    let slot = runSlot(seed);
+    let unlocked = false;
     let db;
     let revision = 0;
     let restore;
@@ -22,7 +25,11 @@ export async function startRunSaves(seed) {
     let progressCount = 0;
     try {
         db = await openRunDatabase();
-        const { run, progress } = await readRun(db, slot);
+        const starting = await readRun(db, slot);
+        unlocked = brynjaUnlocked(Object.values(starting.progress.victories ?? {}));
+        character = requested === 'brynja' && unlocked ? 'brynja' : 'wayfarer';
+        slot = runSlot(seed, character);
+        const { run, progress } = character === 'wayfarer' ? starting : await readRun(db, slot);
         progressCount = Object.keys(progress.victories ?? {}).length;
         if (run) {
             revision = Number.isSafeInteger(run.revision) && run.revision >= 1 ? run.revision : 0;
@@ -72,7 +79,11 @@ export async function startRunSaves(seed) {
                 fingerprint = signature;
                 saveText('Run saved on this device.');
                 if (snapshot.outcome === 'complete' && wins) {
-                    void readRun(db, slot).then(({ progress }) => { wins.textContent = `${Object.keys(progress.victories ?? {}).length} ROOTVAULT CLEARS RECORDED`; }).catch(() => { });
+                    void readRun(db, slot).then(({ progress }) => {
+                        wins.textContent = `${Object.keys(progress.victories ?? {}).length} ROOTVAULT CLEARS RECORDED`;
+                        if (brynjaUnlocked(Object.values(progress.victories ?? {})))
+                            window.dispatchEvent(new Event('runegrave:brynja-unlocked'));
+                    }).catch(() => { });
                 }
                 return true;
             }
@@ -115,7 +126,7 @@ export async function startRunSaves(seed) {
                 if (file.size > MAX_EXPORT_BYTES)
                     throw new Error('File is too large');
                 const snapshot = decodeRunBackup(JSON.parse(await file.text()));
-                if (!snapshot || seed && snapshot.seed !== seed)
+                if (!snapshot || seed && snapshot.seed !== seed || (snapshot.character ?? 'wayfarer') !== character)
                     throw new Error('Invalid run or a different replay seed');
                 await save();
                 if (!controls?.restore(snapshot))
@@ -134,7 +145,7 @@ export async function startRunSaves(seed) {
         window.addEventListener('runegrave:checkpoint', () => void save());
         void save();
     }
-    return { restore, bind, restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
+    return { restore, bind, character, unlocked, restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {
             if (await save() || exported && JSON.stringify(controls?.snapshot()) === exported)
                 return true;

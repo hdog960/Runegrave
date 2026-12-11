@@ -56,7 +56,7 @@ export class FirstSoulInventory {
   private readonly owned=new Set<RelicId>();
   private silver=0;
   private healed=0;
-  constructor(private readonly registry:RelicRegistry=RELIC_REGISTRY){}
+  constructor(private readonly registry:RelicRegistry=RELIC_REGISTRY,private readonly baseProfile?:CombatProfile){}
 
   get state():RuneResource{return {silver:this.silver,heartsRestored:this.healed,relics:[...this.owned]};}
   has(id:RelicId){return this.owned.has(id);}
@@ -78,7 +78,7 @@ export class FirstSoulInventory {
   roomCleared(health:MortalHearts){
     this.healed+=applyRelicHealing(this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear'),health);
   }
-  profile():CombatProfile {return relicCombatProfile(this.relics);}
+  profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
   restore({silver,heartsRestored,relics}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||
       !Array.isArray(relics)||relics.length>this.registry.items.length||new Set(relics).size!==relics.length||

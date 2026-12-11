@@ -3,10 +3,10 @@ import { COMBAT_STATS, type RelicDefinition, type RelicHook } from '../content/r
 import type { MortalHearts } from '../health/mortalHearts.js';
 
 /** Apply adds, then multipliers, then limits, in canonical relic order. */
-export function relicCombatProfile(owned:readonly RelicDefinition[]):CombatProfile {
+export function relicCombatProfile(owned:readonly RelicDefinition[],base:CombatProfile=SOULBOLT_STATS):CombatProfile {
   const modifiers=[...owned].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).flatMap(item=>item.modifiers);
-  const profile:Record<keyof CombatProfile,number>={damage:SOULBOLT_STATS.damage,cooldown:SOULBOLT_STATS.cooldown,speed:SOULBOLT_STATS.speed,
-    range:SOULBOLT_STATS.range,knockback:SOULBOLT_STATS.knockback};
+  const profile:Record<keyof CombatProfile,number>={damage:base.damage,cooldown:base.cooldown,speed:base.speed,
+    range:base.range,knockback:base.knockback};
   for(const stat of COMBAT_STATS){
     let add=0,multiplier=1;
     for(const modifier of modifiers){

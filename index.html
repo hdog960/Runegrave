@@ -19,7 +19,7 @@
   <div class="rotate-message" role="note"><span class="rotate-mark" aria-hidden="true">ᛟ</span><h1>TURN THE RUNESTONE</h1><p>To enter the Ninefold Descent, turn your device sideways. The runes awaken in landscape.</p></div>
   <main id="handheld" class="handheld" aria-label="Runegrave Norse handheld: 25 authored rooms, eight relics, six enemy patterns, and Rootbound Warden boss">
     <aside class="grip grip-left" aria-label="Left rune grip">
-      <div class="grip-head"><span class="grip-seal">ᚠ</span><span class="grip-title">WAYFARER</span><span class="grip-number">I</span></div>
+      <div class="grip-head"><span class="grip-seal">ᚠ</span><span class="grip-title" data-character-name>WAYFARER</span><span class="grip-number">I</span></div>
       <div class="threat-strip" data-hud data-tone="calm" aria-label="Current combat threat, outside gameplay">
         <span class="threat-heading" data-threat-label>PRACTICE HALL</span>
         <span class="threat-detail" data-threat-detail>GO TO THE DOOR</span>
@@ -72,6 +72,11 @@
               <label><span>THUMBSTICK DEAD ZONE</span><input id="dead-zone" type="range" min="8" max="30" step="2" value="14"></label>
             </div>
             <details id="run-ledger" class="run-ledger"><summary>ᛟ BOUND RELICS · 0/8</summary><div class="ledger-contents"><ol id="ledger-relics"><li>Fate has not yet bound a relic.</li></ol><p data-ledger-currency>SILVER 0 · ENCOUNTER REWARDS</p><p class="equipped-items" data-equipped-items></p></div></details>
+            <details id="character-choices" class="run-ledger" hidden><summary>CHOOSE A CHARACTER</summary><div class="ledger-contents">
+              <a id="choose-wayfarer" class="character-link" href="./">WAYFARER · BALANCED COMBAT</a>
+              <a data-choose-brynja class="character-link" hidden>BRYNJA · HEAVY SHOTS AND BONE ARMOR</a>
+              <p id="brynja-lock">Defeat the Ash Vowguard to unlock Brynja.</p>
+            </div></details>
             <details id="run-save-panel" class="run-ledger" hidden><summary>SAVE AND BACKUP</summary><div class="ledger-contents">
               <p role="status" data-save-status>Checking this device’s storage.</p><p data-save-wins></p>
               <div class="save-actions"><button type="button" id="save-run-btn" class="guide-replay-btn">SAVE NOW</button><button type="button" id="export-run-btn" class="guide-replay-btn">EXPORT</button></div>
@@ -117,6 +122,7 @@
             <p class="pause-kicker">THE FIRST SOUL DESCENDS</p>
             <h2 id="clear-heading">FIRST SOUL PROTOTYPE CLEARED</h2>
             <p id="clear-summary">Eight chamber relics and the Rootbound Warden mark the end of this introductory mini-run. This is a first playable prototype, not a completed saga ending.</p>
+            <a data-choose-brynja class="character-link" hidden>PLAY AS BRYNJA</a>
             <button type="button" id="trial-new-run-btn" class="resume-btn restart-btn">ᚱ BEGIN ANOTHER DESCENT</button>
             <small>GATE A · OWNER ART AND PHYSICAL IPHONE CONTROL APPROVAL REQUIRED</small>
           </div>

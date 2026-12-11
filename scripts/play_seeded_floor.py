@@ -27,7 +27,7 @@ def state(page):
     return page.evaluate('''() => {
       const result = window.__floorAudit();
       const d = document.querySelector('#gameplay-canvas').dataset;
-      return {...result, id:d.floorRoom, mode:d.room, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
+      return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
               phase:d.roomPhase, bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed, ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
@@ -161,14 +161,14 @@ def loot(page, kind):
 
 
 def door(page, direction, purpose='door'):
-    target = page.evaluate('''([seed,id,height,direction]) => {
+    target = page.evaluate('''([seed,number,id,height,direction]) => {
       const {createFloorGraph,placeFloorDoors,makeRootvaultWorld,makeChamberWorld,EXIT_DIRECTIONS}=window.floorTools;
-      const room=createFloorGraph(seed).rooms[id];
+      const room=createFloorGraph(seed,number).rooms[id];
       const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
       const directions=EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish);
       const door=placeFloorDoors(room.geometry?makeChamberWorld(room.geometry):makeRootvaultWorld(420,height),directions).find(door=>door.direction===direction);
       return door.point;
-    }''',[SEED,state(page)['id'],state(page)['gridHeight'],direction])
+    }''',[SEED,state(page)['floorNumber'],state(page)['id'],state(page)['gridHeight'],direction])
     navigate(page,target,purpose)
 
 
@@ -311,7 +311,8 @@ try:
                     for _ in range(10):
                         step(page,ms=100)
                     assert state(page)['secretRevealed']==1
-                    door(page,direction)
+                    if state(page)['id']!=target:
+                        door(page,direction)
                     assert state(page)['id']==target
                     chest=next(drop for drop in state(page)['drops'] if drop['kind']=='chest')
                     assert chest['chest']=='hidden'
@@ -337,6 +338,28 @@ try:
         room=graph['rooms'][graph['boss']]
         finish='south' if 'north' in room['doors'] else 'north'
         door(page,finish)
+        first=state(page)
+        assert first['floorNumber']==2 and first['mode']=='practice', first
+        assert len(first['inventory']['relics'])==8
+        graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed,2)',SEED)
+        room=graph['rooms'][graph['start']]
+        door(page,room['forward'])
+        for depth in range(1,9):
+            current=state(page)
+            room=graph['rooms'][current['id']]
+            assert room['depth']==depth
+            fight(page)
+            for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
+                loot(page,kind)
+            door(page,room['forward'])
+        current=state(page)
+        room=graph['rooms'][graph['boss']]
+        assert current['encounter']['bossId']=='ash-vowguard'
+        fight(page)
+        assert state(page)['encounter']['bossDefeated']
+        finish='south' if 'north' in room['doors'] else 'north'
+        door(page,finish)
+        boss_id='ash-vowguard'
         assert page.locator('#trial-clear-overlay').is_visible(), state(page)
         assert page.locator('#clear-summary').inner_text().lower().split(' has fallen')[0]==boss_id.replace('-', ' ')
         page.wait_for_function('''async ([seed]) => {
@@ -352,8 +375,15 @@ try:
         assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'
         assert state(page)['protection']=={'spirit':0,'cursed':0,'bone':[]}
         assert not any(state(page)['loadout'].values())
+        assert state(page)['floorNumber']==1
+        page.locator('#pause-btn').click()
+        page.locator('#character-choices > summary').click()
+        page.locator('#character-choices [data-choose-brynja]').click()
+        page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='brynja'")
+        assert state(page)['health']['containers']==4
+        assert state(page)['protection']['bone']==[1]
         assert not errors,errors
-        print(f'Completed seeded floor against {boss_id} through gameplay input, including locks, the hidden cache, destructibles, mixed health, held gear, and restart.',flush=True)
+        print(f'Completed seeded floor against {boss_id} through gameplay input, across both floors, including the hidden cache, restart, and unlocking Brynja.',flush=True)
         browser.close()
 finally:
     server.shutdown()

@@ -56,6 +56,23 @@ export const BOSS_CATALOG = {
         {id:'ringing-crypt',label:'RINGING CRYPT',aim:'room',windup:.79,recovery:.33,cooldown:.83,shots:ring(8,Math.PI/8,130)}
       ]}
     ]
+  },
+  'ash-vowguard': {
+    name:'Ash Vowguard',short:'VOWGUARD',hp:41,radius:20,reward:{silver:21,extra:'spirit'},
+    phases:[
+      {maxHealth:1,speed:21,attacks:[
+        {id:'oath-spear',label:'OATH SPEAR',aim:'player',windup:1.06,recovery:.45,cooldown:.94,
+          shots:[...volley([0],162,2),...volley([-.62,.62],98)]},
+        {id:'shield-rebuke',label:'SHIELD REBUKE',aim:'player',windup:.89,recovery:.47,cooldown:1.05,
+          shots:[...volley([-1.04,-.52,.52,1.04],130),...volley([Math.PI],102)]}
+      ]},
+      {maxHealth:.48,speed:33,attacks:[
+        {id:'broken-oath',label:'BROKEN OATH',aim:'player',windup:.78,recovery:.37,cooldown:.78,
+          shots:[...volley([-.18,.18],166,2),...volley([-.95,-.60,0,.60,.95],112)]},
+        {id:'ashen-crown',label:'ASHEN CROWN',aim:'room',windup:.84,recovery:.37,cooldown:.87,
+          shots:[...ring(6,Math.PI/6,122),...volley([0,Math.PI],152,2)]}
+      ]}
+    ]
   }
 } as const satisfies Record<string,BossDefinition>;
 export type BossId = keyof typeof BOSS_CATALOG;

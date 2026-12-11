@@ -1,3 +1,7 @@
+## v0.18.1 — Two-floor campaign foundation
+
+- 360 Node tests passed without skips. Chromium completed both floors, defeated the Ash Vowguard, recorded the victory, restarted, and opened Brynja's saved run with the expected starting stats. Offline backup validation and recovery passed.
+
 ## v0.18.0 — Save and resume
 
 - 358 Node tests passed with no skips. Coverage includes versioned backup decoding, malformed-data rejection, canonical relic resolution, enemy-state round trips, and offline cache inclusion.

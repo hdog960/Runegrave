@@ -4,6 +4,7 @@ import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
+import { campaignFloorSeed } from './campaign.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
@@ -31,6 +32,7 @@ export type FloorRoom = Readonly<{
 }>;
 export type FloorGraph = Readonly<{
   seed: string;
+  number: number;
   start: string;
   boss: string;
   rooms: Readonly<Record<string, FloorRoom>>;
@@ -59,15 +61,16 @@ function shuffle<T>(values: readonly T[], rng: SeededRng): T[] {
   return result;
 }
 
-export function createFloorGraph(seed: string): FloorGraph {
+export function createFloorGraph(seed: string,number=1): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
-  const layout = rngStream(seed, 'descent:layout');
+  const floorSeed=campaignFloorSeed(seed,number);
+  const layout = rngStream(floorSeed, 'descent:layout');
   const encounters = [...FIRST_SOUL_ROOMS];
-  const encounterStream = rngStream(seed, 'descent:encounters');
-  const geometryStream = rngStream(seed, 'descent:chambers');
+  const encounterStream = rngStream(floorSeed, 'descent:encounters');
+  const geometryStream = rngStream(floorSeed, 'descent:chambers');
   const geometries = [...ROOM_GEOMETRY_IDS];
-  const rewards = rngStream(seed, 'descent:rewards');
-  const hoard = pickWeighted(RELIC_REGISTRY.forPool('hoard'), item=>RARITY_WEIGHTS[item.rarity], rngStream(seed,'descent:hoard-reward'));
+  const rewards = rngStream(floorSeed, 'descent:rewards');
+  const hoard = pickWeighted(RELIC_REGISTRY.forPool('hoard'), item=>RARITY_WEIGHTS[item.rarity], rngStream(floorSeed,'descent:hoard-reward'));
   const relics = shuffle(RELIC_REGISTRY.forPool('rootvault').filter(item=>item.id!==hoard.id), rewards);
   const coordinate = (x: number, y: number) => `${x},${y}`;
   const start: RoomLayout = { id: coordinate(0, 0), x: 0, y: 0, kind: 'start', depth: 0, doors: {} };
@@ -97,13 +100,14 @@ export function createFloorGraph(seed: string): FloorGraph {
     if (previous.kind === 'combat') trunk.push(previous);
   }
   const boss = previous;
-  const bossId = BOSS_IDS[rngStream(seed,'descent:boss').int(BOSS_IDS.length)]!;
+  const rootvaultBosses=BOSS_IDS.filter(id=>id!=='ash-vowguard');
+  const bossId=number===1?rootvaultBosses[rngStream(floorSeed,'descent:boss').int(rootvaultBosses.length)]!:'ash-vowguard';
 
   // At least the topmost or bottommost combat room has a free outer edge.
   const branches = trunk.flatMap(room => EXIT_DIRECTIONS.filter(d => available(room, d)).map(direction => ({room, direction})));
   const branch = branches[layout.int(branches.length)]!;
   const treasure = addRoom(branch.room, branch.direction, 'treasure', branch.room.depth);
-  const secretStream = rngStream(seed,'descent:secret');
+  const secretStream = rngStream(floorSeed,'descent:secret');
   const secretBranches = trunk.filter(room=>room.depth>=2&&room.depth<=7)
     .flatMap(room=>EXIT_DIRECTIONS.filter(direction=>available(room,direction)).map(direction=>({room,direction})));
   const conceal = secretBranches[secretStream.int(secretBranches.length)]!;
@@ -127,5 +131,5 @@ export function createFloorGraph(seed: string): FloorGraph {
     }
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter, geometry, relic, boss:room===boss?bossId:undefined});
   }
-  return Object.freeze({ seed, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
+  return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }
