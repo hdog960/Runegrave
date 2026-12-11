@@ -3,6 +3,7 @@
 - 452 Node tests passed. An 800-seed test checked alternate guardian selection, reachable Rootvault doors, stable pre-existing floors, and valid branch snapshots.
 - Chromium cleared Niflheim on `ice-2`, started a new Midgard campaign, and took the Frost Crossing gate after the Rootvault guardian. Reload resumed the chosen glacial chapter. The run reached Helheim, completed the ending, and recorded a separate Codex mark.
 - The existing Ashen Vault path also completed in Chromium. The current viewport, IndexedDB backup, and service-worker offline audit passed.
+- Chromium staged the v0.39 to v0.40 service-worker update, kept the older run active until the player approved refresh, and verified the saved attempt, generation, and health after the update and another offline reload.
 
 ## v0.39.0 — World checkpoint candidate
 
