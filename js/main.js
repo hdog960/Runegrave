@@ -23,8 +23,8 @@ if (modeLink) {
 const modeText = {
     '#guide-intro': 'Survive the Rootvault, collect relics, and defeat the Rootbound Warden. The floor has an optional treasure chamber.',
     '#guide-advance': 'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
-    '#pause-route': 'Collect keys for the hoard or iron chests. Plant bombs during combat and move clear. Spirit shields, Cursed hearts retaliate when lost, and Bone shells can be healed.',
-    '#keyboard-guide': 'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E USE · ESC PAUSE',
+    '#pause-route': 'USE equips nearby gear. Active relics recharge after combat. RUNE uses your held consumable, and a talisman works while equipped.',
+    '#keyboard-guide': 'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F RUNE · ESC PAUSE',
     '#clear-heading': 'ROOTVAULT FLOOR CLEARED',
     '#clear-summary': 'The Rootbound Warden has fallen and you reached the exit.',
     '#run-mode-label': 'SEEDED FLOOR'
@@ -43,6 +43,8 @@ const controls = new TwinStickControls(paused => stage?.setPaused(paused));
 stage = mountStage(canvas, () => controls.snapshot, () => controls.setDead(true), firstSoul ? undefined : { initial: newSeed(), next: newSeed });
 installFirstRunGuide(controls);
 installRelicDiscovery(controls);
+document.querySelector('#active-relic-btn')?.addEventListener('click', () => stage?.activateRelic());
+document.querySelector('#consume-item-btn')?.addEventListener('click', () => stage?.consumeHeld());
 document.querySelector('#rune-bomb-btn')?.addEventListener('click', () => stage?.plantBomb());
 document.querySelector('#use-supply-btn')?.addEventListener('click', () => stage?.useNearbySupply());
 document.querySelector('#trial-new-run-btn')?.addEventListener('click', () => { if (stage?.restart())
@@ -58,6 +60,10 @@ window.addEventListener('keydown', event => {
             stage?.plantBomb();
         if (key === 'e')
             stage?.useNearbySupply();
+        if (key === 'q')
+            stage?.activateRelic();
+        if (key === 'f')
+            stage?.consumeHeld();
     }
     if (key === 'r' && (stage?.getHealth().dead || stage?.isComplete()) && !event.target?.matches('button,input')) {
         event.preventDefault();

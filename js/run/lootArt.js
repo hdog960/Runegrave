@@ -1,5 +1,6 @@
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { isHeartPickup, paintHeartPickup } from '../health/heartPickups.js';
+import { paintEquipment } from '../scene/loadoutArt.js';
 import { paintSupplyProp } from '../scene/supplyArt.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand } from './sagaPlinthArt.js';
@@ -40,6 +41,11 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
     for (const drop of drops) {
         if (drop.collected)
             continue;
+        if (drop.kind === 'gear') {
+            if (drop.equipment)
+                paintEquipment(g, drop, drop.equipment);
+            continue;
+        }
         if (isHeartPickup(drop.kind)) {
             paintHeartPickup(g, drop, drop.kind);
             continue;

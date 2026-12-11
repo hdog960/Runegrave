@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.15.0 — Active relics and held gear development candidate
+
+Two charge-based relics, two talismans, and two held consumables are reachable through regular seeded play. Owner Gate A acceptance remains open. The next development milestone is v0.16 boss phase architecture.
+
 ## v0.14.0 — Relic registry development candidate
 
 The eight existing passive relics now use validated definitions for mechanics, visuals, and eligibility. The hoard uses a deterministic rarity-weighted draw. Owner Gate A acceptance remains open. The next development milestone is v0.15 active relics and held equipment.

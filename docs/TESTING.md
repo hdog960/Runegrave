@@ -1,3 +1,8 @@
+## v0.15.0 — Active relics and held gear
+
+- 345 Node tests passed without skips. Coverage includes recharge from room clears, preserving charges across swaps, slot replacement, canonical IDs across active and passive items, area damage, exterior controls, and cache inclusion.
+- Chromium exercised Ward Knot, recharge, both talismans, Silver Pouch, Thunder Stone, and a full run through restart using ordinary inputs.
+
 ## v0.14.0 — Relic registry and pools
 
 - 341 Node tests passed with zero skips. New coverage rejects invalid and duplicate IDs, demonstrates new definitions through the production inventory, verifies order-independent modifiers, and checks rarity-weighted treasure over 1,000 seeds.

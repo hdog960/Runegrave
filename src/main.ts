@@ -22,8 +22,8 @@ if(modeLink){
 const modeText:Record<string,string>={
   '#guide-intro':'Survive the Rootvault, collect relics, and defeat the Rootbound Warden. The floor has an optional treasure chamber.',
   '#guide-advance':'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
-  '#pause-route':'Collect keys for the hoard or iron chests. Plant bombs during combat and move clear. Spirit shields, Cursed hearts retaliate when lost, and Bone shells can be healed.',
-  '#keyboard-guide':'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E USE · ESC PAUSE',
+  '#pause-route':'USE equips nearby gear. Active relics recharge after combat. RUNE uses your held consumable, and a talisman works while equipped.',
+  '#keyboard-guide':'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F RUNE · ESC PAUSE',
   '#clear-heading':'ROOTVAULT FLOOR CLEARED',
   '#clear-summary':'The Rootbound Warden has fallen and you reached the exit.',
   '#run-mode-label':'SEEDED FLOOR'
@@ -39,6 +39,8 @@ const controls=new TwinStickControls(paused=>stage?.setPaused(paused));
 stage=mountStage(canvas,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{initial:newSeed(),next:newSeed});
 installFirstRunGuide(controls);
 installRelicDiscovery(controls);
+document.querySelector<HTMLButtonElement>('#active-relic-btn')?.addEventListener('click',()=>stage?.activateRelic());
+document.querySelector<HTMLButtonElement>('#consume-item-btn')?.addEventListener('click',()=>stage?.consumeHeld());
 document.querySelector<HTMLButtonElement>('#rune-bomb-btn')?.addEventListener('click',()=>stage?.plantBomb());
 document.querySelector<HTMLButtonElement>('#use-supply-btn')?.addEventListener('click',()=>stage?.useNearbySupply());
 document.querySelector<HTMLButtonElement>('#trial-new-run-btn')?.addEventListener('click',()=>{if(stage?.restart())controls.setDead(false);});
@@ -50,6 +52,8 @@ window.addEventListener('keydown',event=>{
   if(!event.repeat&&!(event.target as HTMLElement)?.matches('input,select,textarea')&&!firstSoul){
     if(key==='b')stage?.plantBomb();
     if(key==='e')stage?.useNearbySupply();
+    if(key==='q')stage?.activateRelic();
+    if(key==='f')stage?.consumeHeld();
   }
   if(key==='r'&&(stage?.getHealth().dead||stage?.isComplete())&&!(event.target as HTMLElement)?.matches('button,input')){
     event.preventDefault();if(stage.restart())controls.setDead(false);

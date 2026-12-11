@@ -237,6 +237,7 @@ export class HostileEncounter {
     /** A bomb damages each visible enemy once, using the same death/phase pipeline as Soulbolts. */
     blast(origin) { return this.damageArea(origin, RUNE_BOMB_RADIUS, RUNE_BOMB_DAMAGE); }
     cursePulse(origin, charges) { return this.damageArea(origin, CURSE_PULSE_RADIUS, 2 * charges); }
+    shockwave(origin, radius, damage) { return this.damageArea(origin, radius, damage); }
     damageArea(origin, radius, damage) {
         if (this.state !== 'locked')
             return 0;

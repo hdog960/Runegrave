@@ -1,3 +1,10 @@
+## v0.15.0 — Active relics, charges, and held gear
+
+- Added Ward Knot and Thunder Stone with distinct charge costs and ward or area-damage effects.
+- Added a single talisman slot for Gilt Thread or Balm Pin and a held slot for Silver Pouch or Red Draught.
+- Added contextual equipment pickup and swaps. Unequipped actives retain their charge and room clears recharge the equipped item once.
+- Added exterior activation and consumable controls, charge feedback, and a paused loadout readout.
+
 ## v0.14.0 — Relic registry and modifier order
 
 - Centralized eight passive relics with stable IDs, quality, rarity, eligible pools, authored visual references, modifiers, and event effects.

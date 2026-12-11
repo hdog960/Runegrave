@@ -25,6 +25,7 @@ import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floor
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
 import { CHESTS, RunSupplies, chamberSupplies } from '../run/supplies.js';
+import { CONSUMABLES, TALISMANS, RunLoadout, chamberEquipment, type Equipment } from '../run/loadout.js';
 import { BLAST_VISIBLE_SECONDS, RUNE_BOMB_FUSE, withinRuneBlast, type RuneBomb } from '../combat/runeBomb.js';
 import { paintRuneBomb } from './supplyArt.js';
 import { drawRuneDoor } from './doorArt.js';
@@ -71,9 +72,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let mode:'practice'|'crypt'|'treasure'|'warden'|'complete'='practice';
   const inventory=new FirstSoulInventory();
   const supplies=new RunSupplies();
+  const loadout=new RunLoadout();
   let hoardUnsealed=false;
   let bomb:RuneBomb|undefined;
-  let cursePulse:{origin:Vector2;remaining:number}|undefined;
+  let magicPulse:{origin:Vector2;remaining:number;radius:number;color:string}|undefined;
   let route=createFirstSoulRoute('first-soul-0001'),roomIndex=-1,currentRoom:FirstRoom|undefined;
   let floor=seeds&&createFloorGraph(seeds.initial);
   let floorRoom=floor?.rooms[floor.start];
@@ -92,6 +94,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const bombCounter=document.querySelector<HTMLElement>('[data-bomb-count]');
   const bombButton=document.querySelector<HTMLButtonElement>('#rune-bomb-btn');
   const useButton=document.querySelector<HTMLButtonElement>('#use-supply-btn');
+  const activeButton=document.querySelector<HTMLButtonElement>('#active-relic-btn');
+  const activeLabel=document.querySelector<HTMLElement>('[data-active-charge]');
+  const consumableButton=document.querySelector<HTMLButtonElement>('#consume-item-btn');
+  const equippedReadout=document.querySelector<HTMLElement>('[data-equipped-items]');
   if(useButton)useButton.disabled=!floor;
   const ledger=document.querySelector<HTMLDetailsElement>('#run-ledger');
   const ledgerList=document.querySelector<HTMLOListElement>('#ledger-relics');
@@ -218,6 +224,26 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       updateText(bombCounter,`BOMB ${bombs}`);
       const canBomb=!!bombs&&!bomb&&encounter?.snapshot.phase==='locked'&&!dead;
       if(bombButton&&bombButton.disabled===canBomb)bombButton.disabled=!canBomb;
+      const {active,talisman,consumable}=loadout.state;
+      const item=active?RELIC_REGISTRY.requireActive(active.id):undefined;
+      setCanvasData('activeId',active?.id??'');
+      setCanvasData('activeCharge',String(active?.charge??0));
+      setCanvasData('talisman',talisman?.id??'');setCanvasData('consumable',consumable?.id??'');
+      updateText(activeLabel,item?`${active!.charge}/${item.cost}`:'RELIC');
+      if(activeButton){
+        const enabled=loadout.activeReady&&!dead&&!complete;
+        if(activeButton.disabled===enabled)activeButton.disabled=!enabled;
+        const label=item?`${item.name}, ${active!.charge} of ${item.cost} charges · Q`:'Active relic · Q';
+        if(activeButton.getAttribute('aria-label')!==label)activeButton.setAttribute('aria-label',label);
+      }
+      if(consumableButton){
+        const enabled=!!consumable&&!dead&&!complete;
+        if(consumableButton.disabled===enabled)consumableButton.disabled=!enabled;
+        const label=consumable?`Use ${CONSUMABLES[consumable.id].name} · F`:'Use held consumable · F';
+        if(consumableButton.getAttribute('aria-label')!==label)consumableButton.setAttribute('aria-label',label);
+      }
+      updateText(equippedReadout,[item?`RELIC ${item.name}`:'',talisman?`TALISMAN ${TALISMANS[talisman.id].name}`:'',
+        consumable?`HELD ${CONSUMABLES[consumable.id].name}`:''].filter(Boolean).join(' · ')||'NO EQUIPMENT');
     }
     setRootData('doorReady',String(Boolean(exitOpen)));
     setCanvasData('roomPhase',encounter?.snapshot.phase|| (complete?'finished':'gate'));
@@ -340,11 +366,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(encounter)drawEncounter(g!,encounter,time,!drops.some(d=>d.kind==='relic'&&!d.collected),reduced.matches,actor,!floorRoom);
     drawRoomDrops(g!,drops,time,actor,reduced.matches);
     if(bomb)paintRuneBomb(g!,bomb);
-    if(cursePulse){
+    if(magicPulse){
       g!.save();
-      g!.strokeStyle='#c793db';g!.lineWidth=2;
-      g!.globalAlpha=reduced.matches?.7:cursePulse.remaining/.24;
-      g!.beginPath();g!.arc(cursePulse.origin.x,cursePulse.origin.y,CURSE_PULSE_RADIUS,0,Math.PI*2);g!.stroke();
+      g!.strokeStyle=magicPulse.color;g!.lineWidth=2;
+      g!.globalAlpha=reduced.matches?.7:magicPulse.remaining/.24;
+      g!.beginPath();g!.arc(magicPulse.origin.x,magicPulse.origin.y,magicPulse.radius,0,Math.PI*2);g!.stroke();
       g!.restore();
     }
     if(!floorRoom&&mode==='practice'&&practiceExit)drawRuneDoor(g!,practiceExit,'east',true,time);
@@ -407,7 +433,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     drops=clearedRooms.get(room.id)??[];
     roomRewardPlaced=clearedRooms.has(room.id);
     chamberSeconds=0;
-    bomb=undefined;cursePulse=undefined;
+    bomb=undefined;magicPulse=undefined;
     const reserved=[actor,...floorDoors.flatMap(door=>[door.arrival,door.point])];
     chamberEmbers=room.geometry?placeChamberPads(room.geometry,world,reserved).map((point,id)=>({
       ...point, id:`chamber-ember:${id}`, radius:CHAMBER_PAD_RADIUS, phase:-id*1.1, active:false, warning:false
@@ -446,10 +472,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const room=floorRoom!;
     const {width,minY,maxY}=world!;
     const middleY=(minY+maxY)/2;
-    if(room.kind!=='treasure')inventory.roomCleared(health);
+    if(room.kind!=='treasure'){inventory.roomCleared(health);loadout.recharge();}
     if(room.relic)drops.push({id:`${room.id}:relic`,kind:'relic',x:width*.5,y:middleY,relic:room.relic,amount:1,collected:false});
     if(room.kind!=='treasure')drops.push({id:`${room.id}:silver`,kind:'silver',x:width*.61,y:middleY,amount:room.kind==='boss'?12:room.depth===6?7:2+room.depth%3,collected:false});
     if(room.kind==='combat'&&room.depth%3===2)drops.push({id:`${room.id}:heart`,kind:'heart',x:width*.39,y:middleY+15,amount:2,collected:false});
+    const equipment=room.kind==='combat'?chamberEquipment(room.depth):undefined;
+    if(equipment)drops.push({id:`${room.id}:gear`,kind:'gear',equipment,x:width*.55,y:middleY+28,amount:1,collected:false});
     const typedHeart=room.kind==='combat'?chamberHeart(room.depth):undefined;
     if(typedHeart)drops.push({...typedHeart,id:`${room.id}:protection`,x:width*.67,y:middleY+21,collected:false});
     for(const [index,reward] of chamberSupplies(room.kind,room.depth).entries()){
@@ -499,10 +527,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     drops.push({id:`silver-${roomIndex}`,kind:'silver',...silver,amount:mode==='warden'?12:2+roomIndex%3,collected:false});
     if(mode==='crypt'&&roomIndex%3===1){const heart=near({x:world.width*.39,y:world.minY+(world.maxY-world.minY)*.70});drops.push({id:`heart-${roomIndex}`,kind:'heart',...heart,amount:2,collected:false});}
   }
+  function talismanBonus(effect:'silver'|'heal'):number {
+    const bonus=loadout.talismanEffect;
+    return bonus?.effect===effect?bonus.amount:0;
+  }
   function collectDrops():void {
     if(health.state.dead)return;
     for(const drop of drops){
-      if(drop.kind==='chest'||!nearDrop(actor,drop))continue;
+      if(drop.kind==='chest'||drop.kind==='gear'||!nearDrop(actor,drop))continue;
       if(floorRoom&&drop.kind==='heart'&&!health.canHeal)continue;
       drop.collected=true;
       if(drop.kind==='relic'&&drop.relic){
@@ -515,8 +547,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
           window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{detail:{name:drop.relic.name,rune:drop.relic.rune,effect:drop.relic.description,change}}));
         }
       }
-      else if(drop.kind==='silver'){const gained=inventory.collectSilver(drop.amount);feedback.add(drop,'silver',gained);if(pickupInfo)pickupInfo.textContent=`+${gained} SILVER · SAVED THIS RUN (SHOPS LATER)`;}
-      else if(drop.kind==='heart'){const restored=health.heal(drop.amount);feedback.add(drop,'heal',restored);if(pickupInfo)pickupInfo.textContent=restored?`HEALED ${restored/2} HEART · MORE HEALTH`:'HEART PICKUP · ALREADY FULL';}
+      else if(drop.kind==='silver'){const gained=inventory.collectSilver(drop.amount+talismanBonus('silver'));feedback.add(drop,'silver',gained);if(pickupInfo)pickupInfo.textContent=`+${gained} SILVER · SAVED THIS RUN (SHOPS LATER)`;}
+      else if(drop.kind==='heart'){const restored=health.heal(drop.amount+talismanBonus('heal'));feedback.add(drop,'heal',restored);if(pickupInfo)pickupInfo.textContent=restored?`HEALED ${restored/2} HEART · MORE HEALTH`:'HEART PICKUP · ALREADY FULL';}
       else if(isHeartPickup(drop.kind)){
         if(drop.kind==='balm'){
           const {healed,converted}=health.healWithOverflow(drop.amount);
@@ -537,16 +569,27 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function useNearbySupply():boolean {
     if(!floorRoom||!world||paused||dead||complete||!floorDoorsOpen())return false;
     const distance=(point:Vector2)=>Math.hypot(point.x-actor.x,point.y-actor.y);
-    const chest=drops.find(drop=>drop.kind==='chest'&&!drop.collected&&distance(drop)<27);
+    const nearby=drops.filter(drop=>(drop.kind==='chest'||drop.kind==='gear')&&!drop.collected&&distance(drop)<27)
+      .sort((a,b)=>distance(a)-distance(b))[0];
     const gate=floorDoors.find(door=>needsHoardKey(door.direction)&&distance(door.point)<36);
-    if(gate&&(!chest||distance(gate.point)<distance(chest))){
+    if(gate&&(!nearby||distance(gate.point)<distance(nearby))){
       if(!supplies.spend('key')){updateText(pickupInfo,'HOARD REQUIRES A KEY');return false;}
       hoardUnsealed=true;
       updateText(pickupInfo,'HOARD UNLOCKED');
       emitState();
       return true;
     }
-    if(!chest){updateText(pickupInfo,'MOVE NEAR A CHEST OR LOCK');return false;}
+    if(!nearby){updateText(pickupInfo,'MOVE NEAR EQUIPMENT, A CHEST OR LOCK');return false;}
+    if(nearby.equipment){
+      const equipment=nearby.equipment;
+      const previous=loadout.equip(equipment);
+      nearby.equipment=previous;
+      nearby.collected=!previous;
+      updateText(pickupInfo,`EQUIPPED · ${equipmentName(equipment)}`);
+      emitState();
+      return true;
+    }
+    const chest=nearby;
     const contents=CHESTS[chest.chest??'wooden'];
     if(contents.key&&!supplies.state.keys){updateText(pickupInfo,'IRON CHEST REQUIRES A KEY');return false;}
     const rewards=contents.contents.map((reward,index)=>({
@@ -558,6 +601,34 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     chest.collected=true;
     drops.push(...rewards);
     updateText(pickupInfo,`${contents.label} OPENED`);
+    emitState();
+    return true;
+  }
+  function equipmentName({slot,id}:Equipment):string {
+    return (slot==='active'?RELIC_REGISTRY.requireActive(id).name:slot==='talisman'?TALISMANS[id].name:CONSUMABLES[id].name).toUpperCase();
+  }
+  function activateRelic():boolean {
+    if(!floorRoom||paused||dead||complete||!loadout.activeReady)return false;
+    const definition=RELIC_REGISTRY.requireActive(loadout.state.active!.id);
+    const effect=definition.effect;
+    if(effect.kind==='ward'){
+      if(!health.grantProtection('spirit',effect.units)){updateText(pickupInfo,'SPIRIT PROTECTION FULL');return false;}
+    }else{
+      if(!encounter?.shockwave(actor,effect.radius,effect.damage)){updateText(pickupInfo,'NO ENEMY IN RANGE');return false;}
+      magicPulse={origin:{...actor},remaining:.24,radius:effect.radius,color:definition.color};
+    }
+    loadout.spendCharge();
+    updateText(pickupInfo,`ACTIVATED · ${definition.name.toUpperCase()}`);
+    emitState();
+    return true;
+  }
+  function consumeHeld():boolean {
+    const item=loadout.consumableEffect;
+    if(!floorRoom||paused||dead||complete||!item)return false;
+    if(item.effect==='heal'&&!health.heal(item.amount)){updateText(pickupInfo,'HEALTH ALREADY FULL');return false;}
+    if(item.effect==='silver')inventory.collectSilver(item.amount);
+    loadout.clearConsumable();
+    updateText(pickupInfo,`USED · ${item.name.toUpperCase()}`);
     emitState();
     return true;
   }
@@ -603,11 +674,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       }
     }
     encounter?.step(dt,actor,health);
-    if(cursePulse){cursePulse.remaining-=dt;if(cursePulse.remaining<=0)cursePulse=undefined;}
+    if(magicPulse){magicPulse.remaining-=dt;if(magicPulse.remaining<=0)magicPulse=undefined;}
     const charges=health.takeCurseRetaliation();
     if(charges&&!health.state.dead){
       encounter?.cursePulse(actor,charges);
-      cursePulse={origin:{...actor},remaining:.24};
+      magicPulse={origin:{...actor},remaining:.24,radius:CURSE_PULSE_RADIUS,color:'#c793db'};
     }
     if(encounter)motionTrails.observeEnemies(encounter.snapshot.enemies);
     motionTrails.step(dt,actor,walking);
@@ -688,7 +759,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     getRoute:()=>[...route],
     getInventory:()=>inventory.state,
     getSupplies:()=>supplies.state,
-    plantBomb,useNearbySupply,
+    getLoadout:()=>loadout.state,
+    plantBomb,useNearbySupply,activateRelic,consumeHeld,
     getDrops:()=>drops.map(d=>({...d})),
     getActor:()=>({...actor,boltCount:combat?.state.activeBolts||0,physicsTick:clock.ticks,shattered:combat?.state.shattered||0}),
     getEncounter:()=>encounter,
@@ -700,7 +772,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!world||(!dead&&!complete))return false;
       health.reset();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
-      supplies.reset();hoardUnsealed=false;bomb=undefined;cursePulse=undefined;
+      supplies.reset();loadout.reset();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       if(pickupInfo)pickupInfo.textContent='GOLD = UPGRADE · SILVER = CURRENCY';
       if(seeds){
         floor=createFloorGraph(seeds.next());

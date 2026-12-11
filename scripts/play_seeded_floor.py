@@ -80,12 +80,25 @@ def navigate(page, target, purpose):
 
 
 def fight(page):
+    thunder_used = False
     for _ in range(180):
         current = state(page)
         assert not current['health']['dead'], current
         if current['phase']=='gate':
             step(page,ms=17)
-            return
+            return thunder_used
+        active=current['loadout'].get('active')
+        if active and active['id']=='thunder-stone' and active['charge']==3:
+            can_pulse=page.evaluate('''current => {
+              const {makeChamberWorld,makeRootvaultWorld,withinRuneBlast}=window.floorTools;
+              const world=current.geometry?makeChamberWorld(current.geometry):makeRootvaultWorld(current.gridWidth,current.gridHeight);
+              return current.encounter.enemies.some(e=>e.alive && e.state!=='hidden' && withinRuneBlast(world,current,e,110));
+            }''',current)
+            if can_pulse:
+                page.keyboard.press('q')
+                assert state(page)['loadout']['active']['charge']==0
+                thunder_used=True
+                continue
         vector = page.evaluate('''(current) => {
           const {makeRootvaultWorld, makeChamberWorld, isPositionFree, walkableRoute} = window.floorTools;
           const {x,y,gridHeight,gridWidth,geometry,encounter}=current;
@@ -166,7 +179,7 @@ try:
             response=route.fetch()
             route.fulfill(response=response,body=response.text()+'''
               window.__floorAudit = () => ({...stage.getActor(), drops:stage.getDrops(),
-                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies()});
+                encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout()});
             ''')
         page.route('**/js/main.js',read_only_snapshot)
         start=datetime.now(timezone.utc)
@@ -176,16 +189,17 @@ try:
         page.goto(url)
         page.locator('#guide-start-btn').click()
         page.evaluate('''async () => {
-          const [graph,doors,world,encounters,wayfinding,geometry]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
-            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js'
+            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js'
           ].map(path=>import(path)));
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry};
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs};
         }''')
         graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed)',SEED)
         room=graph['rooms'][graph['start']]
         assert state(page)['id']==room['id']
         door(page,room['forward'])
+        thunder_used=False
         for depth in range(1,9):
             current=state(page)
             room=graph['rooms'][current['id']]
@@ -199,16 +213,38 @@ try:
                     step(page,ms=100)
                 assert state(page)['bombState']=='blast'
                 assert state(page)['health']['source']=='rune-bomb', state(page)
-            fight(page)
+            used=fight(page)
+            thunder_used=thunder_used or used
             for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
                 loot(page,kind)
             protection=state(page)['protection']
             if depth==2:
-                assert protection['spirit']==2 and page.locator('[data-protection-readout]').is_visible()
+                assert protection['spirit']>=2 and page.locator('[data-protection-readout]').is_visible()
             if depth==3:
                 assert protection['bone']==[1]
             if depth==4:
                 assert protection['cursed']==2
+            gear=next((drop for drop in state(page)['drops'] if drop['kind']=='gear'),None)
+            if gear:
+                navigate(page,gear,'near')
+                page.keyboard.press('e')
+                equipment=gear['equipment']
+                assert state(page)['loadout'][equipment['slot']]['id']==equipment['id']
+                if depth==1:
+                    assert state(page)['loadout']['active']['charge']==2
+                    page.keyboard.press('q')
+                    assert state(page)['loadout']['active']['charge']==0
+                    assert state(page)['protection']['spirit']==2
+                if depth==3:
+                    assert state(page)['loadout']['active']['charge']==2
+                    silver=state(page)['inventory']['silver']
+                    page.keyboard.press('f')
+                    assert state(page)['inventory']['silver']>=silver+6
+                    assert not state(page)['loadout'].get('consumable')
+                if depth==5:
+                    assert state(page)['loadout']['active']['charge']==3
+                    page.keyboard.press('q')
+                    assert state(page)['loadout']['active']['charge']==3
             chest=next((drop for drop in state(page)['drops'] if drop['kind']=='chest'),None)
             if chest:
                 navigate(page,chest,'near')
@@ -249,7 +285,8 @@ try:
             door(page,room['forward'])
         current=state(page)
         assert current['id']==graph['boss'] and current['mode']=='warden'
-        fight(page)
+        used=fight(page)
+        assert thunder_used or used
         assert state(page)['encounter']['bossDefeated']
         room=graph['rooms'][graph['boss']]
         finish='south' if 'north' in room['doors'] else 'north'
@@ -259,8 +296,9 @@ try:
         assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==[]
         assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'
         assert state(page)['protection']=={'spirit':0,'cursed':0,'bone':[]}
+        assert not any(state(page)['loadout'].values())
         assert not errors,errors
-        print('Completed seeded floor through gameplay input, including locks, three chest types, bombs, mixed health, the Warden, and restart.',flush=True)
+        print('Completed seeded floor through gameplay input, including locks, three chest types, bombs, mixed health, both active relics, equipped gear, the Warden, and restart.',flush=True)
         browser.close()
 finally:
     server.shutdown()

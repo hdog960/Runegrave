@@ -23,14 +23,19 @@ export type RelicDefinition = Readonly<{
   hooks:readonly RelicHook[];
 }>;
 
+export type ActiveRelicEffect = Readonly<{kind:'ward';units:number}|{kind:'shock';damage:number;radius:number}>;
+export type ActiveRelicDefinition = Readonly<{
+  id:RelicId; name:string; rune:string; description:string; color:string; cost:number; effect:ActiveRelicEffect;
+}>;
+
 const hookEffects = {
   acquire:['heal','add-container'], 'room-clear':['heal'], 'collect-silver':['bonus-silver']
 } as const;
 const visualMarks:readonly RelicVisualMark[] = ['fang','rhythm','feather','lens','anchor','shield','thread','hoard'];
 const text = (value:unknown) => typeof value==='string'&&Boolean(value.trim());
 
-export function createRelicRegistry(definitions:readonly RelicDefinition[]) {
-  const ids=definitions.map(definition=>{
+export function createRelicRegistry(definitions:readonly RelicDefinition[],actives:readonly ActiveRelicDefinition[]=[]) {
+  const ids=[...definitions,...actives].map(definition=>{
     if(!text(definition.id))throw new Error('Missing relic ID');
     return contentId('relic',definition.id);
   });
@@ -65,7 +70,24 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[]) {
     if(!item)throw new Error(`Unknown relic: ${id}`);
     return item;
   }
-  return Object.freeze({items,get:(id:RelicId)=>byId.get(id),require:requireRelic,forPool:(pool:RelicPool)=>pools.get(pool)??[]});
+  const activeItems=Object.freeze(actives.map(item=>{
+    const {id,name,rune,description,color,cost,effect}=item;
+    if(![name,rune,description].every(text)||!/^#[0-9a-f]{6}$/i.test(color)||!Number.isSafeInteger(cost)||cost<1||cost>12){
+      throw new Error(`Invalid active relic metadata for ${id}`);
+    }
+    if(effect.kind==='ward'?!Number.isSafeInteger(effect.units)||effect.units<1||effect.units>8:
+      effect.kind!=='shock'||!Number.isSafeInteger(effect.damage)||effect.damage<1||effect.damage>100||
+      !Number.isFinite(effect.radius)||effect.radius<16||effect.radius>200)throw new Error(`Invalid active relic effect for ${id}`);
+    return Object.freeze({...item,effect:Object.freeze({...effect})});
+  }));
+  const activeById=new Map(activeItems.map(item=>[item.id,item]));
+  function requireActive(id:RelicId):ActiveRelicDefinition {
+    const item=activeById.get(id);
+    if(!item)throw new Error(`Unknown active relic: ${id}`);
+    return item;
+  }
+  return Object.freeze({items,activeItems,get:(id:RelicId)=>byId.get(id),require:requireRelic,requireActive,
+    forPool:(pool:RelicPool)=>pools.get(pool)??[]});
 }
 export type RelicRegistry = ReturnType<typeof createRelicRegistry>;
 
@@ -86,4 +108,9 @@ export const RELIC_REGISTRY = createRelicRegistry([
     visuals:{crest:'eir-thread',mark:'thread',pedestal:'ROOM HEAL'},modifiers:[],hooks:[{event:'acquire',effect:'heal',amount:1},{event:'room-clear',effect:'heal',amount:1}]},
   {id:'raven-hoard',name:'Raven Hoard',rune:'ᚠ',description:'+3 silver on each silver pickup',quality:3,rarity:'uncommon',pools:RELIC_POOLS,
     visuals:{crest:'raven-hoard',mark:'hoard',pedestal:'SILVER +3'},modifiers:[],hooks:[{event:'collect-silver',effect:'bonus-silver',amount:3}]}
+], [
+  {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,
+    effect:{kind:'ward',units:2}},
+  {id:'thunder-stone',name:'Thunder Stone',rune:'ᚦ',description:'Blast nearby enemies with a lightning pulse',color:'#e7c383',cost:3,
+    effect:{kind:'shock',damage:4,radius:110}}
 ]);

@@ -1,3 +1,7 @@
+## v0.15.0 candidate — Active relics and held gear
+
+Press **USE** to equip nearby gear. The active relic gains one charge when you clear a combat room and uses its full charge when activated. Ward Knot grants Spirit protection. Thunder Stone hits nearby enemies. Equip one talisman and hold one consumable, then press **RUNE** to use the held item. On a keyboard, **Q** activates the relic and **F** uses the consumable.
+
 ## v0.14.0 candidate — Data-driven relics
 
 Relics now use one typed registry for their item pools, rarity, artwork, stat modifiers, and event effects. The hoard draws from its own rarity-weighted pool and reserves its reward so it cannot duplicate a main-route relic. Layout seeds still determine the same floor topology, with hoard loot governed by the new pool rules.

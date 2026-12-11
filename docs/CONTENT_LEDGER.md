@@ -1,3 +1,7 @@
+## v0.15.0 — Equipped gear
+
+Two active relics join the eight passive relics. Ward Knot grants one Spirit Heart and Thunder Stone releases a damaging pulse. Gilt Thread adds silver to pickups and Balm Pin adds healing to ordinary heart drops. Silver Pouch and Red Draught are consumable silver and healing rewards.
+
 ## v0.14.0 — Relic registry
 
 Eight existing passive relics have canonical definitions for the First Soul, Rootvault, and hoard pools. Their actual combat, healing, capacity, and economic effects come from the definitions. The hoard selects one rarity-weighted relic, leaving seven distinct relics along the seeded main route.

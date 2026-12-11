@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.14 typed relics, mixed hearts, and seeded Rootvault floors",
+  "description": "RUNEGRAVE v0.15 charge-based relics and held gear in seeded Rootvault floors",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
