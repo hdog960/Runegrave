@@ -1,6 +1,7 @@
 import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
+import { CAMPAIGN_FLOORS, reachesHel } from '../run/campaign.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
 
 export const RUN_SAVE_SCHEMA=2;
@@ -11,6 +12,8 @@ const PROFILE_KEY='local';
 
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
+  ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
+  endingVictories?:Readonly<Partial<Record<'hels-dominion',string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>;
   challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>;
   realmVictories?:Readonly<Partial<Record<PlayableRealmId,string>>>}>;
@@ -72,29 +75,34 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
       if((old?.revision??0)!==expectedRevision){conflict=true;tx.abort();return;}
       saved={schema:RUN_SAVE_SCHEMA,revision:expectedRevision+1,savedAt:Date.now(),current:snapshot,previous:recovered?old?.previous:old?.current};
       runs.put(saved,slot);
-      if(snapshot.outcome==='complete'&&snapshot.boss){
-        const existing=profiles.get(PROFILE_KEY);
-        existing.onsuccess=()=>{
-          const profile:PermanentProgress=existing.result??EMPTY_PROGRESS;
-          const realm=snapshot.realm;
-          if(realm){
-            if(!profile.realmVictories?.[realm])profiles.put({...profile,
-              realmVictories:{...profile.realmVictories,[realm]:snapshot.attempt}},PROFILE_KEY);
-            return;
-          }
-          const challenge=snapshot.challenge;
-          if(challenge){
-            if(!profile.challengeVictories?.[challenge])profiles.put({...profile,
-              challengeVictories:{...profile.challengeVictories,[challenge]:snapshot.attempt}},PROFILE_KEY);
-            return;
-          }
-          const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
-          if(!Object.hasOwn(victories,snapshot.attempt)){
-            profiles.put({...profile,victories:{...victories,[snapshot.attempt]:snapshot.boss},
-              victoryCharacters:{...profile.victoryCharacters,[snapshot.attempt]:snapshot.character??'wayfarer'}},PROFILE_KEY);
-          }
-        };
-      }
+      const {realm,challenge,boss,attempt}=snapshot;
+      const completed=snapshot.outcome==='complete'&&!!boss;
+      const enteredHel=!realm&&!challenge&&snapshot.floorNumber===CAMPAIGN_FLOORS&&(snapshot.generation??1)>=3;
+      if(!completed&&!enteredHel)return;
+      const existing=profiles.get(PROFILE_KEY);
+      existing.onsuccess=()=>{
+        const profile:PermanentProgress=existing.result??EMPTY_PROGRESS;
+        if(realm){
+          if(!profile.realmVictories?.[realm])profiles.put({...profile,
+            realmVictories:{...profile.realmVictories,[realm]:attempt}},PROFILE_KEY);
+          return;
+        }
+        if(challenge){
+          if(!profile.challengeVictories?.[challenge])profiles.put({...profile,
+            challengeVictories:{...profile.challengeVictories,[challenge]:attempt}},PROFILE_KEY);
+          return;
+        }
+        const character=snapshot.character??'wayfarer';
+        const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
+        const newVictory=completed&&!Object.hasOwn(victories,attempt);
+        const newAshen=enteredHel&&!profile.ashenClears?.[character];
+        const newEnding=completed&&reachesHel(snapshot.floorNumber??1,snapshot.generation??1,boss)&&!profile.endingVictories?.['hels-dominion'];
+        if(newVictory||newAshen||newEnding)profiles.put({...profile,
+          ashenClears:newAshen?{...profile.ashenClears,[character]:attempt}:profile.ashenClears,
+          endingVictories:newEnding?{...profile.endingVictories,'hels-dominion':attempt}:profile.endingVictories,
+          victories:newVictory?{...victories,[attempt]:boss!}:victories,
+          victoryCharacters:newVictory?{...profile.victoryCharacters,[attempt]:character}:profile.victoryCharacters},PROFILE_KEY);
+      };
     };
   });
 }

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.35.0 — Hel’s Dominion
+
+New campaigns descend from the Ashen Vault into Helheim. There are eight local combat chambers, three new enemies, timed dead lights, a three-phase encounter with Hel, and eleven new relics. The ending has an independent record and unlocks The Loose Thread for subsequent campaigns. Earlier saves retain their original two-floor routes. The Ash Vowguard still unlocks Brynja and Skadi according to the original character requirements.
+
 ## v0.34.0 — Treasure and one-use items
 
 Rune Chests hold protective or offensive runes. Brew Chests hold one of three unidentified mixtures with seed-specific effects. Saga Chests appear in hoards and hidden chambers and reward players who bring a key or a scroll. Three Saga Scrolls reveal concealed passages, open keyed chests, or restore health and active charges. Brew knowledge saves with the run.

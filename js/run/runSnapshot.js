@@ -11,7 +11,7 @@ import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import { FROST_DURATION } from '../health/frost.js';
 import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
-import { CAMPAIGN_FLOORS } from './campaign.js';
+import { campaignFloorCount } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, FLOOR_GENERATION } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
@@ -151,7 +151,7 @@ export function parseRunSnapshot(value) {
             new Set(knownBrews).size !== knownBrews.length || knownBrews.some(brew => !isBrew(brew))))
             return;
         const generation = value.generation ?? 1;
-        if (generation !== 1 && generation !== FLOOR_GENERATION)
+        if (generation !== 1 && generation !== 2 && generation !== FLOOR_GENERATION)
             return;
         if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > CHALLENGE_IDS.length ||
             new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
@@ -171,11 +171,13 @@ export function parseRunSnapshot(value) {
                 return;
         }
         const floorNumber = value.floorNumber ?? 1;
-        if (!whole(floorNumber, 1, CAMPAIGN_FLOORS))
+        if (!whole(floorNumber, 1, campaignFloorCount(generation)))
             return;
         const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation);
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
+            return;
+        if (value.outcome === 'complete' && generation >= 3 && !value.challenge && !value.realm && floorNumber !== campaignFloorCount(generation))
             return;
         const health = new MortalHearts();
         health.restore(value.health);

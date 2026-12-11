@@ -108,6 +108,12 @@ const NEW_BOSSES = {
             '..sccffcffccs..', '.sccsccfcscccs.', 'ssctcccccccssss', 'sccccsccscccccs',
             'sccfccccccfcccs', 'sscccccscscccss', '.sccscccccsccs.', '..sccssccsss...', '...sss...sss...', '..sss.....sss..'],
         stone: '#29392c', body: '#5b6c48', glow: '#cdda99'
+    },
+    hel: {
+        rows: ['...s...s...s...', '...ss.sfs.ss...', '....scfffcs....', '...sccffcscs...', '...sccfsfcfs...',
+            '..scffsscfccs..', '..scfcssccfcs..', '..scfcscccfcs..', '.sccfcsscscfcs.', '.sccfccscccfcs.',
+            '.scfcccssccfcs.', 'sccfccscsccccfs', 'ssscfscsccscss.', '..sss.sss.sss..'],
+        stone: '#302943', body: '#655e88', glow: '#e9e3c8'
     }
 };
 export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedMotion) {

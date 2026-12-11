@@ -39,7 +39,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   const seen=new Set();
   for(let i=0;i<300;i++){
     const seed=`boss-${i}`;
-    for(const number of [1,2]){
+    for(const number of [1,2,3]){
       const first=createFloorGraph(seed,number);
       const second=createFloorGraph(seed,number);
       const room=first.rooms[first.boss];
@@ -58,7 +58,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
     }
   }
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,14);
+  assert.equal(seen.size,15);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {

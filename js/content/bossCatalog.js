@@ -211,6 +211,29 @@ export const BOSS_CATALOG = {
                         shots: volley([-.87, -.45, 0, .45, .87], 112), followup: { delay: .48, shots: [...volley([-.21, .21], 159, 2), ...volley([Math.PI], 110)] } }
                 ] }
         ]
+    },
+    'hel': {
+        name: 'Hel', short: 'HEL', hp: 92, radius: 22, reward: { silver: 36, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 12, attacks: [
+                    { id: 'gjoll-crossing', label: 'GJÖLL CROSSING', aim: 'room', windup: 1.15, recovery: .59, cooldown: 1.2,
+                        shots: [...volley([0, Math.PI], 146, 2), ...volley([Math.PI / 2, Math.PI * 1.5], 96)], followup: { delay: .55, shots: ring(6, Math.PI / 6, 91) } },
+                    { id: 'hel-reaping', label: 'REAP THE THREAD', aim: 'lead', windup: 1.02, recovery: .51, cooldown: 1.06,
+                        shots: [...volley([0], 153, 2), ...volley([-.39, .39], 115)] }
+                ] },
+            { maxHealth: .66, speed: 24, attacks: [
+                    { id: 'hel-lanterns', label: 'DEAD LIGHTS', aim: 'room', windup: 1.04, recovery: .52, cooldown: 1,
+                        shots: ring(8, 0, 108), followup: { delay: .48, shots: ring(8, Math.PI / 8, 95) } },
+                    { id: 'hel-sundering', label: 'TEAR THE SEAM', aim: 'lead', windup: .9, recovery: .44, cooldown: 1.07,
+                        shots: [...volley([-.22, .22], 167, 2), ...volley([-.73, 0, .73], 109)] }
+                ] },
+            { maxHealth: .29, speed: 34, attacks: [
+                    { id: 'hel-last-knot', label: 'THE LAST KNOT', aim: 'player', windup: .82, recovery: .44, cooldown: .9,
+                        shots: [...volley([-.61, -.24, .24, .61], 151), ...volley([Math.PI], 127, 2)], followup: { delay: .4, shots: volley([-.13, .13], 168, 2) } },
+                    { id: 'hel-loose-end', label: 'THE LOOSE END', aim: 'room', windup: 1.03, recovery: .49, cooldown: .87,
+                        shots: ring(10, Math.PI / 10, 110), followup: { delay: .5, shots: ring(5, Math.PI / 5, 134) } }
+                ] }
+        ]
     }
 };
 export const BOSS_IDS = Object.keys(BOSS_CATALOG);

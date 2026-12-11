@@ -30,12 +30,13 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.32 Svartalfheim | Implemented and locally verified | Mines, molten vents, overhead presses, four constructs, two guardians, and two forge upgrades. Both guardians fell in Chromium, and 426 Node tests passed. |
 | v0.33 Alfheim and Vanaheim | Implemented and locally verified | Two eight-chamber forest routes, six new enemies, two guardians, timed sun blooms and root snares, and two shrine events. Both realm victories were recorded in Chromium, and 430 Node tests passed. |
 | v0.34 Chests, runes, brews, and scrolls | Implemented and locally verified | Three new chest types, two runes, three identifiable brews, three Saga Scrolls, and seeded rarity weights. Chromium used a scroll and a key to claim secret treasure and used a second scroll to open an Iron Chest. 433 Node tests passed. |
+| v0.35 First full story ending | Implemented and locally verified | Helheim connects to the Midgard campaign with eight chambers, three local enemies, a three-phase guardian, and a permanent reward. Chromium cleared all 24 combat chambers and three guardians, recorded the ending, and verified the unlocked relic in a new run. 436 Node tests passed. |
 
 ## Open qualification
 
 - Gate A owner judgment of artwork, physical-iPhone controls, and native installed PWA behavior.
 - The full 1.0 baseline audit and formal phase closeout are still open beyond the verified build and test evidence above. The original design and [release roadmap](ROADMAP.md) govern the remaining milestone sequence.
-- The two-floor campaign still needs physical mobile play and a live Pages update for release qualification.
+- The campaign still needs physical mobile play and a live Pages update for release qualification.
 
 ## Resume development
 

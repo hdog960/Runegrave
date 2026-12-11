@@ -38,7 +38,7 @@
       <header class="screen-status" data-hud aria-label="Run HUD outside gameplay canvas">
         <span class="status-crest">ᛟ</span><span class="status-name">RUNEGRAVE</span>
         <span class="status-middle">MIDGARD <i>·</i> THE FIRST SOUL</span>
-        <span class="status-version" data-release>v0.34</span>
+        <span class="status-version" data-release>v0.35</span>
       </header>
       <div id="world-frame" class="world-frame" aria-label="Unobstructed center-only combat world: connected first-soul rooms, runic relic pickups and original Norse enemies">
         <canvas id="gameplay-canvas" width="420" height="240" aria-label="Midgard Rootvault: Soulbolt combat, hostile enemies, Rootbound Warden, Mortal Hearts and safe exits">Your browser does not support canvas.</canvas>
@@ -130,14 +130,15 @@
             <small>TAP TO RESTART · OR PRESS R · PROGRESS FROM THIS TRAINING RUN RESETS</small>
           </div>
         </div>
-        <div id="trial-clear-overlay" class="pause-overlay death-overlay" role="dialog" aria-label="Rootvault trial complete" hidden>
+        <div id="trial-clear-overlay" class="pause-overlay death-overlay" role="dialog" aria-labelledby="clear-heading" hidden>
           <div class="pause-stone death-stone">
             <p class="pause-kicker">THE FIRST SOUL DESCENDS</p>
             <h2 id="clear-heading">FIRST SOUL PROTOTYPE CLEARED</h2>
             <p id="clear-summary">Eight chamber relics and the Rootbound Warden mark the end of this introductory mini-run. This is a first playable prototype, not a completed saga ending.</p>
+            <p id="ending-epilogue" hidden></p>
+            <small id="ending-reward" hidden></small>
             <a data-choose-character="brynja" data-choose-brynja class="character-link" hidden>PLAY AS BRYNJA</a>
             <button type="button" id="trial-new-run-btn" class="resume-btn restart-btn">ᚱ BEGIN ANOTHER DESCENT</button>
-            <small>GATE A · OWNER ART AND PHYSICAL IPHONE CONTROL APPROVAL REQUIRED</small>
           </div>
         </div>
       </div>

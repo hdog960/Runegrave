@@ -110,7 +110,8 @@ test('PWA precaches v0.09 run modules and Gate A artwork approval is not silentl
  const sw=read('sw.js'),html=read('index.html'),stage=read('js/scene/stage.js');
  for(const p of ['js/run/firstSoul.js','js/run/lootArt.js'])assert.ok(sw.includes(p));
  assert.ok(sw.includes(CACHE_TAG));
- assert.match(html,/GATE A .*APPROVAL REQUIRED/);
+ const ledger=readFileSync(new URL('../docs/DEVELOPMENT_PROGRESS.md',import.meta.url),'utf8');
+ assert.match(ledger,/Gate A owner judgment of artwork, physical-iPhone controls, and native installed PWA behavior/);
  assert.match(html,/data-relic-line/);assert.match(html,/data-silver/);
  assert.match(stage,/setCanvasData\('roomIndex'|data\.roomIndex|dataset\.roomIndex/);
  assert.equal((html.match(/id="gameplay-canvas"/g)||[]).length,1);

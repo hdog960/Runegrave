@@ -1,4 +1,5 @@
-import { availableCharacters, type CharacterId } from '../content/characters.js';
+import { availableCharacters, isCharacter, type CharacterId } from '../content/characters.js';
+import { CAMPAIGN_FLOORS } from '../run/campaign.js';
 import { isChallenge, type ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
@@ -6,7 +7,7 @@ import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, 
 
 type RunControls = Readonly<{snapshot:()=>RunSnapshot|undefined;restore:(snapshot:RunSnapshot)=>boolean}>;
 const MAX_EXPORT_BYTES=1_000_000;
-const unlockedFrom=(progress:PermanentProgress)=>availableCharacters(progress.victories??{},progress.victoryCharacters);
+const unlockedFrom=(progress:PermanentProgress)=>availableCharacters(progress.victories??{},progress.victoryCharacters,Object.keys(progress.ashenClears??{}).filter(isCharacter));
 const challengesFrom=(progress:PermanentProgress)=>Object.keys(progress.challengeVictories??{}).filter(isChallenge);
 const saveText=(text:string)=>{
   const element=document.querySelector<HTMLElement>('[data-save-status]');
@@ -30,6 +31,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let needsRecovery=false;
   let preserveRecord=false;
   let progressCount=0;
+  let helVictory=false;
   try{
     db=await openRunDatabase();
     const starting=await readRun(db,slot);
@@ -39,6 +41,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     slot=runSlot(seed,character,challenge,realm);
     const {run,progress}=character==='wayfarer'&&!challenge&&!realm?starting:await readRun(db,slot);
     progressCount=Object.keys(progress.victories??{}).length;
+    helVictory=!!progress.endingVictories?.['hels-dominion'];
     if(run){
       revision=Number.isSafeInteger(run.revision)&&run.revision>=1?run.revision:0;
       if(run.schema===RUN_SAVE_SCHEMA){
@@ -61,7 +64,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     saveText('Storage unavailable. You can export this run from the pause menu.');
   }
   const wins=document.querySelector<HTMLElement>('[data-save-wins]');
-  if(wins)wins.textContent=`${progressCount} ROOTVAULT CLEARS RECORDED`;
+  if(wins)wins.textContent=`${progressCount} CAMPAIGN CLEARS RECORDED`;
 
   let controls:RunControls|undefined;
   let writeTail=Promise.resolve(true);
@@ -83,9 +86,10 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         const saved=await writeRun(db,slot,revision,snapshot,needsRecovery);
         revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
         saveText('Run saved on this device.');
-        if(snapshot.outcome==='complete'){
+        if(snapshot.outcome==='complete'||snapshot.floorNumber===CAMPAIGN_FLOORS&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
           void readRun(db,slot).then(({progress})=>{
-            if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} ROOTVAULT CLEARS RECORDED`;
+            if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} CAMPAIGN CLEARS RECORDED`;
+            helVictory=!!progress.endingVictories?.['hels-dominion'];
             unlocked=unlockedFrom(progress);
             challenges=challengesFrom(progress);
             window.dispatchEvent(new CustomEvent('runegrave:characters-unlocked',{detail:unlocked}));
@@ -138,7 +142,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     window.addEventListener('runegrave:checkpoint',()=>void save());
     void save();
   }
-  return {restore,bind,character,unlocked,hasCampaignVictory:()=>unlocked.includes('brynja'),completedChallenges:()=>challenges,
+  return {restore,bind,character,unlocked,hasCampaignVictory:()=>unlocked.includes('brynja'),hasHelVictory:()=>helVictory,completedChallenges:()=>challenges,
     saveBeforeSwitch:()=>save(),
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
     beforeUpdate:async()=>{

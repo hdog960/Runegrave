@@ -39,7 +39,10 @@ const MASKS = {
     'lantern-deer': ['....s.t.t', '...ssstts', '..scsfcfs', '.scccfcss', 'sscccccs.', '.sccsccs.', '..ss..ss.', '..s....s.'],
     'spore-satyr': ['..sssss..', '.sctftcs.', 'sctttttcs', '.sccfccs.', '..stcts..', '.scccccs.', '..sc.cs..', '..ss.ss..'],
     'root-tangler': ['.t.....t.', '..t.s.t..', '.sssfsss.', '..scccs..', '.sctctcs.', 'stcccccts', 'ts.s.s.st', 's..s.s..s'],
-    'briar-boar': ['..t.t.t..', '..sssss..', 'ssccfsfts', 'scccctfss', 'scccccccs', '.sctccss.', '..ss..ss.', '..s....s.']
+    'briar-boar': ['..t.t.t..', '..sssss..', 'ssccfsfts', 'scccctfss', 'scccccccs', '.sctccss.', '..ss..ss.', '..s....s.'],
+    'oath-collector': ['..t.s.t..', '..sctcs..', '.stfffts.', 'sttccctts', 'stcccccfs', 'stccctcfs', '.ssccctf.', '..ss.ss..'],
+    'river-wight': ['....s....', '..sstss..', '.stfffts.', '.sccsccs.', '..scccs..', '...ctts..', '....cbs..', '.....ss..'],
+    'lament-weaver': ['...s.s...', '..scccs..', '..sftfs..', '.sccsccs.', 'stccsccts', 'ssccsccss', '.scs.scs.', '..s...s..']
 };
 export function paintDepthEnemy(g, enemy, time, reduced) {
     if (!enemy.variant)

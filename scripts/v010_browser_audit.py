@@ -142,7 +142,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/run/niflheimChambers.js') && !!await caches.match('./js/health/frost.js') &&
                 !!await caches.match('./js/scene/svartalfheimArt.js') && !!await caches.match('./js/run/svartalfheimChambers.js') &&
                 !!await caches.match('./js/health/forgeHazards.js') && !!await caches.match('./js/scene/forestArt.js') && !!await caches.match('./js/run/consumables.js') &&
-                !!await caches.match('./js/run/forestChambers.js') && !!await caches.match('./js/health/forestHazards.js')''')
+                !!await caches.match('./js/run/forestChambers.js') && !!await caches.match('./js/health/forestHazards.js') &&
+                !!await caches.match('./js/content/helRelics.js') && !!await caches.match('./js/scene/helArt.js') &&
+                !!await caches.match('./js/run/helChambers.js') && !!await caches.match('./js/health/helHazards.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
             page.locator('#run-save-panel > summary').click()

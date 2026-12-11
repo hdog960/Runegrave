@@ -1,3 +1,8 @@
+## v0.35.0 — Hel’s Dominion
+
+- 436 Node tests passed. Coverage includes Helheim’s graph and treasure pools, Gjöll warnings and placement, the original two-floor seed and save contracts, and The Loose Thread’s Spirit and Spectral effects.
+- Input-driven Chromium on `first-descent` cleared 24 combat chambers and three guardians. Entering Helheim stored the Ashen clear and kept the story outcome open. Taking the last exit after Hel unlocked the ending and The Loose Thread. A new run and character switches verified that the relic and older hero unlocks persisted.
+
 ## v0.34.0 — Treasure and one-use items
 
 - 433 Node tests passed. Tests cover seed-specific brew identities, hidden and identified names, rarity draws, chest pools, active relic recharging, saved brew knowledge, and the offline mirror.

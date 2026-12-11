@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.34 Treasure chests, runes, brews, and Saga scrolls",
+  "description": "RUNEGRAVE v0.35 Hel’s Dominion story ending and Helheim",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

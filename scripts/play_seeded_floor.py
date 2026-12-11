@@ -371,7 +371,7 @@ try:
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js'
           ].map(path=>import(path)));
-          const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2)];
+          const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2),scenario?undefined:graph.createFloorGraph(seed,3)];
           const placedDoors=new Map();
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
             rooms(state){return floors[state.floorNumber].rooms;},
@@ -702,22 +702,53 @@ try:
             print('Observed flight over real chamber stone and ember wakes during combat.',flush=True)
         finish='south' if 'north' in room['doors'] else 'north'
         door(page,finish)
-        boss_id='ash-vowguard'
+        assert state(page)['floorNumber']==3 and state(page)['mode']=='practice'
+        assert page.locator('#gameplay-canvas').get_attribute('data-realm')=='helheim'
+        page.wait_for_function('''async seed => {
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try {
+            const {run,progress}=await readRun(db,runSlot(seed));
+            return run?.current?.floorNumber===3&&progress.ashenClears?.wayfarer===run.current.attempt
+              &&!Object.keys(progress.victories).length&&!progress.endingVictories;
+          } finally {db.close();}
+        }''',arg=SEED)
+        graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed,3)',SEED)
+        room=graph['rooms'][graph['start']]
+        door(page,room['forward'])
+        for depth in range(1,9):
+            room=graph['rooms'][state(page)['id']]
+            assert room['depth']==depth
+            fight(page)
+            for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
+                loot(page,kind)
+            print(f'Cleared Helheim chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
+            door(page,room['forward'])
+        room=graph['rooms'][graph['boss']]
+        assert state(page)['encounter']['bossId']=='hel'
+        fight(page)
+        assert state(page)['encounter']['bossDefeated']
+        assert not page.locator('#trial-clear-overlay').is_visible()
+        door(page,'south' if 'north' in room['doors'] else 'north')
+        boss_id='hel'
         assert page.locator('#trial-clear-overlay').is_visible(), state(page)
-        assert page.locator('#clear-summary').inner_text().lower().split(' has fallen')[0]==boss_id.replace('-', ' ')
+        assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+        assert 'abandoned loom' in page.locator('#clear-summary').inner_text()
+        assert 'THE LOOSE THREAD' in page.locator('#ending-reward').inner_text()
         page.wait_for_function('''async ([seed]) => {
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try{
             const {run,progress}=await readRun(db,runSlot(seed));
             return run?.current?.outcome==='complete'&&progress.victories?.[run.current.attempt]===run.current.boss
-              &&progress.victoryCharacters?.[run.current.attempt]==='wayfarer';
+              &&progress.victoryCharacters?.[run.current.attempt]==='wayfarer'
+              &&progress.endingVictories?.['hels-dominion']===run.current.attempt;
           }finally{db.close();}
         }''',arg=[SEED]);
         page.locator('#trial-new-run-btn').click()
-        assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==[]
+        assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==['hel-thread']
         assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'
-        assert state(page)['protection']=={'spirit':0,'cursed':0,'bone':[]}
+        assert state(page)['protection']=={'spirit':2,'cursed':0,'bone':[]}
         assert not any(state(page)['loadout'].values())
         assert state(page)['floorNumber']==1
         page.locator('#pause-btn').click()
@@ -731,7 +762,7 @@ try:
         page.locator('#character-choices > summary').click()
         page.locator('#character-choices [data-choose-character=eira]').click()
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='eira'")
-        assert state(page)['health']['containers']==5 and state(page)['inventory']['relics']==[]
+        assert state(page)['health']['containers']==5 and state(page)['inventory']['relics']==['hel-thread']
         assert page.locator('[data-character-ability]').inner_text()=='HEARTH MENDING'
         step(page,move=[1,0],ms=350)
         step(page,ms=17)
@@ -740,7 +771,7 @@ try:
         page.locator('#character-choices > summary').click()
         page.locator('#character-choices [data-choose-character=skadi]').click()
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='skadi'")
-        assert state(page)['health']['containers']==2 and state(page)['protection']['spirit']==3
+        assert state(page)['health']['containers']==2 and state(page)['protection']['spirit']==5
         step(page,ms=540)
         assert page.locator('[data-character-ability]').inner_text()=='SHOT FOCUSED'
         step(page,aim=[1,0],ms=67)

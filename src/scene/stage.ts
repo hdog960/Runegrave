@@ -38,11 +38,13 @@ import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../he
 import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
 import { forgeContact, forgeHazardFlags, isPress, placeForgeHazards } from '../health/forgeHazards.js';
 import { paintForgeHazards, paintSvartalfheim } from './svartalfheimArt.js';
+import { deadLightFlags, placeDeadLights } from '../health/helHazards.js';
+import { paintDeadLights, paintHelHall } from './helArt.js';
 import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import { paintForest, paintForestHazards } from './forestArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
-import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
+import { CAMPAIGN_FLOORS, FLOOR_TITLES, HELS_DOMINION, campaignFloorCount, reachesHel } from '../run/campaign.js';
 import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR, type FloorGeneration, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
@@ -86,7 +88,7 @@ export function stageMetrics(cssWidth:number,cssHeight:number,devicePixelRatio=1
 function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,h);}
 
 type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;
-  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;challenge?:ChallengeId;realm?:PlayableRealmId;
+  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;hasHelVictory?:()=>boolean;challenge?:ChallengeId;realm?:PlayableRealmId;
   completedChallenges?:()=>readonly ChallengeId[]}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
@@ -108,7 +110,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const scenario=challengeId??realmId;
   let generation:FloorGeneration=FLOOR_GENERATION;
   const challenge=challengeId?challengeDefinition(challengeId):undefined;
-  const floorTotal=challenge||realmId?1:CAMPAIGN_FLOORS;
+  const floorTotal=()=>scenario?1:campaignFloorCount(generation);
+  const inHel=()=>floor?.number===CAMPAIGN_FLOORS;
+  let helWon=seeds?.hasHelVictory?.()??false;
   let challengeUnlocks=seeds?.completedChallenges?.()??[];
   let veteran=seeds?.hasCampaignVictory?.()??false;
   let donated=0;
@@ -136,7 +140,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     inventory.acquire(challenge.starterRelic,health);
     supplies.collect('bomb',challenge.bombs);
   };
+  const grantEndingReward=()=>{
+    if(seeds&&!scenario&&(helWon||seeds.hasHelVictory?.()))inventory.acquire(HELS_DOMINION.reward,health);
+  };
   grantChallengeKit();
+  if(!seeds?.saved)grantEndingReward();
   let hoardUnsealed=false;
   const revealedSecrets=new Set<string>();
   const roomProps=new Map<string,ChamberProp>();
@@ -335,15 +343,15 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('floorRoom',floorRoom.id);
       setCanvasData('floorNumber',String(floor!.number));
       setCanvasData('challenge',challengeId??'');
-      setCanvasData('realm',realmId??'midgard');
+      setCanvasData('realm',inHel()?'helheim':realmId??'midgard');
       setCanvasData('frosted',String(frost>0));
-      updateText(floorNumberLabel,challenge?'CHALLENGE':`FLOOR ${floor!.number}/${floorTotal}`);
+      updateText(floorNumberLabel,challenge?'CHALLENGE':`FLOOR ${floor!.number}/${floorTotal()}`);
       setCanvasData('bossId',floorRoom.boss??'');
       setCanvasData('secretRevealed',String(revealedSecrets.size));
       setCanvasData('propHp',String(chamberProp?.hp??0));
       setCanvasData('geometry',floorRoom.geometry??'');
       setCanvasData('roomShape',floorRoom.geometry?ROOM_VARIANTS[floorRoom.geometry].shape:'standard');
-      if(!realmId)setCanvasData('midgardSite',midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind));
+      if(!realmId)setCanvasData('midgardSite',inHel()?'':midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind));
       setCanvasData('roomWidth',world?.width.toFixed(2)??'');
       setCanvasData('roomHeight',world?.height.toFixed(2)??'');
       const {keys,bombs}=supplies.state;
@@ -431,12 +439,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     updateText(relicLine,`${relicCount} RELICS`);
     const heading=mode==='practice'?(inNiflheim?'FROZEN LANDING':inSvartalfheim?'MINE LANDING':
-      forest==='alfheim'?'SUNLIT GATE':forest?'ROOTED GATE':'ROOTVAULT ANTECHAMBER'):
-      mode==='crypt'?(realmId&&currentRoom?currentRoom.title:
+      forest==='alfheim'?'SUNLIT GATE':forest?'ROOTED GATE':inHel()?'GJÖLL LANDING':'ROOTVAULT ANTECHAMBER'):
+      mode==='crypt'?((realmId||inHel())&&currentRoom?currentRoom.title:
         floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title:currentRoom?.title||'FIRST SOUL CHAMBER'):
       mode==='treasure'?(floorRoom?.relicSource?RELIC_SOURCE_LABELS[floorRoom.relicSource]:'TREASURE CHAMBER'):
       mode==='warden'?BOSS_CATALOG[floorRoom?.boss??DEFAULT_BOSS].name:'DESCENT CLEARED';
-    updateText(floorLabel,`${realmTitle} · ${heading}`.toUpperCase());
+    updateText(floorLabel,`${inHel()?'Helheim':realmTitle} · ${heading}`.toUpperCase());
     // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
     // a heart is actually damaged, healed, gained or reset.
     const heartSignature=`${hs.units}/${hs.maxUnits}`;
@@ -505,6 +513,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(inNiflheim)paintNiflheim(g!,world,signature);
       else if(inSvartalfheim)paintSvartalfheim(g!,world,signature);
       else if(forest)paintForest(g!,world,forest,signature);
+      else if(inHel())paintHelHall(g!,world,signature,floorRoom.kind==='boss');
       else paintMidgard(g!,world,site!,signature);
     }else paintSanctuary(g!,W,H,time,currentRoom?.family||'ROOT',roomIndex);
     const artwork=currentRoom?.artBaseId?{...currentRoom,id:currentRoom.artBaseId}:currentRoom;
@@ -534,6 +543,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(inNiflheim)paintFrostPads(g!,chamberEmbers);
     else if(inSvartalfheim)paintForgeHazards(g!,chamberEmbers);
     else if(forest)paintForestHazards(g!,chamberEmbers,forest);
+    else if(inHel())paintDeadLights(g!,chamberEmbers);
     else if(fitted)drawEmberPads(g!,chamberEmbers,time);
     if(forms.includes('muspel'))paintEmberWake(g!,wake);
     const source=floorRoom?.relicSource;
@@ -590,7 +600,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function floorDoorLabel(direction:ExitDirection):string {
     const target=floorRoom!.doors[direction];
-    if(!target)return floor!.number<floorTotal?'STAIR':'EXIT';
+    if(!target)return floor!.number<floorTotal()?'STAIR':'EXIT';
     const destination=floor!.rooms[target]!;
     if(destination.kind==='treasure')return 'HOARD';
     if(destination.kind==='secret')return 'CACHE';
@@ -646,6 +656,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     chamberEmbers=inNiflheim&&combatRoom?placeFrostPads(world,reserved,room.depth>=4):
       inSvartalfheim&&combatRoom?placeForgeHazards(world,reserved):
       forest&&combatRoom?placeForestHazards(world,reserved,forest):
+      inHel()&&combatRoom?placeDeadLights(world,reserved):
       room.geometry?placeChamberPads(room.geometry,world,reserved).map((point,id)=>({
         ...point, id:`chamber-ember:${id}`, radius:CHAMBER_PAD_RADIUS, phase:-id*1.1, active:false, warning:false
       })):[];
@@ -782,7 +793,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floor&&!restoringRun)window.dispatchEvent(new Event('runegrave:checkpoint'));
   }
   function finishFloor():void {
-    if(!floor||floor.number>=floorTotal){finishTrial();return;}
+    if(!floor||floor.number>=floorTotal()){finishTrial();return;}
     floor=createFloorGraph(floor.seed,floor.number+1,undefined,generation);
     visited.clear();
     clearedRooms=new Map();
@@ -793,7 +804,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const landing=combat?.getMovementWorld()??world!;
     actor=safeSpawn(landing);
     trial=createTrial(world!);
-    updateText(pickupInfo,`ENTERED · ${FLOOR_TITLES[floor.number-1]!.toUpperCase()}`);
+    updateText(pickupInfo,inHel()?HELS_DOMINION.arrival:`ENTERED · ${FLOOR_TITLES[floor.number-1]!.toUpperCase()}`);
     emitState();checkpoint();
   }
   function finishTrial(){
@@ -801,6 +812,18 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
     if(challenge)updateText(document.querySelector('#clear-summary'),`${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
     if(realmId&&floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. ${realmTitle} is cleared.`);
+    const ending=!!floor&&reachesHel(floor.number,generation,floorRoom?.boss);
+    const epilogue=document.querySelector<HTMLElement>('#ending-epilogue');
+    const reward=document.querySelector<HTMLElement>('#ending-reward');
+    if(epilogue)epilogue.hidden=!ending;
+    if(reward)reward.hidden=!ending;
+    if(ending){
+      helWon=true;
+      updateText(document.querySelector('#clear-heading'),HELS_DOMINION.name);
+      updateText(document.querySelector('#clear-summary'),HELS_DOMINION.revelation);
+      updateText(epilogue,HELS_DOMINION.epilogue);
+      updateText(reward,`UNLOCKED · ${RELIC_REGISTRY.require(HELS_DOMINION.reward).name.toUpperCase()}`);
+    }else if(floor&&!scenario)updateText(document.querySelector('#clear-heading'),'ROOTVAULT DESCENT CLEARED');
     if(completeOverlay)completeOverlay.hidden=false;
     emitState();checkpoint();onDeath();
   }
@@ -1107,11 +1130,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const hazardTime=chamberSeconds*((inNiflheim?rules.frostRate:rules.emberRate)??1);
       for(const pad of chamberEmbers){
         const {active,warning}=inNiflheim?frostPadFlags(hazardTime,pad.phase):inSvartalfheim?forgeHazardFlags(hazardTime,pad):
-          forest?forestHazardFlags(hazardTime,pad.phase,forest):emberPadFlags(hazardTime,pad.phase);
+          forest?forestHazardFlags(hazardTime,pad.phase,forest):inHel()?deadLightFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
         pad.active=active&&!roomRewardPlaced;
         pad.warning=warning&&!roomRewardPlaced;
         const contact=inSvartalfheim?forgeContact(pad,actor):touchesActiveEmber(pad,actor)?1:0;
-        if(contact&&(!airborne||inSvartalfheim&&isPress(pad))){
+        if(contact&&(!airborne||inSvartalfheim&&isPress(pad)||inHel())){
           if(inNiflheim){
             if(frost===0)chamberContacts++;
             frost=FROST_DURATION;
@@ -1329,7 +1352,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       supplies.reset();loadout.reset();knownBrews.clear();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
-      grantChallengeKit();
+      grantChallengeKit();grantEndingReward();
       donated=0;
       frost=0;
       rooted=0;

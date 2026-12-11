@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
-import { CAMPAIGN_FLOORS, campaignFloorSeed } from '../dist/js/run/campaign.js';
+import { CAMPAIGN_FLOORS, campaignFloorCount, campaignFloorSeed } from '../dist/js/run/campaign.js';
 import { CHARACTER_CATALOG, availableCharacters, brynjaUnlocked, grantCharacterProtection } from '../dist/js/content/characters.js';
 import { FirstSoulInventory } from '../dist/js/run/firstSoul.js';
 import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
@@ -13,11 +13,13 @@ import { SoulboltCombat } from '../dist/js/combat/soulbolts.js';
 import { HostileEncounter } from '../dist/js/enemies/encounters.js';
 import { makeRootvaultWorld } from '../dist/js/physics/world.js';
 
-test('campaign uses two reproducible floors and preserves the original first-floor seed identity',()=>{
+test('campaign uses three reproducible floors and preserves the original first-floor seed identity',()=>{
   const seed='campaign-audit';
-  assert.equal(CAMPAIGN_FLOORS,2);
+  assert.equal(CAMPAIGN_FLOORS,3);
+  assert.equal(campaignFloorCount(2),2);
   assert.equal(campaignFloorSeed(seed,1),seed);
-  assert.throws(()=>campaignFloorSeed(seed,3),RangeError);
+  assert.throws(()=>campaignFloorSeed(seed,3,2),RangeError);
+  assert.equal(createFloorGraph(seed,3).rooms[createFloorGraph(seed,3).boss].boss,'hel');
   const first=createFloorGraph(seed);
   const second=createFloorGraph(seed,2);
   assert.equal(second.seed,seed);

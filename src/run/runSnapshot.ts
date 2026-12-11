@@ -15,7 +15,7 @@ import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
-import { CAMPAIGN_FLOORS } from './campaign.js';
+import { campaignFloorCount } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, FLOOR_GENERATION, type FloorGeneration } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
@@ -136,7 +136,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>3||
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
-    if(generation!==1&&generation!==FLOOR_GENERATION)return;
+    if(generation!==1&&generation!==2&&generation!==FLOOR_GENERATION)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
@@ -150,10 +150,11 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
         typeof tactics.counter!=='boolean'||ability!=='guard'&&tactics.counter)return;
     }
     const floorNumber=value.floorNumber??1;
-    if(!whole(floorNumber,1,CAMPAIGN_FLOORS))return;
+    if(!whole(floorNumber,1,campaignFloorCount(generation)))return;
     const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation);
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
+    if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&floorNumber!==campaignFloorCount(generation))return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);
     if(health.state.dead!==(value.outcome==='dead'))return;
     new FirstSoulInventory().restore(value.inventory as RuneResource);

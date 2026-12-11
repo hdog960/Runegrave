@@ -10,6 +10,7 @@ import { PROJECTILE_RELICS } from './projectileRelics.js';
 import { FORM_TAGS, isTransformation, type TransformationId } from './transformations.js';
 import { isChallenge, type ChallengeId } from './challenges.js';
 import { CHALLENGE_RELICS } from './challengeRelics.js';
+import { HEL_RELICS } from './helRelics.js';
 import { SYNERGY_RELICS } from './synergyRelics.js';
 
 export type RelicId = string;
@@ -20,7 +21,7 @@ const FIRST_FLOOR_POOLS = ['first-soul','rootvault','hoard'] as const;
 export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty','forge','light','growth'] as const;
 export type RelicSource = typeof RELIC_SOURCES[number];
 export const isRelicSource=(value:unknown):value is RelicSource=>typeof value==='string'&&RELIC_SOURCES.some(source=>source===value);
-export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard',...RELIC_SOURCES] as const;
+export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard','hel-chambers','hel-hoard','ending',...RELIC_SOURCES] as const;
 const RELIC_FORMS = ['torque','compass','knife','skein','spur','lantern','pendant','spindle','pin','brooch','crown','bell'] as const;
 export type RelicInk = Readonly<{form:typeof RELIC_FORMS[number];color:string}>;
 export type RelicPool = typeof RELIC_POOLS[number];
@@ -159,6 +160,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...PROJECTILE_RELICS,
   ...CHALLENGE_RELICS,
   ...SYNERGY_RELICS,
+  ...HEL_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',
     quality:3,rarity:'uncommon',pools:['forge'],visuals:{crest:'wyrd-fang',pedestal:'DMG +1 · PIERCE',custom:{form:'knife',color:'#dce0cd'}},
     modifiers:[{stat:'damage',operation:'add',value:1}],projectiles:[{kind:'pierce',amount:1}],hooks:[]},

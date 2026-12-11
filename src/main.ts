@@ -31,10 +31,10 @@ if(modeLink){
   modeLink.textContent=firstSoul||challenge||realm?'PLAY MIDGARD':'PLAY FIRST SOUL';
 }
 const modeText:Record<string,string>={
-  '#guide-intro':'Descend through Rootvault and the Ashen Vault. Defeat each guardian to reach the stairs or complete the descent.',
+  '#guide-intro':'Defeat the guardians of Rootvault and the Ashen Vault. Find out what waits below the final stair.',
   '#guide-advance':'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
   '#pause-route':'USE equips gear and opens chests. Active relics recharge after combat. Soulbolts shatter crates. A bomb can break reinforced stones or reveal a passage behind cracked masonry.',
-  '#keyboard-guide':'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F RUNE · ESC PAUSE',
+  '#keyboard-guide':'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F ITEM · ESC PAUSE',
   '#clear-heading':'ROOTVAULT DESCENT CLEARED',
   '#clear-summary':'The guardian has fallen and you reached the exit.',
   '#run-mode-label':'SEEDED FLOOR'
@@ -54,7 +54,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
     initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,
     onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,realm:realmId,
-    completedChallenges:session?.completedChallenges
+    completedChallenges:session?.completedChallenges,hasHelVictory:session?.hasHelVictory
   });
   installFirstRunGuide(controls,!session?.restore);
   installRelicDiscovery(controls);

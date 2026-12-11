@@ -1,3 +1,7 @@
+## v0.35.0 candidate — The first ending
+
+A new campaign takes you through Rootvault, the Ashen Vault, and the Halls of Hel. Cross Gjöll, keep clear of its pale lanterns, and face Hel to uncover what the Norns did to Yggdrasil. The ending unlocks The Loose Thread for future campaigns. Earlier saved campaigns keep their original route.
+
 ## v0.34.0 candidate — Runes, brews, and Saga Scrolls
 
 Use **ITEM** or press **F** to use what you’re carrying. Mysterious brews keep the same effects throughout a seeded run. Drinking one identifies that color. Saga Scrolls can reveal a hidden passage, open a locked chest, or revive your active relic’s charge. Rune, Brew, and Saga Chests hold different loot.

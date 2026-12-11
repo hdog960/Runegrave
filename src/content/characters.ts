@@ -23,12 +23,12 @@ export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='s
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
-  victor:Readonly<Record<string,CharacterId>>={}):CharacterId[] {
+  victor:Readonly<Record<string,CharacterId>>={},ashenClears:readonly CharacterId[]=[]):CharacterId[] {
   const playable:CharacterId[]=['wayfarer','eira'];
   const clears=Object.keys(victories).filter(attempt=>victories[attempt]==='ash-vowguard');
   // Older profiles recorded only the boss. Brynja was gated behind a Vargr clear.
-  if(clears.some(attempt=>(victor[attempt]??'wayfarer')==='wayfarer'))playable.push('skadi');
-  if(brynjaUnlocked(Object.values(victories)))playable.push('brynja');
+  if(ashenClears.includes('wayfarer')||clears.some(attempt=>(victor[attempt]??'wayfarer')==='wayfarer'))playable.push('skadi');
+  if(ashenClears.length||brynjaUnlocked(Object.values(victories)))playable.push('brynja');
   return playable;
 }
 

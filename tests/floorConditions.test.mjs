@@ -7,9 +7,9 @@ import { floorChartNodes } from '../dist/js/platform/floorChart.js';
 import { drawRoomDrops } from '../dist/js/run/lootArt.js';
 import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
 
-test('both seeded floors select defined, reproducible curses and blessings',()=>{
+test('seeded chapters select defined, reproducible curses and blessings',()=>{
   const found=new Set();
-  for(let i=0;i<500;i++)for(const floor of [1,2]){
+  for(let i=0;i<500;i++)for(const floor of [1,2,3]){
     const seed=`condition-${i}`;
     const condition=createFloorGraph(seed,floor).condition;
     assert.equal(createFloorGraph(seed,floor).condition,condition);
