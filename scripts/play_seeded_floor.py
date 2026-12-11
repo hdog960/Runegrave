@@ -2,16 +2,20 @@
 
 The test-only observer reads the production stage state without changing it.
 """
+from argparse import ArgumentParser
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import urlencode
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SEED = 'first-descent'
+arguments = ArgumentParser(description=__doc__)
+arguments.add_argument('--seed', default='first-descent')
+SEED = arguments.parse_args().seed
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -185,7 +189,7 @@ try:
         start=datetime.now(timezone.utc)
         page.clock.install(time=start)
         page.clock.pause_at(start+timedelta(seconds=1))
-        url=f'http://127.0.0.1:{server.server_port}/?seed={SEED}'
+        url=f"http://127.0.0.1:{server.server_port}/?{urlencode({'seed':SEED})}"
         page.goto(url)
         page.locator('#guide-start-btn').click()
         page.evaluate('''async () => {
@@ -285,6 +289,8 @@ try:
             door(page,room['forward'])
         current=state(page)
         assert current['id']==graph['boss'] and current['mode']=='warden'
+        boss_id=graph['rooms'][graph['boss']]['boss']
+        assert current['encounter']['bossId']==boss_id
         used=fight(page)
         assert thunder_used or used
         assert state(page)['encounter']['bossDefeated']
@@ -292,13 +298,14 @@ try:
         finish='south' if 'north' in room['doors'] else 'north'
         door(page,finish)
         assert page.locator('#trial-clear-overlay').is_visible(), state(page)
+        assert page.locator('#clear-summary').inner_text().lower().split(' has fallen')[0]==boss_id.replace('-', ' ')
         page.locator('#trial-new-run-btn').click()
         assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==[]
         assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'
         assert state(page)['protection']=={'spirit':0,'cursed':0,'bone':[]}
         assert not any(state(page)['loadout'].values())
         assert not errors,errors
-        print('Completed seeded floor through gameplay input, including locks, three chest types, bombs, mixed health, both active relics, equipped gear, the Warden, and restart.',flush=True)
+        print(f'Completed seeded floor against {boss_id} through gameplay input, including locks, three chest types, bombs, mixed health, both active relics, equipped gear, the selected boss, and restart.',flush=True)
         browser.close()
 finally:
     server.shutdown()

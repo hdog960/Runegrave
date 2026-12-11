@@ -1,3 +1,4 @@
+import { BOSS_IDS } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
@@ -63,6 +64,7 @@ export function createFloorGraph(seed) {
             trunk.push(previous);
     }
     const boss = previous;
+    const bossId = BOSS_IDS[rngStream(seed, 'descent:boss').int(BOSS_IDS.length)];
     // At least the topmost or bottommost combat room has a free outer edge.
     const branches = trunk.flatMap(room => EXIT_DIRECTIONS.filter(d => available(room, d)).map(direction => ({ room, direction })));
     const branch = branches[layout.int(branches.length)];
@@ -85,7 +87,7 @@ export function createFloorGraph(seed) {
         else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
             relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
         }
-        rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter, geometry, relic });
+        rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter, geometry, relic, boss: room === boss ? bossId : undefined });
     }
     return Object.freeze({ seed, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

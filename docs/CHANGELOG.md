@@ -1,3 +1,9 @@
+## v0.16.0 — Boss phases and alternate guardians
+
+- Added one boss scheduler for deterministic, telegraphed attack sequences, recoveries, and HP-driven phase changes.
+- Added Cinder Jarl and Barrow Bell with distinct silhouettes, volley patterns, phase timing, and rewards. The seeded boss draw uses its own random stream.
+- Preserved the Rootbound Warden’s original fan and flank patterns in First Soul. A phase change preserves the attack already shown in the warning.
+
 ## v0.15.0 — Active relics, charges, and held gear
 
 - Added Ward Knot and Thunder Stone with distinct charge costs and ward or area-damage effects.

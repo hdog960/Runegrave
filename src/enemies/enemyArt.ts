@@ -2,6 +2,7 @@
  * Rendered strictly inside the scene canvas; only in-world combat information is drawn here.
  */
 import type { Enemy,HostileEncounter } from './encounters.js';
+import { paintAlternateBoss } from './bossArt.js';
 import { drawRuneDoor } from '../scene/doorArt.js';
 import { enemyVisualMotion, clampWarningLabel, visibleWarningEnd } from './visualMotion.js';
 import { warningBeat, warningLabelY, drawWarningBeats } from './warningClarity.js';
@@ -90,7 +91,12 @@ export function drawEncounter(g:CanvasRenderingContext2D,encounter:HostileEncoun
    if(e.state==='hidden'){
      g.strokeStyle='#a697c1';g.setLineDash([2,3]);g.beginPath();g.arc(e.x,e.y,e.radius+6,0,Math.PI*2);g.stroke();g.setLineDash([]);continue;
    }
-   runeWarning(g,e,t,hero);sprite(g,e,t,reducedMotion);
+   if(e.bossId&&e.bossId!=='rootbound-warden'){
+     const transform=g.getTransform();
+     paintAlternateBoss(g,e,t,g.canvas.width/transform.a,g.canvas.height/transform.d,reducedMotion);
+   }else{
+     runeWarning(g,e,t,hero);sprite(g,e,t,reducedMotion);
+   }
  }
  paintHostileProjectiles(g,state.projectiles,t);
  // Large recognizable carved doorway with LOCKED / EXIT sign and compass arrow.

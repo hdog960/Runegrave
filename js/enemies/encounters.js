@@ -4,6 +4,7 @@
  */
 import { HERO_RADIUS, isPositionFree, moveCircle, safeSpawn } from '../physics/world.js';
 import { RUNE_BOMB_DAMAGE, RUNE_BOMB_RADIUS, withinRuneBlast } from '../combat/runeBomb.js';
+import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt } from '../content/bossCatalog.js';
 export const ENEMY_KINDS = ['draugr', 'wisp', 'archer', 'charger', 'sentinel', 'shade'];
 /** Exact original six-shot casting direction. The existing enemy attack
  * counter advances only after a real shot is spawned; do not change its
@@ -164,10 +165,12 @@ export class HostileEncounter {
     shots = 0;
     lastId = 0;
     bossDefeated = false;
+    bossCursor = 0;
+    boss;
     authoredScenery;
     chasePaths = new WeakMap();
     spawn;
-    constructor(world, room, hero, plan, exitDirection = 'east') {
+    constructor(world, room, hero, plan, exitDirection = 'east', bossId = DEFAULT_BOSS) {
         this.world = world;
         this.plan = plan;
         if (plan && (room !== 'crypt' || !plan.id || plan.waves.length < 1 || plan.waves.length > 3 || plan.waves.some(w => w.length < 1 || w.length > 3) || !Number.isSafeInteger(plan.strength) || plan.strength < 1 || plan.strength > 4))
@@ -178,8 +181,12 @@ export class HostileEncounter {
         this.spawn = hero ? { ...hero } : safeSpawn(world, { x: world.width * .27, y: world.minY + 24 });
         this.exit = placeDirectedExit(world, this.spawn, this.exitDirection);
         if (room === 'warden') {
-            const p = findEnemySpawn(world, { x: world.width * .74, y: world.minY + (world.maxY - world.minY) * .56 }, ENEMY_RADII.warden, this.spawn, []);
-            this.enemies.push(enemyOf('rootbound-warden', 'warden', p));
+            const definition = BOSS_CATALOG[bossId];
+            this.boss = definition;
+            const p = findEnemySpawn(world, { x: world.width * .74, y: world.minY + (world.maxY - world.minY) * .56 }, definition.radius, this.spawn, []);
+            const boss = enemyOf(bossId, 'warden', p);
+            Object.assign(boss, { bossId, radius: definition.radius, hp: definition.hp, maxHp: definition.hp });
+            this.enemies.push(boss);
             this.wave = 1;
         }
         else
@@ -203,7 +210,11 @@ export class HostileEncounter {
         // Never preserve unseen, off-camera hostile projectiles across camera changes.
         this.projectiles.length = 0;
     }
-    get snapshot() { return { room: this.room, phase: this.state, wave: this.wave, kills: this.kills, bossDefeated: this.bossDefeated, bossPhase: this.enemies.find(e => e.kind === 'warden')?.phase || 0, enemies: this.enemies, projectiles: this.projectiles, shots: this.shots }; }
+    get snapshot() {
+        const boss = this.room === 'warden' ? this.enemies[0] : undefined;
+        return { room: this.room, phase: this.state, wave: this.wave, kills: this.kills, bossDefeated: this.bossDefeated,
+            bossPhase: boss?.phase ?? 0, bossId: boss?.bossId, enemies: this.enemies, projectiles: this.projectiles, shots: this.shots };
+    }
     spawnWave(wave) {
         this.wave = wave;
         const kinds = this.plan?.waves[wave - 1] ?? (wave === 1 ? ['draugr', 'wisp', 'archer'] : ['charger', 'sentinel', 'shade']);
@@ -253,9 +264,13 @@ export class HostileEncounter {
     damageEnemy(e, damage, impactDirection) {
         e.hp = Math.max(0, e.hp - damage);
         e.flash = .14;
-        if (e.kind === 'warden' && e.hp <= e.maxHp / 2 && e.phase === 1) {
-            e.phase = 2;
-            e.cooldown = .35;
+        if (e.kind === 'warden' && this.boss) {
+            const phase = bossPhaseAt(e.hp / e.maxHp, this.boss);
+            if (phase !== e.phase) {
+                e.phase = phase;
+                e.cooldown = .35;
+                this.bossCursor = 0;
+            }
         }
         if (e.hp === 0) {
             e.alive = false;
@@ -318,6 +333,41 @@ export class HostileEncounter {
         while (path.next < path.points.length && MAG(e, path.points[path.next]) <= 2.5)
             path.next++;
         this.move(e, this.aim(e, path.points[path.next] ?? hero), speed, dt);
+    }
+    stepBoss(e, hero, dt) {
+        const phase = this.boss.phases[e.phase - 1];
+        if (e.state === 'idle') {
+            if (MAG(e, hero) > 58)
+                this.move(e, this.aim(e, hero), phase.speed, dt);
+            if (e.cooldown === 0) {
+                const attack = phase.attacks[this.bossCursor++ % phase.attacks.length];
+                const heading = attack.aim === 'player' ? this.aim(e, hero) : { x: 1, y: 0 };
+                e.dx = heading.x;
+                e.dy = heading.y;
+                e.bossCast = attack;
+                e.windup = attack.windup;
+                e.state = 'warning';
+            }
+            return;
+        }
+        e.windup -= dt;
+        if (e.windup > 0)
+            return;
+        const attack = e.bossCast ?? phase.attacks[0];
+        if (e.state === 'warning') {
+            const base = Math.atan2(e.dy, e.dx);
+            for (const shot of attack.shots) {
+                const angle = base + shot.offset;
+                this.shoot(e, { x: Math.cos(angle), y: Math.sin(angle) }, shot.speed, shot.damage);
+            }
+            e.state = 'recover';
+            e.windup = attack.recovery;
+        }
+        else if (e.state === 'recover') {
+            e.state = 'idle';
+            e.cooldown = attack.cooldown;
+            e.bossCast = undefined;
+        }
     }
     /** Simulate one fixed tick. Damage is never applied in telegraph state. */
     step(dt, hero, health) {
@@ -450,37 +500,8 @@ export class HostileEncounter {
                     }
                 }
             }
-            else if (e.kind === 'warden') {
-                if (e.state === 'idle') {
-                    if (distance > 58)
-                        this.move(e, toward, ENEMY_SPEED.warden + (e.phase === 2 ? 13 : 0), dt);
-                    if (e.cooldown === 0) {
-                        e.state = 'warning';
-                        e.windup = e.phase === 2 ? .66 : 1.05;
-                        e.dx = toward.x;
-                        e.dy = toward.y;
-                    }
-                }
-                else if (e.state === 'warning') {
-                    e.windup -= dt;
-                    if (e.windup <= 0) {
-                        const base = Math.atan2(e.dy, e.dx);
-                        for (const angle of [-.36, -.18, 0, .18, .36])
-                            this.shoot(e, { x: Math.cos(base + angle), y: Math.sin(base + angle) }, e.phase === 2 ? 145 : 115, e.phase === 2 ? 2 : 1);
-                        if (e.phase === 2)
-                            for (const angle of [Math.PI / 2, -Math.PI / 2])
-                                this.shoot(e, { x: Math.cos(base + angle), y: Math.sin(base + angle) }, 100);
-                        e.state = 'recover';
-                        e.windup = e.phase === 2 ? .28 : .48;
-                    }
-                }
-                else if (e.state === 'recover') {
-                    e.windup -= dt;
-                    if (e.windup <= 0) {
-                        e.state = 'idle';
-                        e.cooldown = e.phase === 2 ? .75 : 1.3;
-                    }
-                }
+            else if (e.kind === 'warden' && this.boss) {
+                this.stepBoss(e, hero, dt);
             }
             if (e.state !== 'hidden' && MAG(e, hero) < e.radius + HERO_RADIUS - 2) {
                 health.hurt(e.kind === 'warden' ? 2 : 1, `enemy:${e.kind}`);

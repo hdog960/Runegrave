@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.16.0 — Boss phases and alternate guardians development candidate
+
+Cinder Jarl and Barrow Bell are seeded final encounters alongside the Warden. Both new bosses were cleared through ordinary Chromium gameplay. Owner Gate A acceptance remains open. The next development milestone is v0.17 destructibles and hidden chambers.
+
 ## v0.15.0 — Active relics and held gear development candidate
 
 Two charge-based relics, two talismans, and two held consumables are reachable through regular seeded play. Owner Gate A acceptance remains open. The next development milestone is v0.16 boss phase architecture.

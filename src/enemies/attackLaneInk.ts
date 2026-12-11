@@ -1,5 +1,5 @@
 import type {Enemy} from './encounters.js';
-type Threat=Pick<Enemy,'kind'|'state'|'x'|'y'|'dx'|'dy'|'radius'|'windup'|'phase'>;
+type Threat=Pick<Enemy,'kind'|'state'|'x'|'y'|'dx'|'dy'|'radius'|'windup'|'phase'|'bossCast'>;
 type G=CanvasRenderingContext2D;
 /** Actual attack silhouettes. No extra attack/projectile, AI or false hazards:
  * charger = genuine existing contact radius and maximum 0.38s travel,
@@ -63,7 +63,7 @@ export function paintThreatLane(g:G,e:Threat,W:number,H:number):boolean{
    line(q.x-q.dx*7+nX*4,q.y-q.dy*7+nY*4,q.x,q.y,glow,1);
    line(q.x-q.dx*7-nX*4,q.y-q.dy*7-nY*4,q.x,q.y,glow,1);
   }
-  if(e.phase===2)for(const side of [-1,1]){
+  if((e.bossCast?e.bossCast.id==='warden-fork':e.phase===2))for(const side of [-1,1]){
    const x=origin.x+nx*40*side,y=origin.y+ny*40*side;
    line(origin.x,origin.y,x,y,deep,1.4);
    g.fillStyle=glow;g.fillRect(Math.round(x)-2,Math.round(y)-2,4,4);

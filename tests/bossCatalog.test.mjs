@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { BOSS_CATALOG, BOSS_IDS, DEFAULT_BOSS, bossPhaseAt } from '../dist/js/content/bossCatalog.js';
+import { HostileEncounter } from '../dist/js/enemies/encounters.js';
+import { MortalHearts } from '../dist/js/health/mortalHearts.js';
+import { makeRootvaultWorld, isPositionFree } from '../dist/js/physics/world.js';
+import { createFloorGraph } from '../dist/js/run/floorGraph.js';
+import { threatStatus } from '../dist/js/scene/threatReadout.js';
+
+const dt=1/120;
+const hero={x:211,y:101};
+const open={...makeRootvaultWorld(420,285),solids:[]};
+
+function finishWarning(battle,enemy,health){
+  const shots=battle.snapshot.shots;
+  const planned=enemy.bossCast;
+  const angle=Math.atan2(enemy.dy,enemy.dx);
+  while(enemy.state==='warning'&&enemy.windup>dt*2){
+    battle.step(dt,hero,health);
+    assert.equal(battle.snapshot.shots,shots,'warning must precede damage');
+  }
+  for(let i=0;i<4&&enemy.state==='warning';i++)battle.step(dt,hero,health);
+  assert.equal(enemy.state,'recover');
+  assert.equal(battle.snapshot.shots-shots,planned.shots.length);
+  const spawned=battle.snapshot.projectiles.slice(-planned.shots.length);
+  for(const [i,shot] of planned.shots.entries()){
+    const actual=spawned[i];
+    assert.equal(actual.damage,shot.damage);
+    assert.equal(actual.speed,shot.speed);
+    assert.ok(Math.abs(actual.dx-Math.cos(angle+shot.offset))<1e-8);
+  }
+  return planned.id;
+}
+
+test('all seeded boss identities are reachable and stable across replay', () => {
+  const seen=new Set();
+  for(let i=0;i<300;i++){
+    const seed=`boss-${i}`;
+    const first=createFloorGraph(seed);
+    const second=createFloorGraph(seed);
+    const room=first.rooms[first.boss];
+    assert.equal(room.boss,second.rooms[second.boss].boss);
+    assert.ok(BOSS_IDS.includes(room.boss));
+    assert.equal(room.kind,'boss');
+    seen.add(room.boss);
+  }
+  assert.deepEqual(seen,new Set(BOSS_IDS));
+});
+
+test('every boss advertises and executes its actual scheduled projectile patterns', () => {
+  for(const id of BOSS_IDS){
+    const definition=BOSS_CATALOG[id];
+    for(const phase of definition.phases){
+      const battle=new HostileEncounter(open,'warden',hero,undefined,'north',id);
+      const enemy=battle.enemies[0];
+      Object.assign(enemy,{x:210,y:178,phase:bossPhaseAt(phase.maxHealth,definition)});
+      const health=new MortalHearts(12);
+      for(const planned of phase.attacks){
+        enemy.cooldown=0;
+        battle.step(dt,hero,health);
+        assert.equal(enemy.state,'warning');
+        assert.equal(battle.snapshot.bossId,id);
+        assert.match(threatStatus('warden',battle.snapshot).label,new RegExp(definition.short));
+        assert.equal(finishWarning(battle,enemy,health),planned.id);
+        enemy.windup=0;
+        battle.step(dt,hero,health);
+        assert.equal(enemy.state,'idle');
+        battle.projectiles.length=0;
+      }
+    }
+  }
+});
+
+test('bosses spawn legally in compact rooms, transition on real damage, and unlock the exit once', () => {
+  for(const id of BOSS_IDS){
+    const world=makeRootvaultWorld(420,148);
+    const start={x:207,y:95};
+    const battle=new HostileEncounter(world,'warden',start,undefined,'north',id);
+    const enemy=battle.enemies[0];
+    const definition=BOSS_CATALOG[id];
+    assert.ok(isPositionFree(world,enemy,enemy.radius));
+    assert.equal(enemy.hp,definition.hp);
+    assert.equal(battle.canLeave(battle.exit),false);
+    for(const [index,phase] of definition.phases.entries()){
+      if(index===0)continue;
+      const target=Math.floor(definition.hp*phase.maxHealth);
+      assert.ok(battle.hitAt(enemy,3,enemy.hp-target,{x:1,y:0}));
+      assert.equal(battle.snapshot.bossPhase,index+1);
+    }
+    battle.hitAt(enemy,3,enemy.hp,{x:1,y:0});
+    assert.equal(battle.snapshot.bossDefeated,true);
+    assert.equal(battle.snapshot.kills,1);
+    assert.equal(battle.canLeave(battle.exit),true);
+    assert.equal(battle.hitAt(enemy,3,1,{x:1,y:0}),null);
+  }
+  assert.equal(new HostileEncounter(open,'warden',hero).snapshot.bossId,DEFAULT_BOSS);
+});
+
+test('boss catalog and authored alternate artwork are mirrored and precached', () => {
+  const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+  for(const path of ['content/bossCatalog','enemies/bossArt']){
+    assert.equal(read(`../dist/js/${path}.js`),read(`../js/${path}.js`));
+    assert.ok(read('../dist/sw.js').includes(`./js/${path}.js`));
+  }
+});
+
+test('a boss damaged into a new phase finishes its already telegraphed attack', () => {
+  const battle=new HostileEncounter(open,'warden',hero,undefined,'north','cinder-jarl');
+  const enemy=battle.enemies[0];
+  Object.assign(enemy,{x:210,y:178,cooldown:0});
+  const health=new MortalHearts(12);
+  battle.step(dt,hero,health);
+  assert.equal(enemy.bossCast.id,'hearth-ring');
+  battle.hitAt(enemy,3,20,{x:1,y:0});
+  assert.equal(enemy.phase,2);
+  assert.equal(finishWarning(battle,enemy,health),'hearth-ring');
+  enemy.windup=0;
+  battle.step(dt,hero,health);
+  enemy.cooldown=0;
+  battle.step(dt,hero,health);
+  assert.equal(enemy.bossCast.id,'furnace-bloom');
+});

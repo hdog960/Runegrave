@@ -1,3 +1,8 @@
+## v0.16.0 — Boss scheduling and alternate guardians
+
+- 350 Node tests passed without skips. Coverage checks all three bosses on 300 graph seeds, verifies that each actual projectile matches its scheduled angle, speed, and damage, checks phase thresholds and compact spawning, and confirms that a warning remains valid when the boss crosses a phase threshold.
+- Full Chromium runs used normal controls to defeat Cinder Jarl on `first-descent` and Barrow Bell on `shape-9`. The First Soul regression suite exercises the original Warden. The offline browser audit includes the boss catalog and artwork modules.
+
 ## v0.15.0 — Active relics and held gear
 
 - 345 Node tests passed without skips. Coverage includes recharge from room clears, preserving charges across swaps, slot replacement, canonical IDs across active and passive items, area damage, exterior controls, and cache inclusion.

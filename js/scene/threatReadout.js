@@ -1,3 +1,7 @@
+/** Fixed-step encounter snapshot -> succinct external grip status.
+ * No canvas overlay and no requirement to read detailed enemy lore mid-combat.
+ */
+import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 const CLAMP = (n) => Math.max(0, Math.min(1, n));
 const names = {
     draugr: 'DRAUGR', wisp: 'WISP', archer: 'ARCHER', charger: 'CHARGER', sentinel: 'SENTINEL', shade: 'SHADE', warden: 'WARDEN'
@@ -12,10 +16,11 @@ export function threatStatus(room, snapshot) {
     const live = snapshot.enemies.filter(e => e.alive);
     if (room === 'warden') {
         const boss = live.find(e => e.kind === 'warden');
+        const short = BOSS_CATALOG[snapshot.bossId ?? DEFAULT_BOSS].short;
         if (!boss)
-            return { label: 'WARDEN FALLEN', detail: 'EXIT OPEN', tone: 'cleared', fraction: 1 };
+            return { label: `${short} FALLEN`, detail: 'EXIT OPEN', tone: 'cleared', fraction: 1 };
         const critical = boss.state === 'warning' && boss.windup <= .33;
-        return { label: critical ? 'DODGE • WARDEN' : `WARDEN • PHASE ${boss.phase}`, detail: `${boss.hp}/${boss.maxHp} HEARTSTONE`, tone: critical ? 'urgent' : 'active', fraction: CLAMP(boss.hp / boss.maxHp) };
+        return { label: critical ? `DODGE • ${short}` : `${short} • PHASE ${boss.phase}`, detail: `${boss.hp}/${boss.maxHp} HEARTSTONE`, tone: critical ? 'urgent' : 'active', fraction: CLAMP(boss.hp / boss.maxHp) };
     }
     const imminent = live.filter(e => e.state === 'warning').sort((a, b) => a.windup - b.windup)[0];
     if (imminent) {

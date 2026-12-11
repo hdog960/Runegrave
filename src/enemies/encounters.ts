@@ -6,15 +6,16 @@ import { HERO_RADIUS, isPositionFree, moveCircle, safeSpawn, type CollisionWorld
 import { RUNE_BOMB_DAMAGE, RUNE_BOMB_RADIUS, withinRuneBlast } from '../combat/runeBomb.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import type { ExitDirection } from '../run/wayfinding.js';
+import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt, type BossAttack, type BossDefinition, type BossId } from '../content/bossCatalog.js';
 
 export const ENEMY_KINDS=['draugr','wisp','archer','charger','sentinel','shade'] as const;
 export type EnemyKind=typeof ENEMY_KINDS[number] | 'warden';
 export type EncounterRoom='crypt'|'warden';
 export type EncounterPlan=Readonly<{id:string;waves:readonly (readonly Exclude<EnemyKind,'warden'>[])[];strength:number}>;
 export type RoomPhase='locked'|'gate'|'finished';
-export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean};
+export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean;bossId?:BossId;bossCast?:BossAttack};
 export type HostileBolt={id:number;x:number;y:number;dx:number;dy:number;speed:number;radius:number;damage:number;life:number};
-export type EncounterSnapshot={room:EncounterRoom;phase:RoomPhase;wave:number;kills:number;bossDefeated:boolean;bossPhase:number;enemies:readonly Enemy[];projectiles:readonly HostileBolt[];shots:number};
+export type EncounterSnapshot={room:EncounterRoom;phase:RoomPhase;wave:number;kills:number;bossDefeated:boolean;bossPhase:number;bossId?:BossId;enemies:readonly Enemy[];projectiles:readonly HostileBolt[];shots:number};
 /** Exact original six-shot casting direction. The existing enemy attack
  * counter advances only after a real shot is spawned; do not change its
  * timing, angle, damage, radius or cooldown for artwork. */
@@ -140,18 +141,24 @@ export class HostileEncounter {
   private shots=0;
   private lastId=0;
   private bossDefeated=false;
+  private bossCursor=0;
+  private readonly boss?:BossDefinition;
   private readonly authoredScenery:boolean;
   private readonly chasePaths=new WeakMap<Enemy,{points:Vec2[];next:number;expires:number}>();
   spawn:Vec2;
-  constructor(private world:CollisionWorld,room:EncounterRoom,hero?:Vec2,private readonly plan?:EncounterPlan,exitDirection:ExitDirection='east'){
+  constructor(private world:CollisionWorld,room:EncounterRoom,hero?:Vec2,private readonly plan?:EncounterPlan,exitDirection:ExitDirection='east',bossId:BossId=DEFAULT_BOSS){
     if(plan&&(room!=='crypt'||!plan.id||plan.waves.length<1||plan.waves.length>3||plan.waves.some(w=>w.length<1||w.length>3)||!Number.isSafeInteger(plan.strength)||plan.strength<1||plan.strength>4))throw new RangeError('Invalid authored encounter plan');
     this.room=room;this.exitDirection=exitDirection;
     this.authoredScenery=world.solids.some(solid=>solid.id.startsWith('chamber-stone:'));
     this.spawn=hero?{...hero}:safeSpawn(world,{x:world.width*.27,y:world.minY+24});
     this.exit=placeDirectedExit(world,this.spawn,this.exitDirection);
     if(room==='warden'){
-      const p=findEnemySpawn(world,{x:world.width*.74,y:world.minY+(world.maxY-world.minY)*.56},ENEMY_RADII.warden,this.spawn,[]);
-      this.enemies.push(enemyOf('rootbound-warden','warden',p));this.wave=1;
+      const definition=BOSS_CATALOG[bossId];
+      this.boss=definition;
+      const p=findEnemySpawn(world,{x:world.width*.74,y:world.minY+(world.maxY-world.minY)*.56},definition.radius,this.spawn,[]);
+      const boss=enemyOf(bossId,'warden',p);
+      Object.assign(boss,{bossId,radius:definition.radius,hp:definition.hp,maxHp:definition.hp});
+      this.enemies.push(boss);this.wave=1;
     }else this.spawnWave(1);
   }
   /** Reflow live enemies on an orientation/viewport change without restoring HP or waves. */
@@ -168,7 +175,11 @@ export class HostileEncounter {
     // Never preserve unseen, off-camera hostile projectiles across camera changes.
     this.projectiles.length=0;
   }
-  get snapshot():EncounterSnapshot {return {room:this.room,phase:this.state,wave:this.wave,kills:this.kills,bossDefeated:this.bossDefeated,bossPhase:this.enemies.find(e=>e.kind==='warden')?.phase||0,enemies:this.enemies,projectiles:this.projectiles,shots:this.shots};}
+  get snapshot():EncounterSnapshot {
+    const boss=this.room==='warden'?this.enemies[0]:undefined;
+    return {room:this.room,phase:this.state,wave:this.wave,kills:this.kills,bossDefeated:this.bossDefeated,
+      bossPhase:boss?.phase??0,bossId:boss?.bossId,enemies:this.enemies,projectiles:this.projectiles,shots:this.shots};
+  }
   private spawnWave(wave:number):void {
     this.wave=wave;
     const kinds=this.plan?.waves[wave-1] ?? (wave===1?(['draugr','wisp','archer'] as const):(['charger','sentinel','shade'] as const));
@@ -209,7 +220,10 @@ export class HostileEncounter {
   }
   private damageEnemy(e:Enemy,damage:number,impactDirection:Vec2):void {
     e.hp=Math.max(0,e.hp-damage);e.flash=.14;
-    if(e.kind==='warden'&&e.hp<=e.maxHp/2&&e.phase===1){e.phase=2;e.cooldown=.35;}
+    if(e.kind==='warden'&&this.boss){
+      const phase=bossPhaseAt(e.hp/e.maxHp,this.boss);
+      if(phase!==e.phase){e.phase=phase;e.cooldown=.35;this.bossCursor=0;}
+    }
     if(e.hp===0){e.alive=false;this.kills++;if(e.kind==='warden'){this.bossDefeated=true;this.projectiles.length=0;this.state='gate';}}
     else if(e.kind!=='warden'&&e.kind!=='sentinel'){
       const pushed=moveCircle(this.world,{x:e.x,y:e.y},{x:impactDirection.x*75,y:impactDirection.y*75},.065,e.radius);
@@ -250,6 +264,32 @@ export class HostileEncounter {
     while(path.next<path.points.length&&MAG(e,path.points[path.next]!)<=2.5)path.next++;
     this.move(e,this.aim(e,path.points[path.next]??hero),speed,dt);
   }
+  private stepBoss(e:Enemy,hero:Vec2,dt:number):void {
+    const phase=this.boss!.phases[e.phase-1]!;
+    if(e.state==='idle'){
+      if(MAG(e,hero)>58)this.move(e,this.aim(e,hero),phase.speed,dt);
+      if(e.cooldown===0){
+        const attack=phase.attacks[this.bossCursor++%phase.attacks.length]!;
+        const heading=attack.aim==='player'?this.aim(e,hero):{x:1,y:0};
+        e.dx=heading.x;e.dy=heading.y;
+        e.bossCast=attack;e.windup=attack.windup;e.state='warning';
+      }
+      return;
+    }
+    e.windup-=dt;
+    if(e.windup>0)return;
+    const attack=e.bossCast??phase.attacks[0]!;
+    if(e.state==='warning'){
+      const base=Math.atan2(e.dy,e.dx);
+      for(const shot of attack.shots){
+        const angle=base+shot.offset;
+        this.shoot(e,{x:Math.cos(angle),y:Math.sin(angle)},shot.speed,shot.damage);
+      }
+      e.state='recover';e.windup=attack.recovery;
+    }else if(e.state==='recover'){
+      e.state='idle';e.cooldown=attack.cooldown;e.bossCast=undefined;
+    }
+  }
   /** Simulate one fixed tick. Damage is never applied in telegraph state. */
   step(dt:number,hero:Vec2,health:MortalHearts):void {
     if(!Number.isFinite(dt)||dt<=0||dt>DT_LIMIT)throw new RangeError('Hostile simulation requires bounded fixed steps');
@@ -285,16 +325,8 @@ export class HostileEncounter {
           const p=findEnemySpawn(this.world,{x:hero.x+38,y:hero.y+18},e.radius,hero,[]);
           e.x=p.x;e.y=p.y;e.state='recover';e.windup=.32;
         }}else if(e.state==='recover'){e.windup-=dt;if(e.windup<=0){e.state='idle';e.cooldown=2.1;}}
-      }else if(e.kind==='warden'){
-        if(e.state==='idle'){
-          if(distance>58)this.move(e,toward,ENEMY_SPEED.warden+(e.phase===2?13:0),dt);
-          if(e.cooldown===0){e.state='warning';e.windup=e.phase===2?.66:1.05;e.dx=toward.x;e.dy=toward.y;}
-        }else if(e.state==='warning'){e.windup-=dt;if(e.windup<=0){
-          const base=Math.atan2(e.dy,e.dx);
-          for(const angle of [-.36,-.18,0,.18,.36])this.shoot(e,{x:Math.cos(base+angle),y:Math.sin(base+angle)},e.phase===2?145:115,e.phase===2?2:1);
-          if(e.phase===2)for(const angle of [Math.PI/2,-Math.PI/2])this.shoot(e,{x:Math.cos(base+angle),y:Math.sin(base+angle)},100);
-          e.state='recover';e.windup=e.phase===2?.28:.48;
-        }}else if(e.state==='recover'){e.windup-=dt;if(e.windup<=0){e.state='idle';e.cooldown=e.phase===2?.75:1.3;}}
+      }else if(e.kind==='warden'&&this.boss){
+        this.stepBoss(e,hero,dt);
       }
       if(e.state!=='hidden'&&MAG(e,hero)<e.radius+HERO_RADIUS-2){health.hurt(e.kind==='warden'?2:1,`enemy:${e.kind}`);}
       if(health.state.dead)return;

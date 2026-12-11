@@ -1,3 +1,7 @@
+## v0.16.0 — Three boss encounters
+
+The seeded floor can legitimately reach three bosses. Rootbound Warden retains two fan-volley phases, Cinder Jarl alternates radial and aimed barrages across two phases, and Barrow Bell uses cross, echo, and closing volleys across three phases. All three have distinct IDs, attack schedules, and defeat rewards.
+
 ## v0.15.0 — Equipped gear
 
 Two active relics join the eight passive relics. Ward Knot grants one Spirit Heart and Thunder Stone releases a damaging pulse. Gilt Thread adds silver to pickups and Balm Pin adds healing to ordinary heart drops. Silver Pouch and Red Draught are consumable silver and healing rewards.

@@ -1,3 +1,4 @@
+import { paintAlternateBoss } from './bossArt.js';
 import { drawRuneDoor } from '../scene/doorArt.js';
 import { enemyVisualMotion, clampWarningLabel } from './visualMotion.js';
 import { warningBeat, warningLabelY, drawWarningBeats } from './warningClarity.js';
@@ -114,8 +115,14 @@ export function drawEncounter(g, encounter, t, relicCollected = true, reducedMot
             g.setLineDash([]);
             continue;
         }
-        runeWarning(g, e, t, hero);
-        sprite(g, e, t, reducedMotion);
+        if (e.bossId && e.bossId !== 'rootbound-warden') {
+            const transform = g.getTransform();
+            paintAlternateBoss(g, e, t, g.canvas.width / transform.a, g.canvas.height / transform.d, reducedMotion);
+        }
+        else {
+            runeWarning(g, e, t, hero);
+            sprite(g, e, t, reducedMotion);
+        }
     }
     paintHostileProjectiles(g, state.projectiles, t);
     // Large recognizable carved doorway with LOCKED / EXIT sign and compass arrow.

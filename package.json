@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.15 charge-based relics and held gear in seeded Rootvault floors",
+  "description": "RUNEGRAVE v0.16 three boss encounters, equipment, and seeded Rootvault floors",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

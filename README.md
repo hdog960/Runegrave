@@ -1,3 +1,7 @@
+## v0.16.0 candidate — Three Rootvault guardians
+
+The seeded floor can end with the Rootbound Warden, Cinder Jarl, or Barrow Bell. Each has a distinct palette, attack schedule, and phase behavior. `?seed=first-descent` reaches the Cinder Jarl, and `?seed=shape-9` reaches the Barrow Bell. The original First Soul route still ends with the Rootbound Warden.
+
 ## v0.15.0 candidate — Active relics and held gear
 
 Press **USE** to equip nearby gear. The active relic gains one charge when you clear a combat room and uses its full charge when activated. Ward Knot grants Spirit protection. Thunder Stone hits nearby enemies. Equip one talisman and hold one consumable, then press **RUNE** to use the held item. On a keyboard, **Q** activates the relic and **F** uses the consumable.
