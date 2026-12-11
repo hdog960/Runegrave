@@ -1,3 +1,7 @@
+## v0.37.0 candidate — Champions and gauntlets
+
+New campaigns have optional **CHAMPION** and **GAUNTLET** doors on each floor. Champions have their own attacks and trophies. Gauntlets have three waves, timed spikes, and a prize. You can return to the main route after either fight.
+
 ## v0.36.0 candidate — Saga Codex
 
 Open **Saga Codex** from the pause menu to browse equipment you’ve used, foes you’ve met, guardian wins, challenges, endings, character marks, and recent descents. Entries become known through play and are stored on this device.

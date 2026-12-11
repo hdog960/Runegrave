@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.37.0 — Champions and gauntlets
+
+Each floor of a new campaign gains two optional chambers. Champion chambers feature three minibosses and an elite Runebound Jarless variant. Gauntlets have three waves and timed spikes. Nine gauntlet lineups, six arena layouts, and six relics expand side routes. Previous saves keep their original floor graphs.
+
 ## v0.36.0 — Saga Codex
 
 The pause menu opens a device-local Codex for relics and equipment, foes, guardians, challenges, and endings. Unknown entries stay unnamed. Each hero has a completion record, and the history shows the last 40 recorded descents, including deaths and wins. Existing victories are reflected in guardian and character marks.

@@ -118,6 +118,30 @@ const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[]
       '..scffsscfccs..','..scfcssccfcs..','..scfcscccfcs..','.sccfcsscscfcs.','.sccfccscccfcs.',
       '.scfcccssccfcs.','sccfccscsccccfs','ssscfscsccscss.','..sss.sss.sss..'],
     stone:'#302943',body:'#655e88',glow:'#e9e3c8'
+  },
+  'tithe-keeper':{
+    rows:['......sss......','.....scfcs.....','....sccfccs....','....scfscfs....','...ssccfcsss...',
+      's.sccccscccs.s.','sfscfccsccfssc.','sssscccsccssss.','.sccfccscccfcs.','.scccscccscs...',
+      '..scccccccs....','...scccsss.....','...scs.scs.....','...sss.sss.....'],
+    stone:'#342821',body:'#70513c',glow:'#f4d592'
+  },
+  'hearth-pursuer':{
+    rows:['....s.....s....','..ssc.....css..','..sccs...sccs..','...sccsfsscfs..','..scffcfcffccs.',
+      '.sccccsssccccs.','sccfccfscfcccs.','sccfcfccsfcccs.','sccccsccscccss.','sssccfcccfccs..',
+      '.sccccscccss...','..ssccsssccs...','..scs...sccs...','..sss...ssss...'],
+    stone:'#392726',body:'#805447',glow:'#ffc691'
+  },
+  'grave-bailiff':{
+    rows:['......sfss.....','.....sccccs....','....sccffccs...','....sccfcfcs...','...scccfcccss..',
+      '..sccccscccccs.','.scccfcscfcccs.','sccccfcscfccccs','sscscssscscscss','..sccccsccccs..',
+      '..sccfcsccfcs..','.sscscsscscss..','...scs.scs.....','...sss.sss.....'],
+    stone:'#262d39',body:'#475c6b',glow:'#aee0d7'
+  },
+  'runebound-jarless':{
+    rows:['..s..s...s..s..','..scss...sscs..','...sccs.sccs...','....scffccs....','...sccfcfccs...',
+      '..sccffcffccs..','.scccfcfcfcccs.','sscccscccscccss','sccfccsfsccfccs','sccccscccsccccs',
+      'sscscccfccscsss','..scccssscccs..','...sccc.sccs...','...ssss.ssss...'],
+    stone:'#3a2b3e',body:'#734d70',glow:'#ffe2c9'
   }
 };
 

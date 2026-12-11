@@ -145,7 +145,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/run/forestChambers.js') && !!await caches.match('./js/health/forestHazards.js') &&
                 !!await caches.match('./js/content/helRelics.js') && !!await caches.match('./js/scene/helArt.js') &&
                 !!await caches.match('./js/run/helChambers.js') && !!await caches.match('./js/health/helHazards.js') &&
-                !!await caches.match('./js/run/codex.js') && !!await caches.match('./js/platform/sagaCodex.js')''')
+                !!await caches.match('./js/run/codex.js') && !!await caches.match('./js/platform/sagaCodex.js') &&
+                !!await caches.match('./js/run/specialChambers.js') && !!await caches.match('./js/scene/specialChamberArt.js') &&
+                !!await caches.match('./js/content/specialRelics.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
             codex=page.locator('#saga-codex-panel > summary')

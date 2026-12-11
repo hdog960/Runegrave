@@ -21,6 +21,7 @@ arguments.add_argument('--require-elemental',action='store_true')
 arguments.add_argument('--require-projectile',action='store_true')
 arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
+arguments.add_argument('--require-special',action='store_true')
 options=arguments.parse_args()
 if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
@@ -271,6 +272,30 @@ def equip_consumable(page, identity):
     assert after['loadout']['consumable']['id']==identity
 
 
+def clear_special_chamber(page, graph, direction, target):
+    venue=graph['rooms'][target]
+    door(page,direction)
+    current=state(page)
+    assert current['phase']=='locked'
+    if venue['kind']=='miniboss':
+        assert current['encounter']['bossId']==venue['boss']
+    else:
+        assert current['encounter']['wave']==1
+    fight(page)
+    if venue['kind']=='miniboss':
+        assert state(page)['encounter']['bossDefeated']
+    else:
+        assert state(page)['encounter']['wave']==3
+    relic=claim_offer(page,venue['relicSource'])
+    back=next(iter(venue['doors']))
+    door(page,back)
+    door(page,direction)
+    assert not state(page).get('encounter')
+    assert not any(drop.get('offer') and not drop['collected'] for drop in state(page)['drops'])
+    door(page,back)
+    return relic
+
+
 def check_treasure_route(page, graph):
     for depth in range(1,6):
         room=graph['rooms'][state(page)['id']]
@@ -495,6 +520,7 @@ try:
             browser.close()
             raise SystemExit(0)
         thunder_used=False
+        special_relics=[]
         for depth in range(1,9):
             current=state(page)
             room=graph['rooms'][current['id']]
@@ -562,7 +588,9 @@ try:
                 for kind in ('heart','silver','bomb'):
                     loot(page,kind)
             for direction,target in room['doors'].items():
-                if graph['rooms'][target]['kind']=='treasure':
+                if options.require_special and graph['rooms'][target]['kind'] in ('gauntlet','miniboss'):
+                    special_relics.append(clear_special_chamber(page,graph,direction,target))
+                elif graph['rooms'][target]['kind']=='treasure':
                     before=state(page)
                     door(page,direction,'near')
                     assert state(page)['id']==room['id']
@@ -631,7 +659,7 @@ try:
         door(page,finish)
         first=state(page)
         assert first['floorNumber']==2 and first['mode']=='practice', first
-        assert len(first['inventory']['relics'])==8
+        assert len(first['inventory']['relics'])==8+len(special_relics)
         graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed,2)',SEED)
         room=graph['rooms'][graph['start']]
         door(page,room['forward'])
@@ -659,7 +687,9 @@ try:
                 claim_offer(page,'specialty')
             for direction,target in room['doors'].items():
                 venue=graph['rooms'][target]
-                if venue['kind'] in ('shop','shrine'):
+                if options.require_special and venue['kind'] in ('gauntlet','miniboss'):
+                    special_relics.append(clear_special_chamber(page,graph,direction,target))
+                elif venue['kind'] in ('shop','shrine'):
                     door(page,direction)
                     first_relic=claim_offer(page,venue['relicSource'])
                     if venue['kind']=='shop':
@@ -735,7 +765,8 @@ try:
         assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
         assert 'abandoned loom' in page.locator('#clear-summary').inner_text()
         assert 'THE LOOSE THREAD' in page.locator('#ending-reward').inner_text()
-        page.wait_for_function('''async ([seed]) => {
+        expected_rooms=26 if options.require_special else 24
+        page.wait_for_function('''async ([seed,expectedRooms,special]) => {
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try{
@@ -744,10 +775,14 @@ try:
               &&progress.victoryCharacters?.[run.current.attempt]==='wayfarer'
               &&progress.endingVictories?.['hels-dominion']===run.current.attempt
               &&progress.codex?.marks?.wayfarer?.includes('ending:hels-dominion')
-              &&progress.codex?.history?.[0]?.rooms===24
+              &&progress.codex?.history?.[0]?.rooms===expectedRooms
+              &&(!special||progress.codex?.marks?.wayfarer?.includes('guardian:runebound-jarless'))
               &&progress.codex?.history?.[0]?.seconds>0;
           }finally{db.close();}
-        }''',arg=[SEED]);
+        }''',arg=[SEED,expected_rooms,options.require_special]);
+        if options.require_special:
+            assert len(set(special_relics))==4
+            print('Cleared both gauntlets, Tithe Keeper, and the elite Runebound Jarless, and claimed all four prizes.',flush=True)
         page.locator('#trial-new-run-btn').click()
         assert state(page)['id']==graph['start'] and state(page)['inventory']['relics']==['hel-thread']
         assert state(page)['supplies']=={'keys':0,'bombs':0} and state(page)['hoardUnlocked']=='false'
@@ -758,7 +793,7 @@ try:
         page.locator('#saga-codex-panel > summary').click()
         page.locator('#codex-category').select_option('history')
         page.wait_for_function("document.querySelector('#codex-entries strong')?.textContent.includes('Hel’s Dominion')")
-        assert '24 chambers' in page.locator('#codex-entries p').first.inner_text()
+        assert f'{expected_rooms} chambers' in page.locator('#codex-entries p').first.inner_text()
         page.locator('#codex-category').select_option('marks')
         assert 'Hel’s Dominion' in page.locator('#codex-entries p').first.inner_text()
         page.locator('#saga-codex-panel > summary').click()

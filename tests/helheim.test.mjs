@@ -38,8 +38,8 @@ test('Helheim adds a connected third chapter with its own encounters, relics, an
     assert.equal(chambers,8);
     assert.equal(rewards.size,7);
     assert.ok(Object.values(floor.rooms).find(room=>room.kind==='treasure').relic.pools.includes('hel-hoard'));
-    assert.deepEqual(createFloorGraph(seed,1,undefined,2),createFloorGraph(seed,1));
-    assert.deepEqual(createFloorGraph(seed,2,undefined,2),createFloorGraph(seed,2));
+    assert.deepEqual(createFloorGraph(seed,1,undefined,2),createFloorGraph(seed,1,undefined,3));
+    assert.deepEqual(createFloorGraph(seed,2,undefined,2),createFloorGraph(seed,2,undefined,3));
   }
   assert.equal(observed.size,10);
   assert.ok(HEL_ENEMY_IDS.every(enemy=>enemies.has(enemy)));

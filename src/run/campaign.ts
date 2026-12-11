@@ -1,5 +1,5 @@
-export const FLOOR_GENERATION=3;
-export type FloorGeneration=1|2|typeof FLOOR_GENERATION;
+export const FLOOR_GENERATION=4;
+export type FloorGeneration=1|2|3|typeof FLOOR_GENERATION;
 export const CAMPAIGN_FLOORS=3;
 export const FLOOR_TITLES=['Rootvault','Ashen Vault','The Halls of Hel'] as const;
 

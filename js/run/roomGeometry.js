@@ -3,7 +3,7 @@ import { isPositionFree, makeRootvaultWorld, safeSpawn } from '../physics/world.
 const DIMENSIONS = {
     standard: [420, 235], long: [365, 305], wide: [500, 225], double: [510, 315]
 };
-export const ROOM_VARIANTS = {
+const STANDARD_VARIANTS = {
     'twin-plinths': { shape: 'standard', title: 'Twin Plinths', weight: 6, fixtures: [[.37, .53, 25, 22], [.63, .53, 25, 22]], sockets: [] },
     'broken-shield': { shape: 'standard', title: 'Broken Shield', weight: 5, fixtures: [[.47, .32, 48, 16], [.60, .70, 24, 24]], sockets: [] },
     'procession': { shape: 'long', title: 'Procession Hall', weight: 5, fixtures: [[.32, .36, 29, 45], [.67, .66, 29, 45]], sockets: [] },
@@ -15,7 +15,17 @@ export const ROOM_VARIANTS = {
     'long-ossuary': { shape: 'long', title: 'Long Ossuary', weight: 4, fixtures: [[.51, .31, 25, 24], [.47, .76, 48, 17]], sockets: [] },
     'great-hearth': { shape: 'double', title: 'Great Hearth', weight: 2, fixtures: [[.32, .37, 30, 29], [.68, .63, 30, 29], [.64, .22, 31, 19]], sockets: [[.51, .38], [.49, .67]] },
 };
-export const ROOM_GEOMETRY_IDS = Object.keys(ROOM_VARIANTS);
+const SPECIAL_VARIANTS = {
+    'pillar-passage': { shape: 'long', title: 'Pillar Passage', weight: 4, fixtures: [[.32, .36, 31, 42], [.68, .47, 31, 42], [.40, .72, 36, 19]], sockets: [[.57, .26], [.52, .69]] },
+    'ring-of-witnesses': { shape: 'double', title: 'Ring of Witnesses', weight: 4, fixtures: [[.35, .35, 26, 30], [.67, .35, 26, 30], [.35, .67, 26, 30], [.67, .67, 26, 30]], sockets: [[.49, .48], [.79, .58]] },
+    'broken-procession': { shape: 'wide', title: 'Broken Procession', weight: 4, fixtures: [[.35, .34, 63, 22], [.65, .66, 63, 22]], sockets: [[.46, .67], [.59, .33]] },
+    'chain-crossing': { shape: 'double', title: 'Chain Crossing', weight: 4, fixtures: [[.27, .43, 42, 36], [.69, .38, 35, 33], [.48, .71, 38, 35]], sockets: [[.48, .32], [.71, .68]] },
+    'cairn-wheel': { shape: 'wide', title: 'Cairn Wheel', weight: 4, fixtures: [[.41, .47, 35, 34], [.59, .47, 35, 34]], sockets: [[.32, .68], [.70, .34]] },
+    'iron-choir': { shape: 'standard', title: 'Iron Choir', weight: 4, fixtures: [[.43, .30, 35, 22], [.59, .70, 35, 22]], sockets: [[.34, .66], [.67, .36]] }
+};
+export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS };
+export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
+export const SPECIAL_GEOMETRY_IDS = Object.keys(SPECIAL_VARIANTS);
 export function makeChamberWorld(id) {
     const variant = ROOM_VARIANTS[id];
     const [width, height] = DIMENSIONS[variant.shape];

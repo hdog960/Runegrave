@@ -245,6 +245,68 @@ export const BOSS_CATALOG = {
           shots:ring(10,Math.PI/10,110),followup:{delay:.5,shots:ring(5,Math.PI/5,134)}}
       ]}
     ]
+  },
+  'tithe-keeper':{
+    name:'Tithe Keeper',short:'TITHE KEEPER',hp:26,radius:16,reward:{silver:17,extra:'bomb'},
+    phases:[
+      {maxHealth:1,speed:19,attacks:[
+        {id:'tithe-scales',label:'BRONZE SCALES',aim:'player',windup:.93,recovery:.44,cooldown:1.15,shots:volley([-.7,-.24,.24,.7],114)},
+        {id:'tithe-due',label:'TITHE DUE',aim:'lead',windup:.87,recovery:.4,cooldown:1.05,shots:[...volley([0],158,2),...volley([-.81,.81],81)]}
+      ]},
+      {maxHealth:.46,speed:33,attacks:[
+        {id:'tithe-collector',label:'COLLECT THE DEBT',aim:'room',windup:.85,recovery:.44,cooldown:.95,
+          shots:ring(6,0,113),followup:{delay:.48,shots:ring(6,Math.PI/6,104)}}
+      ]}
+    ]
+  },
+  'hearth-pursuer':{
+    name:'Hearth Pursuer',short:'HEARTH PURSUER',hp:37,radius:18,reward:{silver:22,extra:'bomb'},
+    phases:[
+      {maxHealth:1,speed:33,attacks:[
+        {id:'hearth-hounds',label:'HEARTH HOUNDS',aim:'lead',windup:.87,recovery:.47,cooldown:1.02,
+          shots:volley([-.57,0,.57],112),followup:{delay:.38,shots:volley([-.27,.27],148)}}
+      ]},
+      {maxHealth:.53,speed:38,attacks:[
+        {id:'hearth-rupture',label:'RUPTURE',aim:'room',windup:.92,recovery:.48,cooldown:.91,
+          shots:[...ring(5,Math.PI/5,100),...volley([0,Math.PI],141,2)]},
+        {id:'hearth-fork',label:'EMBER FORK',aim:'player',windup:.8,recovery:.49,cooldown:1.02,
+          shots:[...volley([-.16,.16],157,2),...volley([-.88,.88],110)]}
+      ]}
+    ]
+  },
+  'grave-bailiff':{
+    name:'Grave Bailiff',short:'GRAVE BAILIFF',hp:53,radius:18,reward:{silver:26,extra:'spirit'},
+    phases:[
+      {maxHealth:1,speed:19,attacks:[
+        {id:'bailiff-weights',label:'WEIGH THE SOUL',aim:'room',windup:1,recovery:.54,cooldown:1.03,
+          shots:[...ring(8,Math.PI/8,111),...volley([0,Math.PI],135,2)]}
+      ]},
+      {maxHealth:.59,speed:27,attacks:[
+        {id:'bailiff-judgment',label:'PASS JUDGMENT',aim:'lead',windup:.86,recovery:.48,cooldown:.93,
+          shots:volley([-.25,0,.25],157,2),followup:{delay:.4,shots:volley([-.63,.63],115)}}
+      ]},
+      {maxHealth:.25,speed:34,attacks:[
+        {id:'bailiff-ransom',label:'LAST RANSOM',aim:'player',windup:.84,recovery:.46,cooldown:.91,
+          shots:[...ring(7,0,119),...volley([0],170,2)]}
+      ]}
+    ]
+  },
+  'runebound-jarless':{
+    name:'Runebound Jarless',short:'RUNEBOUND JARLESS',hp:68,radius:19,reward:{silver:35,extra:'spirit'},
+    phases:[
+      {maxHealth:1,speed:23,attacks:[
+        {id:'jarless-talon',label:'RUNE TALONS',aim:'player',windup:1.06,recovery:.55,cooldown:1.08,
+          shots:volley([-.93,-.53,-.17,.17,.53,.93],123),followup:{delay:.44,shots:volley([-.33,.33],142,2)}}
+      ]},
+      {maxHealth:.65,speed:32,attacks:[
+        {id:'jarless-crown',label:'RUNE CROWN',aim:'room',windup:1.03,recovery:.48,cooldown:1,
+          shots:ring(10,0,117),followup:{delay:.46,shots:ring(5,Math.PI/10,144)}}
+      ]},
+      {maxHealth:.3,speed:39,attacks:[
+        {id:'jarless-levy',label:'FINAL LEVY',aim:'lead',windup:.91,recovery:.48,cooldown:.9,
+          shots:[...volley([-.23,.23],174,2),...volley([-.85,0,.85],117)],followup:{delay:.39,shots:volley([-.45,.45],159,2)}}
+      ]}
+    ]
   }
 } as const satisfies Record<string,BossDefinition>;
 export type BossId = keyof typeof BOSS_CATALOG;

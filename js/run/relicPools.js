@@ -2,7 +2,7 @@ import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { pickWeighted } from './encounterSelection.js';
 export const RELIC_SOURCE_LABELS = {
     treasure: 'HOARD', boss: 'GUARDIAN', shop: 'MERCHANT', secret: 'SECRET CACHE', divine: 'DIVINE SHRINE', covenant: 'COVENANT',
-    specialty: 'RANK TROPHY', forge: 'FORGE', light: 'LIGHTWELL', growth: 'GROVE SHRINE'
+    specialty: 'RANK TROPHY', forge: 'FORGE', light: 'LIGHTWELL', growth: 'GROVE SHRINE', miniboss: 'CHAMPION TROPHY', gauntlet: 'GAUNTLET PRIZE'
 };
 const QUALITY_WEIGHTS = [8, 7, 6, 5, 4];
 export function relicPoolWeight(relic) {

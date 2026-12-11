@@ -13,7 +13,7 @@ import { FROST_DURATION } from '../health/frost.js';
 import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import { campaignFloorCount } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
-import { createFloorGraph, FLOOR_GENERATION } from './floorGraph.js';
+import { createFloorGraph, isBattleRoom, FLOOR_GENERATION } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { parseDiscoveries } from './codex.js';
 import { isBrew } from './consumables.js';
@@ -155,7 +155,7 @@ export function parseRunSnapshot(value) {
             new Set(knownBrews).size !== knownBrews.length || knownBrews.some(brew => !isBrew(brew))))
             return;
         const generation = value.generation ?? 1;
-        if (generation !== 1 && generation !== 2 && generation !== FLOOR_GENERATION)
+        if (generation !== 1 && generation !== 2 && generation !== 3 && generation !== FLOOR_GENERATION)
             return;
         if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > CHALLENGE_IDS.length ||
             new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
@@ -229,8 +229,9 @@ export function parseRunSnapshot(value) {
             props.add(entry[0]);
             propHp.push([entry[0], entry[1]]);
         }
-        const encounter = room.kind === 'boss' || room.kind === 'combat' ? parseEncounter(value.encounter, room.kind, room.boss) : undefined;
-        if (value.encounter && !encounter || !keys.has(room.id) && (room.kind === 'combat' || room.kind === 'boss') && !encounter ||
+        const battling = isBattleRoom(room);
+        const encounter = battling ? parseEncounter(value.encounter, room.boss ? 'boss' : 'combat', room.boss) : undefined;
+        if (value.encounter && !encounter || !keys.has(room.id) && battling && !encounter ||
             encounter?.phase === 'gate' && !keys.has(room.id) || value.outcome === 'complete' && !keys.has(room.id))
             return;
         if (value.trial !== undefined) {

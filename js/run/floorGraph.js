@@ -4,6 +4,7 @@ import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
+import { drawSpecialChambers } from './specialChambers.js';
 import { HEL_CHAMBERS } from './helChambers.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import { campaignFloorSeed, FLOOR_GENERATION, HELS_DOMINION } from './campaign.js';
@@ -30,6 +31,9 @@ const REALM_FLOORS = {
     vanaheim: { encounters: VANAHEIM_ENCOUNTERS, bosses: VANAHEIM_BOSSES, condition: selectVanaheimCondition, shrine: 'growth' }
 };
 const MAX_SEED_LENGTH = 160;
+export function isBattleRoom(room) {
+    return !!room.boss || room.kind === 'combat' || room.kind === 'gauntlet';
+}
 export function readFloorSeed(parameters) {
     const seed = parameters.get('seed')?.trim();
     return seed && seed.length <= MAX_SEED_LENGTH ? seed : undefined;
@@ -128,16 +132,33 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         const forge = choices[sanctuaryStream.int(choices.length)];
         addRoom(forge.room, forge.direction, 'forge', forge.room.depth);
     }
+    const specials = !scenario && generation >= 4 ? drawSpecialChambers(floorSeed, number) : undefined;
+    if (specials) {
+        const specialLayout = rngStream(floorSeed, 'special-chamber-doors');
+        for (const kind of ['miniboss', 'gauntlet']) {
+            const open = trunk.flatMap(room => EXIT_DIRECTIONS.filter(direction => available(room, direction)).map(direction => ({ room, direction })));
+            const later = open.filter(option => option.room.depth >= 4);
+            const candidates = later.length ? later : open.length ? open : EXIT_DIRECTIONS.filter(direction => available(start, direction)).map(direction => ({ room: start, direction }));
+            const option = candidates[specialLayout.int(candidates.length)];
+            addRoom(option.room, option.direction, kind, option.room.depth);
+        }
+    }
     const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
     const rooms = {};
     const rankOrder = rngStream(floorSeed, 'descent:enemy-ranks').int(2) === 0 ?
         ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
     const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop',
-        shrine: realmFloor?.shrine ?? (number === 1 ? 'divine' : 'covenant'), forge: 'forge' };
+        shrine: realmFloor?.shrine ?? (number === 1 ? 'divine' : 'covenant'), forge: 'forge', miniboss: 'miniboss', gauntlet: 'gauntlet' };
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
         let geometry;
+        if (room.kind === 'miniboss')
+            geometry = specials.guardian.geometry;
+        if (room.kind === 'gauntlet') {
+            geometry = specials.gauntlet.geometry;
+            encounter = specials.gauntlet.encounter;
+        }
         if (room.kind === 'combat') {
             encounter = selectEncounter(encounters, room.depth + (underworld ? 6 : number === 2 || realm ? 2 : 0), encounterStream);
             const choices = room.depth <= 2 ? geometries.filter(id => !ROOM_VARIANTS[id].sockets.length) : geometries;
@@ -150,12 +171,12 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
             relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
         }
-        const configuration = number === 2 && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
-        const rank = configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
+        const configuration = number === 2 && room.kind === 'combat' && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
+        const rank = room.kind === 'gauntlet' ? 'quickened' : configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
         const relicSource = room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind];
         const shopAdjustment = room.kind === 'shop' ? rngStream(floorSeed, `shop-quote:${room.id}`).int(5) - 2 : undefined;
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
-            geometry, configuration: configuration?.id, relic, rank, relicSource, shopAdjustment, boss: room === boss ? bossId : undefined });
+            geometry, configuration: configuration?.id, relic, rank, relicSource, shopAdjustment, boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss : undefined });
     }
     const condition = underworld ? 'gjoll-lights' : (realmFloor?.condition ?? selectFloorCondition)(floorSeed);
     return Object.freeze({ seed, number, realm, condition, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });

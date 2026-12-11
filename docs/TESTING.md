@@ -1,3 +1,8 @@
+## v0.37.0 — Champions and gauntlets
+
+- 442 Node tests passed. A 1,800-floor sweep checked branch placement, recurrence, champion selection, and legacy graphs. Every new layout passed door routing and spike clearance. Both new room types round-tripped active save snapshots.
+- Chromium on `first-descent` cleared two three-wave gauntlets, Tithe Keeper, and the Runebound Jarless. It claimed all four prizes, re-entered each cleared room without respawning its encounter or stock, and recorded the elite guardian in the Codex.
+
 ## v0.36.0 — Saga Codex
 
 - 439 Node tests passed. Coverage includes validated discovery snapshots, deduplicated marks and history, retention, known and undiscovered entries, and the offline build.

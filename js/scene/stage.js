@@ -44,9 +44,11 @@ import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { RunDiscoveries } from '../run/codex.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES, HELS_DOMINION, campaignFloorCount, reachesHel } from '../run/campaign.js';
-import { createFloorGraph, FLOOR_GENERATION, OPPOSITE_DOOR } from '../run/floorGraph.js';
+import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, OPPOSITE_DOOR } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
+import { gauntletPadFlags } from '../run/specialChambers.js';
+import { paintGauntletPads, paintTrialMarks } from './specialChamberArt.js';
 import { midgardSite, paintMidgard } from './midgardArt.js';
 import { CHESTS, RunSupplies, chamberSupplies, chestConsumable, treasureChest } from '../run/supplies.js';
 import { TALISMANS, RunLoadout, chamberEquipment } from '../run/loadout.js';
@@ -490,7 +492,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         updateText(relicLine, `${relicCount} RELICS`);
         const heading = mode === 'practice' ? (inNiflheim ? 'FROZEN LANDING' : inSvartalfheim ? 'MINE LANDING' :
             forest === 'alfheim' ? 'SUNLIT GATE' : forest ? 'ROOTED GATE' : inHel() ? 'GJÖLL LANDING' : 'ROOTVAULT ANTECHAMBER') :
-            mode === 'crypt' ? ((realmId || inHel()) && currentRoom ? currentRoom.title :
+            mode === 'crypt' ? ((realmId || inHel() || floorRoom?.kind === 'gauntlet') && currentRoom ? currentRoom.title :
                 floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title : currentRoom?.title || 'FIRST SOUL CHAMBER') :
                 mode === 'treasure' ? (floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER') :
                     mode === 'warden' ? BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name : 'DESCENT CLEARED';
@@ -645,10 +647,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintForgeHazards(g, chamberEmbers);
         else if (forest)
             paintForestHazards(g, chamberEmbers, forest);
+        else if (floorRoom?.kind === 'gauntlet')
+            paintGauntletPads(g, chamberEmbers);
         else if (inHel())
             paintDeadLights(g, chamberEmbers);
         else if (fitted)
             drawEmberPads(g, chamberEmbers, time);
+        if (floorRoom?.kind === 'miniboss' || floorRoom?.kind === 'gauntlet')
+            paintTrialMarks(g, world, floorRoom.kind === 'gauntlet');
         if (forms.includes('muspel'))
             paintEmberWake(g, wake);
         const source = floorRoom?.relicSource;
@@ -735,6 +741,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return 'SHRINE';
         if (destination.kind === 'forge')
             return 'FORGE';
+        if (destination.kind === 'miniboss')
+            return 'CHAMPION';
+        if (destination.kind === 'gauntlet')
+            return 'GAUNTLET';
         if (destination.kind === 'boss')
             return 'BOSS';
         return direction === floorRoom.forward ? 'DEEPER' : 'BACK';
@@ -762,7 +772,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         world = room.geometry ? makeChamberWorld(room.geometry) : makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
         currentRoom = room.encounter;
         roomIndex = room.depth - 1;
-        mode = room.kind === 'start' ? 'practice' : room.kind === 'boss' ? 'warden' : room.kind === 'combat' ? 'crypt' : 'treasure';
+        mode = room.kind === 'start' ? 'practice' : room.boss ? 'warden' : isBattleRoom(room) ? 'crypt' : 'treasure';
         layoutFloorDoors();
         actor = { ...floorDoors.find(door => door.direction === arrival).arrival };
         encounter = undefined;
@@ -782,13 +792,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         bomb = undefined;
         magicPulse = undefined;
         const reserved = [actor, ...floorDoors.flatMap(door => [door.arrival, door.point])];
-        const combatRoom = room.kind === 'combat' || room.kind === 'boss';
+        const combatRoom = isBattleRoom(room);
         chamberEmbers = inNiflheim && combatRoom ? placeFrostPads(world, reserved, room.depth >= 4) :
             inSvartalfheim && combatRoom ? placeForgeHazards(world, reserved) :
                 forest && combatRoom ? placeForestHazards(world, reserved, forest) :
-                    inHel() && combatRoom ? placeDeadLights(world, reserved) :
+                    inHel() && combatRoom && room.kind !== 'gauntlet' ? placeDeadLights(world, reserved) :
                         room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
-                            ...point, id: `chamber-ember:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
+                            ...point, id: `${room.kind === 'gauntlet' ? 'gauntlet-spike' : 'chamber-ember'}:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
                         })) : [];
         const propKind = room.kind === 'combat' ? propKindAt(room.depth) : undefined;
         chamberProp = roomProps.get(room.id);
@@ -873,8 +883,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const room = floorRoom;
         const { width, minY, maxY } = world;
         const middleY = (minY + maxY) / 2;
-        if (room.kind === 'combat' || room.kind === 'boss') {
-            if (room.kind === 'combat')
+        if (isBattleRoom(room)) {
+            if (!room.boss)
                 discoveries.rooms++;
             const rules = floorRules();
             inventory.roomCleared(health);
@@ -901,9 +911,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         appendStations();
         const bossReward = room.boss ? BOSS_CATALOG[room.boss].reward : undefined;
-        if (room.kind === 'combat' || room.kind === 'boss')
+        if (isBattleRoom(room))
             drops.push({ id: `${room.id}:silver`, kind: 'silver', x: width * .61, y: middleY,
-                amount: bossReward?.silver ?? (room.depth === 6 ? 7 : 2 + room.depth % 3) + (room.rank ? 3 : 0), collected: false });
+                amount: bossReward?.silver ?? (room.kind === 'gauntlet' ? 12 : room.depth === 6 ? 7 : 2 + room.depth % 3) + (room.rank ? 3 : 0), collected: false });
         if (bossReward?.extra)
             drops.push({ id: `${room.id}:boss-reward`, kind: bossReward.extra, x: width * .42, y: middleY + 12,
                 amount: bossReward.extra === 'spirit' ? 2 : 1, collected: false });
@@ -1425,13 +1435,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (chamberEmbers.length) {
             chamberSeconds += dt;
             const rules = floorRules();
+            const gauntlet = floorRoom?.kind === 'gauntlet';
             const hazardTime = chamberSeconds * ((inNiflheim ? rules.frostRate : rules.emberRate) ?? 1);
             for (const pad of chamberEmbers) {
                 const { active, warning } = inNiflheim ? frostPadFlags(hazardTime, pad.phase) : inSvartalfheim ? forgeHazardFlags(hazardTime, pad) :
-                    forest ? forestHazardFlags(hazardTime, pad.phase, forest) : inHel() ? deadLightFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
+                    forest ? forestHazardFlags(hazardTime, pad.phase, forest) : gauntlet ? gauntletPadFlags(hazardTime, pad.phase) : inHel() ? deadLightFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
-                const contact = inSvartalfheim ? forgeContact(pad, actor) : touchesActiveEmber(pad, actor) ? 1 : 0;
+                const contact = inSvartalfheim ? forgeContact(pad, actor) : touchesActiveEmber(pad, actor) ? (gauntlet ? 2 : 1) : 0;
                 if (contact && (!airborne || inSvartalfheim && isPress(pad) || inHel())) {
                     if (inNiflheim) {
                         if (frost === 0)
@@ -1649,7 +1660,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         actor = safeSpawn(forms.includes('valkyrie') ? airborneWorld(physical) : physical, scaled(snapshot.actor));
         if (snapshot.encounter) {
             if (!encounter) {
-                const boss = room.kind === 'boss';
+                const boss = !!room.boss;
                 encounter = new HostileEncounter(physical, boss ? 'warden' : 'crypt', actor, room.encounter ? encounterPlan(room.encounter, room.rank) : undefined, gateDirection, room.boss);
                 attachCombat(currentWorld);
             }
