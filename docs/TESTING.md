@@ -1,3 +1,8 @@
+## v0.25.0 — Elemental relics
+
+- 394 Node tests passed without skips. Coverage includes all seven infusions, capped stacks, durations, resistances, independent periodic damage, moving-target bleed, deterministic reactions, bounded arcs, and copied saved statuses.
+- Chromium completed the `shape-0` campaign using Lightning and Spectral relics and observed both effects on live enemies. The browser audit confirmed that the elemental catalog and engine are cached offline.
+
 ## v0.24.0 — Floor conditions and map
 
 - 389 Node tests passed without skips. Coverage verifies seeded condition selection, hidden secret-room doors, chart restrictions, unidentified relic artwork and prices, and offline cache inclusion.

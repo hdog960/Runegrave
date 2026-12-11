@@ -1,3 +1,7 @@
+## v0.25.0 — Seven elemental infusions
+
+Seven new relics bring the total to 66. Fire and Poison deal periodic damage, Bleed damages moving foes, Ice slows enemy movement, Lightning chains, Charm interrupts regular enemies, and Spectral marks strengthen the next hit. Combustion and frost shatter are the first elemental reactions.
+
 ## v0.24.0 — Floor curses and blessings
 
 Veiled Map, Rime Mist, Blind Runes, and Restless Embers change the affected floor. Eir’s Mercy heals after combat, and Fehu’s Favor grants silver. The explored chart and condition description are visible in the pause menu.

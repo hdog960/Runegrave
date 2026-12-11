@@ -4,6 +4,7 @@
  * on fixed simulation steps. No DOM or browser time appears in this module.
  */
 import { isPositionFree, moveCircle, overlapsSolid, type CollisionWorld, type Vec2, type Solid } from '../physics/world.js';
+import type { Infusion } from './elements.js';
 
 export const SOULBOLT_STATS=Object.freeze({ damage:2, cooldown:0.20, speed:258, range:274, radius:3, knockback:10 });
 export type CombatProfile=Readonly<{damage:number;cooldown:number;speed:number;range:number;knockback:number}>;
@@ -12,7 +13,7 @@ const COMBAT_EPS=1e-8;
 
 export type TargetKind='effigy'|'urn';
 export type TrainingTarget={id:string;kind:TargetKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;respawn:number;flash:number};
-export type Soulbolt= {id:number;active:boolean;x:number;y:number;dx:number;dy:number;travel:number;damage:number};
+export type Soulbolt= {id:number;active:boolean;x:number;y:number;dx:number;dy:number;travel:number;damage:number;infusions?:readonly Infusion[]};
 export type CombatEvent=
   | Readonly<{type:'shot';bulletId:number;x:number;y:number}>
   | Readonly<{type:'impact';bulletId:number;x:number;y:number;targetId:string|null;damage:number}>
@@ -52,6 +53,7 @@ export class SoulboltCombat {
   readonly targets:TrainingTarget[];
   private nextBulletId=1;
   private profile:CombatProfile={...SOULBOLT_STATS};
+  private infusions?:readonly Infusion[];
   private cooldown=0;
   private shots=0;
   private hits=0;
@@ -59,15 +61,16 @@ export class SoulboltCombat {
   private listeners=new Map<CombatEventType,Set<(event:CombatEvent)=>void>>();
   private emitting=false;
   private sceneryHit:((point:Vec2,radius:number,damage:number)=>Readonly<{id:string;damage:number}>|null)|null=null;
-  private hostileHit:((p:Vec2,radius:number,damage:number,direction:Vec2)=>string|null)|null=null;
+  private hostileHit:((p:Vec2,radius:number,damage:number,direction:Vec2,infusions?:readonly Infusion[])=>string|null)|null=null;
   constructor(private world:CollisionWorld,hero:Vec2,trainingTargets=true){this.targets=trainingTargets?makeTrainingTargets(world,hero):[];}
   setProfile(profile:CombatProfile):void {
     for(const value of Object.values(profile))if(!Number.isFinite(value)||value<=0||value>1000)throw new RangeError('Invalid Soulbolt relic modifier');
     this.profile={...profile};
   }
   get combatProfile():CombatProfile {return {...this.profile};}
+  setInfusions(infusions:readonly Infusion[]):void {this.infusions=infusions.length?infusions.map(infusion=>({...infusion})):undefined;}
   /** External hostile hit adapter. Damage still originates in this pooled Soulbolt pipeline. */
-  setHostileHitHandler(handler:((p:Vec2,radius:number,damage:number,direction:Vec2)=>string|null)|null):void {this.hostileHit=handler;}
+  setHostileHitHandler(handler:((p:Vec2,radius:number,damage:number,direction:Vec2,infusions?:readonly Infusion[])=>string|null)|null):void {this.hostileHit=handler;}
   setSceneryHitHandler(handler:(point:Vec2,radius:number,damage:number)=>Readonly<{id:string;damage:number}>|null):void {
     this.sceneryHit=handler;
   }
@@ -99,6 +102,7 @@ export class SoulboltCombat {
     if(!isPositionFree(this.world,p,SOULBOLT_STATS.radius))return false;
     slot.active=true;slot.id=this.nextBulletId++;slot.x=p.x;slot.y=p.y;slot.dx=dx;slot.dy=dy;slot.travel=0;
     slot.damage=Math.min(1000,this.profile.damage*damageMultiplier);
+    slot.infusions=this.infusions;
     this.cooldown=this.profile.cooldown;this.shots++;
     this.emit({type:'shot',bulletId:slot.id,x:p.x,y:p.y});
     return true;
@@ -125,7 +129,8 @@ export class SoulboltCombat {
         this.emit({type:'impact',bulletId:b.id,x,y,targetId:prop.id,damage:prop.damage});
         break;
       }
-      const hostileId=this.hostileHit?.(p,SOULBOLT_STATS.radius,b.damage,{x:b.dx*this.profile.knockback/SOULBOLT_STATS.knockback,y:b.dy*this.profile.knockback/SOULBOLT_STATS.knockback});
+      const hostileId=this.hostileHit?.(p,SOULBOLT_STATS.radius,b.damage,
+        {x:b.dx*this.profile.knockback/SOULBOLT_STATS.knockback,y:b.dy*this.profile.knockback/SOULBOLT_STATS.knockback},b.infusions);
       if(hostileId){b.active=false;this.hits++;this.emit({type:'impact',bulletId:b.id,x,y,targetId:hostileId,damage:b.damage});break;}
       const victim=this.targets.find(t=>t.alive&&Math.hypot(x-t.x,y-t.y)<=t.radius+SOULBOLT_STATS.radius);
       if(victim){

@@ -1,6 +1,7 @@
 import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { ENEMY_RANKS } from './enemyRanks.js';
 import { ASH_DASH } from './enemyTactics.js';
+import { elementalSpeed } from '../combat/elements.js';
 const MASKS = {
     'ash-hound': ['......s..', '...sssss.', '..sfsfsfs', '.sccccfss', 'scccccccc', 'scsccccss', '.ss.ssss.', '.s...s...'],
     'rime-moth': ['ss.....ss', 'scs...scs', 'sccstsccs', '.sccfccs.', '..stfts..', '..stfts..', '.sccfccs.', '.ss...ss.'],
@@ -52,7 +53,7 @@ export function paintDepthEnemy(g, enemy, time, reduced) {
         g.arc(0, 0, enemy.radius + 4, 0, Math.PI * 2);
         g.stroke();
         if (definition.action === 'dash') {
-            const reach = ASH_DASH.speed * ASH_DASH.duration * (enemy.rank ? ENEMY_RANKS[enemy.rank].moveSpeed : 1);
+            const reach = ASH_DASH.speed * ASH_DASH.duration * (enemy.rank ? ENEMY_RANKS[enemy.rank].moveSpeed : 1) * elementalSpeed(enemy.elements);
             g.beginPath();
             g.moveTo(0, 0);
             g.lineTo(enemy.dx * reach, enemy.dy * reach);

@@ -1,3 +1,7 @@
+## v0.25.0 candidate — Elemental relics
+
+Relics can now imbue your Soulbolts with seven elements. Look for small status runes beneath affected enemies. Fire can ignite Poison, and Lightning can shatter Ice or arc to nearby enemies.
+
 ## v0.24.0 candidate — Floor curses and blessings
 
 The left grip names an active curse or blessing. Open **Floor Chart** in the pause menu to see explored doors and read the condition’s effect. A floor may hide your chart, mask relics, dim the masonry, speed up ember pads, or grant healing or silver after combat.

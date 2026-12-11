@@ -15,7 +15,10 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
 arguments.add_argument('--seed', default='first-descent')
-SEED = arguments.parse_args().seed
+arguments.add_argument('--require-elemental',action='store_true')
+options=arguments.parse_args()
+SEED=options.seed
+elemental_seen=set()
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -93,6 +96,8 @@ def fight(page):
         current = state(page)
         assert entered['id']==current['id'], ('Left a combat chamber during the fight', entered['id'], current['id'])
         assert not current['health']['dead'], current
+        for enemy in current['encounter']['enemies']:
+            elemental_seen.update((enemy.get('elements') or {}).get('effects',{}).keys())
         if current['phase']=='gate':
             step(page,ms=17)
             return thunder_used
@@ -421,6 +426,8 @@ try:
             fight(page)
             for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
                 loot(page,kind)
+            if room.get('relicSource')=='specialty':
+                claim_offer(page,'specialty')
             for direction,target in room['doors'].items():
                 venue=graph['rooms'][target]
                 if venue['kind'] in ('shop','shrine'):
@@ -510,6 +517,9 @@ try:
         page.locator('#character-choices [data-choose-character=eira]').click()
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='eira'")
         assert abs(state(page)['x']-eira['x'])<.1
+        if options.require_elemental:
+            assert elemental_seen, 'No elemental effect was observed on an enemy'
+            print(f'Observed live elemental states: {", ".join(sorted(elemental_seen))}.',flush=True)
         assert not errors,errors
         print(f'Completed the campaign against {boss_id}, verified the seeded economy, unlocked Brynja and Skadi, and switched between the four saved heroes.',flush=True)
         browser.close()

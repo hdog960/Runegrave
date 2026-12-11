@@ -41,6 +41,7 @@ export class SoulboltCombat {
     targets;
     nextBulletId = 1;
     profile = { ...SOULBOLT_STATS };
+    infusions;
     cooldown = 0;
     shots = 0;
     hits = 0;
@@ -60,6 +61,7 @@ export class SoulboltCombat {
         this.profile = { ...profile };
     }
     get combatProfile() { return { ...this.profile }; }
+    setInfusions(infusions) { this.infusions = infusions.length ? infusions.map(infusion => ({ ...infusion })) : undefined; }
     /** External hostile hit adapter. Damage still originates in this pooled Soulbolt pipeline. */
     setHostileHitHandler(handler) { this.hostileHit = handler; }
     setSceneryHitHandler(handler) {
@@ -116,6 +118,7 @@ export class SoulboltCombat {
         slot.dy = dy;
         slot.travel = 0;
         slot.damage = Math.min(1000, this.profile.damage * damageMultiplier);
+        slot.infusions = this.infusions;
         this.cooldown = this.profile.cooldown;
         this.shots++;
         this.emit({ type: 'shot', bulletId: slot.id, x: p.x, y: p.y });
@@ -149,7 +152,7 @@ export class SoulboltCombat {
                 this.emit({ type: 'impact', bulletId: b.id, x, y, targetId: prop.id, damage: prop.damage });
                 break;
             }
-            const hostileId = this.hostileHit?.(p, SOULBOLT_STATS.radius, b.damage, { x: b.dx * this.profile.knockback / SOULBOLT_STATS.knockback, y: b.dy * this.profile.knockback / SOULBOLT_STATS.knockback });
+            const hostileId = this.hostileHit?.(p, SOULBOLT_STATS.radius, b.damage, { x: b.dx * this.profile.knockback / SOULBOLT_STATS.knockback, y: b.dy * this.profile.knockback / SOULBOLT_STATS.knockback }, b.infusions);
             if (hostileId) {
                 b.active = false;
                 this.hits++;

@@ -13,6 +13,7 @@ import { paintVitalRunePlaque } from '../scene/sagaVitalRunes.js';
 import { paintThreatLane } from './attackLaneInk.js';
 import { paintRitualWarning } from './ritualWarningInk.js';
 import { paintSagaCastWards } from './sagaCastWards.js';
+import { ELEMENT_RULES, ELEMENTS } from '../combat/elements.js';
 import type {Vec2} from '../physics/world.js';
 const px=(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,c:string)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
 /** Each hostile has a concrete, behavior-specific tell, not an interchangeable flash. */
@@ -88,6 +89,12 @@ export function drawEncounter(g:CanvasRenderingContext2D,encounter:HostileEncoun
  const state=encounter.snapshot;
     // Architectural exit behind actual warning ink, enemies and projectiles.
     if(paintDoor)drawRuneDoor(g,encounter.exit,encounter.exitDirection,state.phase==='gate'&&relicCollected,t);
+ for(const trace of encounter.lightning){
+   const {from,to}=trace,dx=to.x-from.x,dy=to.y-from.y;
+   g.save();g.strokeStyle=ELEMENT_RULES.lightning.color;g.lineWidth=1.4;
+   g.beginPath();g.moveTo(from.x,from.y);g.lineTo(from.x+.36*dx+.1*dy,from.y+.36*dy-.1*dx);
+   g.lineTo(from.x+.66*dx-.1*dy,from.y+.66*dy+.1*dx);g.lineTo(to.x,to.y);g.stroke();g.restore();
+ }
  for(const e of state.enemies){if(!e.alive)continue;
    if(e.state==='hidden'){
      g.strokeStyle='#a697c1';g.setLineDash([2,3]);g.beginPath();g.arc(e.x,e.y,e.radius+6,0,Math.PI*2);g.stroke();g.setLineDash([]);continue;
@@ -98,6 +105,17 @@ export function drawEncounter(g:CanvasRenderingContext2D,encounter:HostileEncoun
      paintAlternateBoss(g,e,t,g.canvas.width/transform.a,g.canvas.height/transform.d,reducedMotion);
    }else{
      runeWarning(g,e,t,hero);sprite(g,e,t,reducedMotion);
+   }
+   if(e.elements){
+     const effects=e.elements.effects;
+     const active=ELEMENTS.filter(element=>(effects[element]?.remaining??0)>0).slice(0,4);
+     g.save();g.font='bold 8px Georgia,serif';g.textAlign='center';
+     for(const [index,element] of active.entries()){
+       const x=e.x+(index-(active.length-1)/2)*8,y=e.y+e.radius+4;
+       g.fillStyle='#132328';g.fillRect(x-4,y-6,8,8);
+       g.fillStyle=ELEMENT_RULES[element].color;g.fillText(ELEMENT_RULES[element].rune,x,y);
+     }
+     g.restore();
    }
  }
  paintHostileProjectiles(g,state.projectiles,t);

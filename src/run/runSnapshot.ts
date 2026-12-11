@@ -1,6 +1,7 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { FOCUS_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
+import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY, type RelicSource } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
 import { isEnemyRank } from '../enemies/enemyRanks.js';
@@ -102,6 +103,7 @@ function parseEncounter(value:unknown,contract:'boss'|'combat',boss:unknown):Enc
     if(contract==='combat'&&!ENEMY_KINDS.includes(enemy.kind as typeof ENEMY_KINDS[number]))return;
     if(enemy.variant!==undefined&&!isDepthEnemy(enemy.variant))return;
     if(enemy.rank!==undefined&&(!isEnemyRank(enemy.rank)||!isDepthEnemy(enemy.variant)))return;
+    if(enemy.elements!==undefined&&(!enemy.alive||!validElementalState(enemy.elements)))return;
     if(enemy.variantUses!==undefined&&!whole(enemy.variantUses,0,1_000_000))return;
     if(enemy.bossCast!==undefined&&(!record(enemy.bossCast)||!text(enemy.bossCast.id,50)))return;
     ids.add(enemy.id);

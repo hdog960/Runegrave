@@ -95,6 +95,7 @@ export class FirstSoulInventory {
     this.silver+=reward.silver;
   }
   profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
+  infusions(){return this.relics.flatMap(relic=>relic.infusions??[]);}
   restore({silver,heartsRestored,relics}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||
       !Array.isArray(relics)||relics.length>this.registry.items.length||new Set(relics).size!==relics.length||

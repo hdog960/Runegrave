@@ -2,6 +2,8 @@ import { assertUniqueIds, contentId } from '../core/ids.js';
 import { ASHEN_RELICS } from './ashenRelics.js';
 import { SOURCE_RELICS } from './sourceRelics.js';
 import { isCharacter } from './characters.js';
+import { ELEMENTAL_RELICS } from './elementalRelics.js';
+import { ELEMENT_RULES, isElement } from '../combat/elements.js';
 export const RELIC_ART_IDS = ['wyrd-fang', 'skald-drum', 'storm-feather', 'hugin-lens', 'ash-anchor', 'shieldroot', 'eir-thread', 'raven-hoard'];
 const FIRST_FLOOR_POOLS = ['first-soul', 'rootvault', 'hoard'];
 export const RELIC_SOURCES = ['treasure', 'boss', 'shop', 'secret', 'divine', 'covenant', 'specialty'];
@@ -24,7 +26,7 @@ export function createRelicRegistry(definitions, actives = []) {
     });
     assertUniqueIds(ids);
     const items = Object.freeze(definitions.map(definition => {
-        const { id, name, rune, description, quality, rarity, pools, visuals, modifiers, hooks, eligibility } = definition;
+        const { id, name, rune, description, quality, rarity, pools, visuals, modifiers, hooks, eligibility, infusions } = definition;
         if (![name, rune, description, visuals?.pedestal].every(text) || !RELIC_ART_IDS.includes(visuals.crest) ||
             (visuals.custom ? (!RELIC_FORMS.includes(visuals.custom.form) || !/^#[0-9a-f]{6}$/i.test(visuals.custom.color)) :
                 (!visuals.mark || !visualMarks.includes(visuals.mark)))) {
@@ -34,8 +36,12 @@ export function createRelicRegistry(definitions, actives = []) {
             !pools.length || new Set(pools).size !== pools.length || pools.some(pool => !RELIC_POOLS.includes(pool))) {
             throw new Error(`Invalid quality, rarity or pool for relic ${id}`);
         }
-        if (!modifiers.length && !hooks.length)
+        if (!modifiers.length && !hooks.length && !infusions?.length)
             throw new Error(`Relic ${id} has no effect`);
+        if (infusions && (new Set(infusions.map(infusion => infusion.element)).size !== infusions.length ||
+            infusions.some(infusion => !isElement(infusion.element) || !Number.isSafeInteger(infusion.stacks) ||
+                infusion.stacks < 1 || infusion.stacks > ELEMENT_RULES[infusion.element].cap)))
+            throw new Error(`Invalid infusion on relic ${id}`);
         if (eligibility && ((eligibility.minFloor !== undefined && (!Number.isInteger(eligibility.minFloor) || eligibility.minFloor < 1 || eligibility.minFloor > 10)) ||
             (eligibility.character !== undefined && !isCharacter(eligibility.character)) ||
             (eligibility.veteran !== undefined && typeof eligibility.veteran !== 'boolean') ||
@@ -56,6 +62,7 @@ export function createRelicRegistry(definitions, actives = []) {
         return Object.freeze({ ...definition, pools: Object.freeze([...pools]),
             visuals: Object.freeze({ ...visuals, custom: visuals.custom && Object.freeze({ ...visuals.custom }) }),
             eligibility: eligibility && Object.freeze({ ...eligibility }),
+            infusions: infusions && Object.freeze(infusions.map(infusion => Object.freeze({ ...infusion }))),
             modifiers: Object.freeze(modifiers.map(modifier => Object.freeze({ ...modifier }))),
             hooks: Object.freeze(hooks.map(hook => Object.freeze({ ...hook }))) });
     }));
@@ -106,7 +113,8 @@ export const RELIC_REGISTRY = createRelicRegistry([
     { id: 'raven-hoard', name: 'Raven Hoard', rune: 'ᚠ', description: '+3 silver on each silver pickup', quality: 3, rarity: 'uncommon', pools: FIRST_FLOOR_POOLS,
         visuals: { crest: 'raven-hoard', mark: 'hoard', pedestal: 'SILVER +3' }, modifiers: [], hooks: [{ event: 'collect-silver', effect: 'bonus-silver', amount: 3 }] },
     ...ASHEN_RELICS,
-    ...SOURCE_RELICS
+    ...SOURCE_RELICS,
+    ...ELEMENTAL_RELICS
 ], [
     { id: 'ward-knot', name: 'Ward Knot', rune: 'ᛉ', description: 'Gain one Spirit Heart', color: '#8dd8d7', cost: 2,
         effect: { kind: 'ward', units: 2 } },

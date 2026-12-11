@@ -20,6 +20,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.22 Weighted independent item pools | Implemented and locally verified | Seven source-specific pools, 16 new relics, seeded merchant and shrine branches, 381 passing tests, and a Chromium campaign with paid relics and preserved stock. |
 | v0.23 Merchant and gambling economy | Implemented and locally verified | Variable shop prices, restocks, donations, barter, beggars, and two seeded rune draws. The campaign exercised the transactions in Chromium, and 385 Node tests passed. |
 | v0.24 Floor curses and blessings | Implemented and locally verified | Four curses, two blessings, a pause-menu chart, and an exterior floor-condition label. Chromium checked the veiled chart and completed the campaign. 389 Node tests passed. |
+| v0.25 Elemental status framework | Implemented and locally verified | Seven elemental relics, timed statuses, enemy resistances, combustion and frost shatter, 394 passing tests, and a complete Chromium run with live Lightning and Spectral effects. |
 
 ## Open qualification
 

@@ -181,6 +181,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function attachCombat(nextWorld) {
         combat = new SoulboltCombat(nextWorld, actor, mode === 'practice');
         combat.setProfile(inventory.profile());
+        combat.setInfusions(inventory.infusions());
         if (chamberProp)
             combat.setSceneryHitHandler((point, radius, damage) => {
                 const prop = chamberProp;
@@ -190,7 +191,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 return hit;
             });
         if (encounter)
-            combat.setHostileHitHandler((p, radius, damage, dir) => encounter?.hitAt(p, radius, damage, dir) || null);
+            combat.setHostileHitHandler((p, radius, damage, dir, infusions) => encounter?.hitAt(p, radius, damage, dir, infusions) || null);
         combat.on('shot', () => tactics.fired());
         sparks.length = 0;
         combat.on('impact', e => {
@@ -934,6 +935,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (!inventory.acquire(relic.id, health))
             return;
         combat?.setProfile(inventory.profile());
+        combat?.setInfusions(inventory.infusions());
         feedback.add(drop, 'relic');
         updateText(pickupInfo, `RELIC BOUND: ${relic.description}`);
         window.dispatchEvent(new CustomEvent('runegrave:relic-acquired', { detail: { name: relic.name, rune: relic.rune,

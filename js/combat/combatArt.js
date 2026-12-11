@@ -1,18 +1,41 @@
 import { paintTruePracticeCarving } from './sagaPracticeCarvings.js';
 import { paintTrueSoulbolt } from './sagaSoulboltRuneInk.js';
 import { paintSagaCombatImpact } from './sagaImpactCarvings.js';
-/** Pure physical visual art — no changes to damage, spawn, hitboxes or respawn. */
+import { ELEMENT_RULES } from './elements.js';
+/** Real target geometry, HP, flash and lifecycle remain simulation-owned.
+ * Two original practice silhouettes and physical HP scars are paint-only.
+ */
 export function drawPracticeTargets(g, targets, t) {
- for(const d of targets)paintTruePracticeCarving(g,d);
+    for (const d of targets)
+        paintTruePracticeCarving(g, d);
 }
-export function drawSoulbolts(g,bolts,time){
- if(!Number.isFinite(time))throw new RangeError('Invalid Soulbolt visual frame');
- for(const b of bolts){if(b.active)paintTrueSoulbolt(g,b);}
+export function drawSoulbolts(g, bolts, time) {
+    if (!Number.isFinite(time))
+        throw new RangeError('Invalid Soulbolt visual frame');
+    for (const b of bolts) {
+        if (!b.active)
+            continue;
+        paintTrueSoulbolt(g, b);
+        const infusions = b.infusions?.slice(0, 3);
+        if (!infusions?.length)
+            continue;
+        g.save();
+        g.translate(Math.round(b.x), Math.round(b.y));
+        g.rotate(Math.atan2(b.dy, b.dx));
+        for (const [i, infusion] of infusions.entries()) {
+            g.fillStyle = ELEMENT_RULES[infusion.element].color;
+            g.fillRect(-9 - i * 4, 4 + i, 3, 2);
+        }
+        g.restore();
+    }
 }
-/** Existing fixed-step spark count/position/remaining life only; art replacement. */
-export function drawCombatSparks(g,sparks){
- for(const s of sparks){
-  if(s.life<=0)continue;
-  paintSagaCombatImpact(g,s);
- }
+/** True combat simulation owns every live spark, its type and remaining life.
+ * Only the nine original visual cuts change; no new event or particles.
+ */
+export function drawCombatSparks(g, sparks) {
+    for (const s of sparks) {
+        if (s.life <= 0)
+            continue;
+        paintSagaCombatImpact(g, s);
+    }
 }

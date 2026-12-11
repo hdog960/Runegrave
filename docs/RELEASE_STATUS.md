@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.25.0 — Elemental relics and combat statuses
+
+Seven relics imbue Soulbolts with Fire, Poison, Ice, Bleed, Lightning, Charm, or Spectral marks. Enemies can resist effects. Fire and Poison can combust, and a Lightning hit can shatter an Ice buildup. In-world runes and lightning traces show active effects.
+
 ## v0.24.0 — Floor curses, blessings, and charts
 
 Seeded floors can hide the chart, obscure distant masonry, mask relic identities, or hasten ember pads. Two blessings provide healing or silver after combat. The left grip names the floor condition, and the pause menu shows its rule and the explored chart.

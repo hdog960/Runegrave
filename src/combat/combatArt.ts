@@ -3,6 +3,7 @@ import { paintTrueSoulbolt } from './sagaSoulboltRuneInk.js';
 import { paintSagaCombatImpact } from './sagaImpactCarvings.js';
 /** Original, authored pixel-style combat sprites. Everything is world-space art. */
 import { SOULBOLT_STATS, type Soulbolt, type TrainingTarget } from './soulbolts.js';
+import { ELEMENT_RULES } from './elements.js';
 export type CombatSpark={x:number;y:number;life:number;maxLife:number;kind:'impact'|'break'|'wall'};
 /** Real target geometry, HP, flash and lifecycle remain simulation-owned.
  * Two original practice silhouettes and physical HP scars are paint-only.
@@ -12,7 +13,17 @@ export function drawPracticeTargets(g:CanvasRenderingContext2D,targets:readonly 
 }
 export function drawSoulbolts(g:CanvasRenderingContext2D,bolts:readonly Soulbolt[],time:number):void{
  if(!Number.isFinite(time))throw new RangeError('Invalid Soulbolt visual frame');
- for(const b of bolts){if(b.active)paintTrueSoulbolt(g,b);}
+ for(const b of bolts){
+  if(!b.active)continue;
+  paintTrueSoulbolt(g,b);
+  const infusions=b.infusions?.slice(0,3);
+  if(!infusions?.length)continue;
+  g.save();g.translate(Math.round(b.x),Math.round(b.y));g.rotate(Math.atan2(b.dy,b.dx));
+  for(const [i,infusion] of infusions.entries()){
+   g.fillStyle=ELEMENT_RULES[infusion.element].color;g.fillRect(-9-i*4,4+i,3,2);
+  }
+  g.restore();
+ }
 }
 /** True combat simulation owns every live spark, its type and remaining life.
  * Only the nine original visual cuts change; no new event or particles.

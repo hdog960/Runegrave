@@ -1,5 +1,5 @@
 import type {Enemy} from './encounters.js';
-type Threat=Pick<Enemy,'kind'|'state'|'x'|'y'|'dx'|'dy'|'radius'|'windup'|'phase'|'bossCast'>;
+type Threat=Pick<Enemy,'kind'|'state'|'x'|'y'|'dx'|'dy'|'radius'|'windup'|'phase'|'bossCast'|'elements'>;
 type G=CanvasRenderingContext2D;
 /** Actual attack silhouettes. No extra attack/projectile, AI or false hazards:
  * charger = genuine existing contact radius and maximum 0.38s travel,
@@ -7,13 +7,14 @@ type G=CanvasRenderingContext2D;
  * the two phase-two side shots. Time-independent rune-pixel geometry. */
 import {HERO_RADIUS} from '../physics/world.js';
 import {CHARGER_DASH_SPEED,CHARGER_DASH_DURATION} from './encounters.js';
+import { elementalSpeed } from '../combat/elements.js';
 import {warningBeat} from './warningClarity.js';
 export function threatLaneGeometry(e:Threat,W:number,H:number){
  if(!['charger','archer','warden'].includes(e.kind)||e.state!=='warning')return null;
  if(!Number.isFinite(e.x+e.y+e.dx+e.dy+e.radius+e.windup)||W<80||H<70||e.radius<=0)throw new RangeError('Invalid attack anticipation geometry');
  const len=Math.hypot(e.dx,e.dy);if(len<.25)return null;
  const dx=e.dx/len,dy=e.dy/len;
- const reach=e.kind==='charger'?CHARGER_DASH_SPEED*CHARGER_DASH_DURATION:e.kind==='archer'?124:112;
+ const reach=e.kind==='charger'?CHARGER_DASH_SPEED*CHARGER_DASH_DURATION*elementalSpeed(e.elements):e.kind==='archer'?124:112;
  const halfWidth=e.kind==='charger'?e.radius+HERO_RADIUS-2:e.kind==='archer'?HERO_RADIUS+2.4:0;
  const angles=e.kind==='warden'?[-.36,-.18,0,.18,.36]:[0];
  const rays=angles.map(angle=>{

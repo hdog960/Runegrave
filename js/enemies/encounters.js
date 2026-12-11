@@ -8,6 +8,7 @@ import { DEPTH_ENEMIES, isDepthEnemy } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt } from '../content/bossCatalog.js';
 import { ENEMY_RANKS, isEnemyRank } from './enemyRanks.js';
 import { ASH_DASH, predictiveAim } from './enemyTactics.js';
+import { applyInfusions, createElementalState, elementalSpeed, isCharmed, spendSpectralMark, tickElements } from '../combat/elements.js';
 export const ENEMY_KINDS = ['draugr', 'wisp', 'archer', 'charger', 'sentinel', 'shade'];
 /** Exact original six-shot casting direction. The existing enemy attack
  * counter advances only after a real shot is spawned; do not change its
@@ -164,6 +165,7 @@ export class HostileEncounter {
     plan;
     enemies = [];
     projectiles = [];
+    lightning = [];
     exit;
     room;
     exitDirection;
@@ -221,6 +223,7 @@ export class HostileEncounter {
         }
         // Never preserve unseen, off-camera hostile projectiles across camera changes.
         this.projectiles.length = 0;
+        this.lightning.length = 0;
     }
     get snapshot() {
         const boss = this.room === 'warden' ? this.enemies[0] : undefined;
@@ -229,7 +232,8 @@ export class HostileEncounter {
     }
     exportSave() {
         return { phase: this.state, wave: this.wave, kills: this.kills, cursor: this.bossCursor,
-            bossDefeated: this.bossDefeated, enemies: this.enemies.map(enemy => ({ ...enemy })) };
+            bossDefeated: this.bossDefeated, enemies: this.enemies.map(enemy => ({ ...enemy,
+                ...(enemy.elements ? { elements: structuredClone(enemy.elements) } : {}) })) };
     }
     /** Resize saved coordinates if a reader has a different gameplay viewport. */
     restore(save, previousSize) {
@@ -237,7 +241,7 @@ export class HostileEncounter {
             const point = { x: enemy.x * this.world.width / previousSize.x, y: enemy.y * this.world.height / previousSize.y };
             const legal = enemy.alive ? safeSpawn(this.world, point, enemy.radius) : point;
             const bossCast = enemy.bossCast && this.boss?.phases.flatMap(phase => phase.attacks).find(attack => attack.id === enemy.bossCast?.id);
-            return { ...enemy, ...legal, bossCast };
+            return { ...enemy, ...legal, bossCast, ...(enemy.elements ? { elements: structuredClone(enemy.elements) } : {}) };
         });
         this.state = save.phase;
         this.wave = save.wave;
@@ -247,6 +251,7 @@ export class HostileEncounter {
         this.previousHero = undefined;
         this.enemies.splice(0, this.enemies.length, ...enemies);
         this.projectiles.length = 0;
+        this.lightning.length = 0;
     }
     spawnWave(wave) {
         this.wave = wave;
@@ -279,16 +284,36 @@ export class HostileEncounter {
     /** A path is calculated from the current player, not from an ungrounded room marker. */
     pathToExit(hero) { return walkableRoute(this.world, hero, this.exit); }
     /** Hero Soulbolts apply real damage via the shared v0.06 projectile pipeline. */
-    hitAt(p, boltRadius, damage, impactDirection) {
+    hitAt(p, boltRadius, damage, impactDirection, infusions = []) {
         if (this.state !== 'locked')
             return null;
         for (const e of this.enemies) {
             if (!e.alive || e.state === 'hidden' || MAG(e, p) > e.radius + boltRadius)
                 continue;
-            this.damageEnemy(e, damage, impactDirection);
+            const spectral = spendSpectralMark(e.elements);
+            if (!infusions.length)
+                this.damageEnemy(e, damage + spectral, impactDirection);
+            else {
+                const state = e.elements ??= createElementalState();
+                const reaction = applyInfusions(state, infusions, e.variant ?? e.bossId ?? e.kind, e.kind === 'warden');
+                this.damageEnemy(e, damage + spectral + reaction.reactionDamage, impactDirection);
+                if (reaction.arc)
+                    this.arcLightning(e);
+            }
             return e.id;
         }
         return null;
+    }
+    arcLightning(origin) {
+        const neighbors = this.enemies.filter(enemy => enemy !== origin && enemy.alive && enemy.state !== 'hidden' &&
+            withinRuneBlast(this.world, origin, enemy, 76)).sort((a, b) => MAG(a, origin) - MAG(b, origin));
+        for (const neighbor of neighbors.slice(0, 2)) {
+            if (this.lightning.length < 16)
+                this.lightning.push({
+                    from: { x: origin.x, y: origin.y }, to: { x: neighbor.x, y: neighbor.y }, remaining: .17
+                });
+            this.damageEnemy(neighbor, 1.15, { x: 0, y: 0 });
+        }
     }
     /** A bomb damages each visible enemy once, using the same death/phase pipeline as Soulbolts. */
     blast(origin) { return this.damageArea(origin, RUNE_BOMB_RADIUS, RUNE_BOMB_DAMAGE); }
@@ -319,6 +344,7 @@ export class HostileEncounter {
         }
         if (e.hp === 0) {
             e.alive = false;
+            e.elements = undefined;
             this.kills++;
             if (e.kind === 'warden') {
                 this.bossDefeated = true;
@@ -336,6 +362,7 @@ export class HostileEncounter {
         }
     }
     move(e, dir, speed, dt) {
+        speed *= elementalSpeed(e.elements);
         const p = moveCircle(this.world, e, { x: dir.x * speed, y: dir.y * speed }, dt, e.radius);
         if (isPositionFree(this.world, p, e.radius)) {
             const advance = Math.hypot(p.x - e.x, p.y - e.y);
@@ -516,6 +543,12 @@ export class HostileEncounter {
     step(dt, hero, health, defend) {
         if (!Number.isFinite(dt) || dt <= 0 || dt > DT_LIMIT)
             throw new RangeError('Hostile simulation requires bounded fixed steps');
+        for (let i = this.lightning.length - 1; i >= 0; i--) {
+            const trace = this.lightning[i];
+            trace.remaining -= dt;
+            if (trace.remaining <= 0)
+                this.lightning.splice(i, 1);
+        }
         if (health.state.dead || this.state !== 'locked')
             return;
         const velocity = this.previousHero ? { x: (hero.x - this.previousHero.x) / dt, y: (hero.y - this.previousHero.y) / dt } : { x: 0, y: 0 };
@@ -530,6 +563,24 @@ export class HostileEncounter {
         for (const e of this.enemies) {
             if (!e.alive)
                 continue;
+            if (e.elements) {
+                const damage = tickElements(e.elements, dt, e.stepping ?? false);
+                if (damage)
+                    this.damageEnemy(e, damage, { x: 0, y: 0 });
+                if (!e.alive)
+                    continue;
+                if (isCharmed(e.elements)) {
+                    if (e.state === 'warning' || e.state === 'charge') {
+                        e.state = 'idle';
+                        e.windup = 0;
+                        e.cooldown = Math.max(e.cooldown, .35);
+                    }
+                    e.stepping = false;
+                    continue;
+                }
+                if (e.elements.reactionCooldown === 0 && Object.keys(e.elements.effects).length === 0)
+                    e.elements = undefined;
+            }
             e.stepping = false;
             e.time += dt;
             e.flash = Math.max(0, e.flash - dt);

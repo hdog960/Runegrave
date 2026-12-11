@@ -2,6 +2,7 @@ import { DEPTH_ENEMIES, type DepthEnemyId } from '../content/deepEnemies.js';
 import type { Enemy } from './encounters.js';
 import { ENEMY_RANKS } from './enemyRanks.js';
 import { ASH_DASH } from './enemyTactics.js';
+import { elementalSpeed } from '../combat/elements.js';
 
 const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   'ash-hound':['......s..','...sssss.','..sfsfsfs','.sccccfss','scccccccc','scsccccss','.ss.ssss.','.s...s...'],
@@ -40,7 +41,7 @@ export function paintDepthEnemy(g:CanvasRenderingContext2D,enemy:Enemy,time:numb
     g.strokeStyle=definition.ink;g.lineWidth=1.5;
     g.beginPath();g.arc(0,0,enemy.radius+4,0,Math.PI*2);g.stroke();
     if(definition.action==='dash'){
-      const reach=ASH_DASH.speed*ASH_DASH.duration*(enemy.rank?ENEMY_RANKS[enemy.rank].moveSpeed:1);
+      const reach=ASH_DASH.speed*ASH_DASH.duration*(enemy.rank?ENEMY_RANKS[enemy.rank].moveSpeed:1)*elementalSpeed(enemy.elements);
       g.beginPath();g.moveTo(0,0);g.lineTo(enemy.dx*reach,enemy.dy*reach);g.stroke();
     }else if(definition.action==='heal'||definition.action==='summon'||definition.action==='blink'){
       g.fillStyle=definition.ink;g.fillRect(-1,-16,2,6);g.fillRect(-4,-14,8,2);

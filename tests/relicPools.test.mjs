@@ -12,8 +12,8 @@ import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 const context={floor:2,character:'wayfarer',veteran:false,owned:[]};
 
 test('all seven sources get independent weighted pools and real reachable locations in both floors',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,59);
-  assert.equal(new Set(RELIC_SOURCES.flatMap(source=>RELIC_REGISTRY.forPool(source))).size,19);
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,66);
+  assert.equal(new Set(RELIC_SOURCES.flatMap(source=>RELIC_REGISTRY.forPool(source))).size,26);
   for(let i=0;i<400;i++){
     for(const number of [1,2]){
       const floor=createFloorGraph(`sources-${i}`,number);
@@ -36,12 +36,12 @@ test('all seven sources get independent weighted pools and real reachable locati
 
 test('quality, character rules, permanent unlocks, ownership, and exclusion groups affect draws',()=>{
   const ids=list=>list.map(item=>item.id);
-  assert.deepEqual(ids(eligibleRelics('specialty',context)),['glazier-pin']);
+  assert.deepEqual(ids(eligibleRelics('specialty',context)),['glazier-pin','thors-broken-hammer']);
   assert.deepEqual(ids(eligibleRelics('specialty',{...context,character:'eira',veteran:true})),
-    ['glazier-pin','hearth-ember','veterans-trinket']);
-  assert.deepEqual(ids(eligibleRelics('boss',{...context,floor:1})),['guardian-torc']);
-  assert.deepEqual(ids(eligibleRelics('divine',{...context,owned:['mourner-vow']})),['eir-palm']);
-  assert.equal(drawRelicFromPool('secret',{...context,owned:['hollow-lamp','shrouded-whetstone']},rngStream('replay','secret')),undefined);
+    ['glazier-pin','hearth-ember','veterans-trinket','thors-broken-hammer']);
+  assert.deepEqual(ids(eligibleRelics('boss',{...context,floor:1})),['guardian-torc','fenrirs-milk-fang']);
+  assert.deepEqual(ids(eligibleRelics('divine',{...context,owned:['mourner-vow']})),['eir-palm','freyjas-amber-tear']);
+  assert.equal(drawRelicFromPool('secret',{...context,owned:['hollow-lamp','shrouded-whetstone','nidhoggs-tooth']},rngStream('replay','secret')),undefined);
   const guardian=RELIC_REGISTRY.require('guardian-torc'),rare=RELIC_REGISTRY.require('vow-shard');
   assert.ok(relicPoolWeight(guardian)>relicPoolWeight(rare));
   const counts=new Map();
@@ -50,7 +50,7 @@ test('quality, character rules, permanent unlocks, ownership, and exclusion grou
     const prize=drawRelicFromPool('boss',context,rng);
     counts.set(prize.id,(counts.get(prize.id)??0)+1);
   }
-  assert.equal(counts.size,2);
+  assert.equal(counts.size,3);
   assert.ok(counts.get(guardian.id)>counts.get(rare.id)*3);
 });
 

@@ -96,7 +96,7 @@ test('actual shipping live projectile painter is new authentic art and old gener
  assert.ok(!built.includes('const pulse = .86 + .14 * Math.sin(time * 17)'),'remove independent false visual clock');
  assert.ok(!built.includes("combatPixelRect(g, -12, -6, 24, 12"),'no old fake giant 24px hitbox haze');
  assert.match(built,/paintSagaCombatImpact\s*\(\s*g\s*,\s*s\s*\)/,'retain exactly the real per-event impact artist in compiled combat renderer');
- assert.ok(text('../js/combat/combatArt.js').includes('paintTrueSoulbolt(g,b)'));
+ assert.match(text('../js/combat/combatArt.js'),/paintTrueSoulbolt\(g,\s*b\)/);
  assert.ok(text('../js/combat/sagaSoulboltRuneInk.js').includes('SOULBOLT_INK_PATTERNS'));
 });
 test('new visuals preserve frozen v0.09 Gate A, root production parity, schema1 and user-consented OFFLINE PWA',()=>{
