@@ -33,7 +33,13 @@ const MASKS = {
     'tongs-construct': ['st.....ts', 'st..s..ts', '.s.sfs.s.', '.scsfscts', '..scccs..', '..stcts..', '.sctctcs.', '.ss...ss.'],
     'slag-sprite': ['...f.....', '..sfs.f..', '.scfcss..', 'sccfcfcs.', '.sctttcs.', '..scccs..', '...sfs...', '....s....'],
     'anvil-hauler': ['.sssssss.', 'sctcfccts', 'sscccccss', '..sfcfs..', '.scccccs.', 'ssscscss.', '..sccs...', '..ss.ss..'],
-    'iron-hound': ['......sts', '..sss.sfs', '.scttscfs', 'sccccctss', 'sscsscccs', '.scttscs.', '..ss..ss.', '.ss...ss.']
+    'iron-hound': ['......sts', '..sss.sfs', '.scttscfs', 'sccccctss', 'sscsscccs', '.scttscs.', '..ss..ss.', '.ss...ss.'],
+    'sun-moth': ['s.......s', 'sfs...sfs', '.sfstsfs.', '.sctftcs.', '..sfffs..', '.scstscs.', 'sfs.s.sfs', 's.......s'],
+    'prism-spirit': ['....t....', '...tft...', '..tfctt..', '.stfctts.', 'sctccctcs', '.sccfccs.', '..scfcs..', '...sss...'],
+    'lantern-deer': ['....s.t.t', '...ssstts', '..scsfcfs', '.scccfcss', 'sscccccs.', '.sccsccs.', '..ss..ss.', '..s....s.'],
+    'spore-satyr': ['..sssss..', '.sctftcs.', 'sctttttcs', '.sccfccs.', '..stcts..', '.scccccs.', '..sc.cs..', '..ss.ss..'],
+    'root-tangler': ['.t.....t.', '..t.s.t..', '.sssfsss.', '..scccs..', '.sctctcs.', 'stcccccts', 'ts.s.s.st', 's..s.s..s'],
+    'briar-boar': ['..t.t.t..', '..sssss..', 'ssccfsfts', 'scccctfss', 'scccccccs', '.sctccss.', '..ss..ss.', '..s....s.']
 };
 export function paintDepthEnemy(g, enemy, time, reduced) {
     if (!enemy.variant)

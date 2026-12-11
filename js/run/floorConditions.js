@@ -10,7 +10,9 @@ export const FLOOR_CONDITIONS = {
     whiteout: { kind: 'curse', label: 'WHITEOUT', description: 'A dense veil dims distant ice and masonry.', mist: .58 },
     'black-ice': { kind: 'curse', label: 'BLACK ICE', description: 'Frost traps cycle faster through warnings and freezing pulses.', frostRate: 1.43 },
     'pressure-surge': { kind: 'curse', label: 'PRESSURE SURGE', description: 'Molten vents and presses activate more frequently.', emberRate: 1.4 },
-    'forgemans-luck': { kind: 'blessing', label: 'FORGEMAN’S LUCK', description: 'Receive three silver on each combat clear.', silver: 3 }
+    'forgemans-luck': { kind: 'blessing', label: 'FORGEMAN’S LUCK', description: 'Receive three silver on each combat clear.', silver: 3 },
+    'dawn-mending': { kind: 'blessing', label: 'DAWN MENDING', description: 'Alfheim light restores half a Heart on each combat clear.', heal: 1 },
+    'root-surge': { kind: 'curse', label: 'ROOT SURGE', description: 'Vanaheim briars warn and awaken more frequently.', emberRate: 1.4 }
 };
 const CONDITION_DRAW = [
     'calm', 'veiled-map', 'calm', 'blind-runes', 'restless-embers', 'calm', 'eir-mercy', 'fehu-favor', 'calm', 'rime-mist'
@@ -20,4 +22,6 @@ const NIFLHEIM_CONDITIONS = ['whiteout', 'black-ice', 'eir-mercy', 'calm'];
 export const selectNiflheimCondition = (floorSeed) => NIFLHEIM_CONDITIONS[rngStream(floorSeed, 'niflheim:conditions').int(NIFLHEIM_CONDITIONS.length)];
 const FORGE_CONDITIONS = ['pressure-surge', 'calm', 'forgemans-luck', 'calm'];
 export const selectForgeCondition = (floorSeed) => FORGE_CONDITIONS[rngStream(floorSeed, 'svartalfheim:conditions').int(FORGE_CONDITIONS.length)];
+export const selectAlfheimCondition = (floorSeed) => rngStream(floorSeed, 'alfheim:conditions').int(2) === 0 ? 'dawn-mending' : 'calm';
+export const selectVanaheimCondition = (floorSeed) => rngStream(floorSeed, 'vanaheim:conditions').int(2) === 0 ? 'root-surge' : 'calm';
 export const floorCondition = (id = 'calm') => FLOOR_CONDITIONS[id];

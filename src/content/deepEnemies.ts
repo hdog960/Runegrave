@@ -37,11 +37,19 @@ export const DEPTH_ENEMIES = {
   'tongs-construct':{label:'TONGS CONSTRUCT',family:'sentinel',hp:10,radius:12,speed:23,cost:3,movement:'chase',action:'ward',windup:1.06,cooldown:1.65,shotSpeed:124,angles:[-.54,.54],ink:'#e4be88',body:'#6c5b46'},
   'slag-sprite':{label:'SLAG SPRITE',family:'wisp',hp:5,radius:7,speed:49,cost:2,movement:'orbit',action:'echo',windup:.89,cooldown:1.45,shotSpeed:76,angles:[-.35,0,.35],orbitDirection:-1,ink:'#eda67d',body:'#715249'},
   'anvil-hauler':{label:'ANVIL HAULER',family:'draugr',hp:12,radius:12,speed:27,cost:4,movement:'chase',action:'contact',windup:0,cooldown:0,shotSpeed:0,angles:[],contactDamage:2,ink:'#cbd6cd',body:'#535d60'},
-  'iron-hound':{label:'IRON HOUND',family:'charger',hp:8,radius:9,speed:35,cost:3,movement:'chase',action:'dash',windup:.96,cooldown:1.47,shotSpeed:127,angles:[-.98,.98,Math.PI],dashSpeed:193,ink:'#d1d4d6',body:'#505462'}
+  'iron-hound':{label:'IRON HOUND',family:'charger',hp:8,radius:9,speed:35,cost:3,movement:'chase',action:'dash',windup:.96,cooldown:1.47,shotSpeed:127,angles:[-.98,.98,Math.PI],dashSpeed:193,ink:'#d1d4d6',body:'#505462'},
+  'sun-moth':{label:'SUN MOTH',family:'wisp',hp:5,radius:8,speed:47,cost:2,movement:'orbit',action:'echo',windup:.82,cooldown:1.45,shotSpeed:95,angles:[-.26,.38],ink:'#efdc9a',body:'#806b4e'},
+  'prism-spirit':{label:'PRISM SPIRIT',family:'shade',hp:7,radius:8,speed:28,cost:3,movement:'retreat',action:'predict',windup:1.1,cooldown:1.53,shotSpeed:156,angles:[-.36,.03,.39],ink:'#dfc9ec',body:'#5a5570'},
+  'lantern-deer':{label:'LANTERN DEER',family:'charger',hp:8,radius:10,speed:35,cost:3,movement:'chase',action:'dash',windup:.98,cooldown:1.55,shotSpeed:112,angles:[-.7,-.21,.21,.7],dashSpeed:166,ink:'#eee2a5',body:'#696a4e'},
+  'spore-satyr':{label:'SPORE SATYR',family:'shade',hp:7,radius:9,speed:22,cost:3,movement:'retreat',action:'summon',windup:1.12,cooldown:2.3,shotSpeed:72,angles:[-.55,.12,.58],summon:'root-mender',ink:'#c1d5a8',body:'#535d49'},
+  'root-tangler':{label:'ROOT TANGLER',family:'sentinel',hp:8,radius:11,speed:18,cost:3,movement:'chase',action:'ward',windup:1.04,cooldown:1.64,shotSpeed:97,angles:[-.71,-.37,.37,.71],ink:'#b8d1a4',body:'#526748'},
+  'briar-boar':{label:'BRIAR BOAR',family:'charger',hp:9,radius:11,speed:29,cost:4,movement:'chase',action:'dash',windup:.94,cooldown:1.72,shotSpeed:99,angles:[-1.15,1.15],dashSpeed:175,contactDamage:2,ink:'#d5c798',body:'#645848'}
 } as const satisfies Record<string,DepthEnemy>;
 export type DepthEnemyId=keyof typeof DEPTH_ENEMIES;
 export const isDepthEnemy=(value:unknown):value is DepthEnemyId=>typeof value==='string'&&Object.hasOwn(DEPTH_ENEMIES,value);
 export const NIFLHEIM_ENEMY_IDS=['frost-wolf','icicle-sower','mist-binder'] as const satisfies readonly DepthEnemyId[];
 export const SVARTALFHEIM_ENEMY_IDS=['tongs-construct','slag-sprite','anvil-hauler','iron-hound'] as const satisfies readonly DepthEnemyId[];
+export const FOREST_ENEMY_IDS=
+  ['sun-moth','prism-spirit','lantern-deer','spore-satyr','root-tangler','briar-boar'] as const satisfies readonly DepthEnemyId[];
 export const depthShotOffsets=(definition:DepthEnemy,cast=0):readonly number[]=>
   definition.action==='echo'&&cast>0?definition.angles.map(angle=>angle+.29):definition.angles;

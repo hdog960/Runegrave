@@ -11,6 +11,7 @@ import { MortalHearts, type HeartSave } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import type { EmberTrial } from '../health/emberTrial.js';
 import { FROST_DURATION } from '../health/frost.js';
+import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
@@ -35,7 +36,7 @@ export type RunSnapshot = Readonly<{
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
-  realm?:PlayableRealmId; frost?:number;
+  realm?:PlayableRealmId; frost?:number; rooted?:number;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -129,6 +130,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
     if(value.frost!==undefined&&!finite(value.frost,0,value.realm==='niflheim'?FROST_DURATION:0))return;
+    if(value.rooted!==undefined&&!finite(value.rooted,0,value.realm==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     const generation=value.generation??1;
     if(generation!==1&&generation!==FLOOR_GENERATION)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||

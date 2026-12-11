@@ -76,6 +76,7 @@ export class MortalHearts {
     get protection() { return this.shield.state; }
     get totalUnits() { return this.units + this.shield.totalUnits; }
     get canHeal() { return !this.dead && (this.units < this.maxUnits || this.shield.canHeal); }
+    canGrantProtection(kind) { return !this.dead && this.shield.canGrant(kind); }
     grantProtection(kind, units) {
         validateHalfHearts(units);
         return this.dead ? 0 : this.shield.grant(kind, units);

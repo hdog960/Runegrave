@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.33.0 — Alfheim and Vanaheim forest realms
+
+Alfheim has luminous clearings, sun blooms, and the Golden Hart. Vanaheim has dense overgrowth, root snares, and the Briar Matron. Both have eight combat chambers and a shrine with a local transaction and an exclusive relic. The relic catalog now contains 104 items. Both realms have independent save slots and victory records. The candidate runs in the development preview.
+
 ## v0.32.0 — Svartalfheim mines and forges
 
 Svartalfheim adds dwarven machinery, timed molten vents and overhead presses, four construct enemies, and two guardians. A signed forge branch converts silver into two exclusive Soulbolt upgrades. The realm saves and records victories independently.

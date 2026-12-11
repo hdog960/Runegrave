@@ -1,4 +1,4 @@
-import { NIFLHEIM_BOSSES, ROOTVAULT_BOSSES, SVARTALFHEIM_BOSSES } from '../content/bossCatalog.js';
+import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, ROOTVAULT_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
@@ -6,12 +6,13 @@ import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import { campaignFloorSeed } from './campaign.js';
-import { selectFloorCondition, selectForgeCondition, selectNiflheimCondition } from './floorConditions.js';
+import { selectAlfheimCondition, selectFloorCondition, selectForgeCondition, selectNiflheimCondition, selectVanaheimCondition } from './floorConditions.js';
 import { challengeDefinition, isChallenge } from '../content/challenges.js';
 import { isPlayableRealm } from '../content/realmCatalog.js';
 import { createChallengeFloor } from './challengeFloor.js';
 import { NIFLHEIM_ENCOUNTERS } from './niflheimChambers.js';
 import { SVARTALFHEIM_ENCOUNTERS } from './svartalfheimChambers.js';
+import { ALFHEIM_ENCOUNTERS, VANAHEIM_ENCOUNTERS } from './forestChambers.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
@@ -21,6 +22,12 @@ export const DOOR_OFFSET = {
 };
 const COMBAT_ROOMS = 8;
 export const FLOOR_GENERATION = 2;
+const REALM_FLOORS = {
+    niflheim: { encounters: NIFLHEIM_ENCOUNTERS, bosses: NIFLHEIM_BOSSES, condition: selectNiflheimCondition, shrine: 'divine' },
+    svartalfheim: { encounters: SVARTALFHEIM_ENCOUNTERS, bosses: SVARTALFHEIM_BOSSES, condition: selectForgeCondition, shrine: 'divine' },
+    alfheim: { encounters: ALFHEIM_ENCOUNTERS, bosses: ALFHEIM_BOSSES, condition: selectAlfheimCondition, shrine: 'light' },
+    vanaheim: { encounters: VANAHEIM_ENCOUNTERS, bosses: VANAHEIM_BOSSES, condition: selectVanaheimCondition, shrine: 'growth' }
+};
 const MAX_SEED_LENGTH = 160;
 export function readFloorSeed(parameters) {
     const seed = parameters.get('seed')?.trim();
@@ -47,8 +54,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         throw new RangeError('Invalid realm floor');
     const floorSeed = realm ? `${seed}::${realm}` : campaignFloorSeed(seed, number);
     const layout = rngStream(floorSeed, 'descent:layout');
-    const realmEncounters = realm === 'niflheim' ? NIFLHEIM_ENCOUNTERS : realm === 'svartalfheim' ? SVARTALFHEIM_ENCOUNTERS : undefined;
-    const encounters = [...(realmEncounters ?? (number === 1 ? FIRST_SOUL_ROOMS :
+    const realmFloor = realm ? REALM_FLOORS[realm] : undefined;
+    const encounters = [...(realmFloor?.encounters ?? (number === 1 ? FIRST_SOUL_ROOMS :
             generation === 1 ? ASHEN_ENCOUNTERS.slice(0, 10) : ASHEN_ENCOUNTERS))];
     const encounterStream = rngStream(floorSeed, 'descent:encounters');
     const geometryStream = rngStream(floorSeed, 'descent:chambers');
@@ -91,7 +98,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     }
     const boss = previous;
     const expansion = rngStream(floorSeed, 'descent:boss-alt').int(12);
-    const realmBosses = realm === 'niflheim' ? NIFLHEIM_BOSSES : realm === 'svartalfheim' ? SVARTALFHEIM_BOSSES : undefined;
+    const realmBosses = realmFloor?.bosses;
     const bossId = realmBosses ? realmBosses[rngStream(floorSeed, `${realm}:boss`).int(realmBosses.length)] :
         number === 1 ? (generation >= 2 && expansion < 4 ? ROOTVAULT_BOSSES[3 + expansion] :
             ROOTVAULT_BOSSES[rngStream(floorSeed, 'descent:boss').int(3)]) : 'ash-vowguard';
@@ -123,7 +130,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const rooms = {};
     const rankOrder = rngStream(floorSeed, 'descent:enemy-ranks').int(2) === 0 ?
         ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
-    const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop', shrine: number === 1 ? 'divine' : 'covenant', forge: 'forge' };
+    const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop',
+        shrine: realmFloor?.shrine ?? (number === 1 ? 'divine' : 'covenant'), forge: 'forge' };
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
@@ -147,7 +155,6 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
             geometry, configuration: configuration?.id, relic, rank, relicSource, shopAdjustment, boss: room === boss ? bossId : undefined });
     }
-    const condition = realm === 'niflheim' ? selectNiflheimCondition(floorSeed) : realm === 'svartalfheim' ? selectForgeCondition(floorSeed) :
-        selectFloorCondition(floorSeed);
+    const condition = (realmFloor?.condition ?? selectFloorCondition)(floorSeed);
     return Object.freeze({ seed, number, realm, condition, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

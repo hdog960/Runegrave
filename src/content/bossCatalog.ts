@@ -194,6 +194,34 @@ export const BOSS_CATALOG = {
           shots:volley([-.24,.24],152),followup:{delay:.45,shots:[...volley([0],174,2),...ring(5,.36,103)]}}
       ]}
     ]
+  },
+  'golden-hart':{
+    name:'Golden Hart',short:'GOLDEN HART',hp:45,radius:18,reward:{silver:22,extra:'spirit'},
+    phases:[
+      {maxHealth:1,speed:25,attacks:[
+        {id:'hart-prism',label:'CROWN OF LIGHT',aim:'room',windup:.99,recovery:.46,cooldown:.88,
+          shots:ring(8,Math.PI/8,119),followup:{delay:.43,shots:ring(4,0,158)}},
+        {id:'hart-spear',label:'SUN SPEAR',aim:'lead',windup:1.04,recovery:.53,cooldown:.89,shots:volley([-.11,0,.11],167)}
+      ]},
+      {maxHealth:.46,speed:36,attacks:[
+        {id:'hart-aftersun',label:'AFTERSUN',aim:'player',windup:.79,recovery:.42,cooldown:.84,
+          shots:[...volley([-.29,.29],147,2),...volley([-.77,0,.77],100)],followup:{delay:.4,shots:volley([-.56,.56],160)}}
+      ]}
+    ]
+  },
+  'briar-matron':{
+    name:'Briar Matron',short:'BRIAR MATRON',hp:49,radius:22,reward:{silver:22,extra:'bomb'},
+    phases:[
+      {maxHealth:1,speed:14,attacks:[
+        {id:'matron-thickets',label:'THICKETS',aim:'room',windup:1.11,recovery:.53,cooldown:1.11,shots:ring(10,Math.PI/10,76)},
+        {id:'matron-briar',label:'BRIAR SPEARS',aim:'player',windup:.96,recovery:.47,cooldown:1.07,
+          shots:[...volley([-.48,.48],150,2),...volley([-.95,0,.95],98)]}
+      ]},
+      {maxHealth:.51,speed:22,attacks:[
+        {id:'matron-rootfall',label:'ROOTFALL',aim:'player',windup:.89,recovery:.42,cooldown:.91,
+          shots:volley([-.87,-.45,0,.45,.87],112),followup:{delay:.48,shots:[...volley([-.21,.21],159,2),...volley([Math.PI],110)]}}
+      ]}
+    ]
   }
 } as const satisfies Record<string,BossDefinition>;
 export type BossId = keyof typeof BOSS_CATALOG;
@@ -203,6 +231,8 @@ export const ROOTVAULT_BOSSES =
   ['rootbound-warden','cinder-jarl','barrow-bell','fen-oath','winter-cairn','forge-marshal','cairn-seer'] as const satisfies readonly BossId[];
 export const NIFLHEIM_BOSSES=['rime-thegn','mist-idol'] as const satisfies readonly BossId[];
 export const SVARTALFHEIM_BOSSES=['foundry-engine','ore-reeve'] as const satisfies readonly BossId[];
+export const ALFHEIM_BOSSES=['golden-hart'] as const satisfies readonly BossId[];
+export const VANAHEIM_BOSSES=['briar-matron'] as const satisfies readonly BossId[];
 export const bossVolley=(attack:BossAttack,followup=false):readonly BossShot[]=>
   followup&&attack.followup?attack.followup.shots:attack.shots;
 

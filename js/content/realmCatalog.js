@@ -16,6 +16,10 @@ export const PLAYABLE_SIDE_REALMS = {
     niflheim: { name: 'Niflheim', entry: 'Descend into Niflheim',
         description: 'Ice traps slow your movement. Defeat the guardian of the frozen halls.' },
     svartalfheim: { name: 'Svartalfheim', entry: 'Descend into Svartalfheim',
-        description: 'Watch the presses and molten vents. A forge can temper your Soulbolts for silver.' }
+        description: 'Watch the presses and molten vents. A forge can temper your Soulbolts for silver.' },
+    alfheim: { name: 'Alfheim', entry: 'Enter Alfheim',
+        description: 'Sunblooms flare across the glades. Find the lightwell to restore Spirit protection.' },
+    vanaheim: { name: 'Vanaheim', entry: 'Enter Vanaheim',
+        description: 'The living roots snare unwary travelers. A grove shrine trades a bomb for Bone protection.' }
 };
 export const isPlayableRealm = (value) => typeof value === 'string' && Object.hasOwn(PLAYABLE_SIDE_REALMS, value);

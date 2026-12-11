@@ -17,7 +17,7 @@ export const RELIC_ART_IDS = ['wyrd-fang','skald-drum','storm-feather','hugin-le
 export type RelicArtId = typeof RELIC_ART_IDS[number];
 export type RelicVisualMark = 'fang'|'rhythm'|'feather'|'lens'|'anchor'|'shield'|'thread'|'hoard';
 const FIRST_FLOOR_POOLS = ['first-soul','rootvault','hoard'] as const;
-export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty','forge'] as const;
+export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty','forge','light','growth'] as const;
 export type RelicSource = typeof RELIC_SOURCES[number];
 export const isRelicSource=(value:unknown):value is RelicSource=>typeof value==='string'&&RELIC_SOURCES.some(source=>source===value);
 export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard',...RELIC_SOURCES] as const;
@@ -164,7 +164,13 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
     modifiers:[{stat:'damage',operation:'add',value:1}],projectiles:[{kind:'pierce',amount:1}],hooks:[]},
   {id:'quenched-rivet',name:'Quenched Rivet',rune:'ᚲ',description:'Quench your shots for longer reach and Fire damage.',
     quality:3,rarity:'uncommon',pools:['forge'],visuals:{crest:'wyrd-fang',pedestal:'FIRE · LONGER SHOTS',custom:{form:'brooch',color:'#eba17b'}},
-    modifiers:[{stat:'range',operation:'multiply',value:1.16}],infusions:[{element:'fire',stacks:1}],hooks:[]}
+    modifiers:[{stat:'range',operation:'multiply',value:1.16}],infusions:[{element:'fire',stacks:1}],hooks:[]},
+  {id:'glade-prism',name:'Glade Prism',rune:'ᛊ',description:'Your light splits on impact and chains lightning to nearby foes.',
+    quality:3,rarity:'uncommon',pools:['light'],visuals:{crest:'wyrd-fang',pedestal:'SPLIT · LIGHTNING',custom:{form:'compass',color:'#f0dc9c'}},
+    modifiers:[],projectiles:[{kind:'split',amount:1}],infusions:[{element:'lightning',stacks:1}],hooks:[]},
+  {id:'heartwood-acorn',name:'Heartwood Acorn',rune:'ᛒ',description:'Grow Bone protection now and heal after combat clears.',
+    quality:3,rarity:'uncommon',pools:['growth'],visuals:{crest:'wyrd-fang',pedestal:'BONE · ROOM HEAL',custom:{form:'pendant',color:'#c4d3a5'}},
+    modifiers:[],hooks:[{event:'acquire',effect:'bone',amount:2},{event:'room-clear',effect:'heal',amount:1}]}
 ];
 export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic=>({...relic,forms:FORM_TAGS[relic.id]})), [
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,

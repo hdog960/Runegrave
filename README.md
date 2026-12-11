@@ -1,3 +1,7 @@
+## v0.33.0 candidate — Alfheim and Vanaheim
+
+The pause menu opens two forest descents. In Alfheim, sun blooms flash before they damage you. The Lightwell grants Spirit protection. In Vanaheim, roots briefly slow your steps, and you can trade one bomb for a filled Bone Heart. Each realm has its own guardian, exclusive relic, and saved progress.
+
 ## v0.32.0 candidate — Svartalfheim
 
 Choose **Descend into Svartalfheim** from the pause menu. Step clear of molten vents and descending presses. The **FORGE** door leads to two silver-priced weapon upgrades.

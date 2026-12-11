@@ -10,6 +10,7 @@ import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import { FROST_DURATION } from '../health/frost.js';
+import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import { CAMPAIGN_FLOORS } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, FLOOR_GENERATION } from './floorGraph.js';
@@ -141,6 +142,8 @@ export function parseRunSnapshot(value) {
         if (value.realm !== undefined && (!isPlayableRealm(value.realm) || value.challenge !== undefined))
             return;
         if (value.frost !== undefined && !finite(value.frost, 0, value.realm === 'niflheim' ? FROST_DURATION : 0))
+            return;
+        if (value.rooted !== undefined && !finite(value.rooted, 0, value.realm === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
             return;
         const generation = value.generation ?? 1;
         if (generation !== 1 && generation !== FLOOR_GENERATION)

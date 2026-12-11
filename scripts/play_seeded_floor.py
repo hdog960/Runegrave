@@ -29,6 +29,7 @@ projectile_seen=set()
 wake_seen=False
 frost_seen=False
 machine_seen=False
+root_snare_seen=False
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -107,7 +108,7 @@ def navigate(page, target, purpose):
 
 
 def fight(page):
-    global wake_seen,frost_seen,machine_seen
+    global wake_seen,frost_seen,machine_seen,root_snare_seen
     thunder_used = False
     entered = state(page)
     for _ in range(180):
@@ -120,6 +121,7 @@ def fight(page):
         wake_seen=wake_seen or current.get('wakeSpots',0)>0
         frost_seen=frost_seen or current.get('frost',0)>0
         machine_seen=machine_seen or (current['health'].get('source') or '').startswith('forge-hazard:')
+        root_snare_seen=root_snare_seen or current.get('rooted',0)>0
         if current['phase']=='gate':
             step(page,ms=17)
             return thunder_used
@@ -318,6 +320,7 @@ try:
         if options.realm:
             assert page.locator('#gameplay-canvas').get_attribute('data-realm')==options.realm
             forged=[]
+            forest_event=False
             for depth in range(1,9):
                 room=graph['rooms'][state(page)['id']]
                 assert room['depth']==depth
@@ -329,6 +332,18 @@ try:
                     if venue['kind']=='forge':
                         door(page,direction)
                         forged.extend(claim_offer(page,'forge') for _ in range(2))
+                        door(page,next(iter(venue['doors'])))
+                    elif venue['kind']=='shrine' and options.realm in ('alfheim','vanaheim'):
+                        door(page,direction)
+                        action='lightwell' if options.realm=='alfheim' else 'root-bargain'
+                        before,after=use_station(page,action)
+                        if action=='lightwell':
+                            assert after['protection']['spirit']==min(8,before['protection']['spirit']+2)
+                        else:
+                            assert after['supplies']['bombs']==before['supplies']['bombs']-1
+                            assert len(after['protection']['bone'])==len(before['protection']['bone'])+1
+                        claim_offer(page,venue['relicSource'])
+                        forest_event=True
                         door(page,next(iter(venue['doors'])))
                 door(page,room['forward'])
             room=graph['rooms'][graph['boss']]
@@ -343,6 +358,10 @@ try:
                 assert page.locator('#clear-summary').inner_text().endswith('Svartalfheim is cleared.')
                 assert set(forged)=={'dwarf-forged-edge','quenched-rivet'}
                 assert machine_seen, 'The realm playthrough never contacted a press or vent'
+            if options.realm in ('alfheim','vanaheim'):
+                assert forest_event, 'The realm playthrough missed its unique shrine'
+                if options.realm=='vanaheim':
+                    assert root_snare_seen, 'The realm playthrough never encountered a root snare'
             page.wait_for_function('''([seed,realm]) => (async () => {
               const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
               const db=await openRunDatabase();
@@ -354,7 +373,8 @@ try:
               }finally{db.close();}
             })()''',arg=[SEED,options.realm])
             assert not errors,errors
-            evidence='encountered frost slowing' if options.realm=='niflheim' else 'paid for both forge upgrades and encountered machinery damage'
+            evidence={'niflheim':'encountered frost slowing','svartalfheim':'paid for both forge upgrades and encountered machinery damage',
+                'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare'}[options.realm]
             print(f'Cleared {options.realm} against {room["boss"]}, {evidence}, and saved the realm victory.',flush=True)
             browser.close()
             raise SystemExit(0)

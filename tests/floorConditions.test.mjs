@@ -17,6 +17,8 @@ test('both seeded floors select defined, reproducible curses and blessings',()=>
     found.add(condition);
     found.add(createFloorGraph(seed,1,'niflheim').condition);
     found.add(createFloorGraph(seed,1,'svartalfheim').condition);
+    found.add(createFloorGraph(seed,1,'alfheim').condition);
+    found.add(createFloorGraph(seed,1,'vanaheim').condition);
   }
   assert.deepEqual(found,new Set(Object.keys(FLOOR_CONDITIONS)));
   assert.ok(FLOOR_CONDITIONS['restless-embers'].emberRate>1);

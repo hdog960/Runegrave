@@ -1,3 +1,9 @@
+## v0.33.0 — Alfheim and Vanaheim
+
+- 430 Node tests passed. Coverage includes each forest’s enemies and chambers, shrine prices and rewards, warning timings, door clearances, root timer save validation, and offline assets.
+- Input-driven Chromium cleared Alfheim on seed `alfheim-1` and Vanaheim on seed `vanaheim-1`. It claimed both local relics, used the Lightwell, exchanged a bomb for filled Bone protection, encountered a root snare, defeated both guardians, and verified both victories in isolated save slots.
+- The Chromium viewport and offline audit passed with forest art, chamber patterns, and hazard modules in the service worker cache.
+
 ## v0.32.0 — Svartalfheim
 
 - 426 Node tests passed without skips. Coverage includes forge branch placement, timed vents and presses, their distinct damage, exclusive stock, exact prices, and real projectile changes from upgrades.

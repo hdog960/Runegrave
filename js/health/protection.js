@@ -14,6 +14,9 @@ export class HeartProtection {
         return this.spirit + this.cursed + this.bone.reduce((sum, filled) => sum + filled + 1, 0);
     }
     get canHeal() { return this.bone.some(filled => filled < BONE_CAPACITY); }
+    canGrant(kind) {
+        return kind === 'bone' ? this.bone.length < MAX_BONES : this[kind] < (kind === 'spirit' ? MAX_SPIRIT : MAX_CURSED);
+    }
     grant(kind, units) {
         if (kind === 'bone') {
             if (this.bone.length === MAX_BONES)

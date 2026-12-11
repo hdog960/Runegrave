@@ -96,6 +96,18 @@ const NEW_BOSSES = {
             '...sccffffcs..s', '..sccsccsccs.ss', '.ssccfccfccsss.', 'sccscccccccs...',
             'scscccccscss...', 'sccfcfccsccs...', 'sssccsccsss...', '...sccs.cccs...', '....scc.scss...', '...sss..sss....'],
         stone: '#2c3537', body: '#616d6b', glow: '#e3c891'
+    },
+    'golden-hart': {
+        rows: ['s.s.........s.s', 'sss.s.....s.sss', '.ssscs...scss..', '...ssccsccss...',
+            '....scfffcs....', '...scfcfcfcs...', '..scccccccs....', '.sscccccccs....',
+            'sscccfcccccs...', '.sccsccscsccs..', '..sssccsssccs..', '....scs...scs..', '....sss...sss..', '...sss...sss...'],
+        stone: '#3b3727', body: '#7a7958', glow: '#f4dba0'
+    },
+    'briar-matron': {
+        rows: ['s...s.s.s.s...s', '.sscscssscscs..', '..ssccccccss...', '...sccfcfccs...',
+            '..sccffcffccs..', '.sccsccfcscccs.', 'ssctcccccccssss', 'sccccsccscccccs',
+            'sccfccccccfcccs', 'sscccccscscccss', '.sccscccccsccs.', '..sccssccsss...', '...sss...sss...', '..sss.....sss..'],
+        stone: '#29392c', body: '#5b6c48', glow: '#cdda99'
     }
 };
 export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedMotion) {

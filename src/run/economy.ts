@@ -1,12 +1,14 @@
 import type { RelicSource } from '../content/relicRegistry.js';
 import type { SeededRng } from '../core/rng.js';
 import { SUPPLY_CAPACITY } from './supplies.js';
+import type { ProtectionKind } from '../health/protection.js';
 
 type Resource='silver'|'key'|'bomb';
 type EconomyWallet=Readonly<Record<Resource,number>&{donated:number}>;
 type Terms=Readonly<{
   label:string;rune:string;ink:string;price:number;currency:Resource;limit:number;hint:string;
   silver?:number;key?:number;odds?:number;donation?:number;healing?:number;
+  gift?:Readonly<{kind:ProtectionKind;units:number}>;
 }>;
 export const DONATION_LIMIT=15;
 export const DONATION_DISCOUNT_THRESHOLD=10;
@@ -16,13 +18,18 @@ export const STATION_TERMS = {
   donation:{label:'DONATE',rune:'ᛟ',ink:'#c7dda7',price:5,currency:'silver',limit:3,donation:5,hint:'5 SILVER EACH · DISCOUNT AT 10'},
   beggar:{label:'KEY BEGGAR',rune:'ᛒ',ink:'#c0cbb0',price:1,currency:'key',limit:1,silver:7,healing:2,hint:'1 KEY FOR 7 SILVER AND HEALING'},
   bronze:{label:'BRONZE DRAW',rune:'ᚠ',ink:'#dcab7f',price:6,currency:'silver',limit:2,odds:2,silver:12,hint:'6 SILVER · 1 IN 2 TO WIN 12'},
-  iron:{label:'IRON DRAW',rune:'ᛇ',ink:'#a9cedc',price:9,currency:'silver',limit:2,odds:3,silver:27,hint:'9 SILVER · 1 IN 3 TO WIN 27'}
+  iron:{label:'IRON DRAW',rune:'ᛇ',ink:'#a9cedc',price:9,currency:'silver',limit:2,odds:3,silver:27,hint:'9 SILVER · 1 IN 3 TO WIN 27'},
+  lightwell:{label:'LIGHTWELL',rune:'ᛋ',ink:'#eddba1',price:0,currency:'silver',limit:1,
+    gift:{kind:'spirit',units:2},hint:'FREE · ONE SPIRIT HEART'},
+  'root-bargain':{label:'ROOT BARGAIN',rune:'ᛒ',ink:'#b7cf9d',price:1,currency:'bomb',limit:1,
+    gift:{kind:'bone',units:2},hint:'1 BOMB FOR 1 FILLED BONE HEART'}
 } as const satisfies Record<string,Terms>;
 export type EconomyAction=keyof typeof STATION_TERMS;
 export type EconomyStation=Readonly<{action:EconomyAction;uses:number}>;
 export const isEconomyAction=(action:unknown):action is EconomyAction=>typeof action==='string'&&Object.hasOwn(STATION_TERMS,action);
 const STATIONS_BY_SOURCE:Readonly<Partial<Record<RelicSource,readonly EconomyAction[]>>>={
-  shop:['restock','exchange'],divine:['donation'],secret:['beggar'],covenant:['bronze','iron']
+  shop:['restock','exchange'],divine:['donation'],secret:['beggar'],covenant:['bronze','iron'],
+  light:['lightwell'],growth:['root-bargain']
 };
 export const stationsFor=(source?:RelicSource):readonly EconomyAction[]=>source?STATIONS_BY_SOURCE[source]??[]:[];
 
@@ -32,7 +39,7 @@ export function shopPrice(base:number,adjustment:number,donated:number):number {
 
 export type EconomyTransaction=Readonly<{ok:false;message:string}|{
   ok:true;action:EconomyAction;uses:number;currency:Resource;price:number;silver:number;keys:number;
-  donated:number;healing:number;message:string;
+  donated:number;healing:number;gift?:Terms['gift'];message:string;
 }>;
 
 /** Quote the complete exchange before applying any of its costs or rewards. */
@@ -46,8 +53,8 @@ export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:See
   const won=terms.odds===undefined||rng.int(terms.odds)===0;
   const silver=won?terms.silver??0:0;
   const donated=terms.donation??0,keys=terms.key??0,healing=terms.healing??0;
-  const message=terms.odds?(won?`WON ${silver} SILVER`:'THE RUNE DRAW LOST'):
+  const message=terms.gift?`GRANTED · ${terms.gift.kind.toUpperCase()} HEART`:terms.odds?(won?`WON ${silver} SILVER`:'THE RUNE DRAW LOST'):
     donated?`DONATED ${wallet.donated+donated} SILVER TOTAL`:
       action==='exchange'?'EXCHANGED A BOMB FOR A KEY':action==='beggar'?'GAVE A KEY · 7 SILVER AND HEALING':'NEW STOCK ARRIVED';
-  return {ok:true,action,uses:uses+1,currency:terms.currency,price:terms.price,silver,keys,donated,healing,message};
+  return {ok:true,action,uses:uses+1,currency:terms.currency,price:terms.price,silver,keys,donated,healing,gift:terms.gift,message};
 }

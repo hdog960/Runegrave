@@ -15,7 +15,9 @@ export const FLOOR_CONDITIONS = {
   whiteout:{kind:'curse',label:'WHITEOUT',description:'A dense veil dims distant ice and masonry.',mist:.58},
   'black-ice':{kind:'curse',label:'BLACK ICE',description:'Frost traps cycle faster through warnings and freezing pulses.',frostRate:1.43},
   'pressure-surge':{kind:'curse',label:'PRESSURE SURGE',description:'Molten vents and presses activate more frequently.',emberRate:1.4},
-  'forgemans-luck':{kind:'blessing',label:'FORGEMAN’S LUCK',description:'Receive three silver on each combat clear.',silver:3}
+  'forgemans-luck':{kind:'blessing',label:'FORGEMAN’S LUCK',description:'Receive three silver on each combat clear.',silver:3},
+  'dawn-mending':{kind:'blessing',label:'DAWN MENDING',description:'Alfheim light restores half a Heart on each combat clear.',heal:1},
+  'root-surge':{kind:'curse',label:'ROOT SURGE',description:'Vanaheim briars warn and awaken more frequently.',emberRate:1.4}
 } as const satisfies Record<string,FloorCondition>;
 export type FloorConditionId=keyof typeof FLOOR_CONDITIONS;
 const CONDITION_DRAW:readonly FloorConditionId[]=[
@@ -30,4 +32,8 @@ export const selectNiflheimCondition=(floorSeed:string):FloorConditionId=>
 const FORGE_CONDITIONS=['pressure-surge','calm','forgemans-luck','calm'] as const;
 export const selectForgeCondition=(floorSeed:string):FloorConditionId=>
   FORGE_CONDITIONS[rngStream(floorSeed,'svartalfheim:conditions').int(FORGE_CONDITIONS.length)]!;
+export const selectAlfheimCondition=(floorSeed:string):FloorConditionId=>
+  rngStream(floorSeed,'alfheim:conditions').int(2)===0?'dawn-mending':'calm';
+export const selectVanaheimCondition=(floorSeed:string):FloorConditionId=>
+  rngStream(floorSeed,'vanaheim:conditions').int(2)===0?'root-surge':'calm';
 export const floorCondition=(id:FloorConditionId='calm'):FloorCondition=>FLOOR_CONDITIONS[id];
