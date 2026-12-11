@@ -8,8 +8,8 @@
 ## v0.39.0 — World checkpoint candidate
 
 - 449 Node tests passed. The world audit observed and exercised 1,124 distinct combat geometry, wave, and strength combinations. Tests also cover all 60 regular enemies, 20 bosses, ten challenge rewards, and themed challenge save timers.
-- Input-driven Chromium cleared all ten challenges and completed a full Helheim campaign. Real captures were inspected for Glacier Watch, Prism Circuit, and Garmr’s arena. The browser audit measured zero HUD and control intersection with the canvas during active play in four iPhone-like landscape sizes and verified offline reload and save recovery.
-- Linux WebKit completed the online checks before an internal error during the offline reload. Physical iPhone Safari and installed Home Screen testing remain open.
+- Input-driven Chromium cleared all ten challenges and completed a full Helheim campaign. Real captures were inspected for Glacier Watch, Prism Circuit, and Garmr’s arena. The browser audit measured zero HUD and control intersection with the canvas during active play in four iPhone-like landscape sizes, verified independent movement and aim pointers, and exercised offline reload and save recovery.
+- The Linux WebKit smoke test launched and reloaded the cached game with the HTTP origin shut down. The extended WebKit viewport and save audit did not complete after a browser process crash. Physical iPhone Safari and installed Home Screen testing remain open.
 
 ## v0.38.0 — Seven heroes and 180 relics
 

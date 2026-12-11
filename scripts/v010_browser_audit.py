@@ -4,6 +4,7 @@ import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socket import create_connection
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -11,7 +12,9 @@ from playwright.sync_api import sync_playwright
 DIST = Path(__file__).resolve().parent.parent / 'dist'
 arguments=ArgumentParser(description=__doc__)
 arguments.add_argument('--engine',choices=['chromium','webkit'],default='chromium')
-engine=arguments.parse_args().engine
+arguments.add_argument('--offline-smoke',action='store_true')
+options=arguments.parse_args()
+engine=options.engine
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -82,6 +85,47 @@ def enter_first_room(page):
     assert page.locator('html').get_attribute('data-door-ready') == 'false'
 
 
+def check_two_thumb_controls(page):
+    canvas=page.locator('#gameplay-canvas')
+    start_x=float(canvas.get_attribute('data-actor-x'))
+    page.evaluate("""() => {
+      for (const [selector,pointerId] of [['#move-rune-disc',201],['#aim-rune-disc',202]]) {
+        const pad=document.querySelector(selector),box=pad.getBoundingClientRect();
+        pad.dispatchEvent(new PointerEvent('pointerdown',{pointerId,pointerType:'touch',isPrimary:pointerId===201,
+          bubbles:true,cancelable:true,clientX:box.left+box.width*.86,clientY:box.top+box.height*.5}));
+      }
+    }""")
+    page.wait_for_function("""x => {
+      const canvas=document.querySelector('#gameplay-canvas').dataset;
+      return +canvas.actorX>x+1&&+canvas.boltCount>0;
+    }""",arg=start_x)
+    page.evaluate("""() => document.querySelector('#move-rune-disc').dispatchEvent(new PointerEvent('pointerup',{
+      pointerId:201,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true
+    }))""")
+    assert page.locator('#move-rune-disc').get_attribute('data-held')=='false'
+    assert page.locator('#aim-rune-disc').get_attribute('data-held')=='true'
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    assert page.locator('#pause-overlay').is_visible()
+    assert page.locator('#aim-rune-disc').get_attribute('data-held')=='false'
+    tick=canvas.get_attribute('data-physics-tick')
+    page.evaluate('new Promise(resolve=>setTimeout(resolve,150))')
+    assert canvas.get_attribute('data-physics-tick')==tick
+    page.locator('#resume-btn').click()
+    page.wait_for_function("tick => +document.querySelector('#gameplay-canvas').dataset.physicsTick>+tick",arg=tick)
+
+
+def stop_origin(server,worker):
+    port=server.server_port
+    server.shutdown()
+    server.server_close()
+    worker.join()
+    try:
+        create_connection(('127.0.0.1',port),timeout=2).close()
+    except OSError:
+        return
+    raise AssertionError('The offline test server still accepts connections.')
+
+
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)) as server:
     worker = Thread(target=server.serve_forever, daemon=True)
     worker.start()
@@ -94,6 +138,19 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             page = context.new_page()
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
+            if options.offline_smoke:
+                page.goto(base+'?seed=first-descent')
+                check_floor(page)
+                page.wait_for_function("navigator.serviceWorker.controller && caches.match('./index.html').then(Boolean)")
+                stop_origin(server,worker)
+                page.goto(base+'?seed=ice-2',wait_until='domcontentloaded')
+                check_floor(page,'ice-2')
+                page.reload(wait_until='domcontentloaded')
+                check_floor(page,'ice-2')
+                assert not errors,errors
+                browser.close()
+                print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
+                raise SystemExit(0)
             for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)
@@ -129,6 +186,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 assert page.locator('#gameplay-canvas').get_attribute('data-midgard-site')==site
             page.goto(base + '?seed=first-descent')
             check_floor(page)
+            check_two_thumb_controls(page)
             page.wait_for_function('''async () => navigator.serviceWorker.controller &&
                 !!await caches.match('./js/run/floorGraph.js') && !!await caches.match('./js/run/floorDoors.js') &&
                 !!await caches.match('./js/run/roomGeometry.js') && !!await caches.match('./js/scene/chamberScenery.js') &&
@@ -224,12 +282,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
               db.close();
             }''')
             assert page.evaluate("fetch('./uncached-offline-probe').then(response => response.status)") == 404
-            server.shutdown()
-            server.server_close()
-            worker.join()
-            if engine=='chromium':context.set_offline(True)
-            assert page.evaluate("fetch('./offline-network-probe',{cache:'no-store'}).then(() => false, () => true)")
-            page.reload()
+            stop_origin(server,worker)
+            if engine=='chromium':
+                context.set_offline(True)
+                page.reload()
+            else:
+                page.goto(base+'?seed=first-descent',wait_until='domcontentloaded')
             check_floor(page, room='1,0')
             assert page.locator('#gameplay-canvas').get_attribute('data-room-phase')=='locked'
             page.locator('#pause-btn').click()
@@ -245,4 +303,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
         if worker.is_alive():
             server.shutdown()
 
-print(f'{engine}: four room shapes, live touch entry, floor charts and curses, JSON backup validation, offline save recovery and First Soul fallback passed.')
+print(f'{engine}: four room shapes, two-thumb controls, floor charts and curses, JSON backup validation, offline save recovery and First Soul fallback passed.')
