@@ -17,10 +17,12 @@ arguments = ArgumentParser(description=__doc__)
 arguments.add_argument('--seed', default='first-descent')
 arguments.add_argument('--require-elemental',action='store_true')
 arguments.add_argument('--require-projectile',action='store_true')
+arguments.add_argument('--require-forms',action='store_true')
 options=arguments.parse_args()
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
+wake_seen=False
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -63,7 +65,7 @@ def navigate(page, target, purpose):
             break
         if page.locator('#relic-reveal-continue').is_visible():
             page.locator('#relic-reveal-continue').click()
-        if purpose in ('near','prop','offer') and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < (30 if purpose=='prop' else 12 if purpose=='offer' else 20):
+        if purpose in ('near','prop','offer','cross') and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < (30 if purpose=='prop' else 12 if purpose=='offer' else 3 if purpose=='cross' else 20):
             break
         if purpose=='drop' and not any(drop['id']==target['id'] and not drop['collected'] for drop in current['drops']):
             break
@@ -92,6 +94,7 @@ def navigate(page, target, purpose):
 
 
 def fight(page):
+    global wake_seen
     thunder_used = False
     entered = state(page)
     for _ in range(180):
@@ -101,6 +104,7 @@ def fight(page):
         for enemy in current['encounter']['enemies']:
             elemental_seen.update((enemy.get('elements') or {}).get('effects',{}).keys())
         projectile_seen.update(current.get('projectileBehaviors',[]))
+        wake_seen=wake_seen or current.get('wakeSpots',0)>0
         if current['phase']=='gate':
             step(page,ms=17)
             return thunder_used
@@ -252,14 +256,14 @@ try:
         page.goto(url)
         page.locator('#guide-start-btn').click()
         page.evaluate('''async seed => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
-            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js'
+            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js'
           ].map(path=>import(path)));
           const floors=[undefined,graph.createFloorGraph(seed),graph.createFloorGraph(seed,2)];
           const placedDoors=new Map();
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
             rooms(state){return floors[state.floorNumber].rooms;},
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight].join('|');
@@ -272,9 +276,13 @@ try:
               placedDoors.set(key,placed);
               return placed;
             },
-            physicalWorld(state){
+            baseWorld(state){
               const base=state.geometry?geometry.makeChamberWorld(state.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
               return state.prop?props.worldWithProp(base,state.prop):base;
+            },
+            physicalWorld(state){
+              const base=window.floorTools.baseWorld(state);
+              return state.transformations?.includes('valkyrie')?forms.airborneWorld(base):base;
             }};
         }''',SEED)
         graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed)',SEED)
@@ -422,6 +430,7 @@ try:
         graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed,2)',SEED)
         room=graph['rooms'][graph['start']]
         door(page,room['forward'])
+        flight_seen=False
         for depth in range(1,9):
             current=state(page)
             room=graph['rooms'][current['id']]
@@ -429,6 +438,18 @@ try:
             fight(page)
             for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
                 loot(page,kind)
+            if options.require_forms and not flight_seen and 'valkyrie' in state(page)['transformations']:
+                stone=page.evaluate('''state => {
+                  const {baseWorld,physicalWorld,isPositionFree} = window.floorTools;
+                  const base=baseWorld(state),flight=physicalWorld(state);
+                  const stones=base.solids.filter(solid=>solid.kind==='box'&&solid.id.startsWith('chamber-stone:'));
+                  return stones.map(solid=>({x:solid.x+solid.width/2,y:solid.y+solid.height/2}))
+                    .find(point=>isPositionFree(flight,point)&&!isPositionFree(base,point));
+                }''',state(page))
+                if stone:
+                    navigate(page,stone,'cross')
+                    assert page.evaluate('''state=>!window.floorTools.isPositionFree(window.floorTools.baseWorld(state),state)''',state(page))
+                    flight_seen=True
             if room.get('relicSource')=='specialty':
                 claim_offer(page,'specialty')
             for direction,target in room['doors'].items():
@@ -470,6 +491,10 @@ try:
         assert current['encounter']['bossId']=='ash-vowguard'
         fight(page)
         assert state(page)['encounter']['bossDefeated']
+        if options.require_forms:
+            assert set(state(page)['transformations'])=={'muspel','valkyrie'}
+            assert flight_seen and wake_seen
+            print('Observed flight over real chamber stone and ember wakes during combat.',flush=True)
         finish='south' if 'north' in room['doors'] else 'north'
         door(page,finish)
         boss_id='ash-vowguard'

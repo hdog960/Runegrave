@@ -68,7 +68,7 @@ export class EmberTrial {
     this.shrine.ready=v.ready;this.shrine.cooldown=v.cooldown;this.recompute();
   }
   get state(){return {seconds:this.seconds,contacts:this.contacts,healEvents:this.healEvents,shrineReady:this.shrine.ready};}
-  step(dt:number,hero:Vec2,health:MortalHearts):TrialResult {
+  step(dt:number,hero:Vec2,health:MortalHearts,airborne=false):TrialResult {
     if(!Number.isFinite(dt)||dt<=0||dt>1/30)throw new RangeError('Hazards require a bounded fixed tick');
     if(health.state.dead)return {damage:null,healed:0,source:null};
     this.seconds+=dt;
@@ -79,7 +79,7 @@ export class EmberTrial {
     }
     let damage:HurtResult|null=null,source:string|null=null;
     for(const pad of this.pads){
-      if(touchesActiveEmber(pad,hero)){
+      if(!airborne&&touchesActiveEmber(pad,hero)){
         damage=health.hurt(1,pad.id);source=pad.id;
         if(damage==='hurt'||damage==='dead')this.contacts++;
         if(damage==='dead')return {damage,healed:0,source};

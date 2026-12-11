@@ -9,6 +9,7 @@ import type { CombatProfile } from '../combat/soulbolts.js';
 import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
 import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
 import { compileProjectileRules } from '../combat/projectileRules.js';
+import { activeTransformations } from './transformations.js';
 import type { MortalHearts } from '../health/mortalHearts.js';
 
 type HostileKind = Exclude<EnemyKind,'warden'>|DepthEnemyId;
@@ -98,6 +99,7 @@ export class FirstSoulInventory {
   profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
   infusions(){return this.relics.flatMap(relic=>relic.infusions??[]);}
   projectileRules(){return compileProjectileRules(this.relics.flatMap(relic=>relic.projectiles??[]));}
+  transformations(){return activeTransformations(this.relics);}
   restore({silver,heartsRestored,relics}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||
       !Array.isArray(relics)||relics.length>this.registry.items.length||new Set(relics).size!==relics.length||

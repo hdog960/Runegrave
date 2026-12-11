@@ -29,6 +29,9 @@ import { shopPrice, quoteStation, stationsFor, STATION_TERMS } from '../run/econ
 import type { RelicSource } from '../content/relicRegistry.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
+import { TRANSFORMATIONS, type TransformationId } from '../content/transformations.js';
+import { airborneWorld, EmberWake } from '../run/transformations.js';
+import { paintEmberWake, paintTransformation } from './transformationArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -97,6 +100,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let dead=false,complete=false,restarts=0;
   let mode:'practice'|'crypt'|'treasure'|'warden'|'complete'='practice';
   let inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);
+  let forms:readonly TransformationId[]=[];
+  const wake=new EmberWake();
+  const burnWake=(point:Vector2)=>encounter?.scorchWake(point)??0;
   const supplies=new RunSupplies();
   const loadout=new RunLoadout();
   const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics});
@@ -129,6 +135,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const floorNumberLabel=document.querySelector<HTMLElement>('#run-mode-label');
   const characterName=document.querySelector<HTMLElement>('[data-character-name]');
   const characterAbility=document.querySelector<HTMLElement>('[data-character-ability]');
+  const relicHeading=document.querySelector<HTMLElement>('[data-relic-heading]');
   const conditionLabel=document.querySelector<HTMLElement>('[data-floor-condition]');
   const conditionDescription=document.querySelector<HTMLElement>('[data-floor-condition-description]');
   const chart=document.querySelector<HTMLElement>('[data-floor-chart]');
@@ -220,6 +227,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     updateText(characterName,seeds?archetype.short.toUpperCase():'WAYFARER');
     const charge=combat?.charging??0;
     updateText(characterAbility,charge>=CHARGE_MIN?'CHARGE READY':charge>0?'CHARGING':tactics.readout);
+    const form=forms[0];
+    updateText(relicHeading,!form?'FATEBOUND RELICS':forms.length>1?'BOTH FORMS BOUND':TRANSFORMATIONS[form].short);
     const rules=floorRules();
     updateText(conditionLabel,rules.label);
     if(conditionLabel&&conditionLabel.dataset.tone!==rules.kind)conditionLabel.dataset.tone=rules.kind;
@@ -466,6 +475,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       g!.fillStyle=mist;g!.fillRect(0,0,W,H);
     }
     if(fitted)drawEmberPads(g!,chamberEmbers,time);
+    if(forms.includes('muspel'))paintEmberWake(g!,wake);
     const source=floorRoom?.relicSource;
     if(source==='shop'||source==='divine'||source==='covenant'){
       const offering=drops.find(drop=>drop.offer);
@@ -505,6 +515,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
      woundInk.paint(g!,W,H,reduced.matches);
     // A subtle flicker is a shape-independent i-frame indicator; no HUD covers the playfield.
     // Keep the real invulnerable actor visible with an authentic scar pose.
+    paintTransformation(g!,actor,forms,time,Math.hypot(walking.x,walking.y)>.15,reduced.matches);
     if(character==='brynja')paintBrynja(g!,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace);
     else if(character==='eira'||character==='skadi')paintCharacter(g!,character,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace);
     else drawWayfarer(g!,actor.x,actor.y,time,walking.x,walking.y,lastAim.x,lastAim.y,firing,reduced.matches,health.state.grace);
@@ -563,6 +574,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     feedback.reset();
     woundInk.reset();
     motionTrails.reset();
+    wake.reset();
     drops=clearedRooms.get(room.id)??[];
     roomRewardPlaced=clearedRooms.has(room.id);
     chamberSeconds=0;
@@ -745,13 +757,18 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const before=impactState();
     drop.collected=true;
     if(!inventory.acquire(relic.id,health))return;
+    const updatedForms=inventory.transformations();
+    const activated=updatedForms.filter(form=>!forms.includes(form));
+    forms=updatedForms;
     combat?.setProfile(inventory.profile());
     combat?.setInfusions(inventory.infusions());
     combat?.setProjectileRules(inventory.projectileRules());
     feedback.add(drop,'relic');
     updateText(pickupInfo,`RELIC BOUND: ${relic.description}`);
+    const change=[describeRelicImpact(relic.id,before,impactState()),...activated.map(id=>
+      `${TRANSFORMATIONS[id].name} · ${TRANSFORMATIONS[id].description}`)].join(' · ');
     window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{detail:{name:relic.name,rune:relic.rune,
-      effect:relic.description,change:describeRelicImpact(relic.id,before,impactState())}}));
+      effect:relic.description,change}}));
   }
   function collectDrops():void {
     if(health.state.dead)return;
@@ -927,8 +944,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const input=readInput();if(input.paused)return;
     walking=input.move;firing=input.firing;
     const physicalWorld=propWorld??combat?.getMovementWorld()??world;
+    const airborne=forms.includes('valkyrie');
     const previous=actor;
-    actor=moveCircle(physicalWorld,actor,{x:input.move.x*archetype.speed,y:input.move.y*archetype.speed},dt,HERO_RADIUS);
+    actor=moveCircle(airborne?airborneWorld(physicalWorld):physicalWorld,actor,
+      {x:input.move.x*archetype.speed,y:input.move.y*archetype.speed},dt,HERO_RADIUS);
     const moving=Math.hypot(actor.x-previous.x,actor.y-previous.y)>.2*archetype.speed*dt;
     tactics.step(dt,moving);
     if(Math.hypot(input.aim.x,input.aim.y)>.04)lastAim=input.aim;
@@ -936,7 +955,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const previousHealthUnits=health.totalUnits;
     health.step(dt);
     stepBomb(dt);
-    trial?.step(dt,actor,health);
+    trial?.step(dt,actor,health,airborne);
     if(chamberEmbers.length){
       chamberSeconds+=dt;
       const emberTime=chamberSeconds*(floorRules().emberRate??1);
@@ -944,12 +963,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
         const {active,warning}=emberPadFlags(emberTime,pad.phase);
         pad.active=active&&!roomRewardPlaced;
         pad.warning=warning&&!roomRewardPlaced;
-        if(touchesActiveEmber(pad,actor)){
+        if(!airborne&&touchesActiveEmber(pad,actor)){
           const damage=health.hurt(1,pad.id);
           if(damage==='hurt'||damage==='dead')chamberContacts++;
         }
       }
     }
+    if(forms.includes('muspel'))wake.step(dt,previous,moving&&encounter?.snapshot.phase==='locked',burnWake);
     const defend=character==='brynja'?(source:Vector2)=>{
       const blocked=health.state.grace===0&&tactics.guard(actor,lastAim,source,input.firing);
       if(blocked)feedback.add(actor,'shatter');
@@ -1050,6 +1070,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     tactics=new CharacterTactics(archetype.ability);tactics.restore(snapshot.tactics);
     health=new MortalHearts(archetype.hearts);health.restore(snapshot.health);
     inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);inventory.restore(snapshot.inventory);
+    forms=inventory.transformations();
     supplies.restore(snapshot.supplies);loadout.restore(snapshot.loadout);
     clearedRooms=new Map(structuredClone(snapshot.cleared));
     visited.clear();
@@ -1066,7 +1087,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const currentWorld=world!;
     const physical=propWorld??currentWorld;
     const scaled=(point:Vector2)=>({x:point.x*currentWorld.width/snapshot.world.x,y:point.y*currentWorld.height/snapshot.world.y});
-    actor=safeSpawn(physical,scaled(snapshot.actor));
+    actor=safeSpawn(forms.includes('valkyrie')?airborneWorld(physical):physical,scaled(snapshot.actor));
     if(snapshot.encounter){
       if(!encounter){
         const boss=room.kind==='boss';
@@ -1130,6 +1151,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     plantBomb,useNearbySupply,activateRelic,consumeHeld,
     getDrops:()=>drops.map(d=>({...d})),
     getActor:()=>({...actor,boltCount:combat?.state.activeBolts||0,physicsTick:clock.ticks,shattered:combat?.state.shattered||0,
+      transformations:forms,wakeSpots:wake.live.length,
       projectileBehaviors:[...new Set(combat?.bolts.flatMap(bolt=>bolt.active&&bolt.flight?
         Object.entries(bolt.flight.rules).filter(([,amount])=>amount>0).map(([rule])=>rule):[])??[])]}),
     getEncounter:()=>encounter,
@@ -1139,7 +1161,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     getPathToExit:()=>world&&walkableRoute(world,actor,(floorRoom?floorDoors.find(door=>door.direction===gateDirection)?.point:encounter?.exit||practiceExit)||actor),
     restart:()=>{
       if(!world||(!dead&&!complete))return false;
-      health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
+      health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       supplies.reset();loadout.reset();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       donated=0;

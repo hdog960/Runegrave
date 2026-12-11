@@ -1,3 +1,7 @@
+## v0.27.0 — Two playable transformations
+
+Child of Muspelheim lays a damaging wake, while Valkyrie’s Ascension passes over low stones and active ember pads. Both forms arise from three qualifying relics and have distinct in-world artwork.
+
 ## v0.26.0 — Eight projectile relics
 
 The total is 74 relics. New effects include homing, piercing, stone ricochets, returning Soulbolts, charged release, splitting, beams, and multishot. The flight rules stack deterministically and pass elemental effects to split shards.

@@ -27,6 +27,9 @@ import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS
 import { shopPrice, quoteStation, stationsFor, STATION_TERMS } from '../run/economy.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
+import { TRANSFORMATIONS } from '../content/transformations.js';
+import { airborneWorld, EmberWake } from '../run/transformations.js';
+import { paintEmberWake, paintTransformation } from './transformationArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -90,6 +93,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let dead = false, complete = false, restarts = 0;
     let mode = 'practice';
     let inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
+    let forms = [];
+    const wake = new EmberWake();
+    const burnWake = (point) => encounter?.scorchWake(point) ?? 0;
     const supplies = new RunSupplies();
     const loadout = new RunLoadout();
     const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics });
@@ -123,6 +129,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const floorNumberLabel = document.querySelector('#run-mode-label');
     const characterName = document.querySelector('[data-character-name]');
     const characterAbility = document.querySelector('[data-character-ability]');
+    const relicHeading = document.querySelector('[data-relic-heading]');
     const conditionLabel = document.querySelector('[data-floor-condition]');
     const conditionDescription = document.querySelector('[data-floor-condition-description]');
     const chart = document.querySelector('[data-floor-chart]');
@@ -226,6 +233,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
         const charge = combat?.charging ?? 0;
         updateText(characterAbility, charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout);
+        const form = forms[0];
+        updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? 'BOTH FORMS BOUND' : TRANSFORMATIONS[form].short);
         const rules = floorRules();
         updateText(conditionLabel, rules.label);
         if (conditionLabel && conditionLabel.dataset.tone !== rules.kind)
@@ -565,6 +574,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (fitted)
             drawEmberPads(g, chamberEmbers, time);
+        if (forms.includes('muspel'))
+            paintEmberWake(g, wake);
         const source = floorRoom?.relicSource;
         if (source === 'shop' || source === 'divine' || source === 'covenant') {
             const offering = drops.find(drop => drop.offer);
@@ -617,6 +628,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         woundInk.paint(g, W, H, reduced.matches);
         // A subtle flicker is a shape-independent i-frame indicator; no HUD covers the playfield.
         // Keep the real invulnerable actor visible with an authentic scar pose.
+        paintTransformation(g, actor, forms, time, Math.hypot(walking.x, walking.y) > .15, reduced.matches);
         if (character === 'brynja')
             paintBrynja(g, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace);
         else if (character === 'eira' || character === 'skadi')
@@ -687,6 +699,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         feedback.reset();
         woundInk.reset();
         motionTrails.reset();
+        wake.reset();
         drops = clearedRooms.get(room.id) ?? [];
         roomRewardPlaced = clearedRooms.has(room.id);
         chamberSeconds = 0;
@@ -938,13 +951,17 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         drop.collected = true;
         if (!inventory.acquire(relic.id, health))
             return;
+        const updatedForms = inventory.transformations();
+        const activated = updatedForms.filter(form => !forms.includes(form));
+        forms = updatedForms;
         combat?.setProfile(inventory.profile());
         combat?.setInfusions(inventory.infusions());
         combat?.setProjectileRules(inventory.projectileRules());
         feedback.add(drop, 'relic');
         updateText(pickupInfo, `RELIC BOUND: ${relic.description}`);
+        const change = [describeRelicImpact(relic.id, before, impactState()), ...activated.map(id => `${TRANSFORMATIONS[id].name} · ${TRANSFORMATIONS[id].description}`)].join(' · ');
         window.dispatchEvent(new CustomEvent('runegrave:relic-acquired', { detail: { name: relic.name, rune: relic.rune,
-                effect: relic.description, change: describeRelicImpact(relic.id, before, impactState()) } }));
+                effect: relic.description, change } }));
     }
     function collectDrops() {
         if (health.state.dead)
@@ -1189,8 +1206,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         walking = input.move;
         firing = input.firing;
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
+        const airborne = forms.includes('valkyrie');
         const previous = actor;
-        actor = moveCircle(physicalWorld, actor, { x: input.move.x * archetype.speed, y: input.move.y * archetype.speed }, dt, HERO_RADIUS);
+        actor = moveCircle(airborne ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * archetype.speed, y: input.move.y * archetype.speed }, dt, HERO_RADIUS);
         const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * archetype.speed * dt;
         tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
@@ -1199,7 +1217,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const previousHealthUnits = health.totalUnits;
         health.step(dt);
         stepBomb(dt);
-        trial?.step(dt, actor, health);
+        trial?.step(dt, actor, health, airborne);
         if (chamberEmbers.length) {
             chamberSeconds += dt;
             const emberTime = chamberSeconds * (floorRules().emberRate ?? 1);
@@ -1207,13 +1225,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 const { active, warning } = emberPadFlags(emberTime, pad.phase);
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
-                if (touchesActiveEmber(pad, actor)) {
+                if (!airborne && touchesActiveEmber(pad, actor)) {
                     const damage = health.hurt(1, pad.id);
                     if (damage === 'hurt' || damage === 'dead')
                         chamberContacts++;
                 }
             }
         }
+        if (forms.includes('muspel'))
+            wake.step(dt, previous, moving && encounter?.snapshot.phase === 'locked', burnWake);
         const defend = character === 'brynja' ? (source) => {
             const blocked = health.state.grace === 0 && tactics.guard(actor, lastAim, source, input.firing);
             if (blocked)
@@ -1368,6 +1388,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         health.restore(snapshot.health);
         inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
         inventory.restore(snapshot.inventory);
+        forms = inventory.transformations();
         supplies.restore(snapshot.supplies);
         loadout.restore(snapshot.loadout);
         clearedRooms = new Map(structuredClone(snapshot.cleared));
@@ -1390,7 +1411,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const currentWorld = world;
         const physical = propWorld ?? currentWorld;
         const scaled = (point) => ({ x: point.x * currentWorld.width / snapshot.world.x, y: point.y * currentWorld.height / snapshot.world.y });
-        actor = safeSpawn(physical, scaled(snapshot.actor));
+        actor = safeSpawn(forms.includes('valkyrie') ? airborneWorld(physical) : physical, scaled(snapshot.actor));
         if (snapshot.encounter) {
             if (!encounter) {
                 const boss = room.kind === 'boss';
@@ -1486,6 +1507,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         plantBomb, useNearbySupply, activateRelic, consumeHeld,
         getDrops: () => drops.map(d => ({ ...d })),
         getActor: () => ({ ...actor, boltCount: combat?.state.activeBolts || 0, physicsTick: clock.ticks, shattered: combat?.state.shattered || 0,
+            transformations: forms, wakeSpots: wake.live.length,
             projectileBehaviors: [...new Set(combat?.bolts.flatMap(bolt => bolt.active && bolt.flight ?
                     Object.entries(bolt.flight.rules).filter(([, amount]) => amount > 0).map(([rule]) => rule) : []) ?? [])] }),
         getEncounter: () => encounter,
@@ -1503,6 +1525,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             woundInk.reset();
             motionTrails.reset();
             inventory.reset();
+            forms = [];
+            wake.reset();
             dead = false;
             complete = false;
             mode = 'practice';

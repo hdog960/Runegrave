@@ -1,3 +1,7 @@
+## v0.27.0 candidate — Relic-set transformations
+
+Three relics from a matching set awaken a form. The Child of Muspelheim leaves a burning wake while moving through combat. Valkyrie’s Ascension lifts you above low stones and ember pads.
+
 ## v0.26.0 candidate — Combinatorial Soulbolts
 
 Relics can change how shots travel, hit, and split. Beam and Split relics can combine with elemental effects. With the Sun-Wheel Clasp equipped, hold fire to charge and release a stronger Soulbolt.

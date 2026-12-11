@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.27.0 — Relic-set transformations
+
+Three relics tagged for a form unlock its silhouette and behavior for the rest of the run. Child of Muspelheim leaves embers that burn pursuers. Valkyrie’s Ascension lets the hero fly over low stones and ember pads. Both forms can be active together.
+
 ## v0.26.0 — Combinatorial Soulbolt rules
 
 Soulbolts can home, pierce, bounce, return, charge, split, form beams, or fan into multiple shots. The rules combine within bounded flight and projectile limits. Split children inherit elements and compatible travel rules. Beams retain piercing and splitting and stop at actual terrain.

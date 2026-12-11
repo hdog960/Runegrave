@@ -1,0 +1,72 @@
+import { EMBER_WAKE_RADIUS } from '../run/transformations.js';
+export function paintEmberWake(g, wake) {
+    g.save();
+    for (const { point, life, struck } of wake.live) {
+        g.globalAlpha = Math.min(.65, life);
+        g.fillStyle = struck ? '#92563f' : '#c96b3e';
+        g.beginPath();
+        g.ellipse(point.x, point.y, EMBER_WAKE_RADIUS * .74, 7, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#f2b46e';
+        for (let i = -2; i <= 2; i++)
+            g.fillRect(Math.round(point.x + i * 6), Math.round(point.y + (i % 2) * 3), 3, 2);
+    }
+    g.restore();
+}
+export function paintTransformation(g, at, forms, time, moving, reduced) {
+    if (!forms.length)
+        return;
+    g.save();
+    g.translate(Math.round(at.x), Math.round(at.y));
+    if (forms.includes('valkyrie')) {
+        const lift = reduced ? 0 : Math.round(Math.sin(time * (moving ? 8 : 3)) * 3);
+        for (const side of [-1, 1]) {
+            g.save();
+            g.scale(side, 1);
+            g.beginPath();
+            g.moveTo(7, 2);
+            g.lineTo(16, -7 + lift);
+            g.lineTo(30, -14 + lift);
+            g.lineTo(28, -3 + lift);
+            g.lineTo(21, -1 + lift);
+            g.lineTo(20, 5);
+            g.lineTo(13, 6);
+            g.closePath();
+            g.fillStyle = '#6a8888';
+            g.fill();
+            g.strokeStyle = '#d5dec3';
+            g.lineWidth = 1.2;
+            g.stroke();
+            g.fillStyle = '#ece2b0';
+            g.fillRect(18, -5 + lift, 7, 2);
+            g.fillRect(22, -8 + lift, 6, 2);
+            g.fillRect(12, 1, 7, 2);
+            g.restore();
+        }
+    }
+    if (forms.includes('muspel')) {
+        g.fillStyle = '#673a2d';
+        g.beginPath();
+        g.ellipse(0, 16, 18, 5, 0, 0, Math.PI * 2);
+        g.fill();
+        for (const side of [-1, 1]) {
+            g.save();
+            g.scale(side, 1);
+            g.beginPath();
+            g.moveTo(8, -11);
+            g.lineTo(13, -25);
+            g.lineTo(14, -16);
+            g.lineTo(19, -20);
+            g.lineTo(17, -12);
+            g.lineTo(12, -7);
+            g.closePath();
+            g.fillStyle = '#ba623d';
+            g.fill();
+            g.strokeStyle = '#f4a76b';
+            g.lineWidth = 1.2;
+            g.stroke();
+            g.restore();
+        }
+    }
+    g.restore();
+}

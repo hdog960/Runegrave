@@ -6,6 +6,7 @@ import { ELEMENTAL_RELICS } from './elementalRelics.js';
 import { ELEMENT_RULES, isElement } from '../combat/elements.js';
 import { PROJECTILE_LIMITS, isProjectileRule } from '../combat/projectileRules.js';
 import { PROJECTILE_RELICS } from './projectileRelics.js';
+import { FORM_TAGS, isTransformation } from './transformations.js';
 export const RELIC_ART_IDS = ['wyrd-fang', 'skald-drum', 'storm-feather', 'hugin-lens', 'ash-anchor', 'shieldroot', 'eir-thread', 'raven-hoard'];
 const FIRST_FLOOR_POOLS = ['first-soul', 'rootvault', 'hoard'];
 export const RELIC_SOURCES = ['treasure', 'boss', 'shop', 'secret', 'divine', 'covenant', 'specialty'];
@@ -28,7 +29,7 @@ export function createRelicRegistry(definitions, actives = []) {
     });
     assertUniqueIds(ids);
     const items = Object.freeze(definitions.map(definition => {
-        const { id, name, rune, description, quality, rarity, pools, visuals, modifiers, hooks, eligibility, infusions, projectiles } = definition;
+        const { id, name, rune, description, quality, rarity, pools, visuals, modifiers, hooks, eligibility, infusions, projectiles, forms } = definition;
         if (![name, rune, description, visuals?.pedestal].every(text) || !RELIC_ART_IDS.includes(visuals.crest) ||
             (visuals.custom ? (!RELIC_FORMS.includes(visuals.custom.form) || !/^#[0-9a-f]{6}$/i.test(visuals.custom.color)) :
                 (!visuals.mark || !visualMarks.includes(visuals.mark)))) {
@@ -48,6 +49,9 @@ export function createRelicRegistry(definitions, actives = []) {
             projectiles.some(rule => !isProjectileRule(rule.kind) || !Number.isSafeInteger(rule.amount) ||
                 rule.amount < 1 || rule.amount > PROJECTILE_LIMITS[rule.kind])))
             throw new Error(`Invalid projectile rule on relic ${id}`);
+        if (forms && (new Set(forms).size !== forms.length || forms.some(form => !isTransformation(form)))) {
+            throw new Error(`Invalid transformation tag on relic ${id}`);
+        }
         if (eligibility && ((eligibility.minFloor !== undefined && (!Number.isInteger(eligibility.minFloor) || eligibility.minFloor < 1 || eligibility.minFloor > 10)) ||
             (eligibility.character !== undefined && !isCharacter(eligibility.character)) ||
             (eligibility.veteran !== undefined && typeof eligibility.veteran !== 'boolean') ||
@@ -70,6 +74,7 @@ export function createRelicRegistry(definitions, actives = []) {
             eligibility: eligibility && Object.freeze({ ...eligibility }),
             infusions: infusions && Object.freeze(infusions.map(infusion => Object.freeze({ ...infusion }))),
             projectiles: projectiles && Object.freeze(projectiles.map(rule => Object.freeze({ ...rule }))),
+            forms: forms && Object.freeze([...forms]),
             modifiers: Object.freeze(modifiers.map(modifier => Object.freeze({ ...modifier }))),
             hooks: Object.freeze(hooks.map(hook => Object.freeze({ ...hook }))) });
     }));
@@ -102,7 +107,7 @@ export function createRelicRegistry(definitions, actives = []) {
     return Object.freeze({ items, activeItems, get: (id) => byId.get(id), require: requireRelic, requireActive,
         forPool: (pool) => pools.get(pool) ?? [] });
 }
-export const RELIC_REGISTRY = createRelicRegistry([
+const PASSIVE_RELICS = [
     { id: 'wyrd-fang', name: 'Wyrd Fang', rune: 'ᚦ', description: '+1 Soulbolt damage', quality: 2, rarity: 'common', pools: FIRST_FLOOR_POOLS,
         visuals: { crest: 'wyrd-fang', mark: 'fang', pedestal: 'DMG +1' }, modifiers: [{ stat: 'damage', operation: 'add', value: 1 }], hooks: [] },
     { id: 'skald-drum', name: 'Skald Drum', rune: 'ᚱ', description: '20% faster Soulbolt cadence', quality: 2, rarity: 'common', pools: FIRST_FLOOR_POOLS,
@@ -123,7 +128,8 @@ export const RELIC_REGISTRY = createRelicRegistry([
     ...SOURCE_RELICS,
     ...ELEMENTAL_RELICS,
     ...PROJECTILE_RELICS
-], [
+];
+export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic => ({ ...relic, forms: FORM_TAGS[relic.id] })), [
     { id: 'ward-knot', name: 'Ward Knot', rune: 'ᛉ', description: 'Gain one Spirit Heart', color: '#8dd8d7', cost: 2,
         effect: { kind: 'ward', units: 2 } },
     { id: 'thunder-stone', name: 'Thunder Stone', rune: 'ᚦ', description: 'Blast nearby enemies with a lightning pulse', color: '#e7c383', cost: 3,

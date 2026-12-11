@@ -22,6 +22,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.24 Floor curses and blessings | Implemented and locally verified | Four curses, two blessings, a pause-menu chart, and an exterior floor-condition label. Chromium checked the veiled chart and completed the campaign. 389 Node tests passed. |
 | v0.25 Elemental status framework | Implemented and locally verified | Seven elemental relics, timed statuses, enemy resistances, combustion and frost shatter, 394 passing tests, and a complete Chromium run with live Lightning and Spectral effects. |
 | v0.26 Combinatorial combat event engine | Implemented and locally verified | Eight projectile rules and eight authored relics. 401 Node tests passed. Two complete Chromium runs exercised distinct combinations of live projectile rules. |
+| v0.27 Transformations | Implemented and locally verified | Child of Muspelheim and Valkyrie’s Ascension each require three matching relics. A full Chromium run showed both forms, and all 406 Node tests passed. |
 
 ## Open qualification
 

@@ -1,3 +1,8 @@
+## v0.27.0 — Transformations
+
+- 406 Node tests passed without skips. Coverage checks unique tag counting, compatible forms, inventory restore, flight collision and ember immunity, and one-time damage from each wake spot.
+- Chromium completed `form-8` with both forms active. Normal input moved the hero over an actual chamber stone, and the moving hero generated ember wakes in combat. Viewport and offline audits passed.
+
 ## v0.26.0 — Soulbolt rule combinations
 
 - 401 Node tests passed without skips. Coverage checks the eight rule families, acquisition-order independence, per-target pierce, returning hits, real wall reflection, instant beam collision, charge release, and bounded split recursion under sustained fire.

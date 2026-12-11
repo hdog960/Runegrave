@@ -68,7 +68,7 @@ export class EmberTrial {
         this.recompute();
     }
     get state() { return { seconds: this.seconds, contacts: this.contacts, healEvents: this.healEvents, shrineReady: this.shrine.ready }; }
-    step(dt, hero, health) {
+    step(dt, hero, health, airborne = false) {
         if (!Number.isFinite(dt) || dt <= 0 || dt > 1 / 30)
             throw new RangeError('Hazards require a bounded fixed tick');
         if (health.state.dead)
@@ -82,7 +82,7 @@ export class EmberTrial {
         }
         let damage = null, source = null;
         for (const pad of this.pads) {
-            if (touchesActiveEmber(pad, hero)) {
+            if (!airborne && touchesActiveEmber(pad, hero)) {
                 damage = health.hurt(1, pad.id);
                 source = pad.id;
                 if (damage === 'hurt' || damage === 'dead')

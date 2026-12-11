@@ -10,6 +10,7 @@ import { DEPTH_ENEMIES, isDepthEnemy, type DepthEnemy, type DepthEnemyId } from 
 import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt, type BossAttack, type BossDefinition, type BossId } from '../content/bossCatalog.js';
 import { ENEMY_RANKS, isEnemyRank, type EnemyRank } from './enemyRanks.js';
 import { ASH_DASH, predictiveAim } from './enemyTactics.js';
+import { EMBER_WAKE_RADIUS } from '../run/transformations.js';
 import { applyInfusions, createElementalState, elementalSpeed, isCharmed, spendSpectralMark, tickElements,
   type ElementalState, type Infusion } from '../combat/elements.js';
 
@@ -248,17 +249,17 @@ export class HostileEncounter {
     if(this.state!=='locked')return null;
     for(const e of this.enemies){
       if(!e.alive||ignored?.has(e.id)||e.state==='hidden'||MAG(e,p)>e.radius+boltRadius)continue;
-      const spectral=spendSpectralMark(e.elements);
-      if(!infusions.length)this.damageEnemy(e,damage+spectral,impactDirection);
-      else{
-        const state=e.elements??=createElementalState();
-        const reaction=applyInfusions(state,infusions,e.variant??e.bossId??e.kind,e.kind==='warden');
-        this.damageEnemy(e,damage+spectral+reaction.reactionDamage,impactDirection);
-        if(reaction.arc)this.arcLightning(e);
-      }
+      this.infusedHit(e,damage+spendSpectralMark(e.elements),impactDirection,infusions);
       return e.id;
     }
     return null;
+  }
+  private infusedHit(enemy:Enemy,damage:number,dir:Vec2,infusions:readonly Infusion[]):void {
+    if(!infusions.length){this.damageEnemy(enemy,damage,dir);return;}
+    const state=enemy.elements??=createElementalState();
+    const reaction=applyInfusions(state,infusions,enemy.variant??enemy.bossId??enemy.kind,enemy.kind==='warden');
+    this.damageEnemy(enemy,damage+reaction.reactionDamage,dir);
+    if(reaction.arc)this.arcLightning(enemy);
   }
   private arcLightning(origin:Enemy):void {
     const neighbors=this.enemies.filter(enemy=>enemy!==origin&&enemy.alive&&enemy.state!=='hidden'&&
@@ -274,12 +275,13 @@ export class HostileEncounter {
   blast(origin:Vec2):number {return this.damageArea(origin,RUNE_BOMB_RADIUS,RUNE_BOMB_DAMAGE);}
   cursePulse(origin:Vec2,charges:number):number {return this.damageArea(origin,CURSE_PULSE_RADIUS,2*charges);}
   shockwave(origin:Vec2,radius:number,damage:number):number {return this.damageArea(origin,radius,damage);}
-  private damageArea(origin:Vec2,radius:number,damage:number):number {
+  scorchWake(origin:Vec2):number{return this.damageArea(origin,EMBER_WAKE_RADIUS,1.25,[{element:'fire',stacks:1}]);}
+  private damageArea(origin:Vec2,radius:number,damage:number,infusions:readonly Infusion[]=[]):number {
     if(this.state!=='locked')return 0;
     let hit=0;
     for(const enemy of this.enemies){
       if(!enemy.alive||enemy.state==='hidden'||!withinRuneBlast(this.world,origin,enemy,radius))continue;
-      this.damageEnemy(enemy,damage,norm(enemy.x-origin.x,enemy.y-origin.y));
+      this.infusedHit(enemy,damage,norm(enemy.x-origin.x,enemy.y-origin.y),infusions);
       hit++;
     }
     return hit;

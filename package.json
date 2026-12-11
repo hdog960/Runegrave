@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.26 combinatorial Soulbolt rules",
+  "description": "RUNEGRAVE v0.27 relic-set transformations",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
