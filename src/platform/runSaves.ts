@@ -1,5 +1,6 @@
 import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
+import type { PlayableRealmId } from '../content/realmCatalog.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
 
 export const RUN_SAVE_SCHEMA=2;
@@ -11,15 +12,17 @@ const PROFILE_KEY='local';
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>;
-  challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>}>;
+  challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>;
+  realmVictories?:Readonly<Partial<Record<PlayableRealmId,string>>>}>;
 export const EMPTY_PROGRESS:PermanentProgress={victories:{}};
 export class SaveConflictError extends Error {
   constructor(){super('Another tab updated this run');this.name='SaveConflictError';}
 }
 
-export function runSlot(seed:string|undefined,character:CharacterId='wayfarer',challenge?:ChallengeId):string {
+export function runSlot(seed:string|undefined,character:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId):string {
   if(challenge)return `challenge:${challenge}:${character}`;
   const key=seed?`seed:${seed}`:'main';
+  if(realm)return `realm:${realm}:${character}:${key}`;
   return character==='wayfarer'?key:`hero:${character}:${key}`;
 }
 export function openRunDatabase():Promise<IDBDatabase> {
@@ -73,6 +76,12 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
         const existing=profiles.get(PROFILE_KEY);
         existing.onsuccess=()=>{
           const profile:PermanentProgress=existing.result??EMPTY_PROGRESS;
+          const realm=snapshot.realm;
+          if(realm){
+            if(!profile.realmVictories?.[realm])profiles.put({...profile,
+              realmVictories:{...profile.realmVictories,[realm]:snapshot.attempt}},PROFILE_KEY);
+            return;
+          }
           const challenge=snapshot.challenge;
           if(challenge){
             if(!profile.challengeVictories?.[challenge])profiles.put({...profile,

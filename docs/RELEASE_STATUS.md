@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.31.0 — Niflheim
+
+The pause menu opens an eight-chamber Niflheim descent. The frozen halls have two floor curses, timed frost traps that slow movement, three new frost enemies, and the Rime Thegn and Mist Idol guardians. Niflheim records victories and save slots separately from Midgard.
+
 ## v0.30.0 — Midgard art overhaul
 
 Seeded Midgard uses different architecture, materials, and room details for burial halls, grove ruins, and forges. Physical stonework and roots render from the same geometry used by movement and Soulbolts. The First Soul route retains its original illustrated chambers.

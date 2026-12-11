@@ -22,7 +22,11 @@ export const DEPTH_ENEMIES = {
     'tarn-warden': { label: 'TARN WARDEN', family: 'sentinel', hp: 9, radius: 12, speed: 15, cost: 4, movement: 'chase', action: 'ward', windup: 1.12, cooldown: 1.58, shotSpeed: 136, angles: [-.44, 0, .44], ink: '#c6d5ad', body: '#4e5d4f' },
     'sable-loom': { label: 'SABLE LOOM', family: 'shade', hp: 8, radius: 10, speed: 17, cost: 4, movement: 'retreat', action: 'summon', windup: 1.04, cooldown: 2.24, shotSpeed: 100, angles: [0], summon: 'cairn-crow', ink: '#d4b7e2', body: '#5d4b69' },
     'root-mender': { label: 'ROOT MENDER', family: 'wisp', hp: 6, radius: 8, speed: 30, cost: 3, movement: 'orbit', action: 'heal', windup: 1.02, cooldown: 2.35, shotSpeed: 79, angles: [-1.0, 1.0], healing: 4, ink: '#bbdaa0', body: '#49583d' },
-    'oath-leech': { label: 'OATH LEECH', family: 'draugr', hp: 7, radius: 8, speed: 44, cost: 3, movement: 'chase', action: 'drain', windup: .85, cooldown: 1.55, shotSpeed: 146, angles: [0], healing: 3, ink: '#dd9cbd', body: '#63465c' }
+    'oath-leech': { label: 'OATH LEECH', family: 'draugr', hp: 7, radius: 8, speed: 44, cost: 3, movement: 'chase', action: 'drain', windup: .85, cooldown: 1.55, shotSpeed: 146, angles: [0], healing: 3, ink: '#dd9cbd', body: '#63465c' },
+    'frost-wolf': { label: 'FROST WOLF', family: 'charger', hp: 7, radius: 9, speed: 46, cost: 3, movement: 'chase', action: 'dash', windup: .76, cooldown: 1.3, shotSpeed: 122, angles: [-.64, 0, .64], dashSpeed: 164, ink: '#c3e9ec', body: '#4d6575' },
+    'icicle-sower': { label: 'ICICLE SOWER', family: 'archer', hp: 6, radius: 8, speed: 18, cost: 3, movement: 'retreat', action: 'predict', windup: 1.05, cooldown: 1.36, shotSpeed: 173, angles: [-.27, 0, .27], retreatDistance: 100, ink: '#acd8ee', body: '#3d5e73' },
+    'mist-binder': { label: 'MIST BINDER', family: 'shade', hp: 8, radius: 10, speed: 20, cost: 4, movement: 'orbit', action: 'echo', windup: 1.07, cooldown: 1.86, shotSpeed: 72, angles: [-.51, 0, .51, Math.PI], ink: '#d5e2f0', body: '#59677e' }
 };
 export const isDepthEnemy = (value) => typeof value === 'string' && Object.hasOwn(DEPTH_ENEMIES, value);
+export const NIFLHEIM_ENEMY_IDS = ['frost-wolf', 'icicle-sower', 'mist-binder'];
 export const depthShotOffsets = (definition, cast = 0) => definition.action === 'echo' && cast > 0 ? definition.angles.map(angle => angle + .29) : definition.angles;

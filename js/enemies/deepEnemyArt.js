@@ -26,7 +26,10 @@ const MASKS = {
     'tarn-warden': ['.sssssss.', '.scccccs.', '.sfcfcfs.', '.sccsccs.', 'ssssctsss', 'sccscts.s', 'sccsccs..', 'ssss.ss..'],
     'sable-loom': ['t.......t', 'st..s..ts', '.sfsfst..', '..scccs..', '.sctctcs.', 'stcsctcts', 'ts.s.s.st', 's..s.s..s'],
     'root-mender': ['..s.t.s..', '...sts...', '..sctcs..', '..scfcs..', '.sctctcs.', 'sctccctcs', '.sctctcs.', '..s..ss..'],
-    'oath-leech': ['...ss....', '..sccss..', '.sftcfts.', '.sctftcs.', 'sccstcccs', '.scccccs.', '..sctcs..', '...s.s...']
+    'oath-leech': ['...ss....', '..sccss..', '.sftcfts.', '.sctftcs.', 'sccstcccs', '.scccccs.', '..sctcs..', '...s.s...'],
+    'frost-wolf': ['......s.s', '...s..sfs', '..sftsfss', 'sscccccts', '.scccccss', '..scsscs.', '..ss..ss.', '.s.....s.'],
+    'icicle-sower': ['....t..t.', '...tft.t.', '..ttcttt.', '..stftts.', '.sccsttts', '..scccts.', '..sctcs..', '.ss...ss.'],
+    'mist-binder': ['.s.....s.', '..sctcs..', '.sccfccs.', 'sctcfccts', 'sccctcccs', '.sccsccs.', '.st...ts.', 'ss.....ss']
 };
 export function paintDepthEnemy(g, enemy, time, reduced) {
     if (!enemy.variant)

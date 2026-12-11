@@ -2,7 +2,7 @@ import { rngStream } from '../core/rng.js';
 
 type FloorCondition=Readonly<{
   kind:'neutral'|'curse'|'blessing';label:string;description:string;
-  hideMap?:boolean;hideRelics?:boolean;mist?:number;emberRate?:number;heal?:number;silver?:number;
+  hideMap?:boolean;hideRelics?:boolean;mist?:number;emberRate?:number;heal?:number;silver?:number;frostRate?:number;
 }>;
 export const FLOOR_CONDITIONS = {
   calm:{kind:'neutral',label:'VITAL THREAD',description:'This floor has no curse or blessing.'},
@@ -11,7 +11,9 @@ export const FLOOR_CONDITIONS = {
   'blind-runes':{kind:'curse',label:'BLIND RUNES',description:'Unclaimed relics stay unidentified until you bind them.',hideRelics:true},
   'restless-embers':{kind:'curse',label:'RESTLESS EMBERS',description:'Ember pads cycle faster through their warnings and attacks.',emberRate:1.55},
   'eir-mercy':{kind:'blessing',label:'EIR’S MERCY',description:'Restore half a Heart when combat clears.',heal:1},
-  'fehu-favor':{kind:'blessing',label:'FEHU’S FAVOR',description:'Receive two silver when combat clears.',silver:2}
+  'fehu-favor':{kind:'blessing',label:'FEHU’S FAVOR',description:'Receive two silver when combat clears.',silver:2},
+  whiteout:{kind:'curse',label:'WHITEOUT',description:'A dense veil dims distant ice and masonry.',mist:.58},
+  'black-ice':{kind:'curse',label:'BLACK ICE',description:'Frost traps cycle faster through warnings and freezing pulses.',frostRate:1.43}
 } as const satisfies Record<string,FloorCondition>;
 export type FloorConditionId=keyof typeof FLOOR_CONDITIONS;
 const CONDITION_DRAW:readonly FloorConditionId[]=[
@@ -20,4 +22,7 @@ const CONDITION_DRAW:readonly FloorConditionId[]=[
 
 export const selectFloorCondition=(floorSeed:string):FloorConditionId=>
   CONDITION_DRAW[rngStream(floorSeed,'descent:conditions').int(CONDITION_DRAW.length)]!;
+const NIFLHEIM_CONDITIONS=['whiteout','black-ice','eir-mercy','calm'] as const;
+export const selectNiflheimCondition=(floorSeed:string):FloorConditionId=>
+  NIFLHEIM_CONDITIONS[rngStream(floorSeed,'niflheim:conditions').int(NIFLHEIM_CONDITIONS.length)]!;
 export const floorCondition=(id:FloorConditionId='calm'):FloorCondition=>FLOOR_CONDITIONS[id];

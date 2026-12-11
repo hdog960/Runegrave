@@ -1,5 +1,6 @@
 import { availableCharacters, type CharacterId } from '../content/characters.js';
 import { isChallenge, type ChallengeId } from '../content/challenges.js';
+import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
 
@@ -16,7 +17,7 @@ export function decodeRunBackup(value:unknown):RunSnapshot|undefined {
   return record(value)&&value.schema===RUN_SAVE_SCHEMA?parseRunSnapshot(value.run):undefined;
 }
 
-export async function startRunSaves(seed:string|undefined,requested:CharacterId='wayfarer',challenge?:ChallengeId){
+export async function startRunSaves(seed:string|undefined,requested:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId){
   const panel=document.querySelector<HTMLElement>('#run-save-panel');
   if(panel)panel.hidden=false;
   let unlocked=availableCharacters({});
@@ -35,15 +36,16 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     unlocked=unlockedFrom(starting.progress);
     challenges=challengesFrom(starting.progress);
     character=unlocked.includes(requested)?requested:'wayfarer';
-    slot=runSlot(seed,character,challenge);
-    const {run,progress}=character==='wayfarer'&&!challenge?starting:await readRun(db,slot);
+    slot=runSlot(seed,character,challenge,realm);
+    const {run,progress}=character==='wayfarer'&&!challenge&&!realm?starting:await readRun(db,slot);
     progressCount=Object.keys(progress.victories??{}).length;
     if(run){
       revision=Number.isSafeInteger(run.revision)&&run.revision>=1?run.revision:0;
       if(run.schema===RUN_SAVE_SCHEMA){
         const matching=(value:unknown)=>{
           const snapshot=parseRunSnapshot(value);
-          return snapshot&&(snapshot.character??'wayfarer')===character&&snapshot.challenge===challenge?snapshot:undefined;
+          return snapshot&&(snapshot.character??'wayfarer')===character&&snapshot.challenge===challenge&&
+            snapshot.realm===realm?snapshot:undefined;
         };
         restore=matching(run.current);
         if(!restore){
@@ -123,7 +125,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         if(file.size>MAX_EXPORT_BYTES)throw new Error('File is too large');
         const snapshot=decodeRunBackup(JSON.parse(await file.text()));
         if(!snapshot||seed&&snapshot.seed!==seed||(snapshot.character??'wayfarer')!==character||
-          snapshot.challenge!==challenge)throw new Error('Invalid run or a different replay seed');
+          snapshot.challenge!==challenge||snapshot.realm!==realm)throw new Error('Invalid run or a different replay seed');
         await save();
         if(!controls?.restore(snapshot))throw new Error('The snapshot does not match play state');
         const result=await save(true);

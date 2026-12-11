@@ -76,6 +76,18 @@ const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[]
       '...sccsscccs...','..sccfcfcfccs..','.scccfcfcfcccs.','.sccfcsfcfcsccs',
       'sccfcccscccfccs','scscfcccccsccss','sssccscsccscsss','..sscssscsss...','....sssssss....'],
     stone:'#2e243a',body:'#5e5376',glow:'#ddc1f2'
+  },
+  'rime-thegn':{
+    rows:['..s......s.....','..sc.....cs....','...scs.ssccs...','...scsscccs....','....sfcfcfs....',
+      '...sccfffccs.s.','..scccsccscsss.','.sscccsccccccs.','ssccfccccfccss.','.sccccscccccs..',
+      '...sccscsccs...','...sccsssccs...','...scs...scs...','...sss...sss...'],
+    stone:'#1d3042',body:'#54788e',glow:'#bdedf0'
+  },
+  'mist-idol':{
+    rows:['......s.s......','.....scfcs.....','....sccfccs....','...sccsfsccs...',
+      '..scccfffcccs..','..scfcfffcfcs..','.scccfsfsfcccs.','..scscccscscs..',
+      '..sccfcfcfccs..','...scccccccs...','..sccscccsccs..','.scccssssscccs.','ssssscccsssssss','....sssssss....'],
+    stone:'#263644',body:'#5c7885',glow:'#e1eaf8'
   }
 };
 

@@ -13,7 +13,7 @@ const saveText = (text) => {
 export function decodeRunBackup(value) {
     return record(value) && value.schema === RUN_SAVE_SCHEMA ? parseRunSnapshot(value.run) : undefined;
 }
-export async function startRunSaves(seed, requested = 'wayfarer', challenge) {
+export async function startRunSaves(seed, requested = 'wayfarer', challenge, realm) {
     const panel = document.querySelector('#run-save-panel');
     if (panel)
         panel.hidden = false;
@@ -33,15 +33,16 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge) {
         unlocked = unlockedFrom(starting.progress);
         challenges = challengesFrom(starting.progress);
         character = unlocked.includes(requested) ? requested : 'wayfarer';
-        slot = runSlot(seed, character, challenge);
-        const { run, progress } = character === 'wayfarer' && !challenge ? starting : await readRun(db, slot);
+        slot = runSlot(seed, character, challenge, realm);
+        const { run, progress } = character === 'wayfarer' && !challenge && !realm ? starting : await readRun(db, slot);
         progressCount = Object.keys(progress.victories ?? {}).length;
         if (run) {
             revision = Number.isSafeInteger(run.revision) && run.revision >= 1 ? run.revision : 0;
             if (run.schema === RUN_SAVE_SCHEMA) {
                 const matching = (value) => {
                     const snapshot = parseRunSnapshot(value);
-                    return snapshot && (snapshot.character ?? 'wayfarer') === character && snapshot.challenge === challenge ? snapshot : undefined;
+                    return snapshot && (snapshot.character ?? 'wayfarer') === character && snapshot.challenge === challenge &&
+                        snapshot.realm === realm ? snapshot : undefined;
                 };
                 restore = matching(run.current);
                 if (!restore) {
@@ -139,7 +140,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge) {
                     throw new Error('File is too large');
                 const snapshot = decodeRunBackup(JSON.parse(await file.text()));
                 if (!snapshot || seed && snapshot.seed !== seed || (snapshot.character ?? 'wayfarer') !== character ||
-                    snapshot.challenge !== challenge)
+                    snapshot.challenge !== challenge || snapshot.realm !== realm)
                     throw new Error('Invalid run or a different replay seed');
                 await save();
                 if (!controls?.restore(snapshot))

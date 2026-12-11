@@ -1,6 +1,7 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
 import { CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
+import { isPlayableRealm } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, GUARD_COOLDOWN } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
@@ -8,6 +9,7 @@ import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES } from '../enemies/encounters.js';
 import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
+import { FROST_DURATION } from '../health/frost.js';
 import { CAMPAIGN_FLOORS } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, FLOOR_GENERATION } from './floorGraph.js';
@@ -136,6 +138,10 @@ export function parseRunSnapshot(value) {
             return;
         if (value.challenge !== undefined && !isChallenge(value.challenge))
             return;
+        if (value.realm !== undefined && (!isPlayableRealm(value.realm) || value.challenge !== undefined))
+            return;
+        if (value.frost !== undefined && !finite(value.frost, 0, value.realm ? FROST_DURATION : 0))
+            return;
         const generation = value.generation ?? 1;
         if (generation !== 1 && generation !== FLOOR_GENERATION)
             return;
@@ -159,7 +165,7 @@ export function parseRunSnapshot(value) {
         const floorNumber = value.floorNumber ?? 1;
         if (!whole(floorNumber, 1, CAMPAIGN_FLOORS))
             return;
-        const floor = createFloorGraph(value.seed, floorNumber, value.challenge, generation);
+        const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation);
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;

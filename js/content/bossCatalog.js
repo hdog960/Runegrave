@@ -122,11 +122,44 @@ export const BOSS_CATALOG = {
                         shots: volley([0], 175, 2), followup: { delay: .41, shots: volley([-.63, -.26, .26, .63], 139) } }
                 ] }
         ]
+    },
+    'rime-thegn': {
+        name: 'Rime Thegn', short: 'RIME THEGN', hp: 43, radius: 19, reward: { silver: 19, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 20, attacks: [
+                    { id: 'thegn-axehead', label: 'ICE AXE', aim: 'lead', windup: 1.08, recovery: .46, cooldown: .9,
+                        shots: [...volley([0], 171, 2), ...volley([-.54, .54], 88)] },
+                    { id: 'thegn-hook', label: 'RIME HOOK', aim: 'player', windup: .96, recovery: .50, cooldown: 1.03,
+                        shots: volley([-.72, -.33, .33, .72], 126) }
+                ] },
+            { maxHealth: .49, speed: 31, attacks: [
+                    { id: 'thegn-splinters', label: 'FROST SPLINTERS', aim: 'player', windup: .87, recovery: .41, cooldown: .83,
+                        shots: volley([-.18, 0, .18], 157, 2), followup: { delay: .43, shots: ring(6, Math.PI / 6, 97) } }
+                ] }
+        ]
+    },
+    'mist-idol': {
+        name: 'Mist Idol', short: 'MIST IDOL', hp: 38, radius: 19, reward: { silver: 18, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 9, attacks: [
+                    { id: 'idol-halo', label: 'ICE HALO', aim: 'room', windup: 1.12, recovery: .49, cooldown: 1.02,
+                        shots: ring(7, Math.PI / 7, 103), followup: { delay: .41, shots: ring(7, 0, 84) } }
+                ] },
+            { maxHealth: .58, speed: 15, attacks: [
+                    { id: 'idol-eye', label: 'IDOL’S EYE', aim: 'lead', windup: .96, recovery: .51, cooldown: .85,
+                        shots: [...volley([0], 184, 2), ...volley([-.25, .25], 108)] }
+                ] },
+            { maxHealth: .28, speed: 21, attacks: [
+                    { id: 'idol-parting-mist', label: 'PARTING MIST', aim: 'player', windup: .84, recovery: .37, cooldown: .86,
+                        shots: volley([-.9, -.6, -.3, 0, .3, .6, .9], 123), followup: { delay: .37, shots: volley([-.18, .18], 169) } }
+                ] }
+        ]
     }
 };
 export const BOSS_IDS = Object.keys(BOSS_CATALOG);
 export const DEFAULT_BOSS = 'rootbound-warden';
 export const ROOTVAULT_BOSSES = ['rootbound-warden', 'cinder-jarl', 'barrow-bell', 'fen-oath', 'winter-cairn', 'forge-marshal', 'cairn-seer'];
+export const NIFLHEIM_BOSSES = ['rime-thegn', 'mist-idol'];
 export const bossVolley = (attack, followup = false) => followup && attack.followup ? attack.followup.shots : attack.shots;
 export function bossPhaseAt(healthRatio, definition) {
     return definition.phases.reduce((current, phase, index) => healthRatio <= phase.maxHealth ? index + 1 : current, 1);

@@ -1,4 +1,4 @@
-import { ROOTVAULT_BOSSES, type BossId } from '../content/bossCatalog.js';
+import { NIFLHEIM_BOSSES, ROOTVAULT_BOSSES, type BossId } from '../content/bossCatalog.js';
 import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicSource } from '../content/relicRegistry.js';
@@ -7,9 +7,11 @@ import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeo
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
 import { campaignFloorSeed } from './campaign.js';
-import { selectFloorCondition, type FloorConditionId } from './floorConditions.js';
-import { challengeDefinition, type ChallengeId } from '../content/challenges.js';
+import { selectFloorCondition, selectNiflheimCondition, type FloorConditionId } from './floorConditions.js';
+import { challengeDefinition, isChallenge, type ChallengeId } from '../content/challenges.js';
+import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
 import { createChallengeFloor } from './challengeFloor.js';
+import { NIFLHEIM_ENCOUNTERS } from './niflheimChambers.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
@@ -46,6 +48,7 @@ export type FloorGraph = Readonly<{
   number: number;
   condition:FloorConditionId;
   challenge?:ChallengeId;
+  realm?:PlayableRealmId;
   start: string;
   boss: string;
   rooms: Readonly<Record<string, FloorRoom>>;
@@ -74,15 +77,18 @@ function shuffle<T>(values: readonly T[], rng: SeededRng): T[] {
   return result;
 }
 
-export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId,generation:FloorGeneration=FLOOR_GENERATION): FloorGraph {
+export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|PlayableRealmId,generation:FloorGeneration=FLOOR_GENERATION): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
-  if(challenge){
-    if(number!==1||seed!==challengeDefinition(challenge).seed)throw new RangeError('Invalid challenge floor');
-    return createChallengeFloor(challenge);
+  if(isChallenge(scenario)){
+    if(number!==1||seed!==challengeDefinition(scenario).seed)throw new RangeError('Invalid challenge floor');
+    return createChallengeFloor(scenario);
   }
-  const floorSeed=campaignFloorSeed(seed,number);
+  const realm=isPlayableRealm(scenario)?scenario:undefined;
+  if(scenario&&(!realm||number!==1))throw new RangeError('Invalid realm floor');
+  const floorSeed=realm?`${seed}::${realm}`:campaignFloorSeed(seed,number);
   const layout = rngStream(floorSeed, 'descent:layout');
-  const encounters = [...(number===1?FIRST_SOUL_ROOMS:generation===1?ASHEN_ENCOUNTERS.slice(0,10):ASHEN_ENCOUNTERS)];
+  const encounters = [...(realm?NIFLHEIM_ENCOUNTERS:number===1?FIRST_SOUL_ROOMS:
+    generation===1?ASHEN_ENCOUNTERS.slice(0,10):ASHEN_ENCOUNTERS)];
   const encounterStream = rngStream(floorSeed, 'descent:encounters');
   const geometryStream = rngStream(floorSeed, 'descent:chambers');
   const geometries = [...ROOM_GEOMETRY_IDS];
@@ -124,7 +130,8 @@ export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId,ge
   }
   const boss = previous;
   const expansion=rngStream(floorSeed,'descent:boss-alt').int(12);
-  const bossId=number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
+  const bossId=realm?NIFLHEIM_BOSSES[rngStream(floorSeed,'niflheim:boss').int(NIFLHEIM_BOSSES.length)]!:
+    number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
     ROOTVAULT_BOSSES[rngStream(floorSeed,'descent:boss').int(3)]!):'ash-vowguard';
 
   // At least the topmost or bottommost combat room has a free outer edge.
@@ -154,7 +161,7 @@ export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId,ge
     let encounter: FirstRoom | undefined;
     let geometry: RoomGeometryId | undefined;
     if (room.kind === 'combat') {
-      encounter = selectEncounter(encounters, room.depth+(number===2?2:0), encounterStream);
+      encounter = selectEncounter(encounters, room.depth+(number===2||realm?2:0), encounterStream);
       const choices = room.depth <= 2 ? geometries.filter(id => !ROOM_VARIANTS[id].sockets.length) : geometries;
       geometry = pickWeighted(choices, id => ROOM_VARIANTS[id].weight, geometryStream);
       geometries.splice(geometries.indexOf(geometry), 1);
@@ -171,5 +178,6 @@ export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId,ge
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
       geometry, configuration:configuration?.id, relic, rank, relicSource, shopAdjustment,boss:room===boss?bossId:undefined});
   }
-  return Object.freeze({ seed, number, condition:selectFloorCondition(floorSeed),start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
+  const condition=realm?selectNiflheimCondition(floorSeed):selectFloorCondition(floorSeed);
+  return Object.freeze({seed,number,realm,condition,start:start.id,boss:boss.id,rooms:Object.freeze(rooms)});
 }

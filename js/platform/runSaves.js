@@ -7,10 +7,12 @@ export const EMPTY_PROGRESS = { victories: {} };
 export class SaveConflictError extends Error {
     constructor() { super('Another tab updated this run'); this.name = 'SaveConflictError'; }
 }
-export function runSlot(seed, character = 'wayfarer', challenge) {
+export function runSlot(seed, character = 'wayfarer', challenge, realm) {
     if (challenge)
         return `challenge:${challenge}:${character}`;
     const key = seed ? `seed:${seed}` : 'main';
+    if (realm)
+        return `realm:${realm}:${character}:${key}`;
     return character === 'wayfarer' ? key : `hero:${character}:${key}`;
 }
 export function openRunDatabase() {
@@ -71,6 +73,13 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                 const existing = profiles.get(PROFILE_KEY);
                 existing.onsuccess = () => {
                     const profile = existing.result ?? EMPTY_PROGRESS;
+                    const realm = snapshot.realm;
+                    if (realm) {
+                        if (!profile.realmVictories?.[realm])
+                            profiles.put({ ...profile,
+                                realmVictories: { ...profile.realmVictories, [realm]: snapshot.attempt } }, PROFILE_KEY);
+                        return;
+                    }
                     const challenge = snapshot.challenge;
                     if (challenge) {
                         if (!profile.challengeVictories?.[challenge])

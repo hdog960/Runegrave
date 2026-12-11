@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.30 Midgard burial halls, grove ruins, and forges",
+  "description": "RUNEGRAVE v0.31 Niflheim descent and frost hazards",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

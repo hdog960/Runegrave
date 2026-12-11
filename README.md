@@ -1,3 +1,7 @@
+## v0.31.0 candidate — Niflheim
+
+Choose **Descend into Niflheim** from the pause menu. Active frost pads slow you down, so watch for their warning. The frozen descent ends against the Rime Thegn or Mist Idol and saves separately from Midgard.
+
 ## v0.30.0 candidate — Midgard environments
 
 Midgard’s burial halls, grove ruins, and forges have new stonework and carvings. The stones and roots you see correspond to the obstacles that block movement and Soulbolts.

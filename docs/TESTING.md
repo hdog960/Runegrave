@@ -1,3 +1,8 @@
+## v0.31.0 — Niflheim
+
+- 422 Node tests passed without skips. Coverage checks the separate frost encounter pool, both guardian seeds, safe trap placement, warnings and movement speed, and isolated save data.
+- Chromium completed two Niflheim runs using normal controls. Both encountered frost slowing and recorded separate victories, one against the Rime Thegn and one against the Mist Idol. The viewport and offline audits passed.
+
 ## v0.30.0 — Midgard environments
 
 - 418 Node tests passed without skips. Tests checked three art palettes, seeded variation, and the match between depicted stones and collision geometry.

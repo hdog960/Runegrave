@@ -31,6 +31,8 @@ import { TRANSFORMATIONS } from '../content/transformations.js';
 import { airborneWorld, EmberWake } from '../run/transformations.js';
 import { paintEmberWake, paintTransformation } from './transformationArt.js';
 import { challengeDefinition } from '../content/challenges.js';
+import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../health/frost.js';
+import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -84,12 +86,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let walking = ZERO, firing = false, world, combat, trial;
     let character = seeds?.character ?? 'wayfarer';
     const challengeId = seeds?.challenge;
+    const realmId = seeds?.realm;
+    const inNiflheim = realmId === 'niflheim';
+    const scenario = challengeId ?? realmId;
     let generation = FLOOR_GENERATION;
     const challenge = challengeId ? challengeDefinition(challengeId) : undefined;
-    const floorTotal = challenge ? 1 : CAMPAIGN_FLOORS;
+    const floorTotal = challenge || realmId ? 1 : CAMPAIGN_FLOORS;
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
     let donated = 0;
+    let frost = 0;
     const visited = new Set();
     let chartSignature = '';
     let archetype = CHARACTER_CATALOG[character];
@@ -123,7 +129,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let attempt = seeds ? newAttempt() : '';
     let pendingRestore = seeds?.saved;
     let restoringRun = false;
-    let floor = seeds && createFloorGraph(seeds.initial, 1, challengeId);
+    let floor = seeds && createFloorGraph(seeds.initial, 1, scenario);
     let floorRoom = floor?.rooms[floor.start];
     if (floor)
         visited.add(floor.start);
@@ -199,7 +205,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const woundInk = new WoundInk();
     const motionTrails = new MotionTrails();
     const score = document.querySelector('[data-combat-score]');
-    const createTrial = (roomWorld) => new EmberTrial(roomWorld, actor, combat?.targets ?? [], !challenge?.shrineLocked);
+    const createTrial = (roomWorld) => inNiflheim ? undefined :
+        new EmberTrial(roomWorld, actor, combat?.targets ?? [], !challenge?.shrineLocked);
     function attachCombat(nextWorld) {
         combat = new SoulboltCombat(nextWorld, actor, mode === 'practice');
         combat.setProfile(inventory.profile());
@@ -250,9 +257,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const form = forms[0];
         updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? 'BOTH FORMS BOUND' : TRANSFORMATIONS[form].short);
         const rules = floorRules();
-        updateText(conditionLabel, rules.label);
-        if (conditionLabel && conditionLabel.dataset.tone !== rules.kind)
-            conditionLabel.dataset.tone = rules.kind;
+        updateText(conditionLabel, frost > 0 ? 'FROST SLOWED' : rules.label);
+        const tone = frost > 0 ? 'curse' : rules.kind;
+        if (conditionLabel && conditionLabel.dataset.tone !== tone)
+            conditionLabel.dataset.tone = tone;
         if (floor && floorRoom) {
             setCanvasData('floorCondition', floor.condition);
             updateText(conditionDescription, rules.description);
@@ -337,13 +345,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('floorRoom', floorRoom.id);
             setCanvasData('floorNumber', String(floor.number));
             setCanvasData('challenge', challengeId ?? '');
+            setCanvasData('realm', realmId ?? 'midgard');
+            setCanvasData('frosted', String(frost > 0));
             updateText(floorNumberLabel, challenge ? 'CHALLENGE' : `FLOOR ${floor.number}/${floorTotal}`);
             setCanvasData('bossId', floorRoom.boss ?? '');
             setCanvasData('secretRevealed', String(revealedSecrets.size));
             setCanvasData('propHp', String(chamberProp?.hp ?? 0));
             setCanvasData('geometry', floorRoom.geometry ?? '');
             setCanvasData('roomShape', floorRoom.geometry ? ROOM_VARIANTS[floorRoom.geometry].shape : 'standard');
-            setCanvasData('midgardSite', midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind));
+            if (!inNiflheim)
+                setCanvasData('midgardSite', midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind));
             setCanvasData('roomWidth', world?.width.toFixed(2) ?? '');
             setCanvasData('roomHeight', world?.height.toFixed(2) ?? '');
             const { keys, bombs } = supplies.state;
@@ -448,7 +459,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(relicEffect, station?.hint ?? (price ? `${price} SILVER · ${description}` : description));
         }
         updateText(relicLine, `${relicCount} RELICS`);
-        updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? `MIDGARD · ${floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER'}` : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
+        const heading = mode === 'practice' ? (inNiflheim ? 'MIDGARD · FROZEN LANDING' : 'MIDGARD · ROOTVAULT ANTECHAMBER') :
+            mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` :
+                mode === 'treasure' ? `MIDGARD · ${floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER'}` :
+                    mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · DESCENT CLEARED';
+        updateText(floorLabel, inNiflheim ? heading.replace(/^MIDGARD/, 'NIFLHEIM') : heading);
         // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
         // a heart is actually damaged, healed, gained or reset.
         const heartSignature = `${hs.units}/${hs.maxUnits}`;
@@ -548,14 +563,19 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         else
             g.setTransform(metrics.pixelWidth / W, 0, 0, metrics.pixelHeight / H, 0, 0);
-        const site = floorRoom ? midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind) : undefined;
-        if (site)
-            paintMidgard(g, world, site, `${floor.seed}:${floor.number}:${floorRoom.id}`);
+        const site = floorRoom && !inNiflheim ? midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind) : undefined;
+        if (floorRoom) {
+            const signature = `${floor.seed}:${floor.number}:${floorRoom.id}`;
+            if (inNiflheim)
+                paintNiflheim(g, world, signature);
+            else
+                paintMidgard(g, world, site, signature);
+        }
         else
             paintSanctuary(g, W, H, time, currentRoom?.family || 'ROOT', roomIndex);
         const artwork = currentRoom?.artBaseId ? { ...currentRoom, id: currentRoom.artBaseId } : currentRoom;
         const artIndex = currentRoom ? (currentRoom.artBaseId ? Number(currentRoom.artBaseId.slice(-2)) - 1 : Number(currentRoom.id.slice(-2)) - 1) : 0;
-        if (!site && currentRoom && mode === 'crypt') {
+        if (!floorRoom && currentRoom && mode === 'crypt') {
             paintChronicleFloor(g, W, H, currentRoom.family, artIndex, reduced.matches);
             paintEddicCornice(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
             paintVaultDepth(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
@@ -573,15 +593,18 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             drawEmberTrial(g, trial, time);
         if (currentRoom && mode === 'crypt')
             paintChamberAmbience(g, W, H, time, currentRoom.family, roomIndex);
-        const rules = floorRules();
-        if (rules.mist) {
+        const opacity = floorRules().mist ?? (inNiflheim ? .29 : 0);
+        if (opacity) {
             const mist = g.createRadialGradient(actor.x, actor.y, 36, actor.x, actor.y, Math.max(W, H) * .7);
             mist.addColorStop(0, 'rgba(23,33,49,0)');
-            mist.addColorStop(1, `rgba(23,33,49,${rules.mist})`);
+            mist.addColorStop(1, `rgba(23,33,49,${opacity})`);
             g.fillStyle = mist;
             g.fillRect(0, 0, W, H);
         }
-        if (fitted)
+        const rules = floorRules();
+        if (inNiflheim)
+            paintFrostPads(g, chamberEmbers);
+        else if (fitted)
             drawEmberPads(g, chamberEmbers, time);
         if (forms.includes('muspel'))
             paintEmberWake(g, wake);
@@ -712,12 +735,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         drops = clearedRooms.get(room.id) ?? [];
         roomRewardPlaced = clearedRooms.has(room.id);
         chamberSeconds = 0;
+        frost = 0;
         bomb = undefined;
         magicPulse = undefined;
         const reserved = [actor, ...floorDoors.flatMap(door => [door.arrival, door.point])];
-        chamberEmbers = room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
-            ...point, id: `chamber-ember:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
-        })) : [];
+        chamberEmbers = inNiflheim && (room.kind === 'combat' || room.kind === 'boss') ? placeFrostPads(world, reserved, room.depth >= 4) :
+            room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
+                ...point, id: `chamber-ember:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
+            })) : [];
         const propKind = room.kind === 'combat' ? propKindAt(room.depth) : undefined;
         chamberProp = roomProps.get(room.id);
         if (!chamberProp && propKind) {
@@ -912,6 +937,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
         if (challenge)
             updateText(document.querySelector('#clear-summary'), `${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
+        if (inNiflheim && floorRoom?.boss)
+            updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. Niflheim is cleared.`);
         if (completeOverlay)
             completeOverlay.hidden = false;
         emitState();
@@ -1219,8 +1246,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
         const airborne = forms.includes('valkyrie');
         const previous = actor;
-        actor = moveCircle(airborne ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * archetype.speed, y: input.move.y * archetype.speed }, dt, HERO_RADIUS);
-        const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * archetype.speed * dt;
+        frost = Math.max(0, frost - dt);
+        const speed = archetype.speed * frostSpeed(frost);
+        actor = moveCircle(airborne ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * speed, y: input.move.y * speed }, dt, HERO_RADIUS);
+        const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * speed * dt;
         tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
             lastAim = input.aim;
@@ -1231,15 +1260,23 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         trial?.step(dt, actor, health, airborne);
         if (chamberEmbers.length) {
             chamberSeconds += dt;
-            const emberTime = chamberSeconds * (floorRules().emberRate ?? 1);
+            const rules = floorRules();
+            const hazardTime = chamberSeconds * ((inNiflheim ? rules.frostRate : rules.emberRate) ?? 1);
             for (const pad of chamberEmbers) {
-                const { active, warning } = emberPadFlags(emberTime, pad.phase);
+                const { active, warning } = inNiflheim ? frostPadFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
                 if (!airborne && touchesActiveEmber(pad, actor)) {
-                    const damage = health.hurt(1, pad.id);
-                    if (damage === 'hurt' || damage === 'dead')
-                        chamberContacts++;
+                    if (inNiflheim) {
+                        if (frost === 0)
+                            chamberContacts++;
+                        frost = FROST_DURATION;
+                    }
+                    else {
+                        const damage = health.hurt(1, pad.id);
+                        if (damage === 'hurt' || damage === 'dead')
+                            chamberContacts++;
+                    }
                 }
             }
         }
@@ -1378,11 +1415,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited], challenge: challengeId,
-            challengeUnlocks: [...challengeUnlocks], generation });
+            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, frost });
     }
     function applyRun(snapshot) {
         generation = snapshot.generation ?? 1;
-        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, challengeId, generation);
+        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, scenario, generation);
         const room = floor.rooms[snapshot.room];
         attempt = snapshot.attempt;
         dead = false;
@@ -1438,7 +1475,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             actor = safeSpawn(combat?.getMovementWorld() ?? currentWorld, actor);
             trial = createTrial(currentWorld);
             if (snapshot.trial)
-                trial.restoreState(snapshot.trial);
+                trial?.restoreState(snapshot.trial);
         }
         if (!roomRewardPlaced) {
             drops = structuredClone(snapshot.currentDrops);
@@ -1448,6 +1485,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         bomb = snapshot.bomb ? { ...snapshot.bomb, position: safeSpawn(physical, scaled(snapshot.bomb.position)) } : undefined;
         chamberSeconds = snapshot.chamberSeconds;
         chamberContacts = snapshot.chamberContacts;
+        frost = snapshot.frost ?? 0;
         if (snapshot.outcome === 'complete') {
             finishTrial();
             render(lastTime);
@@ -1464,7 +1502,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         render(lastTime);
     }
     function restoreRun(snapshot) {
-        if (!floor || snapshot.challenge !== challengeId)
+        if (!floor || snapshot.challenge !== challengeId || snapshot.realm !== realmId)
             return false;
         if (!metrics || !world) {
             pendingRestore = snapshot;
@@ -1521,7 +1559,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         plantBomb, useNearbySupply, activateRelic, consumeHeld,
         getDrops: () => drops.map(d => ({ ...d })),
         getActor: () => ({ ...actor, boltCount: combat?.state.activeBolts || 0, physicsTick: clock.ticks, shattered: combat?.state.shattered || 0,
-            transformations: forms, wakeSpots: wake.live.length,
+            transformations: forms, wakeSpots: wake.live.length, frost,
             projectileBehaviors: [...new Set(combat?.bolts.flatMap(bolt => bolt.active && bolt.flight ?
                     Object.entries(bolt.flight.rules).filter(([, amount]) => amount > 0).map(([rule]) => rule) : []) ?? [])] }),
         getEncounter: () => encounter,
@@ -1559,6 +1597,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             magicPulse = undefined;
             grantChallengeKit();
             donated = 0;
+            frost = 0;
             revealedSecrets.clear();
             roomProps.clear();
             chamberProp = undefined;
@@ -1570,7 +1609,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 veteran = seeds.hasCampaignVictory?.() ?? false;
                 challengeUnlocks = seeds.completedChallenges?.() ?? [];
                 generation = FLOOR_GENERATION;
-                floor = createFloorGraph(seeds.next(), 1, challengeId);
+                floor = createFloorGraph(seeds.next(), 1, scenario);
                 visited.clear();
                 visited.add(floor.start);
                 floorRoom = floor.rooms[floor.start];

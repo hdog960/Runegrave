@@ -12,3 +12,9 @@ export const PLANNED_REALMS = [
   { id: contentId('realm','asgard'), name: 'Asgard' }
 ] as const;
 assertUniqueIds(PLANNED_REALMS.map(realm => realm.id));
+
+export const PLAYABLE_SIDE_REALMS={niflheim:{name:'Niflheim',entry:'Descend into Niflheim',
+  description:'Ice traps slow your movement. Defeat the guardian of the frozen halls.'}} as const;
+export type PlayableRealmId=keyof typeof PLAYABLE_SIDE_REALMS;
+export const isPlayableRealm=(value:unknown):value is PlayableRealmId=>
+  typeof value==='string'&&Object.hasOwn(PLAYABLE_SIDE_REALMS,value);

@@ -1,6 +1,7 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
+import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY, type RelicSource } from '../content/relicRegistry.js';
@@ -9,6 +10,7 @@ import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts, type HeartSave } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import type { EmberTrial } from '../health/emberTrial.js';
+import { FROST_DURATION } from '../health/frost.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
@@ -33,6 +35,7 @@ export type RunSnapshot = Readonly<{
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
+  realm?:PlayableRealmId; frost?:number;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -124,6 +127,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
     if(value.character!==undefined&&!isCharacter(value.character))return;
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
+    if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
+    if(value.frost!==undefined&&!finite(value.frost,0,value.realm?FROST_DURATION:0))return;
     const generation=value.generation??1;
     if(generation!==1&&generation!==FLOOR_GENERATION)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
@@ -140,7 +145,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1,CAMPAIGN_FLOORS))return;
-    const floor=createFloorGraph(value.seed,floorNumber,value.challenge,generation);
+    const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation);
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);

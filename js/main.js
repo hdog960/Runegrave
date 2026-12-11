@@ -8,25 +8,28 @@ import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { readFloorSeed } from './run/floorGraph.js';
 import { CHARACTER_CATALOG, isCharacter } from './content/characters.js';
 import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
-import { PLANNED_REALMS } from './content/realmCatalog.js';
+import { isPlayableRealm, PLANNED_REALMS, PLAYABLE_SIDE_REALMS } from './content/realmCatalog.js';
 const parameters = new URLSearchParams(window.location.search);
 const firstSoul = parameters.get('mode') === 'first-soul';
 const chosenChallenge = parameters.get('challenge');
 const challengeId = !firstSoul && isChallenge(chosenChallenge) ? chosenChallenge : undefined;
 const challenge = challengeId ? challengeDefinition(challengeId) : undefined;
+const chosenRealm = parameters.get('realm');
+const realmId = !firstSoul && !challengeId && isPlayableRealm(chosenRealm) ? chosenRealm : undefined;
+const realm = realmId ? PLAYABLE_SIDE_REALMS[realmId] : undefined;
 const explicitSeed = challenge?.seed ?? readFloorSeed(parameters);
 const selected = parameters.get('character');
 const requested = isCharacter(selected) ? selected : 'wayfarer';
 const newSeed = () => explicitSeed ?? crypto.getRandomValues(new Uint32Array(2)).join('-');
 const version = document.querySelector('[data-release]');
 if (version)
-    version.textContent = `${APP_VERSION} · ${firstSoul ? 'FIRST SOUL' : challenge ? 'CHALLENGE' : 'SEEDED FLOOR'}`;
+    version.textContent = `${APP_VERSION} · ${firstSoul ? 'FIRST SOUL' : challenge ? 'CHALLENGE' : realm ? realm.name.toUpperCase() : 'SEEDED FLOOR'}`;
 if (!firstSoul)
     document.documentElement.dataset.descent = 'seeded';
 const modeLink = document.querySelector('#run-mode-link');
 if (modeLink) {
-    modeLink.href = firstSoul || challenge ? './' : '?mode=first-soul';
-    modeLink.textContent = firstSoul || challenge ? 'PLAY CAMPAIGN' : 'PLAY FIRST SOUL';
+    modeLink.href = firstSoul || challenge || realm ? './' : '?mode=first-soul';
+    modeLink.textContent = firstSoul || challenge || realm ? 'PLAY MIDGARD' : 'PLAY FIRST SOUL';
 }
 const modeText = {
     '#guide-intro': 'Descend through Rootvault and the Ashen Vault. Defeat each guardian to reach the stairs or complete the descent.',
@@ -42,7 +45,9 @@ if (!firstSoul)
         const element = document.querySelector(selector);
         if (element)
             element.textContent = challenge && selector === '#guide-intro' ? `${challenge.name} · ${challenge.risk}` :
-                challenge && selector === '#clear-heading' ? 'CHALLENGE CLEARED' : content;
+                challenge && selector === '#clear-heading' ? 'CHALLENGE CLEARED' :
+                    realm && selector === '#guide-intro' ? realm.description :
+                        realm && selector === '#clear-heading' ? `${realm.name.toUpperCase()} CLEARED` : content;
     }
 const canvas = document.querySelector('#gameplay-canvas');
 if (!canvas)
@@ -52,7 +57,7 @@ const controls = new TwinStickControls(paused => stage?.setPaused(paused));
 function begin(session) {
     stage = mountStage(canvas, () => controls.snapshot, () => controls.setDead(true), firstSoul ? undefined : {
         initial: session?.restore?.seed ?? newSeed(), next: newSeed, character: session?.character, saved: session?.restore,
-        onRestoreFailure: session?.restoreFailure, hasCampaignVictory: session?.hasCampaignVictory, challenge: challengeId,
+        onRestoreFailure: session?.restoreFailure, hasCampaignVictory: session?.hasCampaignVictory, challenge: challengeId, realm: realmId,
         completedChallenges: session?.completedChallenges
     });
     installFirstRunGuide(controls, !session?.restore);
@@ -66,8 +71,12 @@ function begin(session) {
             const params = new URLSearchParams();
             if (challengeId)
                 params.set('challenge', challengeId);
-            else if (explicitSeed)
-                params.set('seed', explicitSeed);
+            else {
+                if (realmId)
+                    params.set('realm', realmId);
+                if (explicitSeed)
+                    params.set('seed', explicitSeed);
+            }
             if (id !== 'wayfarer')
                 params.set('character', id);
             return params.size ? `?${params}` : './';
@@ -99,6 +108,16 @@ function begin(session) {
             });
         };
         document.querySelectorAll('[data-choose-character]').forEach(preserveRun);
+        const realmLink = document.querySelector('#realm-link');
+        if (realmLink && !realmId) {
+            const params = new URLSearchParams({ realm: 'niflheim' });
+            if (session.character !== 'wayfarer')
+                params.set('character', session.character);
+            realmLink.href = `?${params}`;
+            realmLink.textContent = PLAYABLE_SIDE_REALMS.niflheim.entry;
+            realmLink.hidden = false;
+            preserveRun(realmLink);
+        }
         const challengePanel = document.querySelector('#challenge-panel');
         const challengeList = document.querySelector('#challenge-entries');
         if (challengePanel && challengeList) {
@@ -143,7 +162,7 @@ function begin(session) {
 if (firstSoul)
     begin();
 else
-    void startRunSaves(explicitSeed, requested, challengeId).then(begin);
+    void startRunSaves(explicitSeed, requested, challengeId, realmId).then(begin);
 document.querySelector('#active-relic-btn')?.addEventListener('click', () => stage?.activateRelic());
 document.querySelector('#consume-item-btn')?.addEventListener('click', () => stage?.consumeHeld());
 document.querySelector('#rune-bomb-btn')?.addEventListener('click', () => stage?.plantBomb());

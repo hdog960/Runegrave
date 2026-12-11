@@ -1,3 +1,7 @@
+## v0.31.0 — Niflheim
+
+The second playable realm adds three frost enemies and two guardians. Frost pads slow heroes after a visible warning, and Whiteout and Black Ice provide two floor conditions. The realm has distinct glacier art and independent victories.
+
 ## v0.30.0 — Midgard environments
 
 Burial halls, grove ruins, and forges use distinct material palettes, architectural carvings, and seeded floor variations. Their obstacle art follows real room geometry.

@@ -6,10 +6,14 @@ export const FLOOR_CONDITIONS = {
     'blind-runes': { kind: 'curse', label: 'BLIND RUNES', description: 'Unclaimed relics stay unidentified until you bind them.', hideRelics: true },
     'restless-embers': { kind: 'curse', label: 'RESTLESS EMBERS', description: 'Ember pads cycle faster through their warnings and attacks.', emberRate: 1.55 },
     'eir-mercy': { kind: 'blessing', label: 'EIR’S MERCY', description: 'Restore half a Heart when combat clears.', heal: 1 },
-    'fehu-favor': { kind: 'blessing', label: 'FEHU’S FAVOR', description: 'Receive two silver when combat clears.', silver: 2 }
+    'fehu-favor': { kind: 'blessing', label: 'FEHU’S FAVOR', description: 'Receive two silver when combat clears.', silver: 2 },
+    whiteout: { kind: 'curse', label: 'WHITEOUT', description: 'A dense veil dims distant ice and masonry.', mist: .58 },
+    'black-ice': { kind: 'curse', label: 'BLACK ICE', description: 'Frost traps cycle faster through warnings and freezing pulses.', frostRate: 1.43 }
 };
 const CONDITION_DRAW = [
     'calm', 'veiled-map', 'calm', 'blind-runes', 'restless-embers', 'calm', 'eir-mercy', 'fehu-favor', 'calm', 'rime-mist'
 ];
 export const selectFloorCondition = (floorSeed) => CONDITION_DRAW[rngStream(floorSeed, 'descent:conditions').int(CONDITION_DRAW.length)];
+const NIFLHEIM_CONDITIONS = ['whiteout', 'black-ice', 'eir-mercy', 'calm'];
+export const selectNiflheimCondition = (floorSeed) => NIFLHEIM_CONDITIONS[rngStream(floorSeed, 'niflheim:conditions').int(NIFLHEIM_CONDITIONS.length)];
 export const floorCondition = (id = 'calm') => FLOOR_CONDITIONS[id];
