@@ -1,3 +1,7 @@
+## v0.21.0 candidate — Four playable heroes
+
+Choose Vargr or Eira from the pause menu. Vargr hits harder on the move, and Eira heals after combat. Defeat the Ash Vowguard to unlock Brynja’s shield and countershot. A victory as Vargr also unlocks Skadi’s Disciple, who can focus a powerful shot by standing still. Each hero has a separate saved descent.
+
 ## v0.20.0 candidate — Ashen Vault enemy behaviors
 
 Shard Husks break into two pursuing shards. Thread Seers aim ahead of moving players and fire down the marked lane. Two Ashen Vault chambers feature Ironclad elites or Quickened champions with distinct combat behavior.

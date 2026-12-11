@@ -235,3 +235,4 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 
 #character-choices[hidden],.character-link[hidden]{display:none}
 .character-link{display:block;color:#f1d99e;font-size:10px;font-weight:750;margin-block:4px}
+.character-link[aria-current=true]{color:#c5e5bc;text-decoration:underline}

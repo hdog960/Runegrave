@@ -1,5 +1,6 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
-import { isCharacter } from '../content/characters.js';
+import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
+import { FOCUS_SECONDS, GUARD_COOLDOWN } from '../combat/characterTactics.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES } from '../enemies/encounters.js';
 import { isEnemyRank } from '../enemies/enemyRanks.js';
@@ -103,6 +104,16 @@ export function parseRunSnapshot(value) {
             return;
         if (value.character !== undefined && !isCharacter(value.character))
             return;
+        const ability = CHARACTER_CATALOG[value.character ?? 'wayfarer'].ability;
+        if (value.aim !== undefined && (!vector(value.aim) || Math.hypot(value.aim.x, value.aim.y) > 1.001))
+            return;
+        if (value.tactics !== undefined) {
+            const tactics = value.tactics;
+            if (!record(tactics) || !finite(tactics.focus, 0, ability === 'focus' ? FOCUS_SECONDS : 0) ||
+                !finite(tactics.guardCooldown, 0, ability === 'guard' ? GUARD_COOLDOWN : 0) ||
+                typeof tactics.counter !== 'boolean' || ability !== 'guard' && tactics.counter)
+                return;
+        }
         const floorNumber = value.floorNumber ?? 1;
         if (!whole(floorNumber, 1, CAMPAIGN_FLOORS))
             return;

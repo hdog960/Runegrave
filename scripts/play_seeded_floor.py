@@ -400,7 +400,8 @@ try:
           const db=await openRunDatabase();
           try{
             const {run,progress}=await readRun(db,runSlot(seed));
-            return run?.current?.outcome==='complete'&&progress.victories?.[run.current.attempt]===run.current.boss;
+            return run?.current?.outcome==='complete'&&progress.victories?.[run.current.attempt]===run.current.boss
+              &&progress.victoryCharacters?.[run.current.attempt]==='wayfarer';
           }finally{db.close();}
         }''',arg=[SEED]);
         page.locator('#trial-new-run-btn').click()
@@ -415,8 +416,34 @@ try:
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='brynja'")
         assert state(page)['health']['containers']==4
         assert state(page)['protection']['bone']==[1]
+        assert page.locator('[data-character-ability]').inner_text()=='SHIELD READY'
+        page.locator('#pause-btn').click()
+        page.locator('#character-choices > summary').click()
+        page.locator('#character-choices [data-choose-character=eira]').click()
+        page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='eira'")
+        assert state(page)['health']['containers']==5 and state(page)['inventory']['relics']==[]
+        assert page.locator('[data-character-ability]').inner_text()=='HEARTH MENDING'
+        step(page,move=[1,0],ms=350)
+        step(page,ms=17)
+        eira=state(page)
+        page.locator('#pause-btn').click()
+        page.locator('#character-choices > summary').click()
+        page.locator('#character-choices [data-choose-character=skadi]').click()
+        page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='skadi'")
+        assert state(page)['health']['containers']==2 and state(page)['protection']['spirit']==3
+        step(page,ms=540)
+        assert page.locator('[data-character-ability]').inner_text()=='SHOT FOCUSED'
+        step(page,aim=[1,0],ms=67)
+        assert state(page)['boltCount']>0
+        assert page.locator('[data-character-ability]').inner_text()=='STAND TO FOCUS'
+        step(page,ms=17)
+        page.locator('#pause-btn').click()
+        page.locator('#character-choices > summary').click()
+        page.locator('#character-choices [data-choose-character=eira]').click()
+        page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.character==='eira'")
+        assert abs(state(page)['x']-eira['x'])<.1
         assert not errors,errors
-        print(f'Completed seeded floor against {boss_id} through gameplay input, across both floors, including the hidden cache, restart, and unlocking Brynja.',flush=True)
+        print(f'Completed the campaign against {boss_id}, opened the hidden cache, unlocked Brynja and Skadi, and switched between the four saved heroes.',flush=True)
         browser.close()
 finally:
     server.shutdown()

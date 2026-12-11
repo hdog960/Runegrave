@@ -38,7 +38,7 @@
       <header class="screen-status" data-hud aria-label="Run HUD outside gameplay canvas">
         <span class="status-crest">ᛟ</span><span class="status-name">RUNEGRAVE</span>
         <span class="status-middle">MIDGARD <i>·</i> THE FIRST SOUL</span>
-        <span class="status-version" data-release>v0.20</span>
+        <span class="status-version" data-release>v0.21</span>
       </header>
       <div id="world-frame" class="world-frame" aria-label="Unobstructed center-only combat world: connected first-soul rooms, runic relic pickups and original Norse enemies">
         <canvas id="gameplay-canvas" width="420" height="240" aria-label="Midgard Rootvault: Soulbolt combat, hostile enemies, Rootbound Warden, Mortal Hearts and safe exits">Your browser does not support canvas.</canvas>
@@ -73,9 +73,12 @@
             </div>
             <details id="run-ledger" class="run-ledger"><summary>ᛟ BOUND RELICS · 0/8</summary><div class="ledger-contents"><ol id="ledger-relics"><li>Fate has not yet bound a relic.</li></ol><p data-ledger-currency>SILVER 0 · ENCOUNTER REWARDS</p><p class="equipped-items" data-equipped-items></p></div></details>
             <details id="character-choices" class="run-ledger" hidden><summary>CHOOSE A CHARACTER</summary><div class="ledger-contents">
-              <a id="choose-wayfarer" class="character-link" href="./">WAYFARER · BALANCED COMBAT</a>
-              <a data-choose-brynja class="character-link" hidden>BRYNJA · HEAVY SHOTS AND BONE ARMOR</a>
-              <p id="brynja-lock">Defeat the Ash Vowguard to unlock Brynja.</p>
+              <a data-choose-character="wayfarer" class="character-link" href="./">VARGR · STRONGER SHOTS WHILE MOVING</a>
+              <a data-choose-character="eira" class="character-link" href="?character=eira">EIRA · HEAL ON COMBAT CLEAR</a>
+              <a data-choose-character="skadi" class="character-link" hidden>SKADI’S DISCIPLE · STAND STILL FOR DOUBLE DAMAGE</a>
+              <p data-character-locked="skadi">Win as Vargr to unlock Skadi’s Disciple.</p>
+              <a data-choose-character="brynja" data-choose-brynja class="character-link" hidden>BRYNJA · RELEASE FIRE TO GUARD AND COUNTER</a>
+              <p data-character-locked="brynja">Defeat the Ash Vowguard to unlock Brynja.</p>
             </div></details>
             <details id="run-save-panel" class="run-ledger" hidden><summary>SAVE AND BACKUP</summary><div class="ledger-contents">
               <p role="status" data-save-status>Checking this device’s storage.</p><p data-save-wins></p>
@@ -122,7 +125,7 @@
             <p class="pause-kicker">THE FIRST SOUL DESCENDS</p>
             <h2 id="clear-heading">FIRST SOUL PROTOTYPE CLEARED</h2>
             <p id="clear-summary">Eight chamber relics and the Rootbound Warden mark the end of this introductory mini-run. This is a first playable prototype, not a completed saga ending.</p>
-            <a data-choose-brynja class="character-link" hidden>PLAY AS BRYNJA</a>
+            <a data-choose-character="brynja" data-choose-brynja class="character-link" hidden>PLAY AS BRYNJA</a>
             <button type="button" id="trial-new-run-btn" class="resume-btn restart-btn">ᚱ BEGIN ANOTHER DESCENT</button>
             <small>GATE A · OWNER ART AND PHYSICAL IPHONE CONTROL APPROVAL REQUIRED</small>
           </div>
@@ -134,7 +137,7 @@
     </section>
 
     <aside class="grip grip-right" aria-label="Right rune grip">
-      <div class="grip-head"><span class="grip-seal">ᚹ</span><span class="grip-title">FATEBREAKER</span><span class="grip-number">II</span></div>
+      <div class="grip-head"><span class="grip-seal">ᚹ</span><span class="grip-title" data-character-ability>FATEBREAKER</span><span class="grip-number">II</span></div>
       <div id="aim-rune-disc" class="rune-socket socket-right" role="button" tabindex="0" aria-label="Aim and continuous-fire rune thumb disc">
         <div class="socket-engraving"></div><div class="rune-disc"><span class="disc-knot">ᛏ</span><span class="disc-cross horizontal"></span><span class="disc-cross vertical"></span></div>
         <span class="disc-label">AIM / SOULBOLT</span>

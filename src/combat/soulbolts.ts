@@ -88,15 +88,17 @@ export class SoulboltCombat {
     const extras:Solid[]=this.targets.filter(t=>t.alive).map(t=>({id:`training-${t.id}`,kind:'circle' as const,x:t.x,y:t.y,radius:t.radius}));
     return {...this.world,solids:[...this.world.solids,...extras]};
   }
-  fire(origin:Vec2,aim:Vec2):boolean {
+  fire(origin:Vec2,aim:Vec2,damageMultiplier=1):boolean {
     if(this.cooldown>COMBAT_EPS||!Number.isFinite(aim.x+aim.y))return false;
+    if(!Number.isFinite(damageMultiplier)||damageMultiplier<=0)throw new RangeError('Invalid Soulbolt damage multiplier');
     const magnitude=Math.hypot(aim.x,aim.y);
     if(magnitude<=.04)return false;
     const dx=aim.x/magnitude,dy=aim.y/magnitude;
     const slot=this.bolts.find(b=>!b.active);if(!slot)return false;
     const p={x:origin.x+dx*13,y:origin.y+dy*13};
     if(!isPositionFree(this.world,p,SOULBOLT_STATS.radius))return false;
-    slot.active=true;slot.id=this.nextBulletId++;slot.x=p.x;slot.y=p.y;slot.dx=dx;slot.dy=dy;slot.travel=0;slot.damage=this.profile.damage;
+    slot.active=true;slot.id=this.nextBulletId++;slot.x=p.x;slot.y=p.y;slot.dx=dx;slot.dy=dy;slot.travel=0;
+    slot.damage=Math.min(1000,this.profile.damage*damageMultiplier);
     this.cooldown=this.profile.cooldown;this.shots++;
     this.emit({type:'shot',bulletId:slot.id,x:p.x,y:p.y});
     return true;
@@ -140,13 +142,13 @@ export class SoulboltCombat {
     }
     if(b.active&&b.travel>=this.profile.range-COMBAT_EPS){b.active=false;this.emit({type:'expire',bulletId:b.id,reason:'range'});}
   }
-  update(dt:number,origin:Vec2,aim:Vec2,firing:boolean):void {
+  update(dt:number,origin:Vec2,aim:Vec2,firing:boolean,damageMultiplier=1):void {
     if(!Number.isFinite(dt)||dt<=0||dt>1/30)throw new RangeError('Combat must be stepped with a bounded fixed tick');
     this.cooldown=Math.max(0,this.cooldown-dt);
     for(const t of this.targets){t.flash=Math.max(0,t.flash-dt);if(!t.alive){t.respawn=Math.max(0,t.respawn-dt);
       if(t.respawn<=COMBAT_EPS&&Math.hypot(t.x-origin.x,t.y-origin.y)>t.radius+22&&isPositionFree(this.world,{x:t.x,y:t.y},t.radius+4)){t.alive=true;t.hp=t.maxHp;}
     }}
-    if(firing)this.fire(origin,aim);
+    if(firing)this.fire(origin,aim,damageMultiplier);
     for(const b of this.bolts)if(b.active)this.stepBullet(b,dt);
   }
 }

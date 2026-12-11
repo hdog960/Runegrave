@@ -7,6 +7,7 @@ import { ZERO } from '../input/vector.js';
 import { FixedStepClock } from '../physics/fixedStep.js';
 import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, HERO_RADIUS } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
+import { CharacterTactics } from '../combat/characterTactics.js';
 import { drawPracticeTargets, drawSoulbolts, drawCombatSparks } from '../combat/combatArt.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
 import { HEART_PICKUP_NAMES, chamberHeart, isHeartPickup } from '../health/heartPickups.js';
@@ -14,8 +15,9 @@ import { EmberTrial, emberPadFlags, touchesActiveEmber } from '../health/emberTr
 import { drawEmberPads, drawEmberTrial } from '../health/healthArt.js';
 import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
-import { CHARACTER_CATALOG } from '../content/characters.js';
+import { CHARACTER_CATALOG, grantCharacterProtection } from '../content/characters.js';
 import { paintBrynja } from './brynjaArt.js';
+import { paintCharacter } from './characterArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory } from '../run/firstSoul.js';
@@ -74,8 +76,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let character = seeds?.character ?? 'wayfarer';
     let archetype = CHARACTER_CATALOG[character];
     let health = new MortalHearts(archetype.hearts);
-    if (archetype.bone)
-        health.grantProtection('bone', archetype.bone);
+    grantCharacterProtection(archetype, health);
+    let tactics = new CharacterTactics(seeds ? archetype.ability : undefined);
     let dead = false, complete = false, restarts = 0;
     let mode = 'practice';
     let inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
@@ -107,6 +109,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const seedLabel = document.querySelector('[data-floor-seed]');
     const floorNumberLabel = document.querySelector('#run-mode-label');
     const characterName = document.querySelector('[data-character-name]');
+    const characterAbility = document.querySelector('[data-character-ability]');
     const keyCounter = document.querySelector('[data-key-count]');
     const bombCounter = document.querySelector('[data-bomb-count]');
     const bombButton = document.querySelector('#rune-bomb-btn');
@@ -169,6 +172,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             });
         if (encounter)
             combat.setHostileHitHandler((p, radius, damage, dir) => encounter?.hitAt(p, radius, damage, dir) || null);
+        combat.on('shot', () => tactics.fired());
         sparks.length = 0;
         combat.on('impact', e => {
             if (e.targetId && e.damage > 0)
@@ -188,7 +192,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     function emitState() {
         setCanvasData('character', character);
-        updateText(characterName, archetype.name.toUpperCase());
+        updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
+        updateText(characterAbility, tactics.readout);
         setCanvasData('actorX', actor.x.toFixed(2));
         setCanvasData('actorY', actor.y.toFixed(2));
         const state = combat?.state;
@@ -550,6 +555,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         // Keep the real invulnerable actor visible with an authentic scar pose.
         if (character === 'brynja')
             paintBrynja(g, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace);
+        else if (character === 'eira' || character === 'skadi')
+            paintCharacter(g, character, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace);
         else
             drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
         paintBoundRuneHalo(g, actor, inventory.state.relics, time, reduced.matches);
@@ -669,6 +676,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const middleY = (minY + maxY) / 2;
         if (room.kind === 'combat' || room.kind === 'boss') {
             inventory.roomCleared(health);
+            tactics.roomCleared(health);
             loadout.recharge();
         }
         if (room.relic)
@@ -1001,10 +1009,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         walking = input.move;
         firing = input.firing;
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
+        const previous = actor;
         actor = moveCircle(physicalWorld, actor, { x: input.move.x * archetype.speed, y: input.move.y * archetype.speed }, dt, HERO_RADIUS);
+        const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * archetype.speed * dt;
+        tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
             lastAim = input.aim;
-        combat?.update(dt, actor, lastAim, input.firing);
+        combat?.update(dt, actor, lastAim, input.firing, tactics.boost(moving));
         const previousHealthUnits = health.totalUnits;
         health.step(dt);
         stepBomb(dt);
@@ -1022,7 +1033,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 }
             }
         }
-        encounter?.step(dt, actor, health);
+        const defend = character === 'brynja' ? (source) => {
+            const blocked = health.state.grace === 0 && tactics.guard(actor, lastAim, source, input.firing);
+            if (blocked)
+                feedback.add(actor, 'shatter');
+            return blocked;
+        } : undefined;
+        encounter?.step(dt, actor, health, defend);
         if (magicPulse) {
             magicPulse.remaining -= dt;
             if (magicPulse.remaining <= 0)
@@ -1147,7 +1164,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             outcome: complete ? 'complete' : dead ? 'dead' : 'running', actor, world: { x: world.width, y: world.height },
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
-            encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts });
+            encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
+            tactics: tactics.exportSave(), aim: lastAim });
     }
     function applyRun(snapshot) {
         floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1);
@@ -1161,6 +1179,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             completeOverlay.hidden = true;
         character = snapshot.character ?? 'wayfarer';
         archetype = CHARACTER_CATALOG[character];
+        tactics = new CharacterTactics(archetype.ability);
+        tactics.restore(snapshot.tactics);
         health = new MortalHearts(archetype.hearts);
         health.restore(snapshot.health);
         inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
@@ -1178,6 +1198,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             restoredPropHp.set(id, hp);
         const entry = EXIT_DIRECTIONS.find(direction => room.doors[direction] !== undefined);
         enterFloorRoom(room, entry);
+        if (snapshot.aim)
+            lastAim = snapshot.aim;
         const currentWorld = world;
         const physical = propWorld ?? currentWorld;
         const scaled = (point) => ({ x: point.x * currentWorld.width / snapshot.world.x, y: point.y * currentWorld.height / snapshot.world.y });
@@ -1285,8 +1307,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             if (!world || (!dead && !complete))
                 return false;
             health.reset();
-            if (archetype.bone)
-                health.grantProtection('bone', archetype.bone);
+            grantCharacterProtection(archetype, health);
+            tactics.restore();
             feedback.reset();
             woundInk.reset();
             motionTrails.reset();

@@ -93,9 +93,11 @@ export class SoulboltCombat {
         const extras = this.targets.filter(t => t.alive).map(t => ({ id: `training-${t.id}`, kind: 'circle', x: t.x, y: t.y, radius: t.radius }));
         return { ...this.world, solids: [...this.world.solids, ...extras] };
     }
-    fire(origin, aim) {
+    fire(origin, aim, damageMultiplier = 1) {
         if (this.cooldown > COMBAT_EPS || !Number.isFinite(aim.x + aim.y))
             return false;
+        if (!Number.isFinite(damageMultiplier) || damageMultiplier <= 0)
+            throw new RangeError('Invalid Soulbolt damage multiplier');
         const magnitude = Math.hypot(aim.x, aim.y);
         if (magnitude <= .04)
             return false;
@@ -113,7 +115,7 @@ export class SoulboltCombat {
         slot.dx = dx;
         slot.dy = dy;
         slot.travel = 0;
-        slot.damage = this.profile.damage;
+        slot.damage = Math.min(1000, this.profile.damage * damageMultiplier);
         this.cooldown = this.profile.cooldown;
         this.shots++;
         this.emit({ type: 'shot', bulletId: slot.id, x: p.x, y: p.y });
@@ -184,7 +186,7 @@ export class SoulboltCombat {
             this.emit({ type: 'expire', bulletId: b.id, reason: 'range' });
         }
     }
-    update(dt, origin, aim, firing) {
+    update(dt, origin, aim, firing, damageMultiplier = 1) {
         if (!Number.isFinite(dt) || dt <= 0 || dt > 1 / 30)
             throw new RangeError('Combat must be stepped with a bounded fixed tick');
         this.cooldown = Math.max(0, this.cooldown - dt);
@@ -199,7 +201,7 @@ export class SoulboltCombat {
             }
         }
         if (firing)
-            this.fire(origin, aim);
+            this.fire(origin, aim, damageMultiplier);
         for (const b of this.bolts)
             if (b.active)
                 this.stepBullet(b, dt);

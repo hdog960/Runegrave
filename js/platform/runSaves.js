@@ -71,7 +71,8 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                     const profile = existing.result ?? EMPTY_PROGRESS;
                     const victories = profile.victories && typeof profile.victories === 'object' ? profile.victories : {};
                     if (!Object.hasOwn(victories, snapshot.attempt)) {
-                        profiles.put({ victories: { ...victories, [snapshot.attempt]: snapshot.boss } }, PROFILE_KEY);
+                        profiles.put({ victories: { ...victories, [snapshot.attempt]: snapshot.boss },
+                            victoryCharacters: { ...profile.victoryCharacters, [snapshot.attempt]: snapshot.character ?? 'wayfarer' } }, PROFILE_KEY);
                     }
                 };
             }

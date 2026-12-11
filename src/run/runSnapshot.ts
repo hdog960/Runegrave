@@ -1,5 +1,6 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
-import { isCharacter, type CharacterId } from '../content/characters.js';
+import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
+import { FOCUS_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
 import { isEnemyRank } from '../enemies/enemyRanks.js';
@@ -23,6 +24,7 @@ export type RunSnapshot = Readonly<{
   revealed:string[]; hoardUnlocked:boolean; cleared:Array<[string,RoomDrop[]]>; currentDrops:RoomDrop[];
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
   chamberSeconds:number; chamberContacts:number;
+  tactics?:CharacterAbilitySave; aim?:Vec2;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -96,6 +98,14 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !finite(value.world.x,240,700)||!finite(value.world.y,148,1000)||!finite(value.chamberSeconds,0,100_000)||
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
     if(value.character!==undefined&&!isCharacter(value.character))return;
+    const ability=CHARACTER_CATALOG[value.character??'wayfarer'].ability;
+    if(value.aim!==undefined&&(!vector(value.aim)||Math.hypot(value.aim.x,value.aim.y)>1.001))return;
+    if(value.tactics!==undefined){
+      const tactics=value.tactics;
+      if(!record(tactics)||!finite(tactics.focus,0,ability==='focus'?FOCUS_SECONDS:0)||
+        !finite(tactics.guardCooldown,0,ability==='guard'?GUARD_COOLDOWN:0)||
+        typeof tactics.counter!=='boolean'||ability!=='guard'&&tactics.counter)return;
+    }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1,CAMPAIGN_FLOORS))return;
     const floor=createFloorGraph(value.seed,floorNumber);

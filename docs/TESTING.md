@@ -1,3 +1,8 @@
+## v0.21.0 — Character abilities and saved runs
+
+- 376 Node tests passed without skips. Coverage verifies moving-shot damage, room-clear healing, focus consumption on a legal shot, directional guarding, counterattacks, character unlocks, and backup validation.
+- Chromium completed the campaign on Vargr, unlocked Skadi and Brynja, fired a focused shot, and restored Eira’s exact position after switching heroes. The viewport and offline audits passed.
+
 ## v0.20.0 — Enemy behavior families
 
 - 371 Node tests passed without skips. Coverage verifies prediction against actual fixed-step movement, shot alignment with the warning, split persistence across a save, valid child placement, the encounter cap, seeded ranked rooms, and rank-specific combat effects.

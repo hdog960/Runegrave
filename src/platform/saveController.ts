@@ -1,9 +1,10 @@
-import { brynjaUnlocked, type CharacterId } from '../content/characters.js';
+import { availableCharacters, type CharacterId } from '../content/characters.js';
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
-import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun } from './runSaves.js';
+import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
 
 type RunControls = Readonly<{snapshot:()=>RunSnapshot|undefined;restore:(snapshot:RunSnapshot)=>boolean}>;
 const MAX_EXPORT_BYTES=1_000_000;
+const unlockedFrom=(progress:PermanentProgress)=>availableCharacters(progress.victories??{},progress.victoryCharacters);
 const saveText=(text:string)=>{
   const element=document.querySelector<HTMLElement>('[data-save-status]');
   if(element)element.textContent=text;
@@ -16,9 +17,9 @@ export function decodeRunBackup(value:unknown):RunSnapshot|undefined {
 export async function startRunSaves(seed:string|undefined,requested:CharacterId='wayfarer'){
   const panel=document.querySelector<HTMLElement>('#run-save-panel');
   if(panel)panel.hidden=false;
-  let character:CharacterId='wayfarer';
+  let unlocked=availableCharacters({});
+  let character:CharacterId=unlocked.includes(requested)?requested:'wayfarer';
   let slot=runSlot(seed);
-  let unlocked=false;
   let db:IDBDatabase|undefined;
   let revision=0;
   let restore:RunSnapshot|undefined;
@@ -28,17 +29,21 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   try{
     db=await openRunDatabase();
     const starting=await readRun(db,slot);
-    unlocked=brynjaUnlocked(Object.values(starting.progress.victories??{}));
-    character=requested==='brynja'&&unlocked?'brynja':'wayfarer';
+    unlocked=unlockedFrom(starting.progress);
+    character=unlocked.includes(requested)?requested:'wayfarer';
     slot=runSlot(seed,character);
     const {run,progress}=character==='wayfarer'?starting:await readRun(db,slot);
     progressCount=Object.keys(progress.victories??{}).length;
     if(run){
       revision=Number.isSafeInteger(run.revision)&&run.revision>=1?run.revision:0;
       if(run.schema===RUN_SAVE_SCHEMA){
-        restore=parseRunSnapshot(run.current);
+        const matching=(value:unknown)=>{
+          const snapshot=parseRunSnapshot(value);
+          return snapshot&&(snapshot.character??'wayfarer')===character?snapshot:undefined;
+        };
+        restore=matching(run.current);
         if(!restore){
-          restore=parseRunSnapshot(run.previous);
+          restore=matching(run.previous);
           needsRecovery=Boolean(restore);
         }
       }
@@ -72,10 +77,10 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         const saved=await writeRun(db,slot,revision,snapshot,needsRecovery);
         revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
         saveText('Run saved on this device.');
-        if(snapshot.outcome==='complete'&&wins){
+        if(snapshot.outcome==='complete'){
           void readRun(db,slot).then(({progress})=>{
-            wins.textContent=`${Object.keys(progress.victories??{}).length} ROOTVAULT CLEARS RECORDED`;
-            if(brynjaUnlocked(Object.values(progress.victories??{})))window.dispatchEvent(new Event('runegrave:brynja-unlocked'));
+            if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} ROOTVAULT CLEARS RECORDED`;
+            window.dispatchEvent(new CustomEvent('runegrave:characters-unlocked',{detail:unlockedFrom(progress)}));
           }).catch(()=>{});
         }
         return true;
@@ -123,7 +128,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     window.addEventListener('runegrave:checkpoint',()=>void save());
     void save();
   }
-  return {restore,bind,character,unlocked,restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
+  return {restore,bind,character,unlocked,saveBeforeSwitch:()=>save(),restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
     beforeUpdate:async()=>{
       if(await save()||exported&&JSON.stringify(controls?.snapshot())===exported)return true;
       saveText('Export this run before applying the update.');

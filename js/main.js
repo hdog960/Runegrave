@@ -6,7 +6,7 @@ import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { readFloorSeed } from './run/floorGraph.js';
-import { isCharacter } from './content/characters.js';
+import { CHARACTER_CATALOG, isCharacter } from './content/characters.js';
 import { PLANNED_REALMS } from './content/realmCatalog.js';
 const parameters = new URLSearchParams(window.location.search);
 const firstSoul = parameters.get('mode') === 'first-soul';
@@ -59,25 +59,36 @@ function begin(session) {
             const params = new URLSearchParams();
             if (explicitSeed)
                 params.set('seed', explicitSeed);
-            if (id === 'brynja')
+            if (id !== 'wayfarer')
                 params.set('character', id);
             return params.size ? `?${params}` : './';
         };
-        const wayfarer = document.querySelector('#choose-wayfarer');
-        if (wayfarer)
-            wayfarer.href = link('wayfarer');
-        const offerBrynja = () => {
-            document.querySelectorAll('[data-choose-brynja]').forEach(option => {
-                option.hidden = false;
-                option.href = link('brynja');
+        const updateCharacters = (available) => {
+            document.querySelectorAll('[data-choose-character]').forEach(option => {
+                const id = option.dataset.chooseCharacter;
+                if (!isCharacter(id))
+                    return;
+                option.hidden = !available.includes(id);
+                option.href = link(id);
+                option.title = CHARACTER_CATALOG[id].description;
+                option.setAttribute('aria-current', String(id === session.character));
             });
-            const locked = document.querySelector('#brynja-lock');
-            if (locked)
-                locked.hidden = true;
+            document.querySelectorAll('[data-character-locked]').forEach(note => {
+                const id = note.dataset.characterLocked;
+                if (isCharacter(id))
+                    note.hidden = available.includes(id);
+            });
         };
-        if (session.unlocked)
-            offerBrynja();
-        window.addEventListener('runegrave:brynja-unlocked', offerBrynja);
+        updateCharacters(session.unlocked);
+        window.addEventListener('runegrave:characters-unlocked', event => updateCharacters(event.detail));
+        document.querySelectorAll('[data-choose-character]').forEach(option => {
+            option.addEventListener('click', event => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                    return;
+                event.preventDefault();
+                void session.saveBeforeSwitch().then(() => window.location.assign(option.href));
+            });
+        });
     }
     session?.bind({ snapshot: running.saveRun, restore: snapshot => {
             if (!running.restoreRun(snapshot))

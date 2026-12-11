@@ -404,7 +404,7 @@ export class HostileEncounter {
     }
   }
   /** Simulate one fixed tick. Damage is never applied in telegraph state. */
-  step(dt:number,hero:Vec2,health:MortalHearts):void {
+  step(dt:number,hero:Vec2,health:MortalHearts,defend?:(source:Vec2)=>boolean):void {
     if(!Number.isFinite(dt)||dt<=0||dt>DT_LIMIT)throw new RangeError('Hostile simulation requires bounded fixed steps');
     if(health.state.dead||this.state!=='locked')return;
     const velocity=this.previousHero?{x:(hero.x-this.previousHero.x)/dt,y:(hero.y-this.previousHero.y)/dt}:{x:0,y:0};
@@ -451,7 +451,7 @@ export class HostileEncounter {
         this.stepBoss(e,hero,dt);
       }
       if(e.state!=='hidden'&&MAG(e,hero)<e.radius+HERO_RADIUS-2){
-        const hit=health.hurt(e.kind==='warden'?2:1,`enemy:${e.variant??e.kind}`);
+        const hit=defend?.(e)?health.guard():health.hurt(e.kind==='warden'?2:1,`enemy:${e.variant??e.kind}`);
         if((hit==='hurt'||hit==='dead')&&e.variant&&DEPTH_ENEMIES[e.variant].action==='drain')e.hp=Math.min(e.maxHp,e.hp+2);
       }
       if(health.state.dead)return;
@@ -464,7 +464,12 @@ export class HostileEncounter {
         const next={x:b.x+b.dx*travel/steps,y:b.y+b.dy*travel/steps};
         if(!isPositionFree(this.world,next,b.radius)){exhausted=true;break;}
         b.x=next.x;b.y=next.y;
-        if(MAG(b,hero)<=b.radius+HERO_RADIUS-1){health.hurt(b.damage,`soulshot:${this.room}`);exhausted=true;break;}
+        if(MAG(b,hero)<=b.radius+HERO_RADIUS-1){
+          const source={x:b.x-b.dx*6,y:b.y-b.dy*6};
+          if(defend?.(source))health.guard();
+          else health.hurt(b.damage,`soulshot:${this.room}`);
+          exhausted=true;break;
+        }
       }
       if(exhausted)this.projectiles.splice(i,1);
     }

@@ -63,6 +63,18 @@ test('stored loot resolves its relic effect from the canonical catalog',()=>{
   assert.equal(parsed.currentDrops[0].relic,RELIC_REGISTRY.require('wyrd-fang'));
 });
 
+test('backup validates character ability state while accepting old saved runs',()=>{
+  const {snapshot}=setup();
+  assert.ok(parseRunSnapshot(snapshot));
+  const tactics={focus:0,guardCooldown:1.4,counter:true};
+  const brynja={...snapshot,character:'brynja',tactics,aim:{x:0,y:1}};
+  assert.deepEqual(parseRunSnapshot(brynja).tactics,tactics);
+  assert.equal(parseRunSnapshot({...brynja,character:'skadi'}),undefined);
+  assert.equal(parseRunSnapshot({...brynja,aim:{x:5,y:1}}),undefined);
+  assert.equal(parseRunSnapshot({...brynja,tactics:{...tactics,guardCooldown:50}}),undefined);
+  assert.ok(parseRunSnapshot({...snapshot,character:'skadi',tactics:{focus:.42,guardCooldown:0,counter:false}}));
+});
+
 test('Ashen Vault progress round-trips the enemy identity, windup, and earned relics',()=>{
   const {snapshot}=setup();
   const floor=createFloorGraph(snapshot.seed,2);

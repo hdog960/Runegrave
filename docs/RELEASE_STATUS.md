@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.21.0 — Four playable character identities
+
+Vargr gains damage while moving, Eira heals on combat clears, Skadi’s Disciple focuses a double-damage shot while standing still, and Brynja can guard frontal attacks and counter. Character selection and ability status use the pause menu and exterior grips. Each hero has a separate resumable campaign.
+
 ## v0.20.0 — Enemy behavior development candidate
 
 Shard Husks split when defeated and their shards must fall before the door opens. Thread Seers lead a moving player and telegraph where they will fire. Ironclad elites and Quickened champions appear in seeded Ashen Vault encounters with different stats, markings, and movement.

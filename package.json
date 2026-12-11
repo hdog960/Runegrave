@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.20 enemy behavior families and ranked Ashen Vault encounters",
+  "description": "RUNEGRAVE v0.21 four playable Runegrave characters",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

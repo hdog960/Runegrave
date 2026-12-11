@@ -1,3 +1,7 @@
+## v0.21.0 — Four heroes
+
+Vargr is the Wayfarer with motion-linked damage. Eira joins as a high-vitality healer, Skadi’s Disciple builds precision while stationary, and Brynja’s shield blocks frontal attacks and powers a countershot. Each has a distinct silhouette, combat profile, and save slot.
+
 ## v0.20.0 — Three Ashen Vault enemy identities
 
 Shard Husks create two pursuing Husk Shards on defeat. Thread Seers forecast the player’s motion and commit to a visible firing lane. Two rank modifiers apply to existing enemies. The total is 18 distinct regular enemies, including the spawned shard.

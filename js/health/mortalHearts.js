@@ -43,16 +43,15 @@ export class MortalHearts {
         if (this.grace < HEALTH_EPS)
             this.grace = 0;
     }
+    guard() { this.blocked++; return 'blocked'; }
     hurt(halfHearts, source) {
         validateHalfHearts(halfHearts);
         if (!source || source.length > 64)
             throw new Error('Damage needs a specific source');
         if (this.dead)
             return 'ignored';
-        if (this.grace > 0) {
-            this.blocked++;
-            return 'blocked';
-        }
+        if (this.grace > 0)
+            return this.guard();
         this.units = Math.max(0, this.units - this.shield.absorb(halfHearts));
         this.hits++;
         this.source = source;

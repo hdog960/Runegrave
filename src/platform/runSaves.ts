@@ -8,7 +8,8 @@ const PROFILES='profiles';
 const PROFILE_KEY='local';
 
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
-export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>}>;
+export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
+  victoryCharacters?:Readonly<Record<string,CharacterId>>}>;
 export const EMPTY_PROGRESS:PermanentProgress={victories:{}};
 export class SaveConflictError extends Error {
   constructor(){super('Another tab updated this run');this.name='SaveConflictError';}
@@ -71,7 +72,8 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
           const profile:PermanentProgress=existing.result??EMPTY_PROGRESS;
           const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
           if(!Object.hasOwn(victories,snapshot.attempt)){
-            profiles.put({victories:{...victories,[snapshot.attempt]:snapshot.boss}},PROFILE_KEY);
+            profiles.put({victories:{...victories,[snapshot.attempt]:snapshot.boss},
+              victoryCharacters:{...profile.victoryCharacters,[snapshot.attempt]:snapshot.character??'wayfarer'}},PROFILE_KEY);
           }
         };
       }
