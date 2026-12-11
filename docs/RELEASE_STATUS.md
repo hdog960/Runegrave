@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.14.0 — Relic registry development candidate
+
+The eight existing passive relics now use validated definitions for mechanics, visuals, and eligibility. The hoard uses a deterministic rarity-weighted draw. Owner Gate A acceptance remains open. The next development milestone is v0.15 active relics and held equipment.
+
 ## v0.13.0 — Mixed health and protection development candidate
 
 The seeded build has three distinct protection types and a healing-conversion pickup. Owner Gate A acceptance remains open. The next development milestone is v0.14 data-driven relic definitions.

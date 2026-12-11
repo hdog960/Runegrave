@@ -1,3 +1,7 @@
+## v0.14.0 candidate — Data-driven relics
+
+Relics now use one typed registry for their item pools, rarity, artwork, stat modifiers, and event effects. The hoard draws from its own rarity-weighted pool and reserves its reward so it cannot duplicate a main-route relic. Layout seeds still determine the same floor topology, with hoard loot governed by the new pool rules.
+
 ## v0.13.0 candidate — Spirit, Cursed, and Bone Hearts
 
 Spirit Hearts absorb damage first. When you lose a Cursed Heart, it retaliates against nearby enemies. Bone Hearts hold healable health and a shell that absorbs one more half-heart of damage. Wyrd Balm heals wounded hearts and converts excess healing to Spirit protection. Your current protections appear on the left grip.

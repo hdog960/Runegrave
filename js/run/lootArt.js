@@ -1,14 +1,10 @@
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { isHeartPickup, paintHeartPickup } from '../health/heartPickups.js';
 import { paintSupplyProp } from '../scene/supplyArt.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand } from './sagaPlinthArt.js';
 /** Mechanics-accurate small engravings: exact values from the eight functional relics. */
-export const RELIC_PEDESTAL_BONUS = Object.freeze({
-    'wyrd-fang': 'DMG +1', 'skald-drum': 'FIRE +20%',
-    'storm-feather': 'BOLT +25%', 'hugin-lens': 'REACH +30%',
-    'ash-anchor': 'PUSH +70%', 'shieldroot': 'HEART +1',
-    'eir-thread': 'ROOM HEAL', 'raven-hoard': 'SILVER +3'
-});
+export const RELIC_PEDESTAL_BONUS = Object.freeze(Object.fromEntries(RELIC_REGISTRY.items.map(item => [item.id, item.visuals.pedestal])));
 export function paintRoomSigil(g, W, H, t, room) {
     const x = W * .5, y = Math.min(H - 33, H * .39), col = room.accent;
     g.save();
@@ -71,7 +67,7 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
         g.beginPath();
         g.ellipse(0, 8, 13, 5, 0, 0, Math.PI * 2);
         g.stroke();
-        const plinthId = drop.kind === 'relic' && drop.relic ? drop.relic.id : drop.kind === 'relic' ? 'silver' : drop.kind;
+        const plinthId = drop.kind === 'relic' && drop.relic ? drop.relic.visuals.crest : drop.kind === 'relic' ? 'silver' : drop.kind;
         paintPickupBoundary(g, plinthId, pickupBand(hero, drop));
         paintSagaPlinth(g, plinthId);
         const bob = reducedMotion ? 0 : Math.sin(t * 3 + drop.x) * 2;
@@ -80,10 +76,11 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
         g.font = 'bold 17px Georgia,serif';
         if (drop.kind === 'relic' && drop.relic) {
             // The eight relics are visibly different objects, not identical gold boxes.
-            const crest = RELIC_CRESTS[drop.relic.id];
+            const artId = drop.relic.visuals.crest;
+            const crest = RELIC_CRESTS[artId];
             g.save();
             g.translate(0, bob - 1);
-            drawRelicCrest(g, drop.relic.id);
+            drawRelicCrest(g, artId);
             g.restore();
             // A world-space inscription tells first-time players what the object IS.
             // This is attached to the pedestal and never steals a touch target.
@@ -96,7 +93,7 @@ export function drawRoomDrops(g, drops, t, hero, reducedMotion = false) {
             g.font = 'bold 7px system-ui,sans-serif';
             g.fillText(`RELIC · ${crest.label}`, 0, -33);
             // Under-pedestal tablet avoids collision with the actual door plaque.
-            const bonus = RELIC_PEDESTAL_BONUS[drop.relic.id];
+            const bonus = drop.relic.visuals.pedestal;
             g.fillStyle = '#0b1b1dcc';
             g.fillRect(-41, 23, 82, 12);
             g.fillStyle = '#cfe8ce';

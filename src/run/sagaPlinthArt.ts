@@ -1,7 +1,7 @@
-import type {RelicId} from './firstSoul.js';
+import type {RelicArtId} from '../content/relicRegistry.js';
 import type {Vec2} from '../physics/world.js';
 type G=CanvasRenderingContext2D;
-export type PlinthId=RelicId|'silver'|'heart';
+export type PlinthId=RelicArtId|'silver'|'heart';
 export type PickupBand='far'|'approach'|'ready';
 /** RUNEGRAVE v0.09.38 — TEN original material-specific portable altars.
  * Eight ARE the eight currently functioning First Soul relics. Silver and

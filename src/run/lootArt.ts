@@ -1,7 +1,8 @@
 /** v0.09 original illustrated floor identity and tangible collectibles.
  * All elements are world-space props, never floating gameplay controls or HUD.
  */
-import type { FirstRoom,RelicDefinition } from './firstSoul.js';
+import type { FirstRoom } from './firstSoul.js';
+import { RELIC_REGISTRY, type RelicDefinition } from '../content/relicRegistry.js';
 import { isHeartPickup, paintHeartPickup, type HeartPickup } from '../health/heartPickups.js';
 import { paintSupplyProp } from '../scene/supplyArt.js';
 import type { ChestKind } from './supplies.js';
@@ -9,12 +10,9 @@ import type { Vec2 } from '../physics/world.js';
 import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand, type PlinthId } from './sagaPlinthArt.js';
 /** Mechanics-accurate small engravings: exact values from the eight functional relics. */
-export const RELIC_PEDESTAL_BONUS=Object.freeze({
- 'wyrd-fang':'DMG +1','skald-drum':'FIRE +20%',
- 'storm-feather':'BOLT +25%','hugin-lens':'REACH +30%',
- 'ash-anchor':'PUSH +70%','shieldroot':'HEART +1',
- 'eir-thread':'ROOM HEAL','raven-hoard':'SILVER +3'
-} as const satisfies Record<import('./firstSoul.js').RelicId,string>);
+export const RELIC_PEDESTAL_BONUS=Object.freeze(Object.fromEntries(
+  RELIC_REGISTRY.items.map(item=>[item.id,item.visuals.pedestal])
+));
 
 export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart'|'key'|'bomb'|'chest'|HeartPickup;x:number;y:number;relic?:RelicDefinition;chest?:ChestKind;amount:number;collected:boolean};
 export function paintRoomSigil(g:CanvasRenderingContext2D,W:number,H:number,t:number,room:FirstRoom){
@@ -41,15 +39,16 @@ export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop
   g.fillStyle='#061619';g.beginPath();g.ellipse(0,14,16,5,0,0,Math.PI*2);g.fill();
   const glow=g.createRadialGradient(0,-4,2,0,-4,30);glow.addColorStop(0,`rgba(${drop.kind==='heart'?'231,147,138':'196,181,116'},${pulse*.35})`);glow.addColorStop(1,'rgba(20,48,40,0)');g.fillStyle=glow;g.fillRect(-30,-34,60,60);
   g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.ellipse(0,8,13,5,0,0,Math.PI*2);g.stroke();
-  const plinthId:PlinthId=drop.kind==='relic'&&drop.relic?drop.relic.id:drop.kind==='relic'?'silver':drop.kind;
+  const plinthId:PlinthId=drop.kind==='relic'&&drop.relic?drop.relic.visuals.crest:drop.kind==='relic'?'silver':drop.kind;
   paintPickupBoundary(g,plinthId,pickupBand(hero,drop));
   paintSagaPlinth(g,plinthId);
   const bob=reducedMotion?0:Math.sin(t*3+drop.x)*2;
   g.fillStyle=col;g.textAlign='center';g.font='bold 17px Georgia,serif';
   if(drop.kind==='relic'&&drop.relic){
     // The eight relics are visibly different objects, not identical gold boxes.
-    const crest=RELIC_CRESTS[drop.relic.id];
-    g.save();g.translate(0,bob-1);drawRelicCrest(g,drop.relic.id);g.restore();
+    const artId=drop.relic.visuals.crest;
+    const crest=RELIC_CRESTS[artId];
+    g.save();g.translate(0,bob-1);drawRelicCrest(g,artId);g.restore();
     // A world-space inscription tells first-time players what the object IS.
     // This is attached to the pedestal and never steals a touch target.
     g.fillStyle='#101a1cd9';g.fillRect(-41,-41,82,12);
@@ -57,7 +56,7 @@ export function drawRoomDrops(g:CanvasRenderingContext2D,drops:readonly RoomDrop
     g.fillStyle=crest.color;g.font='bold 7px system-ui,sans-serif';
     g.fillText(`RELIC · ${crest.label}`,0,-33);
     // Under-pedestal tablet avoids collision with the actual door plaque.
-    const bonus=RELIC_PEDESTAL_BONUS[drop.relic.id];
+    const bonus=drop.relic.visuals.pedestal;
     g.fillStyle='#0b1b1dcc';g.fillRect(-41,23,82,12);
     g.fillStyle='#cfe8ce';g.font='bold 8px system-ui,sans-serif';g.fillText(bonus,0,32);
     for(const s of [-1,1]){

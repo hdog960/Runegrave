@@ -1,3 +1,9 @@
+## v0.14.0 — Relic registry and modifier order
+
+- Centralized eight passive relics with stable IDs, quality, rarity, eligible pools, authored visual references, modifiers, and event effects.
+- Added deterministic additive and multiplicative stat phases, bounded values, and reusable acquisition, room-clear, and silver-pickup effects.
+- Used the registry for paused pickup feedback and the hoard’s rarity-weighted treasure draw.
+
 ## v0.13.0 — Mixed health and protection
 
 - Added Spirit, Cursed, and Bone Heart pickups and Wyrd Balm in the seeded run.

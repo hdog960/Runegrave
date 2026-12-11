@@ -1,3 +1,7 @@
+## v0.14.0 — Relic registry
+
+Eight existing passive relics have canonical definitions for the First Soul, Rootvault, and hoard pools. Their actual combat, healing, capacity, and economic effects come from the definitions. The hoard selects one rarity-weighted relic, leaving seven distinct relics along the seeded main route.
+
 ## v0.13.0 — Typed health pickups
 
 Seeded combat rooms offer four additional pickup identities. Spirit Hearts absorb damage, Cursed Hearts retaliate when exhausted, Bone Hearts hold healable fill and absorb a final hit, and Wyrd Balm converts surplus healing to Spirit protection.

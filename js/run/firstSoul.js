@@ -2,7 +2,8 @@
  * configurations. This is a curated connected route, NOT a v0.10 floor-graph generator.
  */
 import { rngStream } from '../core/rng.js';
-import { SOULBOLT_STATS } from '../combat/soulbolts.js';
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { applyRelicHealing, relicCombatProfile } from './relicEffects.js';
 const FAMILIES = [
     { title: 'ASHEN THRESHOLD', family: 'ASH', rune: 'ᚨ', accent: '#c79068' },
     { title: 'COLD IRON VAULT', family: 'IRON', rune: 'ᛏ', accent: '#b6b1a0' },
@@ -42,52 +43,37 @@ export function createFirstSoulRoute(seed) {
 export function encounterPlan(room) {
     return { id: room.id, waves: room.waves, strength: room.strength };
 }
-export const FIRST_SOUL_RELICS = Object.freeze([
-    { id: 'wyrd-fang', name: 'Wyrd Fang', rune: 'ᚦ', description: '+1 Soulbolt damage', quality: 2 },
-    { id: 'skald-drum', name: 'Skald Drum', rune: 'ᚱ', description: '20% faster Soulbolt cadence', quality: 2 },
-    { id: 'storm-feather', name: 'Storm Feather', rune: 'ᛊ', description: '25% faster Soulbolts', quality: 2 },
-    { id: 'hugin-lens', name: 'Hugin Lens', rune: 'ᛟ', description: '30% longer Soulbolt reach', quality: 2 },
-    { id: 'ash-anchor', name: 'Ash Anchor', rune: 'ᛉ', description: '70% stronger knockback', quality: 2 },
-    { id: 'shieldroot', name: 'Shieldroot Bark', rune: 'ᛒ', description: '+1 Mortal Heart container', quality: 3 },
-    { id: 'eir-thread', name: 'Eir’s Thread', rune: 'ᛖ', description: 'Heal half a Heart on room clear', quality: 3 },
-    { id: 'raven-hoard', name: 'Raven Hoard', rune: 'ᚠ', description: '+3 silver on each silver pickup', quality: 3 }
-]);
-const MAP = new Map(FIRST_SOUL_RELICS.map(r => [r.id, r]));
+export const FIRST_SOUL_RELICS = RELIC_REGISTRY.forPool('first-soul');
 export class FirstSoulInventory {
+    registry;
     owned = new Set();
     silver = 0;
     healed = 0;
+    constructor(registry = RELIC_REGISTRY) {
+        this.registry = registry;
+    }
     get state() { return { silver: this.silver, heartsRestored: this.healed, relics: [...this.owned] }; }
     has(id) { return this.owned.has(id); }
+    get relics() { return [...this.owned].map(id => this.registry.require(id)); }
     acquire(id, health) {
-        if (!MAP.has(id))
-            throw new Error(`Unknown relic: ${id}`);
+        const item = this.registry.require(id);
         if (this.owned.has(id))
             return false;
         this.owned.add(id);
-        if (id === 'shieldroot')
-            health.addContainer();
-        if (id === 'eir-thread')
-            this.healed += health.heal(1);
+        this.healed += applyRelicHealing(item.hooks.filter(hook => hook.event === 'acquire'), health);
         return true;
     }
     collectSilver(base) {
         if (!Number.isSafeInteger(base) || base < 1 || base > 100)
             throw new RangeError('Invalid silver pickup');
-        const gained = base + (this.has('raven-hoard') ? 3 : 0);
-        this.silver += gained;
-        return gained;
+        const bonus = this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'collect-silver')
+            .reduce((sum, hook) => sum + hook.amount, 0);
+        this.silver += base + bonus;
+        return base + bonus;
     }
-    roomCleared(health) { if (this.has('eir-thread'))
-        this.healed += health.heal(1); }
-    profile() {
-        return {
-            damage: SOULBOLT_STATS.damage + (this.has('wyrd-fang') ? 1 : 0),
-            cooldown: SOULBOLT_STATS.cooldown * (this.has('skald-drum') ? .80 : 1),
-            speed: SOULBOLT_STATS.speed * (this.has('storm-feather') ? 1.25 : 1),
-            range: SOULBOLT_STATS.range * (this.has('hugin-lens') ? 1.30 : 1),
-            knockback: SOULBOLT_STATS.knockback * (this.has('ash-anchor') ? 1.7 : 1)
-        };
+    roomCleared(health) {
+        this.healed += applyRelicHealing(this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'room-clear'), health);
     }
+    profile() { return relicCombatProfile(this.relics); }
     reset() { this.owned.clear(); this.silver = 0; this.healed = 0; }
 }

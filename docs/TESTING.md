@@ -1,3 +1,8 @@
+## v0.14.0 — Relic registry and pools
+
+- 341 Node tests passed with zero skips. New coverage rejects invalid and duplicate IDs, demonstrates new definitions through the production inventory, verifies order-independent modifiers, and checks rarity-weighted treasure over 1,000 seeds.
+- Chromium verified offline replay and completed a full `first-descent` gameplay run with the revised loot pool.
+
 ## v0.13.0 — Mixed health and protection
 
 - 337 Node tests passed with no skips. New coverage includes protection ordering, half-heart damage, refillable Bone Hearts, retaliation damage and range, conversion caps, lethal damage, and restart.

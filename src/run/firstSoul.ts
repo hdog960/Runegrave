@@ -3,7 +3,9 @@
  */
 import { rngStream } from '../core/rng.js';
 import type { EnemyKind, EncounterPlan } from '../enemies/encounters.js';
-import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
+import type { CombatProfile } from '../combat/soulbolts.js';
+import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
+import { applyRelicHealing, relicCombatProfile } from './relicEffects.js';
 import type { MortalHearts } from '../health/mortalHearts.js';
 
 type HostileKind = Exclude<EnemyKind,'warden'>;
@@ -47,46 +49,35 @@ export function encounterPlan(room:FirstRoom):EncounterPlan {
   return {id:room.id,waves:room.waves,strength:room.strength};
 }
 
-export type RelicId='wyrd-fang'|'skald-drum'|'storm-feather'|'hugin-lens'|'ash-anchor'|'shieldroot'|'eir-thread'|'raven-hoard';
-export type RelicDefinition=Readonly<{id:RelicId;name:string;rune:string;description:string;quality:number}>;
-export const FIRST_SOUL_RELICS:readonly RelicDefinition[]=Object.freeze([
- {id:'wyrd-fang',name:'Wyrd Fang',rune:'ᚦ',description:'+1 Soulbolt damage',quality:2},
- {id:'skald-drum',name:'Skald Drum',rune:'ᚱ',description:'20% faster Soulbolt cadence',quality:2},
- {id:'storm-feather',name:'Storm Feather',rune:'ᛊ',description:'25% faster Soulbolts',quality:2},
- {id:'hugin-lens',name:'Hugin Lens',rune:'ᛟ',description:'30% longer Soulbolt reach',quality:2},
- {id:'ash-anchor',name:'Ash Anchor',rune:'ᛉ',description:'70% stronger knockback',quality:2},
- {id:'shieldroot',name:'Shieldroot Bark',rune:'ᛒ',description:'+1 Mortal Heart container',quality:3},
- {id:'eir-thread',name:'Eir’s Thread',rune:'ᛖ',description:'Heal half a Heart on room clear',quality:3},
- {id:'raven-hoard',name:'Raven Hoard',rune:'ᚠ',description:'+3 silver on each silver pickup',quality:3}
-]);
-const MAP=new Map<RelicId,RelicDefinition>(FIRST_SOUL_RELICS.map(r=>[r.id,r]));
+export type { RelicDefinition, RelicId } from '../content/relicRegistry.js';
+export const FIRST_SOUL_RELICS=RELIC_REGISTRY.forPool('first-soul');
 export type RuneResource=Readonly<{silver:number;heartsRestored:number;relics:readonly RelicId[]}>;
 export class FirstSoulInventory {
   private readonly owned=new Set<RelicId>();
   private silver=0;
   private healed=0;
+  constructor(private readonly registry:RelicRegistry=RELIC_REGISTRY){}
+
   get state():RuneResource{return {silver:this.silver,heartsRestored:this.healed,relics:[...this.owned]};}
   has(id:RelicId){return this.owned.has(id);}
+  private get relics(){return [...this.owned].map(id=>this.registry.require(id));}
   acquire(id:RelicId,health:MortalHearts):boolean{
-    if(!MAP.has(id))throw new Error(`Unknown relic: ${id}`);
+    const item=this.registry.require(id);
     if(this.owned.has(id))return false;
     this.owned.add(id);
-    if(id==='shieldroot')health.addContainer();
-    if(id==='eir-thread')this.healed+=health.heal(1);
+    this.healed+=applyRelicHealing(item.hooks.filter(hook=>hook.event==='acquire'),health);
     return true;
   }
   collectSilver(base:number):number {
     if(!Number.isSafeInteger(base)||base<1||base>100)throw new RangeError('Invalid silver pickup');
-    const gained=base+(this.has('raven-hoard')?3:0);
-    this.silver+=gained;return gained;
+    const bonus=this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='collect-silver')
+      .reduce((sum,hook)=>sum+hook.amount,0);
+    this.silver+=base+bonus;
+    return base+bonus;
   }
-  roomCleared(health:MortalHearts){if(this.has('eir-thread'))this.healed+=health.heal(1);}
-  profile():CombatProfile {return {
-    damage:SOULBOLT_STATS.damage+(this.has('wyrd-fang')?1:0),
-    cooldown:SOULBOLT_STATS.cooldown*(this.has('skald-drum')?.80:1),
-    speed:SOULBOLT_STATS.speed*(this.has('storm-feather')?1.25:1),
-    range:SOULBOLT_STATS.range*(this.has('hugin-lens')?1.30:1),
-    knockback:SOULBOLT_STATS.knockback*(this.has('ash-anchor')?1.7:1)
-  };}
+  roomCleared(health:MortalHearts){
+    this.healed+=applyRelicHealing(this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear'),health);
+  }
+  profile():CombatProfile {return relicCombatProfile(this.relics);}
   reset():void{this.owned.clear();this.silver=0;this.healed=0;}
 }

@@ -2,10 +2,10 @@
  * The crest is WORLD SPACE decoration, not an inventory button or gameplay overlay.
  * Effects and collisions continue to belong to FirstSoulInventory/nearDrop.
  */
-import type { RelicId } from './firstSoul.js';
+import type { RelicArtId } from '../content/relicRegistry.js';
 type G = CanvasRenderingContext2D;
 export type RelicCrest = Readonly<{ label:string; color:string; silhouette:string }>;
-export const RELIC_CRESTS: Readonly<Record<RelicId,RelicCrest>> = Object.freeze({
+export const RELIC_CRESTS: Readonly<Record<RelicArtId,RelicCrest>> = Object.freeze({
   'wyrd-fang':{label:'FANG',color:'#f3c9a0',silhouette:'twin-fangs'},
   'skald-drum':{label:'DRUM',color:'#dec28e',silhouette:'stretched-drum'},
   'storm-feather':{label:'FEATHER',color:'#b7d9d8',silhouette:'wing-quill'},
@@ -16,7 +16,7 @@ export const RELIC_CRESTS: Readonly<Record<RelicId,RelicCrest>> = Object.freeze(
   'raven-hoard':{label:'HOARD',color:'#e4d9a2',silhouette:'raven-coins'}
 });
 /** Draw at the collectible's origin; the unique shape fits within ±13 x, −17..11 y. */
-export function drawRelicCrest(g:G,id:RelicId):void {
+export function drawRelicCrest(g:G,id:RelicArtId):void {
   const m=RELIC_CRESTS[id]; if(!m)throw new RangeError(`Unknown relic crest ${id}`);
   const path=(pts:number[],width=2)=>{g.strokeStyle=m.color;g.lineWidth=width;g.beginPath();g.moveTo(pts[0]!,pts[1]!);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i]!,pts[i+1]!);g.stroke();};
   const gem=(x:number,y:number,r:number)=>{g.fillStyle=m.color;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.fill();};

@@ -15,6 +15,7 @@ import { EmberTrial, emberPadFlags, touchesActiveEmber, type EmberPad } from '..
 import { drawEmberPads, drawEmberTrial } from '../health/healthArt.js';
 import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory, type FirstRoom } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRoomSigil, nearDrop, type RoomDrop } from '../run/lootArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
@@ -249,12 +250,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(ledger)updateText(ledger.querySelector('summary'),`ᛟ BOUND RELICS · ${ids.length}/8`);
       if(ledgerList){ledgerList.replaceChildren();
         if(!ids.length){const li=document.createElement('li');li.textContent='Fate has not yet bound a relic.';ledgerList.append(li);}
-        for(const id of ids){const item=FIRST_SOUL_RELICS.find(x=>x.id===id)!;const li=document.createElement('li'),name=document.createElement('strong');
+        for(const id of ids){const item=RELIC_REGISTRY.require(id);const li=document.createElement('li'),name=document.createElement('strong');
           name.textContent=`${item.rune} ${item.name} — `;li.append(name,item.description);ledgerList.append(li);}
       }
     }
-    if(relicReadout){const last=inventory.state.relics.at(-1);const item=FIRST_SOUL_RELICS.find(x=>x.id===last);updateText(relicReadout,item?item.name.toUpperCase():'UNBOUND');}
-    if(relicEffect){const newest=FIRST_SOUL_RELICS.find(x=>x.id===inventory.state.relics.at(-1));updateText(relicEffect,newest?.description||'GOLD PICKUP = NEW POWER');}
+    if(relicReadout){const last=inventory.state.relics.at(-1);const item=last?RELIC_REGISTRY.get(last):undefined;updateText(relicReadout,item?item.name.toUpperCase():'UNBOUND');}
+    if(relicEffect){const last=inventory.state.relics.at(-1);const newest=last?RELIC_REGISTRY.get(last):undefined;updateText(relicEffect,newest?.description||'GOLD PICKUP = NEW POWER');}
     updateText(relicLine,`${inventory.state.relics.length}/8 RELICS`);
     updateText(floorLabel,mode==='practice'?'MIDGARD · ROOTVAULT ANTECHAMBER':mode==='crypt'?`MIDGARD · ${floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase():currentRoom?.title||'FIRST SOUL CHAMBER'}`:mode==='treasure'?'MIDGARD · TREASURE CHAMBER':mode==='warden'?'MIDGARD · ROOTBOUND WARDEN':'MIDGARD · ROOTVAULT CLEARED');
     // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
@@ -505,9 +506,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(floorRoom&&drop.kind==='heart'&&!health.canHeal)continue;
       drop.collected=true;
       if(drop.kind==='relic'&&drop.relic){
-        const before={profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units};
+        const before={profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,healedUnits:health.state.healed};
         const acquired=inventory.acquire(drop.relic.id,health);combat?.setProfile(inventory.profile());
-        const change=describeRelicImpact(drop.relic.id,before,{profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units});
+        const change=describeRelicImpact(drop.relic.id,before,{profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,healedUnits:health.state.healed});
         if(acquired){
           feedback.add(drop,'relic');
           if(pickupInfo)pickupInfo.textContent=`RELIC BOUND: ${drop.relic.description}`;

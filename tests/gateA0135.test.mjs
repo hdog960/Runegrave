@@ -99,7 +99,7 @@ test('real in-game relic battle painter uses actual claimed heraldry instead of 
  assert.match(run,/paintEarnedRelicSeal\s*\(\s*g,\s*id,\s*x,\s*y\s*\)/);
  assert.ok(!run.includes('g.lineTo('),'old generic orbiting diamond must not layer over the new seal');
  assert.ok(!run.includes('g.fillRect(Math.round(x), Math.round(y), 1, 1)'),'no identical center-dot glyph');
- assert.ok(read('../js/run/relicBattleArt.js').includes('paintEarnedRelicSeal(g,id,x,y)'));
+ assert.match(read('../js/run/relicBattleArt.js'),/paintEarnedRelicSeal\(g,\s*id,\s*x,\s*y\)/);
  assert.ok(read('../js/run/sagaEarnedRelicSeals.js').includes('EARNED_SEAL_CARVINGS'));
  assert.equal(RELIC_ART_CAP,20,'active combat bolt cap not changed');
 });

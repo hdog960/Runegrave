@@ -14,6 +14,7 @@ import { EmberTrial, emberPadFlags, touchesActiveEmber } from '../health/emberTr
 import { drawEmberPads, drawEmberTrial } from '../health/healthArt.js';
 import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
@@ -282,7 +283,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     ledgerList.append(li);
                 }
                 for (const id of ids) {
-                    const item = FIRST_SOUL_RELICS.find(x => x.id === id);
+                    const item = RELIC_REGISTRY.require(id);
                     const li = document.createElement('li'), name = document.createElement('strong');
                     name.textContent = `${item.rune} ${item.name} — `;
                     li.append(name, item.description);
@@ -292,11 +293,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (relicReadout) {
             const last = inventory.state.relics.at(-1);
-            const item = FIRST_SOUL_RELICS.find(x => x.id === last);
+            const item = last ? RELIC_REGISTRY.get(last) : undefined;
             updateText(relicReadout, item ? item.name.toUpperCase() : 'UNBOUND');
         }
         if (relicEffect) {
-            const newest = FIRST_SOUL_RELICS.find(x => x.id === inventory.state.relics.at(-1));
+            const last = inventory.state.relics.at(-1);
+            const newest = last ? RELIC_REGISTRY.get(last) : undefined;
             updateText(relicEffect, newest?.description || 'GOLD PICKUP = NEW POWER');
         }
         updateText(relicLine, `${inventory.state.relics.length}/8 RELICS`);
@@ -668,10 +670,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 continue;
             drop.collected = true;
             if (drop.kind === 'relic' && drop.relic) {
-                const before = { profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units };
+                const before = { profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units, healedUnits: health.state.healed };
                 const acquired = inventory.acquire(drop.relic.id, health);
                 combat?.setProfile(inventory.profile());
-                const change = describeRelicImpact(drop.relic.id, before, { profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units });
+                const change = describeRelicImpact(drop.relic.id, before, { profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units, healedUnits: health.state.healed });
                 if (acquired) {
                     feedback.add(drop, 'relic');
                     if (pickupInfo)

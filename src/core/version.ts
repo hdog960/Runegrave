@@ -1,5 +1,5 @@
 /** Version means tested source, not a claim of playable combat or live Pages deployment. */
-export const ROADMAP_VERSION = 'v0.13' as const;
-export const APP_VERSION = '0.13.0' as const;
+export const ROADMAP_VERSION = 'v0.14' as const;
+export const APP_VERSION = '0.14.0' as const;
 export const SAVE_SCHEMA_VERSION = 1 as const;
 export const PLAYER_APPROVAL_GATES = ['v0.09', 'v0.39', 'v0.79', 'v0.99'] as const;

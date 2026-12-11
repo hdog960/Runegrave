@@ -1,5 +1,6 @@
 import { rngStream } from '../core/rng.js';
-import { FIRST_SOUL_RELICS, FIRST_SOUL_ROOMS } from './firstSoul.js';
+import { FIRST_SOUL_ROOMS } from './firstSoul.js';
+import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
@@ -32,7 +33,8 @@ export function createFloorGraph(seed) {
     const geometryStream = rngStream(seed, 'descent:chambers');
     const geometries = [...ROOM_GEOMETRY_IDS];
     const rewards = rngStream(seed, 'descent:rewards');
-    const relics = shuffle(FIRST_SOUL_RELICS, rewards);
+    const hoard = pickWeighted(RELIC_REGISTRY.forPool('hoard'), item => RARITY_WEIGHTS[item.rarity], rngStream(seed, 'descent:hoard-reward'));
+    const relics = shuffle(RELIC_REGISTRY.forPool('rootvault').filter(item => item.id !== hoard.id), rewards);
     const coordinate = (x, y) => `${x},${y}`;
     const start = { id: coordinate(0, 0), x: 0, y: 0, kind: 'start', depth: 0, doors: {} };
     const occupied = new Map([[start.id, start]]);
@@ -79,7 +81,7 @@ export function createFloorGraph(seed) {
         }
         let relic;
         if (room === treasure)
-            relic = relics[COMBAT_ROOMS - 1];
+            relic = hoard;
         else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
             relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
         }

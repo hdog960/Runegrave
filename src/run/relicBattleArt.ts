@@ -4,18 +4,19 @@ import { paintEarnedRelicSeal } from './sagaEarnedRelicSeals.js';
  * player radius and all state transitions still live in their original modules.
  */
 import type { Soulbolt } from '../combat/soulbolts.js';
-import type { RelicId } from './firstSoul.js';
-import { RELIC_CRESTS } from './relicCrests.js';
+import { RELIC_REGISTRY, type RelicId, type RelicVisualMark } from '../content/relicRegistry.js';
 import type { Vec2 } from '../physics/world.js';
 
 type G = CanvasRenderingContext2D;
 export const RELIC_ART_CAP=20;
-export const BOLT_RELICS:readonly RelicId[]=['wyrd-fang','skald-drum','storm-feather','hugin-lens','ash-anchor'];
+const boltMarks:readonly RelicVisualMark[]=['fang','rhythm','feather','lens','anchor'];
+export const BOLT_RELICS:readonly RelicId[]=RELIC_REGISTRY.items.filter(item=>boltMarks.includes(item.visuals.mark)).map(item=>item.id);
 const px=(g:G,x:number,y:number,w:number,h:number,color:string)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h);};
 export function relicAppearance(owned:readonly RelicId[]){
-  if(owned.length>8||new Set(owned).size!==owned.length||owned.some(x=>!RELIC_CRESTS[x]))throw new RangeError('Invalid acquired relic visual loadout');
-  const has=(x:RelicId)=>owned.includes(x);
-  return {fang:has('wyrd-fang'),rhythm:has('skald-drum'),feather:has('storm-feather'),lens:has('hugin-lens'),anchor:has('ash-anchor'),shield:has('shieldroot'),thread:has('eir-thread'),hoard:has('raven-hoard')};
+  const items=owned.map(id=>RELIC_REGISTRY.get(id));
+  if(new Set(owned).size!==owned.length||items.some(item=>!item))throw new RangeError('Invalid acquired relic visual loadout');
+  const marks=new Set(items.map(item=>item!.visuals.mark));
+  return {fang:marks.has('fang'),rhythm:marks.has('rhythm'),feather:marks.has('feather'),lens:marks.has('lens'),anchor:marks.has('anchor'),shield:marks.has('shield'),thread:marks.has('thread'),hoard:marks.has('hoard')};
 }
 /** Composite accents respect active projectile limits and never invent a shot. */
 export function paintEarnedSoulboltArt(g:G,bolts:readonly Soulbolt[],owned:readonly RelicId[],time:number,reducedMotion=false){
@@ -60,7 +61,7 @@ export function paintBoundRuneHalo(g:G,hero:Vec2,owned:readonly RelicId[],time:n
   const count=Math.min(3,owned.length),cycle=reducedMotion?0:Math.floor(Math.max(0,time)/2.6)%owned.length;
   g.save();
   for(let i=0;i<count;i++){
-    const id=owned[(cycle+i)%owned.length]!;
+    const id=RELIC_REGISTRY.require(owned[(cycle+i)%owned.length]!).visuals.crest;
     const angle=2*Math.PI*i/count-Math.PI/2+(reducedMotion?0:Math.sin(time*.8+i)*.12);
     const x=hero.x+Math.cos(angle)*39,y=hero.y+Math.sin(angle)*39;
     g.globalAlpha=.9;

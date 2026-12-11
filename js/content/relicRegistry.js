@@ -1,0 +1,71 @@
+import { assertUniqueIds, contentId } from '../core/ids.js';
+export const RELIC_ART_IDS = ['wyrd-fang', 'skald-drum', 'storm-feather', 'hugin-lens', 'ash-anchor', 'shieldroot', 'eir-thread', 'raven-hoard'];
+export const RELIC_POOLS = ['first-soul', 'rootvault', 'hoard'];
+export const RARITY_WEIGHTS = { common: 8, uncommon: 4, rare: 2 };
+export const COMBAT_STATS = ['damage', 'cooldown', 'speed', 'range', 'knockback'];
+const hookEffects = {
+    acquire: ['heal', 'add-container'], 'room-clear': ['heal'], 'collect-silver': ['bonus-silver']
+};
+const visualMarks = ['fang', 'rhythm', 'feather', 'lens', 'anchor', 'shield', 'thread', 'hoard'];
+const text = (value) => typeof value === 'string' && Boolean(value.trim());
+export function createRelicRegistry(definitions) {
+    const ids = definitions.map(definition => {
+        if (!text(definition.id))
+            throw new Error('Missing relic ID');
+        return contentId('relic', definition.id);
+    });
+    assertUniqueIds(ids);
+    const items = Object.freeze(definitions.map(definition => {
+        const { id, name, rune, description, quality, rarity, pools, visuals, modifiers, hooks } = definition;
+        if (![name, rune, description, visuals?.pedestal].every(text) || !RELIC_ART_IDS.includes(visuals.crest) || !visualMarks.includes(visuals.mark)) {
+            throw new Error(`Missing text or artwork for relic ${id}`);
+        }
+        if (!Number.isInteger(quality) || quality < 0 || quality > 4 || !Object.hasOwn(RARITY_WEIGHTS, rarity) ||
+            !pools.length || new Set(pools).size !== pools.length || pools.some(pool => !RELIC_POOLS.includes(pool))) {
+            throw new Error(`Invalid quality, rarity or pool for relic ${id}`);
+        }
+        if (!modifiers.length && !hooks.length)
+            throw new Error(`Relic ${id} has no effect`);
+        for (const modifier of modifiers) {
+            if (!COMBAT_STATS.includes(modifier.stat) || !Number.isFinite(modifier.value) ||
+                (modifier.operation !== 'add' && modifier.operation !== 'multiply') ||
+                (modifier.operation === 'multiply' && modifier.value <= 0))
+                throw new Error(`Invalid modifier on relic ${id}`);
+        }
+        for (const hook of hooks) {
+            if (!Object.hasOwn(hookEffects, hook.event) || !hookEffects[hook.event].includes(hook.effect) ||
+                !Number.isSafeInteger(hook.amount) || hook.amount < 1 || hook.amount > 100)
+                throw new Error(`Invalid event effect on relic ${id}`);
+        }
+        return Object.freeze({ ...definition, pools: Object.freeze([...pools]), visuals: Object.freeze({ ...visuals }),
+            modifiers: Object.freeze(modifiers.map(modifier => Object.freeze({ ...modifier }))),
+            hooks: Object.freeze(hooks.map(hook => Object.freeze({ ...hook }))) });
+    }));
+    const byId = new Map(items.map(item => [item.id, item]));
+    const pools = new Map(RELIC_POOLS.map(pool => [pool, Object.freeze(items.filter(item => item.pools.includes(pool)))]));
+    function requireRelic(id) {
+        const item = byId.get(id);
+        if (!item)
+            throw new Error(`Unknown relic: ${id}`);
+        return item;
+    }
+    return Object.freeze({ items, get: (id) => byId.get(id), require: requireRelic, forPool: (pool) => pools.get(pool) ?? [] });
+}
+export const RELIC_REGISTRY = createRelicRegistry([
+    { id: 'wyrd-fang', name: 'Wyrd Fang', rune: 'ᚦ', description: '+1 Soulbolt damage', quality: 2, rarity: 'common', pools: RELIC_POOLS,
+        visuals: { crest: 'wyrd-fang', mark: 'fang', pedestal: 'DMG +1' }, modifiers: [{ stat: 'damage', operation: 'add', value: 1 }], hooks: [] },
+    { id: 'skald-drum', name: 'Skald Drum', rune: 'ᚱ', description: '20% faster Soulbolt cadence', quality: 2, rarity: 'common', pools: RELIC_POOLS,
+        visuals: { crest: 'skald-drum', mark: 'rhythm', pedestal: 'FIRE +20%' }, modifiers: [{ stat: 'cooldown', operation: 'multiply', value: .8 }], hooks: [] },
+    { id: 'storm-feather', name: 'Storm Feather', rune: 'ᛊ', description: '25% faster Soulbolts', quality: 2, rarity: 'common', pools: RELIC_POOLS,
+        visuals: { crest: 'storm-feather', mark: 'feather', pedestal: 'BOLT +25%' }, modifiers: [{ stat: 'speed', operation: 'multiply', value: 1.25 }], hooks: [] },
+    { id: 'hugin-lens', name: 'Hugin Lens', rune: 'ᛟ', description: '30% longer Soulbolt reach', quality: 2, rarity: 'common', pools: RELIC_POOLS,
+        visuals: { crest: 'hugin-lens', mark: 'lens', pedestal: 'REACH +30%' }, modifiers: [{ stat: 'range', operation: 'multiply', value: 1.3 }], hooks: [] },
+    { id: 'ash-anchor', name: 'Ash Anchor', rune: 'ᛉ', description: '70% stronger knockback', quality: 2, rarity: 'uncommon', pools: RELIC_POOLS,
+        visuals: { crest: 'ash-anchor', mark: 'anchor', pedestal: 'PUSH +70%' }, modifiers: [{ stat: 'knockback', operation: 'multiply', value: 1.7 }], hooks: [] },
+    { id: 'shieldroot', name: 'Shieldroot Bark', rune: 'ᛒ', description: '+1 Mortal Heart container', quality: 3, rarity: 'rare', pools: RELIC_POOLS,
+        visuals: { crest: 'shieldroot', mark: 'shield', pedestal: 'HEART +1' }, modifiers: [], hooks: [{ event: 'acquire', effect: 'add-container', amount: 1 }] },
+    { id: 'eir-thread', name: 'Eir’s Thread', rune: 'ᛖ', description: 'Heal half a Heart on room clear', quality: 3, rarity: 'uncommon', pools: RELIC_POOLS,
+        visuals: { crest: 'eir-thread', mark: 'thread', pedestal: 'ROOM HEAL' }, modifiers: [], hooks: [{ event: 'acquire', effect: 'heal', amount: 1 }, { event: 'room-clear', effect: 'heal', amount: 1 }] },
+    { id: 'raven-hoard', name: 'Raven Hoard', rune: 'ᚠ', description: '+3 silver on each silver pickup', quality: 3, rarity: 'uncommon', pools: RELIC_POOLS,
+        visuals: { crest: 'raven-hoard', mark: 'hoard', pedestal: 'SILVER +3' }, modifiers: [], hooks: [{ event: 'collect-silver', effect: 'bonus-silver', amount: 3 }] }
+]);
