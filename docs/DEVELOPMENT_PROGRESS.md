@@ -15,6 +15,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.17 Destructibles and hidden chambers | Implemented and locally verified | `ada84d8`, a seeded concealed cache, two breakable prop types, 354 passing tests, and a Chromium secret route clear. |
 | v0.18 Robust save and resume | Implemented and locally verified | `f08106b`, versioned IndexedDB snapshots, previous-save recovery, validated JSON backups, permanent victory records, and 358 passing tests. |
 | v0.19 First complete miniature game | Implemented and locally verified | Two floors, 40 relics, 15 enemies, four bosses, 100 validated Ashen Vault configurations, permanent Brynja unlock, and input-driven Chromium completion. |
+| v0.20 Enemy behavior families | Implemented and locally verified | Two new enemy types and a spawned shard, predictive warnings, ranked encounters, 371 passing tests, and a complete Chromium run through the new encounters. |
 
 ## Open qualification
 

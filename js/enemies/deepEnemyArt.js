@@ -1,4 +1,6 @@
 import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
+import { ENEMY_RANKS } from './enemyRanks.js';
+import { ASH_DASH } from './enemyTactics.js';
 const MASKS = {
     'ash-hound': ['......s..', '...sssss.', '..sfsfsfs', '.sccccfss', 'scccccccc', 'scsccccss', '.ss.ssss.', '.s...s...'],
     'rime-moth': ['ss.....ss', 'scs...scs', 'sccstsccs', '.sccfccs.', '..stfts..', '..stfts..', '.sccfccs.', '.ss...ss.'],
@@ -8,7 +10,10 @@ const MASKS = {
     'knot-weaver': ['ss.....ss', '.ss.s.ss.', '..scccs..', '.scfcfcs.', 'sccctcccs', '.sccfccs.', 's.ss.ss.s', 's..s.s..s'],
     'rime-bell': ['....t....', '...sts...', '..scccs..', '..sctcs..', '.scccccs.', '.sccfccs.', 'scccccccs', 'sssstssss'],
     'bone-stalker': ['...sss...', '..scfcs..', '..sftfs..', '...sts...', '..scccs..', '.sc.c.cs.', '.s..s..s.', 's..s.s..s'],
-    'ash-siphon': ['..ss.ss..', '.sccsccs.', 'scfcscfcs', 'sccctcccs', '.sctttcs.', '..stfts..', '.scccccs.', 'sccs.sccs']
+    'ash-siphon': ['..ss.ss..', '.sccsccs.', 'scfcscfcs', 'sccctcccs', '.sctttcs.', '..stfts..', '.scccccs.', 'sccs.sccs'],
+    'shard-husk': ['...tts...', '.stfttss.', 'stcfttcfs', 'sccttccfs', 'sctttctcs', '.sctftcs.', '.stffcts.', 'ss.sss.ss'],
+    'husk-shard': ['.........', '....t....', '...tft...', '..stffs..', '..sffts..', '...scs...', '....s....', '.........'],
+    'thread-seer': ['...sss...', '..sfffs..', '..ctftc..', '.sccfccst', 'scccsccft', '.stctcst.', '..stcts..', '..ss.ss..']
 };
 export function paintDepthEnemy(g, enemy, time, reduced) {
     if (!enemy.variant)
@@ -31,6 +36,15 @@ export function paintDepthEnemy(g, enemy, time, reduced) {
             g.fillStyle = color;
             g.fillRect(x * 2 - 9, y * 2 - 9 + bob, 2, 2);
         }
+    if (enemy.rank) {
+        g.fillStyle = ENEMY_RANKS[enemy.rank].ink;
+        const y = -enemy.radius - 8;
+        g.fillRect(-6, y, 12, 2);
+        g.fillRect(-5, y - 3, 2, 3);
+        g.fillRect(3, y - 3, 2, 3);
+        if (enemy.rank === 'quickened')
+            g.fillRect(-1, y - 5, 2, 5);
+    }
     if (enemy.state === 'warning') {
         g.strokeStyle = definition.ink;
         g.lineWidth = 1.5;
@@ -38,9 +52,10 @@ export function paintDepthEnemy(g, enemy, time, reduced) {
         g.arc(0, 0, enemy.radius + 4, 0, Math.PI * 2);
         g.stroke();
         if (definition.action === 'dash') {
+            const reach = ASH_DASH.speed * ASH_DASH.duration * (enemy.rank ? ENEMY_RANKS[enemy.rank].moveSpeed : 1);
             g.beginPath();
             g.moveTo(0, 0);
-            g.lineTo(enemy.dx * 51, enemy.dy * 51);
+            g.lineTo(enemy.dx * reach, enemy.dy * reach);
             g.stroke();
         }
         else if (definition.action === 'heal' || definition.action === 'summon' || definition.action === 'blink') {
@@ -51,11 +66,12 @@ export function paintDepthEnemy(g, enemy, time, reduced) {
         else {
             g.setLineDash([2, 4]);
             const heading = Math.atan2(enemy.dy, enemy.dx);
+            const lane = definition.action === 'predict' ? 94 : 54;
             for (const offset of definition.angles) {
                 const angle = heading + offset;
                 g.beginPath();
                 g.moveTo(0, 0);
-                g.lineTo(Math.cos(angle) * 54, Math.sin(angle) * 54);
+                g.lineTo(Math.cos(angle) * lane, Math.sin(angle) * lane);
                 g.stroke();
             }
         }

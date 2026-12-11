@@ -4,6 +4,7 @@
 import { rngStream } from '../core/rng.js';
 import type { DepthEnemyId } from '../content/deepEnemies.js';
 import type { EnemyKind, EncounterPlan } from '../enemies/encounters.js';
+import type { EnemyRank } from '../enemies/enemyRanks.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
 import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
 import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
@@ -46,8 +47,8 @@ export function createFirstSoulRoute(seed:string):readonly FirstRoom[]{
   for(let i=choices.length-1;i>0;i--){const j=rng.int(i+1);[choices[i],choices[j]]=[choices[j]!,choices[i]!];}
   return Object.freeze(choices.slice(0,FIRST_SOUL_CHAMBERS));
 }
-export function encounterPlan(room:FirstRoom):EncounterPlan {
-  return {id:room.id,waves:room.waves,strength:room.strength};
+export function encounterPlan(room:FirstRoom,rank?:EnemyRank):EncounterPlan {
+  return {id:room.id,waves:room.waves,strength:room.strength,rank};
 }
 
 export type { RelicDefinition, RelicId } from '../content/relicRegistry.js';

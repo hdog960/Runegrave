@@ -114,7 +114,14 @@ def fight(page):
           const world=physicalWorld(current);
           const exits=roomDoors(current);
           const enemies=encounter.enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
-          const clear=(dx,dy,span,radius)=>[.25,.5,.75,1].every(q=>isPositionFree(world,{x:x+dx*span*q,y:y+dy*span*q},radius));
+          const clear=(dx,dy,span,radius)=>{
+            const slices=Math.max(1,Math.ceil(span/3));
+            for(let i=1;i<=slices;i++){
+              const q=i/slices;
+              if(!isPositionFree(world,{x:x+dx*span*q,y:y+dy*span*q},radius))return false;
+            }
+            return true;
+          };
           const visible=enemies.find(e=>{
             const len=Math.hypot(e.x-x,e.y-y);
             return len<270&&clear((e.x-x)/len,(e.y-y)/len,len*.97,3);

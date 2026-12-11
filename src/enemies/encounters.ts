@@ -8,13 +8,15 @@ import { MortalHearts } from '../health/mortalHearts.js';
 import type { ExitDirection } from '../run/wayfinding.js';
 import { DEPTH_ENEMIES, isDepthEnemy, type DepthEnemy, type DepthEnemyId } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt, type BossAttack, type BossDefinition, type BossId } from '../content/bossCatalog.js';
+import { ENEMY_RANKS, isEnemyRank, type EnemyRank } from './enemyRanks.js';
+import { ASH_DASH, predictiveAim } from './enemyTactics.js';
 
 export const ENEMY_KINDS=['draugr','wisp','archer','charger','sentinel','shade'] as const;
 export type EnemyKind=typeof ENEMY_KINDS[number] | 'warden';
 export type EncounterRoom='crypt'|'warden';
-export type EncounterPlan=Readonly<{id:string;waves:readonly (readonly (Exclude<EnemyKind,'warden'>|DepthEnemyId)[])[];strength:number}>;
+export type EncounterPlan=Readonly<{id:string;waves:readonly (readonly (Exclude<EnemyKind,'warden'>|DepthEnemyId)[])[];strength:number;rank?:EnemyRank}>;
 export type RoomPhase='locked'|'gate'|'finished';
-export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean;bossId?:BossId;bossCast?:BossAttack;variant?:DepthEnemyId;variantUses?:number};
+export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean;bossId?:BossId;bossCast?:BossAttack;variant?:DepthEnemyId;variantUses?:number;rank?:EnemyRank};
 export type HostileBolt={id:number;x:number;y:number;dx:number;dy:number;speed:number;radius:number;damage:number;life:number};
 export type EncounterSnapshot={room:EncounterRoom;phase:RoomPhase;wave:number;kills:number;bossDefeated:boolean;bossPhase:number;bossId?:BossId;enemies:readonly Enemy[];projectiles:readonly HostileBolt[];shots:number};
 export type EncounterSave=Readonly<{phase:RoomPhase;wave:number;kills:number;cursor:number;bossDefeated:boolean;enemies:Enemy[]}>;
@@ -31,6 +33,7 @@ const EPS=1e-8;
 export const CURSE_PULSE_RADIUS=104;
 export const CHARGER_DASH_SPEED=160,CHARGER_DASH_DURATION=.38;
 const DT_LIMIT=1/30;
+export const MAX_ENCOUNTER_ENEMIES=12;
 const MAG=(a:Vec2,b:Vec2)=>Math.hypot(a.x-b.x,a.y-b.y);
 const norm=(dx:number,dy:number):Vec2=>{const m=Math.hypot(dx,dy);return m<EPS?{x:0,y:1}:{x:dx/m,y:dy/m};};
 const ENEMY_HP:Record<EnemyKind,number>={draugr:6,wisp:4,archer:4,charger:7,sentinel:8,shade:5,warden:28};
@@ -130,6 +133,10 @@ export function placeRoomExit(world:CollisionWorld):Vec2 {
 }
 
 function enemyOf(id:string,kind:EnemyKind,p:Vec2):Enemy {return {id,kind,...p,radius:ENEMY_RADII[kind],hp:ENEMY_HP[kind],maxHp:ENEMY_HP[kind],alive:true,flash:0,cooldown:1.1,windup:0,state:'idle',dx:0,dy:1,time:0,phase:1,attackCount:0,stride:0,stepping:false};}
+function depthEnemyOf(id:string,variant:DepthEnemyId,point:Vec2):Enemy {
+  const {family,radius,hp}=DEPTH_ENEMIES[variant];
+  return {...enemyOf(id,family,point),variant,variantUses:0,radius,hp,maxHp:hp};
+}
 
 export class HostileEncounter {
   readonly enemies:Enemy[]=[];
@@ -147,9 +154,11 @@ export class HostileEncounter {
   private readonly boss?:BossDefinition;
   private readonly authoredScenery:boolean;
   private readonly chasePaths=new WeakMap<Enemy,{points:Vec2[];next:number;expires:number}>();
+  private previousHero?:Vec2;
   spawn:Vec2;
   constructor(private world:CollisionWorld,room:EncounterRoom,hero?:Vec2,private readonly plan?:EncounterPlan,exitDirection:ExitDirection='east',bossId:BossId=DEFAULT_BOSS){
     if(plan&&(room!=='crypt'||!plan.id||plan.waves.length<1||plan.waves.length>3||plan.waves.some(w=>w.length<1||w.length>3)||!Number.isSafeInteger(plan.strength)||plan.strength<1||plan.strength>4))throw new RangeError('Invalid authored encounter plan');
+    if(plan?.rank!==undefined&&(!isEnemyRank(plan.rank)||!isDepthEnemy(plan.waves.at(-1)?.[0])))throw new RangeError('Invalid encounter rank');
     this.room=room;this.exitDirection=exitDirection;
     this.authoredScenery=world.solids.some(solid=>solid.id.startsWith('chamber-stone:'));
     this.spawn=hero?{...hero}:safeSpawn(world,{x:world.width*.27,y:world.minY+24});
@@ -167,6 +176,7 @@ export class HostileEncounter {
   reframe(world:CollisionWorld):void {
     const previous=this.world;
     this.world=world;
+    this.previousHero=undefined;
     this.spawn=safeSpawn(world,{x:this.spawn.x*world.width/previous.width,y:this.spawn.y*world.height/previous.height});
     this.exit=placeDirectedExit(world,this.spawn,this.exitDirection);
     const settled:Enemy[]=[];
@@ -196,6 +206,7 @@ export class HostileEncounter {
     });
     this.state=save.phase;this.wave=save.wave;this.kills=save.kills;this.bossCursor=save.cursor;
     this.bossDefeated=save.bossDefeated;
+    this.previousHero=undefined;
     this.enemies.splice(0,this.enemies.length,...enemies);
     this.projectiles.length=0;
   }
@@ -203,15 +214,23 @@ export class HostileEncounter {
     this.wave=wave;
     const kinds=this.plan?.waves[wave-1] ?? (wave===1?(['draugr','wisp','archer'] as const):(['charger','sentinel','shade'] as const));
     const fractions=[.36,.61,.79];
+    const rank=wave===this.plan?.waves.length?this.plan.rank:undefined;
+    const rankedIndex=Math.max(0,kinds.findIndex(id=>isDepthEnemy(id)&&DEPTH_ENEMIES[id].family!=='sentinel'));
     for(const [i,id] of kinds.entries()){
       const variant=isDepthEnemy(id)?id:undefined;
       const definition=variant?DEPTH_ENEMIES[variant]:undefined;
       const kind=definition?.family??id as EnemyKind;
       const preferred={x:this.world.width*fractions[i]!,y:this.world.minY+(this.world.maxY-this.world.minY)*(i===1?.71:.32)};
       const p=findEnemySpawn(this.world,preferred,definition?.radius??ENEMY_RADII[kind],this.spawn,this.enemies);
-      const enemy=enemyOf(`${this.plan?.id||'crypt'}-${id}-${wave}-${i}`,kind,p);
-      if(definition)Object.assign(enemy,{variant,variantUses:0,radius:definition.radius,hp:definition.hp,maxHp:definition.hp});
+      const enemyId=`${this.plan?.id||'crypt'}-${id}-${wave}-${i}`;
+      const enemy=variant?depthEnemyOf(enemyId,variant,p):enemyOf(enemyId,kind,p);
       if(this.plan){enemy.hp+=this.plan.strength-1;enemy.maxHp=enemy.hp;enemy.cooldown=Math.max(.5,1.1-(this.plan.strength-1)*.13);}
+      if(rank&&i===rankedIndex){
+        enemy.rank=rank;
+        enemy.hp=Math.ceil(enemy.hp*ENEMY_RANKS[rank].health);
+        enemy.maxHp=enemy.hp;
+        enemy.cooldown*=ENEMY_RANKS[rank].cooldown;
+      }
       this.enemies.push(enemy);
     }
   }
@@ -249,7 +268,8 @@ export class HostileEncounter {
     }
     if(e.hp===0){e.alive=false;this.kills++;if(e.kind==='warden'){this.bossDefeated=true;this.projectiles.length=0;this.state='gate';}}
     else if(e.kind!=='warden'&&e.kind!=='sentinel'){
-      const pushed=moveCircle(this.world,{x:e.x,y:e.y},{x:impactDirection.x*75,y:impactDirection.y*75},.065,e.radius);
+      const force=75*(e.rank?ENEMY_RANKS[e.rank].knockback:1);
+      const pushed=moveCircle(this.world,{x:e.x,y:e.y},{x:impactDirection.x*force,y:impactDirection.y*force},.065,e.radius);
       if(isPositionFree(this.world,pushed,e.radius)){e.x=pushed.x;e.y=pushed.y;}
     }
   }
@@ -294,19 +314,27 @@ export class HostileEncounter {
       this.shoot(enemy,{x:Math.cos(angle),y:Math.sin(angle)},definition.shotSpeed);
     }
   }
+  private spawnReinforcement(parent:Enemy,hero:Vec2,index:number,variant?:DepthEnemyId):void {
+    const reserved=this.plan?.waves.slice(this.wave).reduce((count,wave)=>count+wave.length,0)??0;
+    if(this.enemies.length>=MAX_ENCOUNTER_ENEMIES-reserved)return;
+    const radius=variant?DEPTH_ENEMIES[variant].radius:ENEMY_RADII.draugr;
+    const preferred={x:parent.x+(index===1?23:-23),y:parent.y+35};
+    try{
+      const spawn=findEnemySpawn(this.world,preferred,radius,hero,this.enemies);
+      const id=`${parent.id}-${variant??'thrall'}-${index}`;
+      this.enemies.push(variant?depthEnemyOf(id,variant,spawn):enemyOf(id,'draugr',spawn));
+    }catch{/* The chamber may have no legal reinforcement tile. */}
+  }
   private releaseDepthAttack(enemy:Enemy,hero:Vec2,definition:DepthEnemy):void {
     if(definition.action==='dash'){
-      enemy.state='charge';enemy.windup=.36;return;
+      enemy.state='charge';enemy.windup=ASH_DASH.duration;return;
     }
     if(definition.action==='heal'){
       const ally=this.enemies.find(other=>other!==enemy&&other.alive&&other.hp<other.maxHp&&MAG(enemy,other)<104);
       if(ally)ally.hp=Math.min(ally.maxHp,ally.hp+2);
     }
-    if(definition.action==='summon'&&!enemy.variantUses&&this.enemies.length<12){
-      try{
-        const spawn=findEnemySpawn(this.world,{x:enemy.x-23,y:enemy.y+35},ENEMY_RADII.draugr,hero,this.enemies);
-        this.enemies.push(enemyOf(`${enemy.id}-thrall`,'draugr',spawn));
-      }catch{/* The cast still fires if the chamber has no legal summon tile. */}
+    if(definition.action==='summon'&&!enemy.variantUses){
+      this.spawnReinforcement(enemy,hero,0);
       enemy.variantUses=1;
     }
     if(definition.action==='blink'&&(enemy.variantUses??0)%2===0){
@@ -321,30 +349,32 @@ export class HostileEncounter {
     this.depthVolley(enemy,definition);
     enemy.state='recover';enemy.windup=.26;
   }
-  private stepDepthEnemy(enemy:Enemy,hero:Vec2,toward:Vec2,dt:number):void {
+  private stepDepthEnemy(enemy:Enemy,hero:Vec2,toward:Vec2,velocity:Vec2,dt:number):void {
     const definition=DEPTH_ENEMIES[enemy.variant!];
+    const rank=enemy.rank?ENEMY_RANKS[enemy.rank]:undefined;
+    const speed=definition.speed*(rank?.moveSpeed??1);
     const distance=MAG(enemy,hero);
     if(enemy.state==='idle'){
-      if(definition.movement==='chase')this.chase(enemy,hero,definition.speed,dt);
-      else if(definition.movement==='retreat'&&distance<81)this.move(enemy,{x:-toward.x,y:-toward.y},definition.speed,dt);
+      if(definition.movement==='chase')this.chase(enemy,hero,speed,dt);
+      else if(definition.movement==='retreat'&&distance<81)this.move(enemy,{x:-toward.x,y:-toward.y},speed,dt);
       else if(definition.movement==='orbit'){
         const pull=distance>86?.46:distance<50?-.54:0;
-        this.move(enemy,norm(-toward.y+toward.x*pull,toward.x+toward.y*pull),definition.speed,dt);
+        this.move(enemy,norm(-toward.y+toward.x*pull,toward.x+toward.y*pull),speed,dt);
       }
-      if(enemy.cooldown===0&&(definition.action!=='dash'||distance<145)){
-        const aim=this.aim(enemy,hero);
+      if(enemy.cooldown===0&&definition.action!=='contact'&&(definition.action!=='dash'||distance<145)){
+        const aim=definition.action==='predict'?predictiveAim(enemy,hero,velocity,definition.shotSpeed):this.aim(enemy,hero);
         enemy.state='warning';enemy.windup=definition.windup;enemy.dx=aim.x;enemy.dy=aim.y;
       }
     }else if(enemy.state==='warning'){
       enemy.windup-=dt;
       if(enemy.windup<=0)this.releaseDepthAttack(enemy,hero,definition);
     }else if(enemy.state==='charge'){
-      this.move(enemy,{x:enemy.dx,y:enemy.dy},142,dt);
+      this.move(enemy,{x:enemy.dx,y:enemy.dy},ASH_DASH.speed*(rank?.moveSpeed??1),dt);
       enemy.windup-=dt;
       if(enemy.windup<=0){this.depthVolley(enemy,definition);enemy.state='recover';enemy.windup=.31;}
     }else if(enemy.state==='recover'){
       enemy.windup-=dt;
-      if(enemy.windup<=0){enemy.state='idle';enemy.cooldown=definition.cooldown;}
+      if(enemy.windup<=0){enemy.state='idle';enemy.cooldown=definition.cooldown*(rank?.cooldown??1);}
     }
   }
   private stepBoss(e:Enemy,hero:Vec2,dt:number):void {
@@ -377,11 +407,19 @@ export class HostileEncounter {
   step(dt:number,hero:Vec2,health:MortalHearts):void {
     if(!Number.isFinite(dt)||dt<=0||dt>DT_LIMIT)throw new RangeError('Hostile simulation requires bounded fixed steps');
     if(health.state.dead||this.state!=='locked')return;
+    const velocity=this.previousHero?{x:(hero.x-this.previousHero.x)/dt,y:(hero.y-this.previousHero.y)/dt}:{x:0,y:0};
+    this.previousHero={...hero};
+    for(const enemy of this.enemies){
+      if(enemy.alive||enemy.variantUses||!enemy.variant||DEPTH_ENEMIES[enemy.variant].action!=='split')continue;
+      enemy.variantUses=1;
+      this.spawnReinforcement(enemy,hero,0,'husk-shard');
+      this.spawnReinforcement(enemy,hero,1,'husk-shard');
+    }
     for(const e of this.enemies){
       if(!e.alive)continue;
       e.stepping=false;e.time+=dt;e.flash=Math.max(0,e.flash-dt);e.cooldown=Math.max(0,e.cooldown-dt);
       const distance=MAG(e,hero),toward=this.aim(e,hero);
-      if(e.variant)this.stepDepthEnemy(e,hero,toward,dt);
+      if(e.variant)this.stepDepthEnemy(e,hero,toward,velocity,dt);
       else if(e.kind==='draugr'){
         this.chase(e,hero,ENEMY_SPEED.draugr,dt);
       }else if(e.kind==='wisp'){

@@ -1,3 +1,7 @@
+## v0.20.0 — Three Ashen Vault enemy identities
+
+Shard Husks create two pursuing Husk Shards on defeat. Thread Seers forecast the player’s motion and commit to a visible firing lane. Two rank modifiers apply to existing enemies. The total is 18 distinct regular enemies, including the spawned shard.
+
 ## v0.19.0 — Two-floor campaign
 
 Rootvault and the Ashen Vault form a campaign for Wayfarer and unlockable Brynja. The build has 38 passive relics, two active relics, 15 regular enemies, and four bosses. The Ashen Vault has 100 validated configurations combining ten encounter scripts with ten authored chamber geometries. Seed sampling reached every configuration and every added relic.

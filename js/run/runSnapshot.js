@@ -1,7 +1,8 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { isCharacter } from '../content/characters.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { ENEMY_KINDS } from '../enemies/encounters.js';
+import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES } from '../enemies/encounters.js';
+import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import { CAMPAIGN_FLOORS } from './campaign.js';
@@ -61,9 +62,9 @@ function parseDrops(value) {
     return drops;
 }
 function parseEncounter(value, contract, boss) {
-    if (!record(value) || !['locked', 'gate'].includes(value.phase) || !whole(value.wave, 1, 3) || !whole(value.kills, 0, 12) ||
+    if (!record(value) || !['locked', 'gate'].includes(value.phase) || !whole(value.wave, 1, 3) || !whole(value.kills, 0, MAX_ENCOUNTER_ENEMIES) ||
         !whole(value.cursor, 0, 1_000_000) || typeof value.bossDefeated !== 'boolean' || !Array.isArray(value.enemies) ||
-        value.enemies.length < 1 || value.enemies.length > 12)
+        value.enemies.length < 1 || value.enemies.length > MAX_ENCOUNTER_ENEMIES)
         return;
     if (contract === 'boss' && (value.enemies.length !== 1 || value.enemies[0]?.bossId !== boss || value.enemies[0]?.kind !== 'warden'))
         return;
@@ -81,6 +82,8 @@ function parseEncounter(value, contract, boss) {
         if (contract === 'combat' && !ENEMY_KINDS.includes(enemy.kind))
             return;
         if (enemy.variant !== undefined && !isDepthEnemy(enemy.variant))
+            return;
+        if (enemy.rank !== undefined && (!isEnemyRank(enemy.rank) || !isDepthEnemy(enemy.variant)))
             return;
         if (enemy.variantUses !== undefined && !whole(enemy.variantUses, 0, 1_000_000))
             return;

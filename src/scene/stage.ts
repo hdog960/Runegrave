@@ -501,7 +501,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     propWorld=chamberProp?worldWithProp(world,chamberProp):undefined;
     if(!roomRewardPlaced&&(mode==='crypt'||mode==='warden')){
-      const plan=currentRoom?encounterPlan(currentRoom):undefined;
+      const plan=currentRoom?encounterPlan(currentRoom,room.rank):undefined;
       encounter=new HostileEncounter(propWorld??world,mode,actor,plan,gateDirection,room.boss);
       motionTrails.observeEnemies(encounter.snapshot.enemies);
     }
@@ -537,7 +537,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(room.kind==='combat'||room.kind==='boss'){inventory.roomCleared(health);loadout.recharge();}
     if(room.relic)drops.push({id:`${room.id}:relic`,kind:'relic',x:width*.5,y:middleY,relic:room.relic,amount:1,collected:false});
     const bossReward:BossDefinition['reward']|undefined=room.boss?BOSS_CATALOG[room.boss].reward:undefined;
-    if(room.kind==='combat'||room.kind==='boss')drops.push({id:`${room.id}:silver`,kind:'silver',x:width*.61,y:middleY,amount:bossReward?.silver??(room.depth===6?7:2+room.depth%3),collected:false});
+    if(room.kind==='combat'||room.kind==='boss')drops.push({id:`${room.id}:silver`,kind:'silver',x:width*.61,y:middleY,
+      amount:bossReward?.silver??(room.depth===6?7:2+room.depth%3)+(room.rank?3:0),collected:false});
     if(bossReward?.extra)drops.push({id:`${room.id}:boss-reward`,kind:bossReward.extra,x:width*.42,y:middleY+12,
       amount:bossReward.extra==='spirit'?2:1,collected:false});
     if(room.kind==='combat'&&room.depth%3===2)drops.push({id:`${room.id}:heart`,kind:'heart',x:width*.39,y:middleY+15,amount:2,collected:false});
@@ -886,7 +887,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!encounter){
         const boss=room.kind==='boss';
         encounter=new HostileEncounter(physical,boss?'warden':'crypt',actor,
-          room.encounter?encounterPlan(room.encounter):undefined,gateDirection,room.boss);
+          room.encounter?encounterPlan(room.encounter,room.rank):undefined,gateDirection,room.boss);
         attachCombat(currentWorld);
       }
       encounter.restore(snapshot.encounter,snapshot.world);

@@ -5,6 +5,7 @@ import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition } from '../content
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
+import type { EnemyRank } from '../enemies/enemyRanks.js';
 import { campaignFloorSeed } from './campaign.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
@@ -30,6 +31,7 @@ export type FloorRoom = Readonly<{
   encounter?: FirstRoom;
   geometry?: RoomGeometryId;
   configuration?:string;
+  rank?:EnemyRank;
   boss?: BossId;
   relic?: RelicDefinition;
 }>;
@@ -123,6 +125,8 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
   addRoom(conceal.room,conceal.direction,'secret',conceal.room.depth);
   const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
   const rooms: Record<string, FloorRoom> = {};
+  const rankOrder:readonly EnemyRank[]=rngStream(floorSeed,'descent:enemy-ranks').int(2)===0?
+    ['ironclad','quickened']:['quickened','ironclad'];
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
     let encounter: FirstRoom | undefined;
@@ -139,8 +143,9 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
     }
     const configuration=number===2&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
+    const rank=configuration&&room.depth===5?rankOrder[0]:configuration&&room.depth===8?rankOrder[1]:undefined;
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
-      geometry, configuration:configuration?.id, relic, boss:room===boss?bossId:undefined});
+      geometry, configuration:configuration?.id, relic, rank, boss:room===boss?bossId:undefined});
   }
   return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

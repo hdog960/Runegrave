@@ -87,6 +87,8 @@ export function createFloorGraph(seed, number = 1) {
     addRoom(conceal.room, conceal.direction, 'secret', conceal.room.depth);
     const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
     const rooms = {};
+    const rankOrder = rngStream(floorSeed, 'descent:enemy-ranks').int(2) === 0 ?
+        ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
@@ -104,8 +106,9 @@ export function createFloorGraph(seed, number = 1) {
             relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
         }
         const configuration = number === 2 && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
+        const rank = configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
-            geometry, configuration: configuration?.id, relic, boss: room === boss ? bossId : undefined });
+            geometry, configuration: configuration?.id, relic, rank, boss: room === boss ? bossId : undefined });
     }
     return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

@@ -7,6 +7,9 @@ export const DEPTH_ENEMIES = {
     'knot-weaver': { label: 'KNOT WEAVER', family: 'sentinel', hp: 7, radius: 10, speed: 16, cost: 4, movement: 'retreat', action: 'summon', windup: 1.2, cooldown: 2.2, shotSpeed: 98, angles: [-.27, .27], ink: '#d4abe0', body: '#594760' },
     'rime-bell': { label: 'RIME BELL', family: 'sentinel', hp: 6, radius: 9, speed: 18, cost: 3, movement: 'orbit', action: 'volley', windup: .92, cooldown: 1.63, shotSpeed: 102, angles: [0, Math.PI / 2, Math.PI, Math.PI * 1.5], ink: '#c2c6e7', body: '#3b495e' },
     'bone-stalker': { label: 'BONE STALKER', family: 'shade', hp: 6, radius: 8, speed: 32, cost: 3, movement: 'chase', action: 'blink', windup: .68, cooldown: 1.44, shotSpeed: 132, angles: [0], ink: '#eee0b5', body: '#665d51' },
-    'ash-siphon': { label: 'ASH SIPHON', family: 'draugr', hp: 8, radius: 10, speed: 27, cost: 3, movement: 'chase', action: 'drain', windup: .97, cooldown: 1.76, shotSpeed: 95, angles: [-.30, 0, .30], ink: '#d89eb6', body: '#5e4251' }
+    'ash-siphon': { label: 'ASH SIPHON', family: 'draugr', hp: 8, radius: 10, speed: 27, cost: 3, movement: 'chase', action: 'drain', windup: .97, cooldown: 1.76, shotSpeed: 95, angles: [-.30, 0, .30], ink: '#d89eb6', body: '#5e4251' },
+    'shard-husk': { label: 'SHARD HUSK', family: 'draugr', hp: 7, radius: 11, speed: 24, cost: 4, movement: 'chase', action: 'split', windup: .9, cooldown: 1.8, shotSpeed: 100, angles: [-.32, .32], ink: '#a6d7d4', body: '#41636a' },
+    'husk-shard': { label: 'HUSK SHARD', family: 'wisp', hp: 2, radius: 6, speed: 52, cost: 1, movement: 'chase', action: 'contact', windup: 1.05, cooldown: 1.5, shotSpeed: 90, angles: [], ink: '#c1f0e6', body: '#507d7d' },
+    'thread-seer': { label: 'THREAD SEER', family: 'archer', hp: 6, radius: 9, speed: 29, cost: 4, movement: 'retreat', action: 'predict', windup: .72, cooldown: 1.48, shotSpeed: 157, angles: [0], ink: '#f0bfb3', body: '#63454c' }
 };
 export const isDepthEnemy = (value) => typeof value === 'string' && Object.hasOwn(DEPTH_ENEMIES, value);

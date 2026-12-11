@@ -1,3 +1,8 @@
+## v0.20.0 — Enemy behavior families
+
+- 371 Node tests passed without skips. Coverage verifies prediction against actual fixed-step movement, shot alignment with the warning, split persistence across a save, valid child placement, the encounter cap, seeded ranked rooms, and rank-specific combat effects.
+- The `first-descent` Chromium run cleared Shard Husks, Thread Seers, and both ranks, defeated the Ash Vowguard, and unlocked Brynja. The mobile viewport and offline audits passed.
+
 ## v0.19.0 — Ashen Vault campaign
 
 - 367 Node tests passed without skips. The 100 Ashen Vault configurations each spawned their authored waves and cleared to a collision-checked exit. A 2,000-seed sweep reached all 100 configurations and all nine new enemies. A separate 1,000-seed sweep reached every Ashen relic both in combat rewards and in the hoard.

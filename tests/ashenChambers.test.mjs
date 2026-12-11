@@ -33,13 +33,19 @@ test('all 100 authored geometry and enemy combinations spawn valid waves, clear,
         battle.hitAt(enemy,3,100,{x:0,y:0});
       }
       battle.step(dt,west.arrival,health);
+      if(wave.includes('shard-husk')){
+        const children=battle.enemies.filter(enemy=>enemy.alive);
+        assert.deepEqual(children.map(enemy=>enemy.variant),['husk-shard','husk-shard'],room.id);
+        for(const enemy of children)battle.hitAt(enemy,3,100,{x:0,y:0});
+        battle.step(dt,west.arrival,health);
+      }
     }
     assert.equal(battle.snapshot.phase,'gate',room.id);
     assert.ok(battle.canLeave(battle.exit),room.id);
   }
 });
 
-test('seed sampling reaches all 100 Ashen Vault configurations and all nine added enemy identities',()=>{
+test('seed sampling reaches all 100 Ashen Vault configurations and every authored enemy identity',()=>{
   const selected=new Set();
   const enemies=new Set();
   for(let seed=0;seed<2_000;seed++){
@@ -50,8 +56,8 @@ test('seed sampling reaches all 100 Ashen Vault configurations and all nine adde
     }
   }
   assert.deepEqual(selected,new Set(ASHEN_ROOMS.map(room=>room.id)));
-  assert.deepEqual(enemies,new Set(Object.keys(DEPTH_ENEMIES)));
-  assert.equal(ENEMY_KINDS.length+enemies.size,15);
+  assert.deepEqual(new Set([...enemies,'husk-shard']),new Set(Object.keys(DEPTH_ENEMIES)));
+  assert.equal(ENEMY_KINDS.length+enemies.size+1,18);
 });
 
 test('new enemy support, summoning, blinking, charging, and siphoning affect real combat state',()=>{
@@ -95,7 +101,7 @@ test('new enemy support, summoning, blinking, charging, and siphoning affect rea
 
 test('ashen encounters, enemies, and artwork ship in the offline build',()=>{
   const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-  for(const path of ['content/deepEnemies','run/ashChambers','enemies/deepEnemyArt']){
+  for(const path of ['content/deepEnemies','run/ashChambers','enemies/deepEnemyArt','enemies/enemyRanks','enemies/enemyTactics']){
     assert.equal(read(`../dist/js/${path}.js`),read(`../js/${path}.js`));
     assert.ok(read('../dist/sw.js').includes(`./js/${path}.js`));
   }

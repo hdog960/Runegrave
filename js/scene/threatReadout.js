@@ -3,6 +3,7 @@
  */
 import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
+import { ENEMY_RANKS } from '../enemies/enemyRanks.js';
 const CLAMP = (n) => Math.max(0, Math.min(1, n));
 const names = {
     draugr: 'DRAUGR', wisp: 'WISP', archer: 'ARCHER', charger: 'CHARGER', sentinel: 'SENTINEL', shade: 'SHADE', warden: 'WARDEN'
@@ -27,5 +28,7 @@ export function threatStatus(room, snapshot) {
     if (imminent) {
         return { label: `DODGE • ${imminent.variant ? DEPTH_ENEMIES[imminent.variant].label : names[imminent.kind]}`, detail: `STRIKE IN ${Math.max(0, imminent.windup).toFixed(1)}s`, tone: 'urgent', fraction: CLAMP(1 - imminent.windup / .9) };
     }
-    return { label: `WAVE ${Math.max(1, snapshot.wave)}`, detail: `${live.length} ${live.length === 1 ? 'ENEMY' : 'ENEMIES'} REMAIN`, tone: 'active', fraction: live.length ? 0 : 1 };
+    const ranked = live.find(enemy => enemy.rank);
+    return { label: ranked?.rank ? ENEMY_RANKS[ranked.rank].label : `WAVE ${Math.max(1, snapshot.wave)}`,
+        detail: `${live.length} ${live.length === 1 ? 'ENEMY' : 'ENEMIES'} REMAIN`, tone: 'active', fraction: live.length ? 0 : 1 };
 }

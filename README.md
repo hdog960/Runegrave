@@ -1,3 +1,7 @@
+## v0.20.0 candidate — Ashen Vault enemy behaviors
+
+Shard Husks break into two pursuing shards. Thread Seers aim ahead of moving players and fire down the marked lane. Two Ashen Vault chambers feature Ironclad elites or Quickened champions with distinct combat behavior.
+
 ## v0.19.0 candidate — Two-floor Rootvault campaign
 
 Descend from Rootvault into the Ashen Vault with health, relics, resources, and gear intact. The Ash Vowguard guards the campaign exit. Defeating it unlocks Brynja, a slower shield bearer with heavier Soulbolts and Bone protection. The pause menu opens her separate saved run.

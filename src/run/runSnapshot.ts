@@ -1,7 +1,8 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { isCharacter, type CharacterId } from '../content/characters.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { ENEMY_KINDS, type EncounterSave } from '../enemies/encounters.js';
+import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
+import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts, type HeartSave } from '../health/mortalHearts.js';
 import { isHeartPickup } from '../health/heartPickups.js';
 import type { EmberTrial } from '../health/emberTrial.js';
@@ -64,9 +65,9 @@ function parseDrops(value:unknown):RoomDrop[]|undefined {
 }
 
 function parseEncounter(value:unknown,contract:'boss'|'combat',boss:unknown):EncounterSave|undefined {
-  if(!record(value)||!['locked','gate'].includes(value.phase as string)||!whole(value.wave,1,3)||!whole(value.kills,0,12)||
+  if(!record(value)||!['locked','gate'].includes(value.phase as string)||!whole(value.wave,1,3)||!whole(value.kills,0,MAX_ENCOUNTER_ENEMIES)||
     !whole(value.cursor,0,1_000_000)||typeof value.bossDefeated!=='boolean'||!Array.isArray(value.enemies)||
-    value.enemies.length<1||value.enemies.length>12)return;
+    value.enemies.length<1||value.enemies.length>MAX_ENCOUNTER_ENEMIES)return;
   if(contract==='boss'&&(value.enemies.length!==1||value.enemies[0]?.bossId!==boss||value.enemies[0]?.kind!=='warden'))return;
   const ids=new Set<string>();
   for(const enemy of value.enemies){
@@ -79,6 +80,7 @@ function parseEncounter(value:unknown,contract:'boss'|'combat',boss:unknown):Enc
     if((enemy.hp>0)!==enemy.alive)return;
     if(contract==='combat'&&!ENEMY_KINDS.includes(enemy.kind as typeof ENEMY_KINDS[number]))return;
     if(enemy.variant!==undefined&&!isDepthEnemy(enemy.variant))return;
+    if(enemy.rank!==undefined&&(!isEnemyRank(enemy.rank)||!isDepthEnemy(enemy.variant)))return;
     if(enemy.variantUses!==undefined&&!whole(enemy.variantUses,0,1_000_000))return;
     if(enemy.bossCast!==undefined&&(!record(enemy.bossCast)||!text(enemy.bossCast.id,50)))return;
     ids.add(enemy.id);

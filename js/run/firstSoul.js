@@ -40,8 +40,8 @@ export function createFirstSoulRoute(seed) {
     }
     return Object.freeze(choices.slice(0, FIRST_SOUL_CHAMBERS));
 }
-export function encounterPlan(room) {
-    return { id: room.id, waves: room.waves, strength: room.strength };
+export function encounterPlan(room, rank) {
+    return { id: room.id, waves: room.waves, strength: room.strength, rank };
 }
 export const FIRST_SOUL_RELICS = RELIC_REGISTRY.forPool('first-soul');
 export class FirstSoulInventory {

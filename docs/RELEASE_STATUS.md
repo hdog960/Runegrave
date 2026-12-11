@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.20.0 — Enemy behavior development candidate
+
+Shard Husks split when defeated and their shards must fall before the door opens. Thread Seers lead a moving player and telegraph where they will fire. Ironclad elites and Quickened champions appear in seeded Ashen Vault encounters with different stats, markings, and movement.
+
 ## v0.19.0 — Two-floor campaign development candidate
 
 Rootvault leads to the Ashen Vault, where nine new enemies guard the way to the Ash Vowguard. The campaign has 40 relics, 15 regular enemies, four bosses, and 100 validated Ashen Vault configurations. A victory unlocks Brynja and a separate save slot. Physical mobile play and a live Pages update are pending.
