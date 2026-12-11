@@ -82,10 +82,10 @@ function sprite(g:CanvasRenderingContext2D,e:Enemy,t:number,reducedMotion=false)
  const viewHeight=tform&&tform.d>0&&g.canvas?g.canvas.height/tform.d:235;
  paintVitalRunePlaque(g,e,viewWidth,viewHeight);
 }
-export function drawEncounter(g:CanvasRenderingContext2D,encounter:HostileEncounter,t:number,relicCollected=true,reducedMotion=false,hero?:Vec2){
+export function drawEncounter(g:CanvasRenderingContext2D,encounter:HostileEncounter,t:number,relicCollected=true,reducedMotion=false,hero?:Vec2,paintDoor=true){
  const state=encounter.snapshot;
     // Architectural exit behind actual warning ink, enemies and projectiles.
-    drawRuneDoor(g,encounter.exit,encounter.exitDirection,state.phase==='gate'&&relicCollected,t);
+    if(paintDoor)drawRuneDoor(g,encounter.exit,encounter.exitDirection,state.phase==='gate'&&relicCollected,t);
  for(const e of state.enemies){if(!e.alive)continue;
    if(e.state==='hidden'){
      g.strokeStyle='#a697c1';g.setLineDash([2,3]);g.beginPath();g.arc(e.x,e.y,e.radius+6,0,Math.PI*2);g.stroke();g.setLineDash([]);continue;

@@ -1,3 +1,10 @@
+## v0.10.0 — Seeded Rootvault floor candidate
+
+- Added reproducible floor graphs with reciprocal cardinal doors and separate seeds for layout, combat room selection, and relic rewards.
+- Added an optional treasure branch, backtracking, and in-run persistence for cleared rooms and collected rewards.
+- Added a seed readout in the pause menu and `?seed=` links for replay. The First Soul route is available from the pause menu and `?mode=first-soul`.
+- Updated the consent-based offline cache to include the floor graph and doorway modules. Save schema remains 1.
+
 ## v0.09.48 — Real HP-wounded original Norse practice target engravings (Gate A locked)
 
 - Replaced blocky live practice target rectangles with **two actually independent authored 29-column full-body physical carvings**: the riveted ash-ward effigy and rounded oath urn, using original iron/ash/bronze/rune paints. Each has three state-linked, truly destructible chisel profiles controlled **exclusively by existing `hp/maxHp`**, and existing `flash` only ever brightens the physically same rune upon genuine damage. No decorative clock, invented damage, extra enemies, new relics, changed spawn/radius/combat hitboxes or overlays.

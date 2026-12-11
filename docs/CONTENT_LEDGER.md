@@ -1,3 +1,7 @@
+## v0.10.0 — Seeded Rootvault floor candidate
+
+Each seeded floor has 11 connected rooms: one start, eight combat chambers drawn from 25 authored configurations, one optional treasure chamber, and one boss room. The run uses the existing Wayfarer, six regular enemy species, two-phase Rootbound Warden, and eight functional relics. Seven relics are available along the main route and one is in the treasure chamber.
+
 ## v0.09.48 — TWO carved practice prop identities, exactly ZERO new enemies/loot/progression
 
 Two existing physically collidable **non-hostile practice objects** (ash-ward effigy and oath urn) now have separately hand-authored full-body 29-column original Norse material silhouettes. Each uses the same existing target's real `hp/maxHp` to show intact, wounded or critical chisel-scars, and the same real `flash` for hit-time rune lighting. Six controlled `drawPracticeTargets` Canvas gallery frames are **2 existing targets × 3 genuine HP states, not six target kinds, no newly earned game objects and no artificial attack states**. No change to actual hit radius, 6/4 HP defaults, 48 projectile slots, damage, collision, spawn/respawn, break counts or practice objectives. Everything remains within **v0.09 Gate A**: **25 authored room configurations** (8 selected per mini-run), **8 original functioning relics**, **6 regular hostile species**, **ONE two-phase Rootbound Warden**, saved schema **1**, original offline PWA and outer thumb grips. v0.10 remains locked pending explicit owner approvals.

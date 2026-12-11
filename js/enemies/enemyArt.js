@@ -1,5 +1,5 @@
 import { drawRuneDoor } from '../scene/doorArt.js';
-import { enemyVisualMotion, clampWarningLabel, visibleWarningEnd } from './visualMotion.js';
+import { enemyVisualMotion, clampWarningLabel } from './visualMotion.js';
 import { warningBeat, warningLabelY, drawWarningBeats } from './warningClarity.js';
 import { paintHostileProjectiles } from './hostileProjectileArt.js';
 import { paintHostileAtlas } from '../scene/pixelSpriteAtlas.js';
@@ -33,12 +33,13 @@ function runeWarning(g, e, t, hero) {
         return;
     const tell = ENEMY_ATTACK_TELLS[e.kind];
     const imminent = warningBeat(e.windup) === 3;
-    // Original non-color clan wards only during the SAME real warning.
+    // The old generic flickering ring and four spinning dots are intentionally gone.
+    // Seven original non-colour-only clan wards now frame the SAME genuine windup.
     const tf = g.getTransform();
     const worldWidth = tf.a > 0 ? g.canvas.width / tf.a : 420;
     const worldHeight = tf.d > 0 ? g.canvas.height / tf.d : 240;
     g.save();
-    paintSagaCastWards(g,e,worldWidth,worldHeight);
+    paintSagaCastWards(g, e, worldWidth, worldHeight);
     if (e.kind === 'charger' || e.kind === 'archer' || e.kind === 'warden') {
         paintThreatLane(g, e, worldWidth, worldHeight);
     }
@@ -71,27 +72,36 @@ function runeWarning(g, e, t, hero) {
  * Historic stacked pose/armor painters remain independently unit-tested, but
  * no longer pile competing shapes over one enemy or cover the real tell.
  */
-function sprite(g, e, t, reducedMotion = false){
- const x=Math.round(e.x),y=Math.round(e.y);
- const motion=enemyVisualMotion(e,reducedMotion?0:t);
- g.save();g.translate(x,y+motion.bob);g.scale(motion.facing,1);
- if(motion.lean&&!reducedMotion)g.rotate(motion.lean*(motion.facing===1?1:-1));
- g.fillStyle='#0009';g.beginPath();g.ellipse(0,e.radius*.7,e.radius+3,4,0,0,Math.PI*2);g.fill();
- paintHostileAtlas(g,e,t,reducedMotion);
- // One deliberate species-specific shape is enough beside authoritative world warnings.
- // New authored single weapon silhouette lives inside the atlas. The world
- // warning ring and directional lance remain the only separate attack tell.
- g.restore();
- // A single real-HP, hand-carved family plaque replaces generic four-pixel bars.
- const tform=typeof g.getTransform==='function'?g.getTransform():undefined;
- const viewWidth=tform&&tform.a>0&&g.canvas?g.canvas.width/tform.a:420;
- const viewHeight=tform&&tform.d>0&&g.canvas?g.canvas.height/tform.d:235;
- paintVitalRunePlaque(g,e,viewWidth,viewHeight);
+function sprite(g, e, t, reducedMotion = false) {
+    const x = Math.round(e.x), y = Math.round(e.y);
+    const motion = enemyVisualMotion(e, reducedMotion ? 0 : t);
+    g.save();
+    g.translate(x, y + motion.bob);
+    g.scale(motion.facing, 1);
+    if (motion.lean && !reducedMotion)
+        g.rotate(motion.lean * (motion.facing === 1 ? 1 : -1));
+    g.fillStyle = '#0009';
+    g.beginPath();
+    g.ellipse(0, e.radius * .7, e.radius + 3, 4, 0, 0, Math.PI * 2);
+    g.fill();
+    paintHostileAtlas(g, e, t, reducedMotion);
+    // One deliberate species-specific shape is enough beside authoritative world warnings.
+    // New authored single weapon silhouette lives inside the atlas. The world
+    // warning ring and directional lance remain the only separate attack tell.
+    g.restore();
+    // A single real-HP, hand-carved family plaque REPLACES the generic four-pixel bar.
+    // Its bounds are the same center-only world canvas; existing windup labels
+    // remain above the actor, and enemy projectiles render afterwards.
+    const tform = typeof g.getTransform === 'function' ? g.getTransform() : undefined;
+    const viewWidth = tform && tform.a > 0 && g.canvas ? g.canvas.width / tform.a : 420;
+    const viewHeight = tform && tform.d > 0 && g.canvas ? g.canvas.height / tform.d : 235;
+    paintVitalRunePlaque(g, e, viewWidth, viewHeight);
 }
-export function drawEncounter(g, encounter, t, relicCollected = true, reducedMotion = false, hero) {
+export function drawEncounter(g, encounter, t, relicCollected = true, reducedMotion = false, hero, paintDoor = true) {
     const state = encounter.snapshot;
     // Architectural exit behind actual warning ink, enemies and projectiles.
-    drawRuneDoor(g, encounter.exit, encounter.exitDirection, state.phase === 'gate' && relicCollected, t);
+    if (paintDoor)
+        drawRuneDoor(g, encounter.exit, encounter.exitDirection, state.phase === 'gate' && relicCollected, t);
     for (const e of state.enemies) {
         if (!e.alive)
             continue;
@@ -109,5 +119,4 @@ export function drawEncounter(g, encounter, t, relicCollected = true, reducedMot
     }
     paintHostileProjectiles(g, state.projectiles, t);
     // Large recognizable carved doorway with LOCKED / EXIT sign and compass arrow.
-    
 }

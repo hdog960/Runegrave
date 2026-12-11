@@ -51,17 +51,17 @@ test('combat draw order puts carved exit masonry behind enemies and bullets, and
  assert.ok(a>=0&&b>a,'gate art must be BEHIND actual combat actors');
  assert.match(enemies,/paintThreatLane\(g, e, worldWidth, worldHeight\)/);
  assert.ok(!door.includes('meta.label} DOOR'),'remove second floating 9px direction caption');
- assert.ok(door.includes("open ? 'EXIT' : 'LOCKED'"),'status still unmistakable');
+ assert.ok(door.includes("label = 'EXIT'") && door.includes("open ? label : 'LOCKED'"),'status still unmistakable');
  assert.ok(door.includes('paintSagaGate(g, direction, open, time)'),'real four-compass carved gate preserved');
 });
 test('locked v0.09 Gate A maintains eight functioning relics, 25 rooms, player-consented offline update and identical save schema',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
  assert.equal(FIRST_SOUL_ROOMS.length,25);assert.equal(FIRST_SOUL_RELICS.length,8);
  const version=read('../dist/js/core/version.js'),sw=read('../dist/sw.js');
- assert.match(version,/APP_VERSION = '0\.09\.48'/);
- assert.match(version,/ROADMAP_VERSION = 'v0\.09'/);
+ assert.match(version,/APP_VERSION = '0\.10\.0'/);
+ assert.match(version,/ROADMAP_VERSION = 'v0\.10'/);
  assert.match(version,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.09\.48/);
+ assert.match(sw,/runegrave-shell-v0\.10\.0/);
  assert.ok(sw.includes('js/enemies/attackLaneInk.js'));
  assert.ok(read('../sw.js').includes('js/enemies/attackLaneInk.js'));
  assert.match(read('../dist/js/scene/stage.js'),/drawEncounter\(/);

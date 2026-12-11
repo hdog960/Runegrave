@@ -20,7 +20,7 @@ with sync_playwright() as p:
    const c=b('#gameplay-canvas'),left=b('.grip-left'),right=b('.grip-right');
    return {c:[c.left,c.right],left:left.right,right:right.left,version:document.documentElement.dataset.version};
   }""")
-  assert metrics['version']=='0.09.48',metrics
+  assert metrics['version']=='0.10.0',metrics
   assert metrics['c'][0]>=metrics['left']-2 and metrics['c'][1]<=metrics['right']+2,(label,metrics)
   exit=page.evaluate("""() => {const c=document.querySelector('#gameplay-canvas');return [+c.dataset.exitX,+c.dataset.exitY];}""")
   page.evaluate("pt=>window.__runegraveTest.stage.testJump({x:pt[0],y:pt[1]})",exit)
@@ -953,13 +953,13 @@ with sync_playwright() as p:
  offline_page=offline_context.new_page()
  offline_errors=[];offline_page.on('pageerror',lambda e:offline_errors.append(str(e)))
  try:
-  target=f'http://127.0.0.1:{server.server_port}/'
+  target=f'http://127.0.0.1:{server.server_port}/?mode=first-soul'
   offline_page.goto(target,wait_until='domcontentloaded',timeout=18000)
-  offline_page.wait_for_function("""() => navigator.serviceWorker?.controller && document.documentElement.dataset.version==='0.09.48'""",timeout=20000)
+  offline_page.wait_for_function("""() => navigator.serviceWorker?.controller && document.documentElement.dataset.version==='0.10.0'""",timeout=20000)
   offline_page.wait_for_function("""async () => {
     const names=await caches.keys();
-    if(!names.includes('runegrave-shell-v0.09.48'))return false;
-    const cache=await caches.open('runegrave-shell-v0.09.48');
+    if(!names.includes('runegrave-shell-v0.10.0'))return false;
+    const cache=await caches.open('runegrave-shell-v0.10.0');
     const wanted=['index.html','js/main.js','js/scene/woundSigilInk.js','js/enemies/ritualWarningInk.js','js/run/sagaPlinthArt.js','js/scene/sagaDeathRites.js','js/enemies/sagaCastWards.js','js/scene/sagaThresholdReliefs.js','js/enemies/sagaFlightRunes.js','js/scene/sagaWayfarerOathstaff.js','js/run/sagaEarnedRelicSeals.js','js/combat/sagaImpactCarvings.js','js/combat/sagaSoulboltRuneInk.js','styles.css'];
     const keys=(await cache.keys()).map(k=>new URL(k.url).pathname);
     return wanted.every(file=>keys.some(path=>path.endsWith('/'+file)));
@@ -967,7 +967,7 @@ with sync_playwright() as p:
   if offline_page.locator('#guide-start-btn').is_visible():offline_page.locator('#guide-start-btn').click()
   offline_context.set_offline(True)
   offline_page.reload(wait_until='domcontentloaded',timeout=18000)
-  offline_page.wait_for_function("""() => document.documentElement.dataset.version==='0.09.48'
+  offline_page.wait_for_function("""() => document.documentElement.dataset.version==='0.10.0'
     && document.querySelector('#gameplay-canvas')?.dataset.actorX
     && navigator.serviceWorker?.controller""",timeout=20000)
   if offline_page.locator('#guide-start-btn').is_visible():offline_page.locator('#guide-start-btn').click()

@@ -55,7 +55,7 @@ export function paintRuneThreshold(g:CanvasRenderingContext2D,direction:ExitDire
  g.stroke();g.restore();
 }
 
-export function drawRuneDoor(g:CanvasRenderingContext2D,pos:Vec2,direction:ExitDirection,open:boolean,time:number):void {
+export function drawRuneDoor(g:CanvasRenderingContext2D,pos:Vec2,direction:ExitDirection,open:boolean,time:number,label='EXIT'):void {
  const c=open?'#9be8aa':'#e49d7d';
  const px=(x:number,y:number,w:number,h:number,color:string)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
  // Edge exits are physically near the wall. Inset the *art* slightly so labels and
@@ -133,7 +133,7 @@ export function drawRuneDoor(g:CanvasRenderingContext2D,pos:Vec2,direction:ExitD
  g.strokeStyle=open?'#ccebb7':'#dfb18c';g.lineWidth=1;
  g.strokeRect(-24,-41,48,13);
  g.font='bold 9px system-ui,sans-serif';g.textAlign='center';
- g.fillStyle=c;g.fillText(open?'EXIT':'LOCKED',0,-31);
+ g.fillStyle=c;g.fillText(open?label:'LOCKED',0,-31,44);
  g.font='bold 11px system-ui,sans-serif';g.fillStyle=open?'#eaffdb':'#f2c6ac';
  g.fillText(open?'✓':'×',0,-1);
  g.restore();

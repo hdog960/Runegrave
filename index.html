@@ -38,7 +38,7 @@
       <header class="screen-status" data-hud aria-label="Run HUD outside gameplay canvas">
         <span class="status-crest">ᛟ</span><span class="status-name">RUNEGRAVE</span>
         <span class="status-middle">MIDGARD <i>·</i> THE FIRST SOUL</span>
-        <span class="status-version" data-release>v0.09.9</span>
+        <span class="status-version" data-release>v0.10</span>
       </header>
       <div id="world-frame" class="world-frame" aria-label="Unobstructed center-only combat world: connected first-soul rooms, runic relic pickups and original Norse enemies">
         <canvas id="gameplay-canvas" width="420" height="240" aria-label="Midgard Rootvault: Soulbolt combat, hostile enemies, Rootbound Warden, Mortal Hearts and safe exits">Your browser does not support canvas.</canvas>
@@ -46,11 +46,11 @@
           <div class="pause-stone guide-stone">
             <p class="pause-kicker">YOUR FIRST DESCENT · HOW TO PLAY</p>
             <h2>FIGHT · CLAIM · DESCEND</h2>
-            <p class="guide-intro">You're a Wayfarer trapped below the World Tree. Survive eight rooms, grow stronger with relics, then defeat the Rootbound Warden.</p>
+            <p id="guide-intro" class="guide-intro">You're a Wayfarer trapped below the World Tree. Survive eight rooms, grow stronger with relics, then defeat the Rootbound Warden.</p>
             <div class="guide-steps">
               <div class="guide-step"><strong><span class="guide-number">1</span> MOVE</strong><span>Slide the <b>LEFT</b> rune disc to walk around the room.</span></div>
               <div class="guide-step"><strong><span class="guide-number">2</span> SHOOT</strong><span>Hold the <b>RIGHT</b> rune disc toward an enemy to aim and fire.</span></div>
-              <div class="guide-step"><strong><span class="guide-number">3</span> ADVANCE</strong><span>Defeat enemies → claim the <b>GOLD relic</b> → enter the glowing <b>EXIT doorway</b>. Doors can be north, south, east or west.</span></div>
+              <div class="guide-step"><strong><span class="guide-number">3</span> ADVANCE</strong><span id="guide-advance">Defeat enemies → claim the <b>GOLD relic</b> → enter the glowing <b>EXIT doorway</b>. Doors can be north, south, east or west.</span></div>
             </div>
             <p class="guide-warning">♥ Three hearts. Gold attack warnings mean DODGE NOW; blue healing shrines restore hearts. Each gold relic pauses to explain its ability; silver is currency for future shops.</p>
             <button type="button" id="guide-start-btn" class="resume-btn guide-start">I UNDERSTAND · START DESCENT</button>
@@ -61,7 +61,9 @@
           <div class="pause-stone">
             <p class="pause-kicker">THE THREAD IS STILLED</p>
             <h2>PAUSED</h2>
-            <p>Begin at the antechamber, then follow eight connected fate chambers chosen from 25 authored combat layouts. Defeat each room, touch its golden relic pedestal to bind a real ability, collect silver and healing runes, and follow the signed green EXIT doors around each room (not just east) to the Rootbound Warden. All controls stay in the carved side grips.</p>
+            <p id="pause-route">Begin at the antechamber, then follow eight connected fate chambers chosen from 25 authored combat layouts. Defeat each room, touch its golden relic pedestal to bind a real ability, collect silver and healing runes, and follow the signed green EXIT doors around each room (not just east) to the Rootbound Warden. All controls stay in the carved side grips.</p>
+            <p class="floor-seed">SEED <code data-floor-seed></code></p>
+            <a id="run-mode-link" class="guide-replay-btn" href="?mode=first-soul">PLAY FIRST SOUL</a>
             <button type="button" id="guide-replay-btn" class="guide-replay-btn">? HOW TO PLAY · WHAT DO I DO NEXT?</button>
             <div class="pause-settings">
               <label><span>LEFT-HANDED · SWAP GRIPS</span><input id="handed-toggle" type="checkbox"></label>
@@ -107,15 +109,15 @@
         <div id="trial-clear-overlay" class="pause-overlay death-overlay" role="dialog" aria-label="Rootvault trial complete" hidden>
           <div class="pause-stone death-stone">
             <p class="pause-kicker">THE FIRST SOUL DESCENDS</p>
-            <h2>FIRST SOUL PROTOTYPE CLEARED</h2>
-            <p>Eight chamber relics and the Rootbound Warden mark the end of this introductory mini-run. This is a first playable prototype, not a completed saga ending.</p>
+            <h2 id="clear-heading">FIRST SOUL PROTOTYPE CLEARED</h2>
+            <p id="clear-summary">Eight chamber relics and the Rootbound Warden mark the end of this introductory mini-run. This is a first playable prototype, not a completed saga ending.</p>
             <button type="button" id="trial-new-run-btn" class="resume-btn restart-btn">ᚱ BEGIN ANOTHER DESCENT</button>
-            <small>GATE A · ART AND CONTROL APPROVAL REQUIRED BEFORE v0.10</small>
+            <small>GATE A · OWNER ART AND PHYSICAL IPHONE CONTROL APPROVAL REQUIRED</small>
           </div>
         </div>
       </div>
       <footer class="screen-status screen-footer" data-hud aria-label="Run information outside gameplay canvas">
-        <span><b>ᚱ</b> FIRST SOUL</span><span class="run-state" data-run-status>FIND THE SIGNED EXIT DOOR TO START</span><span class="combat-readout" data-combat-score>ᛉ 0 SHATTERED</span>
+        <span><b>ᚱ</b> <span id="run-mode-label">FIRST SOUL</span></span><span class="run-state" data-run-status>FIND THE SIGNED EXIT DOOR TO START</span><span class="combat-readout" data-combat-score>ᛉ 0 SHATTERED</span>
       </footer>
     </section>
 

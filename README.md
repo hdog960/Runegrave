@@ -1,3 +1,11 @@
+## v0.10.0 candidate — seeded Rootvault floors
+
+The default run uses a seeded floor with an antechamber, eight combat rooms, an optional treasure chamber, and the Rootbound Warden. Defeat the enemies to open the doors. Follow **DEEPER** or **BOSS** to advance, **HOARD** to find treasure, or **BACK** to revisit earlier rooms.
+
+Pause to see the current seed. Add `?seed=first-descent` to the game URL to replay that floor. Open `?mode=first-soul` or choose **Play First Soul** in the pause menu for the original route.
+
+This is a development candidate. Gate A owner artwork and native iPhone control acceptance are pending. The release records below describe the published v0.09.48 build.
+
 ## Latest verified source: v0.09.48 — authentic practice-target carvings (Gate A NOT APPROVED)
 
 [PR #36](https://github.com/hdog960/Runegrave/pull/36) is merged as [`b3d435b`](https://github.com/hdog960/Runegrave/commit/b3d435b64a1c32455ee2261e60703b802ad7235c) after complete exact-PR-head **319/319 Node, TypeScript, real mobile Chromium with offline PWA + independent exterior thumb tests**, and **39 inspected browser screenshot artifacts**. The two existing genuine non-hostile training props now have independently original 29-column Norse pixel silhouettes with actual remaining-HP physical damage carvings; **no gameplay advancement or new content**. Public Pages served bytes and post-merge publisher status were not directly verified by available tools. **Gate A is still not approved**: physical-iPhone artwork and two-thumb control acceptance are reserved to the owner. **v0.10 LOCKED.** Full authoritative [release ledger](docs/RELEASE_STATUS.md), [Gate A review](docs/GATE_A_REVIEW.md), and [testing evidence](docs/TESTING.md). The older release notes below are historical.

@@ -26,24 +26,47 @@ export function doorEntryArrow(direction, distance) {
         { x: step.x - heading.x * 5 - sideways.x * 5, y: step.y - heading.y * 5 - sideways.y * 5 }
     ];
 }
-/** Readable threshold stone beacons; no collision or route changes. */
-export function paintRuneThreshold(g,direction,open,t){
- if(!Number.isFinite(t))throw new RangeError('Invalid threshold clock');
- const inward=inwardApproach(direction,1),side={x:-inward.y,y:inward.x},ember=open?'#b5edb6':'#d8a27c';
- g.save();
- for(let n=0;n<3;n++){const dist=29+n*9,span=18+n*4,alpha=open?(.52+.12*Math.sin(t*2.7-n*.7)):.55;
-  for(const sideSign of [-1,1]){const x=Math.round(inward.x*dist+side.x*span*sideSign),y=Math.round(inward.y*dist+side.y*span*sideSign);
-   g.fillStyle='#121d1f';g.fillRect(x-3,y-3,6,6);g.fillStyle='#a99675';g.fillRect(x-2,y-3,4,2);
-   g.globalAlpha=alpha;g.fillStyle=ember;g.fillRect(x-1,y-1,2,3);g.globalAlpha=1;
-  }
- }
- g.strokeStyle=ember;g.lineWidth=1.5;g.beginPath();
- if(open){g.moveTo(-7,9);g.lineTo(-1,12);g.moveTo(2,12);g.lineTo(7,9);}
- else{g.moveTo(-7,11);g.lineTo(7,11);g.moveTo(-5,8);g.lineTo(5,14);}
- g.stroke();g.restore();
+/** World-space threshold beacons, directional stonework and readable open/locked chains.
+ * Render-only: no hitboxes, navigation, controls or HUD elements are modified. */
+export function paintRuneThreshold(g, direction, open, t) {
+    if (!Number.isFinite(t))
+        throw new RangeError('Invalid threshold clock');
+    const inward = inwardApproach(direction, 1), side = { x: -inward.y, y: inward.x };
+    const ember = open ? '#b5edb6' : '#d8a27c';
+    g.save();
+    for (let n = 0; n < 3; n++) {
+        const dist = 29 + n * 9, span = 18 + n * 4, alpha = open ? (.52 + .12 * Math.sin(t * 2.7 - n * .7)) : .55;
+        for (const s of [-1, 1]) {
+            const x = Math.round(inward.x * dist + side.x * span * s), y = Math.round(inward.y * dist + side.y * span * s);
+            g.fillStyle = '#121d1f';
+            g.fillRect(x - 3, y - 3, 6, 6);
+            g.fillStyle = '#a99675';
+            g.fillRect(x - 2, y - 3, 4, 2);
+            g.globalAlpha = alpha;
+            g.fillStyle = ember;
+            g.fillRect(x - 1, y - 1, 2, 3);
+            g.globalAlpha = 1;
+        }
+    }
+    g.strokeStyle = ember;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    if (open) {
+        g.moveTo(-7, 9);
+        g.lineTo(-1, 12);
+        g.moveTo(2, 12);
+        g.lineTo(7, 9);
+    }
+    else {
+        g.moveTo(-7, 11);
+        g.lineTo(7, 11);
+        g.moveTo(-5, 8);
+        g.lineTo(5, 14);
+    }
+    g.stroke();
+    g.restore();
 }
-
-export function drawRuneDoor(g, pos, direction, open, time) {
+export function drawRuneDoor(g, pos, direction, open, time, label = 'EXIT') {
     const c = open ? '#9be8aa' : '#e49d7d';
     const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
     // Edge exits are physically near the wall. Inset the *art* slightly so labels and
@@ -149,16 +172,20 @@ export function drawRuneDoor(g, pos, direction, open, time) {
         px(i * 6 - 1, -28, 2, 2, i % 2 ? '#d0b779' : '#819a8c');
     paintRuneGateMechanism(g, open);
     paintSagaGate(g, direction, open, time);
-// v0.09.34: a single carved LOCKED / EXIT plaque, not an oversized
- // double-line floating compass caption over the live battlefield. The
- // compass is already engraved into the four unique arch silhouettes, on
- // the floor approach and in the separate outside-canvas grip status.
- px(-24,-41,48,13,'#101d1d');
- g.strokeStyle=open?'#ccebb7':'#dfb18c';g.lineWidth=1;
- g.strokeRect(-24,-41,48,13);
- g.font='bold 9px system-ui,sans-serif';g.textAlign='center';
- g.fillStyle=c;g.fillText(open?'EXIT':'LOCKED',0,-31);
- g.font='bold 11px system-ui,sans-serif';g.fillStyle=open?'#eaffdb':'#f2c6ac';
- g.fillText(open?'✓':'×',0,-1);
- g.restore();
+    // v0.09.34: a single carved LOCKED / EXIT plaque, not an oversized
+    // double-line floating compass caption over the live battlefield. The
+    // compass is already engraved into the four unique arch silhouettes, on
+    // the floor approach and in the separate outside-canvas grip status.
+    px(-24, -41, 48, 13, '#101d1d');
+    g.strokeStyle = open ? '#ccebb7' : '#dfb18c';
+    g.lineWidth = 1;
+    g.strokeRect(-24, -41, 48, 13);
+    g.font = 'bold 9px system-ui,sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = c;
+    g.fillText(open ? label : 'LOCKED', 0, -31, 44);
+    g.font = 'bold 11px system-ui,sans-serif';
+    g.fillStyle = open ? '#eaffdb' : '#f2c6ac';
+    g.fillText(open ? '✓' : '×', 0, -1);
+    g.restore();
 }

@@ -91,15 +91,15 @@ test('unchanged real sentinel encounter spawns projectiles after warning; no fab
 test('actual production stage supplies live hero position and retains untouched PWA/controls/saves/Gate A',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
  const enemy=read('../dist/js/enemies/enemyArt.js'),stage=read('../dist/js/scene/stage.js');
- assert.match(stage,/drawEncounter\(g, encounter, time, .*reduced\.matches, actor\)/);
+ assert.match(stage,/drawEncounter\(g, encounter, time, .*reduced\.matches, actor, !floorRoom\)/);
  assert.match(enemy,/paintRitualWarning\(g, e, hero, worldWidth, worldHeight\)/);
  assert.match(enemy,/runeWarning\(g, e, t, hero\)/);
  assert.match(enemy,/paintThreatLane\(g, e, worldWidth, worldHeight\)/,'all v0.09.34 threat lanes survive');
  const v=read('../dist/js/core/version.js'),sw=read('../dist/sw.js');
- assert.match(v,/APP_VERSION = '0\.09\.48'/);
- assert.match(v,/ROADMAP_VERSION = 'v0\.09'/);
+ assert.match(v,/APP_VERSION = '0\.10\.0'/);
+ assert.match(v,/ROADMAP_VERSION = 'v0\.10'/);
  assert.match(v,/SAVE_SCHEMA_VERSION = 1/);
- assert.match(sw,/runegrave-shell-v0\.09\.48/);
+ assert.match(sw,/runegrave-shell-v0\.10\.0/);
  assert.ok(sw.includes('./js/enemies/ritualWarningInk.js'));
  assert.ok(read('../sw.js').includes('./js/enemies/ritualWarningInk.js'));
  assert.ok(read('../js/enemies/ritualWarningInk.js').includes('export function paintRitualWarning'));

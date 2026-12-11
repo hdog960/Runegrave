@@ -211,3 +211,8 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 .threat-strip[data-tone="cleared"] .threat-heading{color:#b3e9ad}
 @media (orientation:landscape) and (max-height:335px){.threat-strip{display:none}}
 @media(prefers-reduced-motion:reduce){.threat-meter>span{transition:none}}
+
+.floor-seed{display:none}
+[data-descent=seeded] .floor-seed{display:block;overflow-wrap:anywhere}
+.floor-seed code{user-select:text;-webkit-user-select:text}
+#run-mode-link{text-decoration:none;display:block}

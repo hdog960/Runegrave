@@ -1,5 +1,11 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.10.0 — Seeded floor development candidate
+
+The next roadmap milestone is implemented on the `v010-seeded-floor-graphs` development branch, based on `9a7ec72`. The candidate has a playable start-to-Warden route, an optional treasure branch, reciprocal doors, and seed replay. The public build documented below is v0.09.48. Gate A owner artwork and native iPhone control acceptance are pending.
+
+The next development milestone is v0.11 room geometry and encounter variety. See [testing evidence](TESTING.md) and the [content ledger](CONTENT_LEDGER.md) for the candidate's scope.
+
 ## v0.09.48 — Original actual-HP Norse training target carvings (2026-11-12 US Central)
 
 **VERIFIED CODE MERGE, NO CLAIM OF PUBLIC HOSTED BYTE VERIFICATION:** [PR #36](https://github.com/hdog960/Runegrave/pull/36) was squash-merged into `main` as [`b3d435b64a1c32455ee2261e60703b802ad7235c`](https://github.com/hdog960/Runegrave/commit/b3d435b64a1c32455ee2261e60703b802ad7235c), only after exact final candidate head `535680c63bc0b74afd3ca0c43622af4a222b9de9` passed [GitHub Actions #43306707555](https://github.com/hdog960/Runegrave/actions/runs/43306707555): **319/319 Node tests, zero failed, zero skipped**, strict TypeScript through the actual build, plus genuine mobile Chromium at **667×375 / 844×390 / 932×430 / 1024×440** and portrait, independently maintained left-movement/right-aim/fire pointers, and a locally registered real service worker switched **network OFFLINE**, cached reload, and real firing. After merge the exact source commit and original root published `js/core/version.js` (`APP_VERSION='0.09.48'`) and both source/root `sw.js` cache names (`runegrave-shell-v0.09.48`) were independently fetched from GitHub `main`; there were **no open PRs**. The connector cannot enumerate post-merge push-triggered main CI/Pages run IDs and direct public HTML/JS retrieval was inaccessible. Therefore **post-merge GitHub Actions and actual public Pages deployment are NOT independently certified here**; do not conflate the successful PR checks with deployed site bytes.

@@ -1,3 +1,10 @@
+## v0.10.0 — Seeded Rootvault floor candidate
+
+- `npm test` passed 323 tests with zero skips. The 5,000-seed sweep verifies reproducibility, reciprocal doors, reachability of every room, and a reachable boss with the treasure branch skipped. Additional tests check doorway clearance and paths at compact camera heights, valid encounter spawns, and offline cache inclusion.
+- The Chromium seeded-floor audit verifies the production entry point, touch movement into a locked combat room, offline reload and seed replay, and the First Soul fallback.
+- A separate browser playthrough of `first-descent` used the normal stick inputs from the antechamber through all eight combat rooms, the treasure detour, backtracking, the Warden fight, and restart. Revisiting cleared rooms preserved spent rewards and kept defeated enemies cleared. The harness read live state to aim and navigate with the normal controls.
+- Owner artwork acceptance and native physical-iPhone testing remain open under Gate A.
+
 ## v0.09.48 — Full exact-candidate node/browser audit, genuine production training-carving gallery (Gate A unapproved)
 
 - Exact candidate `535680c63bc0b74afd3ca0c43622af4a222b9de9` [full Actions 43306707555](https://github.com/hdog960/Runegrave/actions/runs/43306707555) **SUCCESS** after the complete final source/test changes: **319 Node tests passed / 319 total / 0 failed / 0 skipped**; strict TypeScript performed by the real production build. Seven newly added `tests/gateA0138.test.mjs` checks cover two independently authored full-body masks, three actual remaining-HP states, six deterministic true target appearances, original real damage flash, no drawing of destroyed targets, bounded world coordinates, root JS integration, 25/8 gameplay totals and real opt-in offline v0.09.48 precache/schema1/grip guarantees.

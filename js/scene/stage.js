@@ -16,7 +16,9 @@ import { drawEncounter } from '../enemies/enemyArt.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
-import { directionForChamber, EXIT_LABELS } from '../run/wayfinding.js';
+import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
+import { createFloorGraph, OPPOSITE_DOOR } from '../run/floorGraph.js';
+import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
 import { drawRuneDoor } from './doorArt.js';
 import { paintRoomFamily } from './familyArt.js';
 import { carvedWaystones, paintWaystones } from './routeArt.js';
@@ -45,7 +47,7 @@ export function stageMetrics(cssWidth, cssHeight, devicePixelRatio = 1) {
     return { cssWidth, cssHeight, pixelWidth: Math.max(1, Math.round(cssWidth * dpr)), pixelHeight: Math.max(1, Math.round(cssHeight * dpr)), cameraWidth: WIDTH, cameraHeight: WIDTH * cssHeight / cssWidth };
 }
 function rect(g, x, y, w, h, color) { g.fillStyle = color; g.fillRect(x, y, w, h); }
-export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, firing: false, paused: false }), onDeath = () => { }) {
+export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, firing: false, paused: false }), onDeath = () => { }, seeds) {
     const parent = canvas.parentElement, g = canvas.getContext('2d', { alpha: false });
     if (!parent || !g)
         throw new Error('Runegrave requires a dedicated center-only canvas');
@@ -59,6 +61,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let mode = 'practice';
     const inventory = new FirstSoulInventory();
     let route = createFirstSoulRoute('first-soul-0001'), roomIndex = -1, currentRoom;
+    let floor = seeds && createFloorGraph(seeds.initial);
+    let floorRoom = floor?.rooms[floor.start];
+    let floorDoors = [];
+    let clearedRooms = new Map();
     let drops = [], roomRewardPlaced = false;
     const silverCounter = document.querySelector('[data-silver]');
     const relicReadout = document.querySelector('[data-relic-readout]');
@@ -66,6 +72,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const relicEffect = document.querySelector('[data-relic-effect]');
     const pickupInfo = document.querySelector('[data-pickup-info]');
     const doorHint = document.querySelector('[data-door-hint]');
+    const seedLabel = document.querySelector('[data-floor-seed]');
     const ledger = document.querySelector('#run-ledger');
     const ledgerList = document.querySelector('#ledger-relics');
     const ledgerCurrency = document.querySelector('[data-ledger-currency]');
@@ -144,7 +151,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             lastScore = scoreText;
             updateText(score, scoreText);
         }
-        const th = threatStatus(mode, encounter?.snapshot);
+        const missingRelic = drops.some(d => d.kind === 'relic' && !d.collected);
+        const th = mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+            : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
+                : threatStatus(mode, encounter?.snapshot);
+        updateText(seedLabel, floor?.seed ?? '');
         updateText(threatLabel, th.label);
         updateText(threatDetail, th.detail);
         if (threatStrip && threatStrip.dataset.tone !== th.tone)
@@ -164,7 +175,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('hazardHits', String(trial?.state.contacts || 0));
         setCanvasData('shrineReady', String(trial?.shrine.ready ?? false));
         setCanvasData('restarts', String(restarts));
-        const activeExit = encounter?.exit || practiceExit;
+        const activeExit = floorRoom ? floorDoors.find(door => door.direction === gateDirection)?.point : encounter?.exit || practiceExit;
         setCanvasData('exitX', activeExit ? activeExit.x.toFixed(2) : '');
         setCanvasData('exitY', activeExit ? activeExit.y.toFixed(2) : '');
         setCanvasData('room', mode);
@@ -177,7 +188,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('silver', String(inventory.state.silver));
         setCanvasData('remainingDrops', String(drops.filter(d => !d.collected).length));
         setCanvasData('relicGateReady', String(!drops.some(d => d.kind === 'relic' && !d.collected)));
-        const exitOpen = mode === 'practice' || encounter?.snapshot.phase === 'gate' && !drops.some(d => d.kind === 'relic' && !d.collected);
+        const exitOpen = floorRoom ? floorDoorsOpen() : mode === 'practice' || encounter?.snapshot.phase === 'gate' && !drops.some(d => d.kind === 'relic' && !d.collected);
+        if (floorRoom) {
+            setCanvasData('floorSeed', floor.seed);
+            setCanvasData('floorRoom', floorRoom.id);
+        }
         setRootData('doorReady', String(Boolean(exitOpen)));
         setCanvasData('roomPhase', encounter?.snapshot.phase || (complete ? 'finished' : 'gate'));
         setCanvasData('roomWave', String(encounter?.snapshot.wave || 0));
@@ -187,12 +202,17 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('bossDefeated', String(encounter?.snapshot.bossDefeated || false));
         setCanvasData('enemyProjectiles', String(encounter?.snapshot.projectiles.length || 0));
         setRootData('roomName', complete ? 'COMPLETE' : mode.toUpperCase());
-        setRootData('roomPhase', objectiveText({
-            mode, phase: encounter?.snapshot.phase || 'gate',
-            alive: encounter?.snapshot.enemies.filter(e => e.alive).length || 0,
-            missingRelic: drops.some(d => d.kind === 'relic' && !d.collected),
-            roomNumber: roomIndex + 1, roomTotal: FIRST_SOUL_CHAMBERS, exitDirection: gateDirection
-        }));
+        const doorChoices = floorRoom && exitOpen && floorDoors.length > 1
+            ? floorDoors.map(door => `${EXIT_LABELS[door.direction].arrow} ${floorDoorLabel(door.direction)}`).join(' · ')
+            : undefined;
+        setRootData('roomPhase', doorChoices ?? (mode === 'treasure'
+            ? (missingRelic ? 'CLAIM THE GOLD RELIC' : 'RETURN THROUGH THE DOOR')
+            : objectiveText({
+                mode, phase: encounter?.snapshot.phase || 'gate',
+                alive: encounter?.snapshot.enemies.filter(e => e.alive).length || 0,
+                missingRelic: !floorRoom && missingRelic,
+                roomNumber: roomIndex + 1, roomTotal: FIRST_SOUL_CHAMBERS, exitDirection: gateDirection
+            })));
         const objective = document.documentElement.dataset.roomPhase || '';
         if (lastObjective !== objective) {
             lastObjective = objective;
@@ -232,7 +252,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(relicEffect, newest?.description || 'GOLD PICKUP = NEW POWER');
         }
         updateText(relicLine, `${inventory.state.relics.length}/8 RELICS`);
-        updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'warden' ? 'MIDGARD · ROOTBOUND WARDEN' : 'MIDGARD · ROOTVAULT CLEARED');
+        updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? 'MIDGARD · TREASURE CHAMBER' : mode === 'warden' ? 'MIDGARD · ROOTBOUND WARDEN' : 'MIDGARD · ROOTVAULT CLEARED');
         // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
         // a heart is actually damaged, healed, gained or reset.
         const heartSignature = `${hs.units}/${hs.maxUnits}`;
@@ -274,10 +294,17 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             actor = safeSpawn(world, actor);
         // Reframe hostile positions while retaining their health/wave/progress on orientation change.
         const previous = trial?.exportState();
-        practiceExit = placeDirectedExit(world, actor, 'east');
+        if (floorRoom) {
+            layoutFloorDoors();
+            if (drops.some(drop => !drop.collected))
+                positionFloorDrops();
+        }
+        else
+            practiceExit = placeDirectedExit(world, actor, 'east');
         if (encounter) {
             encounter.reframe(world);
-            gateDirection = encounter.exitDirection;
+            if (!floorRoom)
+                gateDirection = encounter.exitDirection;
         }
         exitTrail = [];
         routeRefresh = 0;
@@ -309,11 +336,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (currentRoom && mode === 'crypt')
             paintEddicCornice(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
         if (currentRoom && mode === 'crypt')
-            paintVaultDepth(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2))-1, reduced.matches);
+            paintVaultDepth(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
         if (currentRoom && mode === 'crypt')
-            paintSagaStandards(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2))-1, reduced.matches);
+            paintSagaStandards(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
         if (currentRoom && mode === 'crypt')
-            paintChamberSagaStones(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2))-1, reduced.matches);
+            paintChamberSagaStones(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
         if (trial)
             drawEmberTrial(g, trial, time);
         if (currentRoom && mode === 'crypt') {
@@ -326,17 +353,24 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintSagaPillars(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1);
         if (currentRoom && mode === 'crypt')
             paintSagaFloorFrieze(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1);
+        // Paired 25-room lower-wall historical masonry paints strictly UNDER all threats/loot.
         if (currentRoom && mode === 'crypt')
             paintThresholdReliefs(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1);
+        if (currentRoom && mode === 'crypt')
             paintChamberAmbience(g, W, H, time, currentRoom.family, roomIndex);
         motionTrails.paintGround(g, W, H, currentRoom?.family || 'ROOT', reduced.matches);
         motionTrails.paintDissolves(g, W, H, reduced.matches);
         if (exitTrail.length)
             paintWaystones(g, exitTrail, time);
+        if (floorRoom && mode !== 'complete') {
+            const open = floorDoorsOpen();
+            for (const door of floorDoors)
+                drawRuneDoor(g, door.point, door.direction, open, time, floorDoorLabel(door.direction));
+        }
         if (encounter)
-            drawEncounter(g, encounter, time, !drops.some(d => d.kind === 'relic' && !d.collected), reduced.matches, actor);
+            drawEncounter(g, encounter, time, !drops.some(d => d.kind === 'relic' && !d.collected), reduced.matches, actor, !floorRoom);
         drawRoomDrops(g, drops, time, actor, reduced.matches);
-        if (mode === 'practice' && practiceExit)
+        if (!floorRoom && mode === 'practice' && practiceExit)
             drawRuneDoor(g, practiceExit, 'east', true, time);
         if (combat) {
             drawPracticeTargets(g, combat.targets, time);
@@ -344,19 +378,109 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintEarnedSoulboltArt(g, combat.bolts, inventory.state.relics, time, reduced.matches);
         }
         drawCombatSparks(g, sparks);
-        
         paintSoulboltHeading(g, actor, lastAim, firing, time, reduced.matches);
         feedback.paint(g, W, H);
         woundInk.paint(g, W, H, reduced.matches);
         // A subtle flicker is a shape-independent i-frame indicator; no HUD covers the playfield.
-        // Keep the actual i-frame actor visible with authentic hurt armour.
-            drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches,health.state.grace);
+        // Keep the real invulnerable actor visible with an authentic scar pose.
+        drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
         paintBoundRuneHalo(g, actor, inventory.state.relics, time, reduced.matches);
         for (let i = 0; i < embers.length; i++) {
             const e = embers[i], y = (e.y - time * 6 * e.pace % 340 + 340) % 340;
             if (y < H)
                 rect(g, e.x, y, e.s, e.s, i % 3 === 0 ? '#e9c582' : '#6d9e94');
         }
+    }
+    function finishDirection(room) {
+        if (room.kind === 'boss')
+            return room.doors.north === undefined ? 'north' : 'south';
+    }
+    function floorDoorLabel(direction) {
+        const target = floorRoom.doors[direction];
+        if (!target)
+            return 'EXIT';
+        const destination = floor.rooms[target];
+        if (destination.kind === 'treasure')
+            return 'HOARD';
+        if (destination.kind === 'boss')
+            return 'BOSS';
+        return direction === floorRoom.forward ? 'DEEPER' : 'BACK';
+    }
+    function floorDoorsOpen() {
+        return mode !== 'complete' && (!encounter || encounter.snapshot.phase === 'gate');
+    }
+    function layoutFloorDoors() {
+        const room = floorRoom;
+        const finish = finishDirection(room);
+        floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || direction === finish));
+        gateDirection = finish ?? room.forward ?? floorDoors[0].direction;
+    }
+    function enterFloorRoom(room, arrival) {
+        floorRoom = room;
+        currentRoom = room.encounter;
+        roomIndex = room.depth - 1;
+        mode = room.kind === 'start' ? 'practice' : room.kind === 'boss' ? 'warden' : room.kind === 'treasure' ? 'treasure' : 'crypt';
+        layoutFloorDoors();
+        actor = { ...floorDoors.find(door => door.direction === arrival).arrival };
+        encounter = undefined;
+        trial = undefined;
+        clock.reset();
+        exitTrail = [];
+        routeRefresh = 0;
+        feedback.reset();
+        woundInk.reset();
+        motionTrails.reset();
+        drops = clearedRooms.get(room.id) ?? [];
+        roomRewardPlaced = clearedRooms.has(room.id);
+        if (!roomRewardPlaced && (mode === 'crypt' || mode === 'warden')) {
+            const plan = currentRoom ? encounterPlan(currentRoom) : undefined;
+            encounter = new HostileEncounter(world, mode, actor, plan, gateDirection);
+            motionTrails.observeEnemies(encounter.snapshot.enemies);
+        }
+        attachCombat(world);
+        if (mode === 'treasure' && !roomRewardPlaced)
+            placeFloorDrops();
+        else if (drops.some(drop => !drop.collected))
+            positionFloorDrops();
+        walking = ZERO;
+        firing = false;
+        lastAim = { x: 1, y: 0 };
+        emitState();
+    }
+    function positionFloorDrops() {
+        const floorPoints = reachableFloor(world, actor);
+        const placed = [];
+        for (const drop of drops) {
+            if (drop.collected)
+                continue;
+            const distance = (p) => Math.hypot(p.x - drop.x, p.y - drop.y);
+            const candidates = floorPoints.filter(p => Math.hypot(p.x - actor.x, p.y - actor.y) > 24 &&
+                floorDoors.every(door => Math.hypot(p.x - door.point.x, p.y - door.point.y) > 25) &&
+                placed.every(q => Math.hypot(p.x - q.x, p.y - q.y) > 25));
+            candidates.sort((a, b) => distance(a) - distance(b));
+            const point = candidates[0];
+            if (!point)
+                throw new Error('No reachable position for the floor reward');
+            drop.x = point.x;
+            drop.y = point.y;
+            placed.push(point);
+        }
+    }
+    function placeFloorDrops() {
+        const room = floorRoom;
+        const { width, minY, maxY } = world;
+        const middleY = (minY + maxY) / 2;
+        if (room.kind !== 'treasure')
+            inventory.roomCleared(health);
+        if (room.relic)
+            drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
+        if (room.kind !== 'treasure')
+            drops.push({ id: `${room.id}:silver`, kind: 'silver', x: width * .61, y: middleY, amount: room.kind === 'boss' ? 12 : 2 + room.depth % 3, collected: false });
+        if (room.kind === 'combat' && room.depth % 3 === 2)
+            drops.push({ id: `${room.id}:heart`, kind: 'heart', x: width * .39, y: middleY + 15, amount: 2, collected: false });
+        positionFloorDrops();
+        roomRewardPlaced = true;
+        clearedRooms.set(room.id, drops);
     }
     function enterRoom(room) {
         if (!world)
@@ -496,15 +620,19 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         previousHeartUnits = health.state.units;
         feedback.step(dt);
         woundInk.step(dt);
-        if (encounter?.snapshot.phase === 'gate' && !roomRewardPlaced)
-            placeDrops();
+        if (encounter?.snapshot.phase === 'gate' && !roomRewardPlaced) {
+            if (floorRoom)
+                placeFloorDrops();
+            else
+                placeDrops();
+        }
         collectDrops();
         // Waystones follow the current position instead of pointing toward the
         // location where the hero happened to stand when the door first opened.
         // Recompute at a bounded rate, not on every 120-Hz physics step.
         if (world) {
-            const ready = mode === 'practice' || encounter?.snapshot.phase === 'gate' && !drops.some(d => d.kind === 'relic' && !d.collected);
-            const target = mode === 'practice' ? practiceExit : encounter?.exit;
+            const ready = floorRoom ? floorDoorsOpen() : mode === 'practice' || encounter?.snapshot.phase === 'gate' && !drops.some(d => d.kind === 'relic' && !d.collected);
+            const target = floorRoom ? floorDoors.find(door => door.direction === gateDirection)?.point : mode === 'practice' ? practiceExit : encounter?.exit;
             if (ready && target) {
                 routeRefresh -= dt;
                 if (routeRefresh <= 0) {
@@ -528,17 +656,30 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             // No further simulation when the thread breaks. The replacement menu is only
             // displayed after the simulation has genuinely stopped.
             onDeath();
+            emitState();
+            return;
         }
         for (let i = sparks.length - 1; i >= 0; i--) {
             sparks[i].life -= dt;
             if (sparks[i].life <= 0)
                 sparks.splice(i, 1);
         }
-        if (mode === 'practice' && practiceExit && Math.hypot(actor.x - practiceExit.x, actor.y - practiceExit.y) < 18) {
+        if (floorRoom) {
+            const door = floorDoorsOpen() && floorDoors.find(({ point }) => Math.hypot(actor.x - point.x, actor.y - point.y) < FLOOR_DOOR_RADIUS);
+            if (door) {
+                const target = floorRoom.doors[door.direction];
+                if (target)
+                    enterFloorRoom(floor.rooms[target], OPPOSITE_DOOR[door.direction]);
+                else
+                    finishTrial();
+                return;
+            }
+        }
+        else if (mode === 'practice' && practiceExit && Math.hypot(actor.x - practiceExit.x, actor.y - practiceExit.y) < 18) {
             enterRoom('crypt');
             return;
         }
-        if (encounter?.canLeave(actor) && !drops.some(d => d.kind === 'relic' && !d.collected)) {
+        else if (encounter?.canLeave(actor) && !drops.some(d => d.kind === 'relic' && !d.collected)) {
             if (mode === 'crypt') {
                 enterRoom('crypt');
                 return;
@@ -600,13 +741,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         getEncounter: () => encounter,
         getHealth: () => health.state,
         isComplete: () => complete,
-        getPathToExit: () => world && walkableRoute(world, actor, encounter?.exit || practiceExit || actor),
+        getPathToExit: () => world && walkableRoute(world, actor, (floorRoom ? floorDoors.find(door => door.direction === gateDirection)?.point : encounter?.exit || practiceExit) || actor),
         restart: () => {
             if (!world || (!dead && !complete))
                 return false;
             health.reset();
             previousHeartUnits = health.state.units;
             feedback.reset();
+            woundInk.reset();
             motionTrails.reset();
             inventory.reset();
             dead = false;
@@ -622,7 +764,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             gateDirection = 'east';
             if (pickupInfo)
                 pickupInfo.textContent = 'GOLD = UPGRADE · SILVER = CURRENCY';
-            route = createFirstSoulRoute(`first-soul-${String(restarts + 1).padStart(4, '0')}`);
+            if (seeds) {
+                floor = createFloorGraph(seeds.next());
+                floorRoom = floor.rooms[floor.start];
+                clearedRooms = new Map();
+                layoutFloorDoors();
+            }
+            else
+                route = createFirstSoulRoute(`first-soul-${String(restarts + 1).padStart(4, '0')}`);
             drops = [];
             roomRewardPlaced = false;
             exitTrail = [];
