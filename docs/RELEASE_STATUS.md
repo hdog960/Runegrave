@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.19.0 — Two-floor campaign development candidate
+
+Rootvault leads to the Ashen Vault, where nine new enemies guard the way to the Ash Vowguard. The campaign has 40 relics, 15 regular enemies, four bosses, and 100 validated Ashen Vault configurations. A victory unlocks Brynja and a separate save slot. Physical mobile play and a live Pages update are pending.
+
 ## v0.18.0 — Save and resume development candidate
 
 The current seeded run uses versioned IndexedDB snapshots, with data validation, a prior snapshot for recovery, and portable JSON backup actions. Completed runs also record a victory in a separate profile. Owner Gate A acceptance remains open. The next development milestone is the v0.19 miniature campaign.

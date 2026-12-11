@@ -4,6 +4,7 @@ import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
+import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import { campaignFloorSeed } from './campaign.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
@@ -14,6 +15,7 @@ export const DOOR_OFFSET: Readonly<Record<ExitDirection, readonly [number, numbe
   north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0]
 };
 const COMBAT_ROOMS = 8;
+export const FLOOR_RELIC_COUNT = COMBAT_ROOMS;
 const MAX_SEED_LENGTH = 160;
 
 type DoorLinks = Partial<Record<ExitDirection, string>>;
@@ -27,6 +29,7 @@ export type FloorRoom = Readonly<{
   doors: Readonly<DoorLinks>;
   encounter?: FirstRoom;
   geometry?: RoomGeometryId;
+  configuration?:string;
   boss?: BossId;
   relic?: RelicDefinition;
 }>;
@@ -65,13 +68,19 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
   const floorSeed=campaignFloorSeed(seed,number);
   const layout = rngStream(floorSeed, 'descent:layout');
-  const encounters = [...FIRST_SOUL_ROOMS];
+  const encounters = [...(number===1?FIRST_SOUL_ROOMS:ASHEN_ENCOUNTERS)];
   const encounterStream = rngStream(floorSeed, 'descent:encounters');
   const geometryStream = rngStream(floorSeed, 'descent:chambers');
   const geometries = [...ROOM_GEOMETRY_IDS];
   const rewards = rngStream(floorSeed, 'descent:rewards');
-  const hoard = pickWeighted(RELIC_REGISTRY.forPool('hoard'), item=>RARITY_WEIGHTS[item.rarity], rngStream(floorSeed,'descent:hoard-reward'));
-  const relics = shuffle(RELIC_REGISTRY.forPool('rootvault').filter(item=>item.id!==hoard.id), rewards);
+  const weight=(item:RelicDefinition)=>RARITY_WEIGHTS[item.rarity];
+  const hoard = pickWeighted(RELIC_REGISTRY.forPool(number===1?'hoard':'deep-hoard'),weight,rngStream(floorSeed,'descent:hoard-reward'));
+  const eligible = RELIC_REGISTRY.forPool(number===1?'rootvault':'deep-rootvault').filter(item=>item.id!==hoard.id);
+  const relics = number===1?shuffle(eligible,rewards):Array.from({length:COMBAT_ROOMS-1},()=>{
+    const item=pickWeighted(eligible,weight,rewards);
+    eligible.splice(eligible.indexOf(item),1);
+    return item;
+  });
   const coordinate = (x: number, y: number) => `${x},${y}`;
   const start: RoomLayout = { id: coordinate(0, 0), x: 0, y: 0, kind: 'start', depth: 0, doors: {} };
   const occupied = new Map([[start.id, start]]);
@@ -119,7 +128,7 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
     let encounter: FirstRoom | undefined;
     let geometry: RoomGeometryId | undefined;
     if (room.kind === 'combat') {
-      encounter = selectEncounter(encounters, room.depth, encounterStream);
+      encounter = selectEncounter(encounters, room.depth+(number===2?2:0), encounterStream);
       const choices = room.depth <= 2 ? geometries.filter(id => !ROOM_VARIANTS[id].sockets.length) : geometries;
       geometry = pickWeighted(choices, id => ROOM_VARIANTS[id].weight, geometryStream);
       geometries.splice(geometries.indexOf(geometry), 1);
@@ -129,7 +138,9 @@ export function createFloorGraph(seed: string,number=1): FloorGraph {
     else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
     }
-    rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter, geometry, relic, boss:room===boss?bossId:undefined});
+    const configuration=number===2&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
+    rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
+      geometry, configuration:configuration?.id, relic, boss:room===boss?bossId:undefined});
   }
   return Object.freeze({ seed, number, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

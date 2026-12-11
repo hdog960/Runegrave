@@ -1,6 +1,7 @@
 /** Fixed-step encounter snapshot -> succinct external grip status.
  * No canvas overlay and no requirement to read detailed enemy lore mid-combat.
  */
+import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 import type { EncounterSnapshot, Enemy } from '../enemies/encounters.js';
 export type ThreatStatus=Readonly<{label:string;detail:string;tone:'calm'|'active'|'urgent'|'cleared';fraction:number}>;
@@ -21,6 +22,6 @@ export function threatStatus(room:'practice'|'crypt'|'warden'|'complete',snapsho
   return {label:critical?`DODGE • ${short}`:`${short} • PHASE ${boss.phase}`,detail:`${boss.hp}/${boss.maxHp} HEARTSTONE`,tone:critical?'urgent':'active',fraction:CLAMP(boss.hp/boss.maxHp)};
  }
  const imminent=live.filter(e=>e.state==='warning').sort((a,b)=>a.windup-b.windup)[0];
- if(imminent){return {label:`DODGE • ${names[imminent.kind]}`,detail:`STRIKE IN ${Math.max(0,imminent.windup).toFixed(1)}s`,tone:'urgent',fraction:CLAMP(1-imminent.windup/.9)};}
+ if(imminent){return {label:`DODGE • ${imminent.variant?DEPTH_ENEMIES[imminent.variant].label:names[imminent.kind]}`,detail:`STRIKE IN ${Math.max(0,imminent.windup).toFixed(1)}s`,tone:'urgent',fraction:CLAMP(1-imminent.windup/.9)};}
  return {label:`WAVE ${Math.max(1,snapshot.wave)}`,detail:`${live.length} ${live.length===1?'ENEMY':'ENEMIES'} REMAIN`,tone:'active',fraction:live.length?0:1};
 }

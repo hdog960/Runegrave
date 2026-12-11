@@ -1,3 +1,4 @@
+import { DEPTH_ENEMIES, isDepthEnemy } from '../content/deepEnemies.js';
 import type { SeededRng } from '../core/rng.js';
 import type { FirstRoom } from './firstSoul.js';
 
@@ -5,7 +6,7 @@ const THREAT_COST = { draugr: 1, archer: 2, wisp: 2, charger: 2, shade: 2, senti
 
 export function encounterCost(room: FirstRoom): number {
   return room.strength-1 + room.waves.reduce((cost, wave) =>
-    cost + wave.reduce((sum, kind) => sum + THREAT_COST[kind], 0), 0);
+    cost + wave.reduce((sum, kind) => sum + (isDepthEnemy(kind)?DEPTH_ENEMIES[kind].cost:THREAT_COST[kind]), 0), 0);
 }
 
 export const encounterBudget = (depth: number): number => 3+depth;

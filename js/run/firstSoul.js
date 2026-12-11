@@ -3,7 +3,7 @@
  */
 import { rngStream } from '../core/rng.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { applyRelicHealing, relicCombatProfile } from './relicEffects.js';
+import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
 const FAMILIES = [
     { title: 'ASHEN THRESHOLD', family: 'ASH', rune: 'ᚨ', accent: '#c79068' },
     { title: 'COLD IRON VAULT', family: 'IRON', rune: 'ᛏ', accent: '#b6b1a0' },
@@ -62,7 +62,9 @@ export class FirstSoulInventory {
         if (this.owned.has(id))
             return false;
         this.owned.add(id);
-        this.healed += applyRelicHealing(item.hooks.filter(hook => hook.event === 'acquire'), health);
+        const reward = applyRelicRewards(item.hooks.filter(hook => hook.event === 'acquire'), health);
+        this.healed += reward.healed;
+        this.silver += reward.silver;
         return true;
     }
     collectSilver(base) {
@@ -74,7 +76,9 @@ export class FirstSoulInventory {
         return base + bonus;
     }
     roomCleared(health) {
-        this.healed += applyRelicHealing(this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'room-clear'), health);
+        const reward = applyRelicRewards(this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'room-clear'), health);
+        this.healed += reward.healed;
+        this.silver += reward.silver;
     }
     profile() { return relicCombatProfile(this.relics, this.baseProfile); }
     restore({ silver, heartsRestored, relics }) {

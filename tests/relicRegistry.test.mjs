@@ -5,6 +5,7 @@ import { RELIC_REGISTRY, RARITY_WEIGHTS, createRelicRegistry } from '../dist/js/
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
 import { FirstSoulInventory, FIRST_SOUL_RELICS } from '../dist/js/run/firstSoul.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
+import { describeRelicImpact } from '../dist/js/run/relicImpact.js';
 
 const template=RELIC_REGISTRY.require('wyrd-fang');
 
@@ -58,8 +59,52 @@ test('the treasure draw follows its eligible pool and rarity weights', () => {
 
 test('registry and modifier engine are included in the static output and offline cache', () => {
   const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-  for(const path of ['content/relicRegistry','run/relicEffects']){
+  for(const path of ['content/relicRegistry','content/ashenRelics','scene/relicInk','run/relicEffects']){
     assert.equal(read(`../dist/js/${path}.js`),read(`../js/${path}.js`));
     assert.ok(read('../dist/sw.js').includes(`./js/${path}.js`));
   }
+});
+
+test('campaign relic pools contain 40 functional relics and every Ashen relic is obtainable',()=>{
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,40);
+  const pool=RELIC_REGISTRY.forPool('deep-rootvault');
+  assert.equal(pool.length,30);
+  const marks=pool.map(({rune,visuals})=>JSON.stringify([rune,visuals.custom]));
+  assert.equal(new Set(marks).size,pool.length);
+  const mechanics=pool.map(({modifiers,hooks})=>JSON.stringify(
+    [modifiers.map(item=>JSON.stringify(item)).sort(),hooks.map(item=>JSON.stringify(item)).sort()]));
+  assert.equal(new Set(mechanics).size,pool.length);
+  const seen=new Set(),hoards=new Set();
+  for(let seed=0;seed<1_000;seed++){
+    const first=Object.values(createFloorGraph(`deep-relics-${seed}`).rooms).flatMap(room=>room.relic?[room.relic.id]:[]);
+    const second=Object.values(createFloorGraph(`deep-relics-${seed}`,2).rooms);
+    const found=second.flatMap(room=>room.relic?[room.relic.id]:[]);
+    assert.equal(new Set([...first,...found]).size,16);
+    for(const id of found)seen.add(id);
+    hoards.add(second.find(room=>room.kind==='treasure').relic.id);
+  }
+  assert.deepEqual(seen,new Set(pool.map(relic=>relic.id)));
+  assert.deepEqual(hoards,seen);
+});
+
+test('Ashen relics pay real silver and grant protection without replaying acquired rewards after restore',()=>{
+  const inventory=new FirstSoulInventory(),health=new MortalHearts();
+  inventory.acquire('smiths-wage',health);
+  assert.equal(inventory.state.silver,8);
+  assert.equal(inventory.collectSilver(2),3);
+  inventory.acquire('skadis-whorl',health);
+  assert.deepEqual(health.protection,{spirit:2,cursed:0,bone:[1]});
+  inventory.acquire('saga-brooch',health);
+  inventory.acquire('night-pendant',health);
+  const restored=new FirstSoulInventory(),restoredHealth=new MortalHearts();
+  restored.restore(inventory.state);
+  restoredHealth.restore(health.exportSave());
+  assert.equal(restored.acquire('smiths-wage',restoredHealth),false);
+  restored.roomCleared(restoredHealth);
+  assert.equal(restored.state.silver,15);
+  assert.deepEqual(restoredHealth.protection,{spirit:2,cursed:3,bone:[1]});
+  assert.equal(restored.state.heartsRestored,0);
+  const before={profile:inventory.profile(),heartContainers:3,heartUnits:6,silver:11,protection:health.protection};
+  assert.match(describeRelicImpact('saga-brooch',before,before),/\+4 SILVER PER ROOM CLEAR/);
+  assert.match(describeRelicImpact('night-pendant',before,before),/0\.5 CURSED HEART PER ROOM CLEAR/);
 });

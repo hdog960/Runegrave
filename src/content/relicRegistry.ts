@@ -1,24 +1,28 @@
 import { assertUniqueIds, contentId } from '../core/ids.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
+import { ASHEN_RELICS } from './ashenRelics.js';
 
 export type RelicId = string;
 export const RELIC_ART_IDS = ['wyrd-fang','skald-drum','storm-feather','hugin-lens','ash-anchor','shieldroot','eir-thread','raven-hoard'] as const;
 export type RelicArtId = typeof RELIC_ART_IDS[number];
 export type RelicVisualMark = 'fang'|'rhythm'|'feather'|'lens'|'anchor'|'shield'|'thread'|'hoard';
-export const RELIC_POOLS = ['first-soul','rootvault','hoard'] as const;
+const FIRST_FLOOR_POOLS = ['first-soul','rootvault','hoard'] as const;
+export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard'] as const;
+const RELIC_FORMS = ['torque','compass','knife','skein','spur','lantern','pendant','spindle','pin','brooch','crown','bell'] as const;
+export type RelicInk = Readonly<{form:typeof RELIC_FORMS[number];color:string}>;
 export type RelicPool = typeof RELIC_POOLS[number];
 export const RARITY_WEIGHTS = {common:8,uncommon:4,rare:2} as const;
 export type RelicRarity = keyof typeof RARITY_WEIGHTS;
 export const COMBAT_STATS = ['damage','cooldown','speed','range','knockback'] as const satisfies readonly (keyof CombatProfile)[];
 export type CombatModifier = Readonly<{stat:keyof CombatProfile;operation:'add'|'multiply';value:number}>;
 export type RelicHook =
-  | Readonly<{event:'acquire';effect:'heal'|'add-container';amount:number}>
-  | Readonly<{event:'room-clear';effect:'heal';amount:number}>
+  | Readonly<{event:'acquire';effect:'heal'|'add-container'|'spirit'|'cursed'|'bone'|'bonus-silver';amount:number}>
+  | Readonly<{event:'room-clear';effect:'heal'|'spirit'|'cursed'|'bonus-silver';amount:number}>
   | Readonly<{event:'collect-silver';effect:'bonus-silver';amount:number}>;
 export type RelicDefinition = Readonly<{
   id:RelicId;name:string;rune:string;description:string;quality:number;rarity:RelicRarity;
   pools:readonly RelicPool[];
-  visuals:Readonly<{crest:RelicArtId;mark:RelicVisualMark;pedestal:string}>;
+  visuals:Readonly<{crest:RelicArtId;mark?:RelicVisualMark;pedestal:string;custom?:RelicInk}>;
   modifiers:readonly CombatModifier[];
   hooks:readonly RelicHook[];
 }>;
@@ -29,7 +33,8 @@ export type ActiveRelicDefinition = Readonly<{
 }>;
 
 const hookEffects = {
-  acquire:['heal','add-container'], 'room-clear':['heal'], 'collect-silver':['bonus-silver']
+  acquire:['heal','add-container','spirit','cursed','bone','bonus-silver'],
+  'room-clear':['heal','spirit','cursed','bonus-silver'], 'collect-silver':['bonus-silver']
 } as const;
 const visualMarks:readonly RelicVisualMark[] = ['fang','rhythm','feather','lens','anchor','shield','thread','hoard'];
 const text = (value:unknown) => typeof value==='string'&&Boolean(value.trim());
@@ -42,7 +47,9 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
   assertUniqueIds(ids);
   const items=Object.freeze(definitions.map(definition=>{
     const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks}=definition;
-    if(![name,rune,description,visuals?.pedestal].every(text)||!RELIC_ART_IDS.includes(visuals.crest)||!visualMarks.includes(visuals.mark)){
+    if(![name,rune,description,visuals?.pedestal].every(text)||!RELIC_ART_IDS.includes(visuals.crest)||
+      (visuals.custom?(!RELIC_FORMS.includes(visuals.custom.form)||!/^#[0-9a-f]{6}$/i.test(visuals.custom.color)):
+        (!visuals.mark||!visualMarks.includes(visuals.mark)))){
       throw new Error(`Missing text or artwork for relic ${id}`);
     }
     if(!Number.isInteger(quality)||quality<0||quality>4||!Object.hasOwn(RARITY_WEIGHTS,rarity)||
@@ -59,7 +66,8 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
       if(!Object.hasOwn(hookEffects,hook.event)||!(hookEffects[hook.event] as readonly string[]).includes(hook.effect)||
         !Number.isSafeInteger(hook.amount)||hook.amount<1||hook.amount>100)throw new Error(`Invalid event effect on relic ${id}`);
     }
-    return Object.freeze({...definition,pools:Object.freeze([...pools]),visuals:Object.freeze({...visuals}),
+    return Object.freeze({...definition,pools:Object.freeze([...pools]),
+      visuals:Object.freeze({...visuals,custom:visuals.custom&&Object.freeze({...visuals.custom})}),
       modifiers:Object.freeze(modifiers.map(modifier=>Object.freeze({...modifier}))),
       hooks:Object.freeze(hooks.map(hook=>Object.freeze({...hook}))) });
   }));
@@ -92,22 +100,23 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
 export type RelicRegistry = ReturnType<typeof createRelicRegistry>;
 
 export const RELIC_REGISTRY = createRelicRegistry([
-  {id:'wyrd-fang',name:'Wyrd Fang',rune:'ᚦ',description:'+1 Soulbolt damage',quality:2,rarity:'common',pools:RELIC_POOLS,
+  {id:'wyrd-fang',name:'Wyrd Fang',rune:'ᚦ',description:'+1 Soulbolt damage',quality:2,rarity:'common',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'wyrd-fang',mark:'fang',pedestal:'DMG +1'},modifiers:[{stat:'damage',operation:'add',value:1}],hooks:[]},
-  {id:'skald-drum',name:'Skald Drum',rune:'ᚱ',description:'20% faster Soulbolt cadence',quality:2,rarity:'common',pools:RELIC_POOLS,
+  {id:'skald-drum',name:'Skald Drum',rune:'ᚱ',description:'20% faster Soulbolt cadence',quality:2,rarity:'common',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'skald-drum',mark:'rhythm',pedestal:'FIRE +20%'},modifiers:[{stat:'cooldown',operation:'multiply',value:.8}],hooks:[]},
-  {id:'storm-feather',name:'Storm Feather',rune:'ᛊ',description:'25% faster Soulbolts',quality:2,rarity:'common',pools:RELIC_POOLS,
+  {id:'storm-feather',name:'Storm Feather',rune:'ᛊ',description:'25% faster Soulbolts',quality:2,rarity:'common',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'storm-feather',mark:'feather',pedestal:'BOLT +25%'},modifiers:[{stat:'speed',operation:'multiply',value:1.25}],hooks:[]},
-  {id:'hugin-lens',name:'Hugin Lens',rune:'ᛟ',description:'30% longer Soulbolt reach',quality:2,rarity:'common',pools:RELIC_POOLS,
+  {id:'hugin-lens',name:'Hugin Lens',rune:'ᛟ',description:'30% longer Soulbolt reach',quality:2,rarity:'common',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'hugin-lens',mark:'lens',pedestal:'REACH +30%'},modifiers:[{stat:'range',operation:'multiply',value:1.3}],hooks:[]},
-  {id:'ash-anchor',name:'Ash Anchor',rune:'ᛉ',description:'70% stronger knockback',quality:2,rarity:'uncommon',pools:RELIC_POOLS,
+  {id:'ash-anchor',name:'Ash Anchor',rune:'ᛉ',description:'70% stronger knockback',quality:2,rarity:'uncommon',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'ash-anchor',mark:'anchor',pedestal:'PUSH +70%'},modifiers:[{stat:'knockback',operation:'multiply',value:1.7}],hooks:[]},
-  {id:'shieldroot',name:'Shieldroot Bark',rune:'ᛒ',description:'+1 Mortal Heart container',quality:3,rarity:'rare',pools:RELIC_POOLS,
+  {id:'shieldroot',name:'Shieldroot Bark',rune:'ᛒ',description:'+1 Mortal Heart container',quality:3,rarity:'rare',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'shieldroot',mark:'shield',pedestal:'HEART +1'},modifiers:[],hooks:[{event:'acquire',effect:'add-container',amount:1}]},
-  {id:'eir-thread',name:'Eir’s Thread',rune:'ᛖ',description:'Heal half a Heart on room clear',quality:3,rarity:'uncommon',pools:RELIC_POOLS,
+  {id:'eir-thread',name:'Eir’s Thread',rune:'ᛖ',description:'Heal half a Heart on room clear',quality:3,rarity:'uncommon',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'eir-thread',mark:'thread',pedestal:'ROOM HEAL'},modifiers:[],hooks:[{event:'acquire',effect:'heal',amount:1},{event:'room-clear',effect:'heal',amount:1}]},
-  {id:'raven-hoard',name:'Raven Hoard',rune:'ᚠ',description:'+3 silver on each silver pickup',quality:3,rarity:'uncommon',pools:RELIC_POOLS,
-    visuals:{crest:'raven-hoard',mark:'hoard',pedestal:'SILVER +3'},modifiers:[],hooks:[{event:'collect-silver',effect:'bonus-silver',amount:3}]}
+  {id:'raven-hoard',name:'Raven Hoard',rune:'ᚠ',description:'+3 silver on each silver pickup',quality:3,rarity:'uncommon',pools:FIRST_FLOOR_POOLS,
+    visuals:{crest:'raven-hoard',mark:'hoard',pedestal:'SILVER +3'},modifiers:[],hooks:[{event:'collect-silver',effect:'bonus-silver',amount:3}]},
+  ...ASHEN_RELICS
 ], [
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,
     effect:{kind:'ward',units:2}},

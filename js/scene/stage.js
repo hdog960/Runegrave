@@ -23,7 +23,7 @@ import { drawRoomDrops, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
-import { createFloorGraph, OPPOSITE_DOOR } from '../run/floorGraph.js';
+import { createFloorGraph, FLOOR_RELIC_COUNT, OPPOSITE_DOOR } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
@@ -339,10 +339,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         updateText(silverCounter, `SILVER ${inventory.state.silver}`);
         updateText(ledgerCurrency, `ᚠ ${inventory.state.silver} SILVER · ${roomIndex + 1}/${FIRST_SOUL_CHAMBERS} CHAMBERS`);
         const ids = inventory.state.relics;
+        const relicTotal = floor ? FLOOR_RELIC_COUNT * CAMPAIGN_FLOORS : FIRST_SOUL_RELICS.length;
+        if (ledger)
+            updateText(ledger.querySelector('summary'), `ᛟ BOUND RELICS · ${ids.length}/${relicTotal}`);
         if (displayedRelicLedger !== ids.join(',')) {
             displayedRelicLedger = ids.join(',');
-            if (ledger)
-                updateText(ledger.querySelector('summary'), `ᛟ BOUND RELICS · ${ids.length}/8`);
             if (ledgerList) {
                 ledgerList.replaceChildren();
                 if (!ids.length) {
@@ -369,7 +370,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const newest = last ? RELIC_REGISTRY.get(last) : undefined;
             updateText(relicEffect, newest?.description || 'GOLD PICKUP = NEW POWER');
         }
-        updateText(relicLine, `${inventory.state.relics.length}/8 RELICS`);
+        updateText(relicLine, `${ids.length}/${relicTotal} RELICS`);
         updateText(floorLabel, mode === 'practice' ? 'MIDGARD · ROOTVAULT ANTECHAMBER' : mode === 'crypt' ? `MIDGARD · ${floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase() : currentRoom?.title || 'FIRST SOUL CHAMBER'}` : mode === 'treasure' ? (floorRoom?.kind === 'secret' ? 'MIDGARD · HIDDEN CACHE' : 'MIDGARD · TREASURE CHAMBER') : mode === 'warden' ? `MIDGARD · ${BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name.toUpperCase()}` : 'MIDGARD · ROOTVAULT CLEARED');
         // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
         // a heart is actually damaged, healed, gained or reset.
@@ -471,31 +472,33 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         else
             g.setTransform(metrics.pixelWidth / W, 0, 0, metrics.pixelHeight / H, 0, 0);
         paintSanctuary(g, W, H, time, currentRoom?.family || (floorRoom?.kind === 'secret' ? 'SPIRIT' : 'ROOT'), roomIndex);
+        const artwork = currentRoom?.artBaseId ? { ...currentRoom, id: currentRoom.artBaseId } : currentRoom;
+        const artIndex = currentRoom ? (currentRoom.artBaseId ? Number(currentRoom.artBaseId.slice(-2)) - 1 : Number(currentRoom.id.slice(-2)) - 1) : 0;
         if (currentRoom && mode === 'crypt')
-            paintChronicleFloor(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
+            paintChronicleFloor(g, W, H, currentRoom.family, artIndex, reduced.matches);
         if (currentRoom && mode === 'crypt')
-            paintEddicCornice(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
+            paintEddicCornice(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
         if (currentRoom && mode === 'crypt')
-            paintVaultDepth(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
+            paintVaultDepth(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
         if (currentRoom && mode === 'crypt')
-            paintSagaStandards(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
+            paintSagaStandards(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
         if (currentRoom && mode === 'crypt')
-            paintChamberSagaStones(g, W, H, time, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1, reduced.matches);
+            paintChamberSagaStones(g, W, H, time, currentRoom.family, artIndex, reduced.matches);
         if (trial)
             drawEmberTrial(g, trial, time);
         if (currentRoom && mode === 'crypt') {
-            paintRoomFamily(g, W, H, time, currentRoom);
+            paintRoomFamily(g, W, H, time, artwork);
             paintRoomSigil(g, W, H, time, currentRoom);
         }
         if (currentRoom && mode === 'crypt')
-            paintVaultCanopies(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1);
+            paintVaultCanopies(g, W, H, currentRoom.family, artIndex);
         if (currentRoom && mode === 'crypt')
-            paintSagaPillars(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1);
+            paintSagaPillars(g, W, H, currentRoom.family, artIndex);
         if (currentRoom && mode === 'crypt')
-            paintSagaFloorFrieze(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1);
+            paintSagaFloorFrieze(g, W, H, currentRoom.family, artIndex);
         // Paired 25-room lower-wall historical masonry paints strictly UNDER all threats/loot.
         if (currentRoom && mode === 'crypt')
-            paintThresholdReliefs(g, W, H, currentRoom.family, Number(currentRoom.id.slice(-2)) - 1);
+            paintThresholdReliefs(g, W, H, currentRoom.family, artIndex);
         if (currentRoom && mode === 'crypt')
             paintChamberAmbience(g, W, H, time, currentRoom.family, roomIndex);
         if (fitted) {
@@ -810,10 +813,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 continue;
             drop.collected = true;
             if (drop.kind === 'relic' && drop.relic) {
-                const before = { profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units, healedUnits: health.state.healed };
+                const relicImpactState = () => ({ profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units,
+                    healedUnits: health.state.healed, protection: health.protection, silver: inventory.state.silver });
+                const before = relicImpactState();
                 const acquired = inventory.acquire(drop.relic.id, health);
                 combat?.setProfile(inventory.profile());
-                const change = describeRelicImpact(drop.relic.id, before, { profile: inventory.profile(), heartContainers: health.state.containers, heartUnits: health.state.units, healedUnits: health.state.healed });
+                const change = describeRelicImpact(drop.relic.id, before, relicImpactState());
                 if (acquired) {
                     feedback.add(drop, 'relic');
                     if (pickupInfo)
@@ -1033,7 +1038,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (health.totalUnits < previousHealthUnits) {
             const hurtSource = health.state.source;
             const sourceEnemy = hurtSource?.startsWith('enemy:') ? encounter?.snapshot.enemies
-                .filter(e => e.alive && e.kind === hurtSource.slice(6))
+                .filter(e => e.alive && (e.variant ?? e.kind) === hurtSource.slice(6))
                 .sort((a, b) => Math.hypot(a.x - actor.x, a.y - actor.y) - Math.hypot(b.x - actor.x, b.y - actor.y))[0] : undefined;
             const sourcePad = trial?.pads.find(p => p.id === hurtSource) ?? chamberEmbers.find(p => p.id === hurtSource) ?? (hurtSource === 'rune-bomb' ? bomb?.position : undefined);
             const lost = previousHealthUnits - health.totalUnits;

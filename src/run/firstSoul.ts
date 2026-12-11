@@ -2,15 +2,16 @@
  * configurations. This is a curated connected route, NOT a v0.10 floor-graph generator.
  */
 import { rngStream } from '../core/rng.js';
+import type { DepthEnemyId } from '../content/deepEnemies.js';
 import type { EnemyKind, EncounterPlan } from '../enemies/encounters.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
 import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
-import { applyRelicHealing, relicCombatProfile } from './relicEffects.js';
+import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
 import type { MortalHearts } from '../health/mortalHearts.js';
 
-type HostileKind = Exclude<EnemyKind,'warden'>;
+type HostileKind = Exclude<EnemyKind,'warden'>|DepthEnemyId;
 export type FirstRoom = Readonly<{
-  id:string; title:string; family:string; rune:string; accent:string;
+  id:string; title:string; family:string; rune:string; accent:string; artBaseId?:string;
   waves: readonly (readonly HostileKind[])[]; strength:number;
 }>;
 const FAMILIES = [
@@ -65,7 +66,9 @@ export class FirstSoulInventory {
     const item=this.registry.require(id);
     if(this.owned.has(id))return false;
     this.owned.add(id);
-    this.healed+=applyRelicHealing(item.hooks.filter(hook=>hook.event==='acquire'),health);
+    const reward=applyRelicRewards(item.hooks.filter(hook=>hook.event==='acquire'),health);
+    this.healed+=reward.healed;
+    this.silver+=reward.silver;
     return true;
   }
   collectSilver(base:number):number {
@@ -76,7 +79,9 @@ export class FirstSoulInventory {
     return base+bonus;
   }
   roomCleared(health:MortalHearts){
-    this.healed+=applyRelicHealing(this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear'),health);
+    const reward=applyRelicRewards(this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear'),health);
+    this.healed+=reward.healed;
+    this.silver+=reward.silver;
   }
   profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
   restore({silver,heartsRestored,relics}:RuneResource):void {

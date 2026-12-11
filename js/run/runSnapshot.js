@@ -1,3 +1,4 @@
+import { isDepthEnemy } from '../content/deepEnemies.js';
 import { isCharacter } from '../content/characters.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS } from '../enemies/encounters.js';
@@ -60,9 +61,9 @@ function parseDrops(value) {
     return drops;
 }
 function parseEncounter(value, contract, boss) {
-    if (!record(value) || !['locked', 'gate'].includes(value.phase) || !whole(value.wave, 1, 3) || !whole(value.kills, 0, 9) ||
+    if (!record(value) || !['locked', 'gate'].includes(value.phase) || !whole(value.wave, 1, 3) || !whole(value.kills, 0, 12) ||
         !whole(value.cursor, 0, 1_000_000) || typeof value.bossDefeated !== 'boolean' || !Array.isArray(value.enemies) ||
-        value.enemies.length < 1 || value.enemies.length > 9)
+        value.enemies.length < 1 || value.enemies.length > 12)
         return;
     if (contract === 'boss' && (value.enemies.length !== 1 || value.enemies[0]?.bossId !== boss || value.enemies[0]?.kind !== 'warden'))
         return;
@@ -78,6 +79,10 @@ function parseEncounter(value, contract, boss) {
         if ((enemy.hp > 0) !== enemy.alive)
             return;
         if (contract === 'combat' && !ENEMY_KINDS.includes(enemy.kind))
+            return;
+        if (enemy.variant !== undefined && !isDepthEnemy(enemy.variant))
+            return;
+        if (enemy.variantUses !== undefined && !whole(enemy.variantUses, 0, 1_000_000))
             return;
         if (enemy.bossCast !== undefined && (!record(enemy.bossCast) || !text(enemy.bossCast.id, 50)))
             return;

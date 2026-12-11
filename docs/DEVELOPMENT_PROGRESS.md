@@ -14,13 +14,13 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.16 Boss phase architecture | Implemented and locally verified | `edc113b`, three distinct bosses, scheduled telegraphed volleys, 350 passing tests, and completed Chromium runs against both new bosses. |
 | v0.17 Destructibles and hidden chambers | Implemented and locally verified | `ada84d8`, a seeded concealed cache, two breakable prop types, 354 passing tests, and a Chromium secret route clear. |
 | v0.18 Robust save and resume | Implemented and locally verified | `f08106b`, versioned IndexedDB snapshots, previous-save recovery, validated JSON backups, permanent victory records, and 358 passing tests. |
-| v0.19 First complete miniature game | In development | Two floors, a full campaign win, the fourth boss, and Brynja’s permanent unlock passed Chromium. The relic, enemy, and qualified room targets are in progress. |
+| v0.19 First complete miniature game | Implemented and locally verified | Two floors, 40 relics, 15 enemies, four bosses, 100 validated Ashen Vault configurations, permanent Brynja unlock, and input-driven Chromium completion. |
 
 ## Open qualification
 
 - Gate A owner judgment of artwork, physical-iPhone controls, and native installed PWA behavior.
 - The full 1.0 baseline audit and formal phase closeout are still open beyond the verified build and test evidence above. The original design and [release roadmap](ROADMAP.md) govern the remaining milestone sequence.
-- The two-floor campaign uses IndexedDB save and resume. The v0.19 relic, enemy, and qualified room counts remain in progress.
+- The two-floor campaign still needs physical mobile play and a live Pages update for release qualification.
 
 ## Resume development
 

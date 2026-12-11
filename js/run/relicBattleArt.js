@@ -1,8 +1,9 @@
 import { paintEarnedRelicSeal } from './sagaEarnedRelicSeals.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { paintRelicInk } from '../scene/relicInk.js';
 export const RELIC_ART_CAP = 20;
 const boltMarks = ['fang', 'rhythm', 'feather', 'lens', 'anchor'];
-export const BOLT_RELICS = RELIC_REGISTRY.items.filter(item => boltMarks.includes(item.visuals.mark)).map(item => item.id);
+export const BOLT_RELICS = RELIC_REGISTRY.items.filter(item => item.visuals.mark && boltMarks.includes(item.visuals.mark)).map(item => item.id);
 const px = (g, x, y, w, h, color) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h); };
 export function relicAppearance(owned) {
     const items = owned.map(id => RELIC_REGISTRY.get(id));
@@ -81,11 +82,15 @@ export function paintBoundRuneHalo(g, hero, owned, time, reducedMotion = false) 
     const count = Math.min(3, owned.length), cycle = reducedMotion ? 0 : Math.floor(Math.max(0, time) / 2.6) % owned.length;
     g.save();
     for (let i = 0; i < count; i++) {
-        const id = RELIC_REGISTRY.require(owned[(cycle + i) % owned.length]).visuals.crest;
+        const relic = RELIC_REGISTRY.require(owned[(cycle + i) % owned.length]);
+        const id = relic.visuals.crest;
         const angle = 2 * Math.PI * i / count - Math.PI / 2 + (reducedMotion ? 0 : Math.sin(time * .8 + i) * .12);
         const x = hero.x + Math.cos(angle) * 39, y = hero.y + Math.sin(angle) * 39;
         g.globalAlpha = .9;
-        paintEarnedRelicSeal(g, id, x, y);
+        if (relic.visuals.custom)
+            paintRelicInk(g, relic, x, y, 1);
+        else
+            paintEarnedRelicSeal(g, id, x, y);
     }
     g.restore();
 }

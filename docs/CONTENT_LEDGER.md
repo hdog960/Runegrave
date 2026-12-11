@@ -1,3 +1,7 @@
+## v0.19.0 — Two-floor campaign
+
+Rootvault and the Ashen Vault form a campaign for Wayfarer and unlockable Brynja. The build has 38 passive relics, two active relics, 15 regular enemies, and four bosses. The Ashen Vault has 100 validated configurations combining ten encounter scripts with ten authored chamber geometries. Seed sampling reached every configuration and every added relic.
+
 ## v0.17.0 — A hidden branch and destructible props
 
 Each seeded floor now contains 12 connected rooms, including the optional hoard and one concealed cache. The armed passage is a reciprocal edge. Ordinary crates, reinforced wardstones, and the secret cache have distinct effects and rewards.

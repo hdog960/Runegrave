@@ -21,12 +21,18 @@ export function relicCombatProfile(owned:readonly RelicDefinition[],base:CombatP
   return profile;
 }
 
-type HealthHook=Extract<RelicHook,{event:'acquire'|'room-clear'}>;
-export function applyRelicHealing(hooks:readonly HealthHook[],health:MortalHearts):number {
-  let healed=0;
+type RewardHook=Extract<RelicHook,{event:'acquire'|'room-clear'}>;
+export function applyRelicRewards(hooks:readonly RewardHook[],health:MortalHearts):Readonly<{healed:number;silver:number}> {
+  let healed=0,silver=0;
   for(const hook of hooks){
-    if(hook.effect==='heal')healed+=health.heal(hook.amount);
-    else for(let i=0;i<hook.amount;i++)if(!health.addContainer())break;
+    switch(hook.effect){
+      case 'heal': healed+=health.heal(hook.amount);break;
+      case 'add-container':
+        for(let i=0;i<hook.amount;i++)if(!health.addContainer())break;
+        break;
+      case 'bonus-silver': silver+=hook.amount;break;
+      default: health.grantProtection(hook.effect,hook.amount);
+    }
   }
-  return healed;
+  return {healed,silver};
 }

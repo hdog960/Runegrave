@@ -24,7 +24,7 @@ import { drawRoomDrops, paintRoomSigil, nearDrop, type RoomDrop } from '../run/l
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
-import { createFloorGraph, OPPOSITE_DOOR, type FloorRoom } from '../run/floorGraph.js';
+import { createFloorGraph, FLOOR_RELIC_COUNT, OPPOSITE_DOOR, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
@@ -307,9 +307,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     updateText(silverCounter,`SILVER ${inventory.state.silver}`);
     updateText(ledgerCurrency,`ᚠ ${inventory.state.silver} SILVER · ${roomIndex+1}/${FIRST_SOUL_CHAMBERS} CHAMBERS`);
     const ids=inventory.state.relics;
+    const relicTotal=floor?FLOOR_RELIC_COUNT*CAMPAIGN_FLOORS:FIRST_SOUL_RELICS.length;
+    if(ledger)updateText(ledger.querySelector('summary'),`ᛟ BOUND RELICS · ${ids.length}/${relicTotal}`);
     if(displayedRelicLedger!==ids.join(',')){
       displayedRelicLedger=ids.join(',');
-      if(ledger)updateText(ledger.querySelector('summary'),`ᛟ BOUND RELICS · ${ids.length}/8`);
       if(ledgerList){ledgerList.replaceChildren();
         if(!ids.length){const li=document.createElement('li');li.textContent='Fate has not yet bound a relic.';ledgerList.append(li);}
         for(const id of ids){const item=RELIC_REGISTRY.require(id);const li=document.createElement('li'),name=document.createElement('strong');
@@ -318,7 +319,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     if(relicReadout){const last=inventory.state.relics.at(-1);const item=last?RELIC_REGISTRY.get(last):undefined;updateText(relicReadout,item?item.name.toUpperCase():'UNBOUND');}
     if(relicEffect){const last=inventory.state.relics.at(-1);const newest=last?RELIC_REGISTRY.get(last):undefined;updateText(relicEffect,newest?.description||'GOLD PICKUP = NEW POWER');}
-    updateText(relicLine,`${inventory.state.relics.length}/8 RELICS`);
+    updateText(relicLine,`${ids.length}/${relicTotal} RELICS`);
     updateText(floorLabel,mode==='practice'?'MIDGARD · ROOTVAULT ANTECHAMBER':mode==='crypt'?`MIDGARD · ${floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase():currentRoom?.title||'FIRST SOUL CHAMBER'}`:mode==='treasure'?(floorRoom?.kind==='secret'?'MIDGARD · HIDDEN CACHE':'MIDGARD · TREASURE CHAMBER'):mode==='warden'?`MIDGARD · ${BOSS_CATALOG[floorRoom?.boss??DEFAULT_BOSS].name.toUpperCase()}`:'MIDGARD · ROOTVAULT CLEARED');
     // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
     // a heart is actually damaged, healed, gained or reset.
@@ -383,18 +384,20 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       g!.beginPath();g!.rect(0,0,W,H);g!.clip();
     }else g!.setTransform(metrics.pixelWidth/W,0,0,metrics.pixelHeight/H,0,0);
     paintSanctuary(g!,W,H,time,currentRoom?.family||(floorRoom?.kind==='secret'?'SPIRIT':'ROOT'),roomIndex);
-    if(currentRoom&&mode==='crypt')paintChronicleFloor(g!,W,H,currentRoom.family as ChronicleFamily,Number(currentRoom.id.slice(-2))-1,reduced.matches);
-    if(currentRoom&&mode==='crypt')paintEddicCornice(g!,W,H,time,currentRoom.family as EddicFamily,Number(currentRoom.id.slice(-2))-1,reduced.matches);
-    if(currentRoom&&mode==='crypt')paintVaultDepth(g!,W,H,time,currentRoom.family as VaultFamily,Number(currentRoom.id.slice(-2))-1,reduced.matches);
-    if(currentRoom&&mode==='crypt')paintSagaStandards(g!,W,H,time,currentRoom.family as SagaFamily,Number(currentRoom.id.slice(-2))-1,reduced.matches);
-    if(currentRoom&&mode==='crypt')paintChamberSagaStones(g!,W,H,time,currentRoom.family as StoneSagaFamily,Number(currentRoom.id.slice(-2))-1,reduced.matches);
+    const artwork=currentRoom?.artBaseId?{...currentRoom,id:currentRoom.artBaseId}:currentRoom;
+    const artIndex=currentRoom?(currentRoom.artBaseId?Number(currentRoom.artBaseId.slice(-2))-1:Number(currentRoom.id.slice(-2))-1):0;
+    if(currentRoom&&mode==='crypt')paintChronicleFloor(g!,W,H,currentRoom.family as ChronicleFamily,artIndex,reduced.matches);
+    if(currentRoom&&mode==='crypt')paintEddicCornice(g!,W,H,time,currentRoom.family as EddicFamily,artIndex,reduced.matches);
+    if(currentRoom&&mode==='crypt')paintVaultDepth(g!,W,H,time,currentRoom.family as VaultFamily,artIndex,reduced.matches);
+    if(currentRoom&&mode==='crypt')paintSagaStandards(g!,W,H,time,currentRoom.family as SagaFamily,artIndex,reduced.matches);
+    if(currentRoom&&mode==='crypt')paintChamberSagaStones(g!,W,H,time,currentRoom.family as StoneSagaFamily,artIndex,reduced.matches);
     if(trial)drawEmberTrial(g!,trial,time);
-    if(currentRoom&&mode==='crypt'){paintRoomFamily(g!,W,H,time,currentRoom);paintRoomSigil(g!,W,H,time,currentRoom);}
-    if(currentRoom&&mode==='crypt')paintVaultCanopies(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',Number(currentRoom.id.slice(-2))-1);
-    if(currentRoom&&mode==='crypt')paintSagaPillars(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',Number(currentRoom.id.slice(-2))-1);
-    if(currentRoom&&mode==='crypt')paintSagaFloorFrieze(g!,W,H,currentRoom.family as FriezeFamily,Number(currentRoom.id.slice(-2))-1);
+    if(currentRoom&&mode==='crypt'){paintRoomFamily(g!,W,H,time,artwork!);paintRoomSigil(g!,W,H,time,currentRoom);}
+    if(currentRoom&&mode==='crypt')paintVaultCanopies(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',artIndex);
+    if(currentRoom&&mode==='crypt')paintSagaPillars(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',artIndex);
+    if(currentRoom&&mode==='crypt')paintSagaFloorFrieze(g!,W,H,currentRoom.family as FriezeFamily,artIndex);
     // Paired 25-room lower-wall historical masonry paints strictly UNDER all threats/loot.
-    if(currentRoom&&mode==='crypt')paintThresholdReliefs(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',Number(currentRoom.id.slice(-2))-1);
+    if(currentRoom&&mode==='crypt')paintThresholdReliefs(g!,W,H,currentRoom.family as 'ASH'|'IRON'|'ROOT'|'SPIRIT'|'FATE',artIndex);
     if(currentRoom&&mode==='crypt')paintChamberAmbience(g!,W,H,time,currentRoom.family as ChamberAmbientFamily,roomIndex);
     if(fitted){paintChamberScenery(g!,world);drawEmberPads(g!,chamberEmbers,time);}
     motionTrails.paintGround(g!,W,H,currentRoom?.family||'ROOT',reduced.matches);
@@ -619,9 +622,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(floorRoom&&drop.kind==='heart'&&!health.canHeal)continue;
       drop.collected=true;
       if(drop.kind==='relic'&&drop.relic){
-        const before={profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,healedUnits:health.state.healed};
+        const relicImpactState=()=>({profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,
+          healedUnits:health.state.healed,protection:health.protection,silver:inventory.state.silver});
+        const before=relicImpactState();
         const acquired=inventory.acquire(drop.relic.id,health);combat?.setProfile(inventory.profile());
-        const change=describeRelicImpact(drop.relic.id,before,{profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,healedUnits:health.state.healed});
+        const change=describeRelicImpact(drop.relic.id,before,relicImpactState());
         if(acquired){
           feedback.add(drop,'relic');
           if(pickupInfo)pickupInfo.textContent=`RELIC BOUND: ${drop.relic.description}`;
@@ -785,7 +790,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(health.totalUnits<previousHealthUnits){
        const hurtSource=health.state.source;
        const sourceEnemy=hurtSource?.startsWith('enemy:')?encounter?.snapshot.enemies
-         .filter(e=>e.alive&&e.kind===hurtSource.slice(6))
+         .filter(e=>e.alive&&(e.variant??e.kind)===hurtSource.slice(6))
          .sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y))[0]:undefined;
        const sourcePad=trial?.pads.find(p=>p.id===hurtSource)??chamberEmbers.find(p=>p.id===hurtSource)??(hurtSource==='rune-bomb'?bomb?.position:undefined);
        const lost=previousHealthUnits-health.totalUnits;

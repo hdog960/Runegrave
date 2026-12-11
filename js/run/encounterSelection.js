@@ -1,6 +1,7 @@
+import { DEPTH_ENEMIES, isDepthEnemy } from '../content/deepEnemies.js';
 const THREAT_COST = { draugr: 1, archer: 2, wisp: 2, charger: 2, shade: 2, sentinel: 3 };
 export function encounterCost(room) {
-    return room.strength - 1 + room.waves.reduce((cost, wave) => cost + wave.reduce((sum, kind) => sum + THREAT_COST[kind], 0), 0);
+    return room.strength - 1 + room.waves.reduce((cost, wave) => cost + wave.reduce((sum, kind) => sum + (isDepthEnemy(kind) ? DEPTH_ENEMIES[kind].cost : THREAT_COST[kind]), 0), 0);
 }
 export const encounterBudget = (depth) => 3 + depth;
 export function pickWeighted(choices, weight, rng) {

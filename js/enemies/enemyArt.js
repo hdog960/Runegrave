@@ -1,3 +1,4 @@
+import { paintDepthEnemy } from './deepEnemyArt.js';
 import { paintAlternateBoss } from './bossArt.js';
 import { drawRuneDoor } from '../scene/doorArt.js';
 import { enemyVisualMotion, clampWarningLabel } from './visualMotion.js';
@@ -115,7 +116,9 @@ export function drawEncounter(g, encounter, t, relicCollected = true, reducedMot
             g.setLineDash([]);
             continue;
         }
-        if (e.bossId && e.bossId !== 'rootbound-warden') {
+        if (e.variant)
+            paintDepthEnemy(g, e, t, reducedMotion);
+        else if (e.bossId && e.bossId !== 'rootbound-warden') {
             const transform = g.getTransform();
             paintAlternateBoss(g, e, t, g.canvas.width / transform.a, g.canvas.height / transform.d, reducedMotion);
         }

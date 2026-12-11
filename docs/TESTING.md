@@ -1,3 +1,8 @@
+## v0.19.0 — Ashen Vault campaign
+
+- 367 Node tests passed without skips. The 100 Ashen Vault configurations each spawned their authored waves and cleared to a collision-checked exit. A 2,000-seed sweep reached all 100 configurations and all nine new enemies. A separate 1,000-seed sweep reached every Ashen relic both in combat rewards and in the hoard.
+- Chromium completed both floors through standard gameplay inputs, registered the victory, and unlocked Brynja on `first-descent` and `shape-0`. The separate browser audit checked offline recovery and four room shapes across mobile viewports. Snapshot tests round-tripped Ashen enemy identity, windup, and relic inventory.
+
 ## v0.18.1 — Two-floor campaign foundation
 
 - 360 Node tests passed without skips. Chromium completed both floors, defeated the Ash Vowguard, recorded the victory, restarted, and opened Brynja's saved run with the expected starting stats. Offline backup validation and recovery passed.

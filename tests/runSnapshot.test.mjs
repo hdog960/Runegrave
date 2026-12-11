@@ -10,6 +10,8 @@ import { HostileEncounter } from '../dist/js/enemies/encounters.js';
 import { makeRootvaultWorld } from '../dist/js/physics/world.js';
 import { encounterPlan } from '../dist/js/run/firstSoul.js';
 import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
+import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
+import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 
 const setup=()=>{
   const seed='save-audit';
@@ -59,6 +61,28 @@ test('stored loot resolves its relic effect from the canonical catalog',()=>{
   const drop={id:'one',kind:'relic',x:210,y:108,amount:1,collected:false,relic:{id:'wyrd-fang',name:'overridden'}};
   const parsed=parseRunSnapshot({...snapshot,currentDrops:[drop]});
   assert.equal(parsed.currentDrops[0].relic,RELIC_REGISTRY.require('wyrd-fang'));
+});
+
+test('Ashen Vault progress round-trips the enemy identity, windup, and earned relics',()=>{
+  const {snapshot}=setup();
+  const floor=createFloorGraph(snapshot.seed,2);
+  const room=floor.rooms['1,0'];
+  const world=makeChamberWorld(room.geometry);
+  const [door]=placeFloorDoors(world,['west']);
+  const battle=new HostileEncounter(world,'crypt',door.arrival,encounterPlan(room.encounter));
+  const enemy=battle.enemies[0];
+  Object.assign(enemy,{state:'warning',windup:.45});
+  const authored={...snapshot,floorNumber:2,room:room.id,actor:door.arrival,world:{x:world.width,y:world.height},
+    inventory:{...snapshot.inventory,relics:['wyrd-fang','smiths-wage']},encounter:battle.exportSave()};
+  const parsed=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:authored})));
+  assert.equal(parsed.floorNumber,2);
+  assert.deepEqual(parsed.inventory,authored.inventory);
+  const restored=new HostileEncounter(world,'crypt',door.arrival,encounterPlan(room.encounter));
+  restored.restore(parsed.encounter,parsed.world);
+  assert.equal(restored.enemies[0].variant,enemy.variant);
+  assert.equal(restored.enemies[0].windup,.45);
+  parsed.encounter.enemies[0].variant='invalid-variant';
+  assert.equal(parseRunSnapshot(parsed),undefined);
 });
 
 test('offline includes save support and the update waits for a safe checkpoint',()=>{

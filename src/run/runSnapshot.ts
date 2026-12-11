@@ -1,3 +1,4 @@
+import { isDepthEnemy } from '../content/deepEnemies.js';
 import { isCharacter, type CharacterId } from '../content/characters.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, type EncounterSave } from '../enemies/encounters.js';
@@ -63,9 +64,9 @@ function parseDrops(value:unknown):RoomDrop[]|undefined {
 }
 
 function parseEncounter(value:unknown,contract:'boss'|'combat',boss:unknown):EncounterSave|undefined {
-  if(!record(value)||!['locked','gate'].includes(value.phase as string)||!whole(value.wave,1,3)||!whole(value.kills,0,9)||
+  if(!record(value)||!['locked','gate'].includes(value.phase as string)||!whole(value.wave,1,3)||!whole(value.kills,0,12)||
     !whole(value.cursor,0,1_000_000)||typeof value.bossDefeated!=='boolean'||!Array.isArray(value.enemies)||
-    value.enemies.length<1||value.enemies.length>9)return;
+    value.enemies.length<1||value.enemies.length>12)return;
   if(contract==='boss'&&(value.enemies.length!==1||value.enemies[0]?.bossId!==boss||value.enemies[0]?.kind!=='warden'))return;
   const ids=new Set<string>();
   for(const enemy of value.enemies){
@@ -77,6 +78,8 @@ function parseEncounter(value:unknown,contract:'boss'|'combat',boss:unknown):Enc
       !['idle','warning','charge','hidden','recover'].includes(enemy.state as string))return;
     if((enemy.hp>0)!==enemy.alive)return;
     if(contract==='combat'&&!ENEMY_KINDS.includes(enemy.kind as typeof ENEMY_KINDS[number]))return;
+    if(enemy.variant!==undefined&&!isDepthEnemy(enemy.variant))return;
+    if(enemy.variantUses!==undefined&&!whole(enemy.variantUses,0,1_000_000))return;
     if(enemy.bossCast!==undefined&&(!record(enemy.bossCast)||!text(enemy.bossCast.id,50)))return;
     ids.add(enemy.id);
   }

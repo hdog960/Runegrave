@@ -1,6 +1,8 @@
-## v0.19 development — Two-floor Rootvault campaign
+## v0.19.0 candidate — Two-floor Rootvault campaign
 
 Descend from Rootvault into the Ashen Vault with health, relics, resources, and gear intact. The Ash Vowguard guards the campaign exit. Defeating it unlocks Brynja, a slower shield bearer with heavier Soulbolts and Bone protection. The pause menu opens her separate saved run.
+
+The Ashen Vault draws from 30 passive relics with their own tradeoffs, artwork, and rewards. Its nine additional enemies include the healing Grave Herald, the summoning Knot Weaver, and the teleporting Bone Stalker.
 
 ## v0.18.0 candidate — Save and resume
 

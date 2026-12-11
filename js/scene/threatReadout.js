@@ -1,6 +1,7 @@
 /** Fixed-step encounter snapshot -> succinct external grip status.
  * No canvas overlay and no requirement to read detailed enemy lore mid-combat.
  */
+import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 const CLAMP = (n) => Math.max(0, Math.min(1, n));
 const names = {
@@ -24,7 +25,7 @@ export function threatStatus(room, snapshot) {
     }
     const imminent = live.filter(e => e.state === 'warning').sort((a, b) => a.windup - b.windup)[0];
     if (imminent) {
-        return { label: `DODGE • ${names[imminent.kind]}`, detail: `STRIKE IN ${Math.max(0, imminent.windup).toFixed(1)}s`, tone: 'urgent', fraction: CLAMP(1 - imminent.windup / .9) };
+        return { label: `DODGE • ${imminent.variant ? DEPTH_ENEMIES[imminent.variant].label : names[imminent.kind]}`, detail: `STRIKE IN ${Math.max(0, imminent.windup).toFixed(1)}s`, tone: 'urgent', fraction: CLAMP(1 - imminent.windup / .9) };
     }
     return { label: `WAVE ${Math.max(1, snapshot.wave)}`, detail: `${live.length} ${live.length === 1 ? 'ENEMY' : 'ENEMIES'} REMAIN`, tone: 'active', fraction: live.length ? 0 : 1 };
 }

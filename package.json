@@ -1,9 +1,9 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.18.1",
+  "version": "0.19.0",
   "private": true,
   "type": "module",
-  "description": "RUNEGRAVE v0.18 two-floor campaign and resumable character runs",
+  "description": "RUNEGRAVE v0.19 two-floor campaign and resumable character runs",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

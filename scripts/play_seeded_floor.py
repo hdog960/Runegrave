@@ -88,8 +88,10 @@ def navigate(page, target, purpose):
 
 def fight(page):
     thunder_used = False
+    entered = state(page)
     for _ in range(180):
         current = state(page)
+        assert entered['id']==current['id'], ('Left a combat chamber during the fight', entered['id'], current['id'])
         assert not current['health']['dead'], current
         if current['phase']=='gate':
             step(page,ms=17)
@@ -107,9 +109,10 @@ def fight(page):
                 thunder_used=True
                 continue
         vector = page.evaluate('''(current) => {
-          const {physicalWorld, isPositionFree, walkableRoute} = window.floorTools;
+          const {physicalWorld, isPositionFree, walkableRoute, roomDoors} = window.floorTools;
           const {x,y,gridHeight,encounter}=current;
           const world=physicalWorld(current);
+          const exits=roomDoors(current);
           const enemies=encounter.enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
           const clear=(dx,dy,span,radius)=>[.25,.5,.75,1].every(q=>isPositionFree(world,{x:x+dx*span*q,y:y+dy*span*q},radius));
           const visible=enemies.find(e=>{
@@ -138,7 +141,9 @@ def fight(page):
               return Math.hypot(bx-px,by-py);
             }));
             const targetDistance=Math.hypot(e.x-px,e.y-py);
+            const exitDistance=Math.min(...exits.map(({point})=>Math.hypot(point.x-px,point.y-py)));
             return Math.min(75,spacing)*1.45+Math.min(45,dodge)*2-Math.abs(targetDistance-88)*.45
+              -Math.max(0,26-exitDistance)*7
               +(!visible&&targetDistance<len?10:0)-Math.abs(py-gridHeight*.63)*.18;
           };
           choices.sort((a,b)=>score(b)-score(a));
@@ -151,7 +156,16 @@ def fight(page):
 
 def loot(page, kind):
     current = state(page)
-    if kind=='heart' and current['health']['units']==current['health']['maxUnits']:
+    useful=page.evaluate('''([kind,state]) => {
+      const {MortalHearts}=window.floorTools;
+      if(!['heart','balm','spirit','cursed','bone'].includes(kind))return true;
+      const health=new MortalHearts();
+      health.restore({mortal:state.health,protection:state.protection});
+      if(kind==='heart')return health.canHeal;
+      if(kind==='balm')return health.canHeal||health.grantProtection('spirit',1)>0;
+      return health.grantProtection(kind,1)>0;
+    }''',[kind,current])
+    if not useful:
         return
     for drop in current['drops']:
         if not drop['collected'] and drop['kind']==kind:
@@ -161,14 +175,11 @@ def loot(page, kind):
 
 
 def door(page, direction, purpose='door'):
-    target = page.evaluate('''([seed,number,id,height,direction]) => {
-      const {createFloorGraph,placeFloorDoors,makeRootvaultWorld,makeChamberWorld,EXIT_DIRECTIONS}=window.floorTools;
-      const room=createFloorGraph(seed,number).rooms[id];
-      const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
-      const directions=EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish);
-      const door=placeFloorDoors(room.geometry?makeChamberWorld(room.geometry):makeRootvaultWorld(420,height),directions).find(door=>door.direction===direction);
-      return door.point;
-    }''',[SEED,state(page)['floorNumber'],state(page)['id'],state(page)['gridHeight'],direction])
+    current=state(page)
+    target = page.evaluate('''([state,direction]) =>
+      window.floorTools.roomDoors(state).find(door=>door.direction===direction)?.point
+    ''',[current,direction])
+    assert target, ('Could not find a door', direction, current)
     navigate(page,target,purpose)
 
 
@@ -195,17 +206,31 @@ try:
         url=f"http://127.0.0.1:{server.server_port}/?{urlencode({'seed':SEED})}"
         page.goto(url)
         page.locator('#guide-start-btn').click()
-        page.evaluate('''async () => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props]=await Promise.all([
+        page.evaluate('''async seed => {
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
-            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js','./js/run/chamberProps.js'
+            './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
+            './js/run/chamberProps.js','./js/health/mortalHearts.js'
           ].map(path=>import(path)));
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,
+          const floors=[undefined,graph.createFloorGraph(seed),graph.createFloorGraph(seed,2)];
+          const placedDoors=new Map();
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,
+            roomDoors(state){
+              const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight].join('|');
+              if(placedDoors.has(key))return placedDoors.get(key);
+              const room=floors[state.floorNumber].rooms[state.id];
+              const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
+              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish);
+              const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
+              const placed=doors.placeFloorDoors(base,directions);
+              placedDoors.set(key,placed);
+              return placed;
+            },
             physicalWorld(state){
               const base=state.geometry?geometry.makeChamberWorld(state.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
               return state.prop?props.worldWithProp(base,state.prop):base;
             }};
-        }''')
+        }''',SEED)
         graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed)',SEED)
         room=graph['rooms'][graph['start']]
         assert state(page)['id']==room['id']
@@ -351,6 +376,7 @@ try:
             fight(page)
             for kind in ('heart','relic','silver','key','bomb','spirit','cursed','bone','balm'):
                 loot(page,kind)
+            print(f'Cleared Ashen Vault chamber {depth}, HP {state(page)["health"]["units"]}',flush=True)
             door(page,room['forward'])
         current=state(page)
         room=graph['rooms'][graph['boss']]

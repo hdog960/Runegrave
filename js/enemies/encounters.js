@@ -4,6 +4,7 @@
  */
 import { HERO_RADIUS, isPositionFree, moveCircle, safeSpawn } from '../physics/world.js';
 import { RUNE_BOMB_DAMAGE, RUNE_BOMB_RADIUS, withinRuneBlast } from '../combat/runeBomb.js';
+import { DEPTH_ENEMIES, isDepthEnemy } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS, bossPhaseAt } from '../content/bossCatalog.js';
 export const ENEMY_KINDS = ['draugr', 'wisp', 'archer', 'charger', 'sentinel', 'shade'];
 /** Exact original six-shot casting direction. The existing enemy attack
@@ -239,10 +240,15 @@ export class HostileEncounter {
         this.wave = wave;
         const kinds = this.plan?.waves[wave - 1] ?? (wave === 1 ? ['draugr', 'wisp', 'archer'] : ['charger', 'sentinel', 'shade']);
         const fractions = [.36, .61, .79];
-        for (const [i, kind] of kinds.entries()) {
+        for (const [i, id] of kinds.entries()) {
+            const variant = isDepthEnemy(id) ? id : undefined;
+            const definition = variant ? DEPTH_ENEMIES[variant] : undefined;
+            const kind = definition?.family ?? id;
             const preferred = { x: this.world.width * fractions[i], y: this.world.minY + (this.world.maxY - this.world.minY) * (i === 1 ? .71 : .32) };
-            const p = findEnemySpawn(this.world, preferred, ENEMY_RADII[kind], this.spawn, this.enemies);
-            const enemy = enemyOf(`${this.plan?.id || 'crypt'}-${kind}-${wave}-${i}`, kind, p);
+            const p = findEnemySpawn(this.world, preferred, definition?.radius ?? ENEMY_RADII[kind], this.spawn, this.enemies);
+            const enemy = enemyOf(`${this.plan?.id || 'crypt'}-${id}-${wave}-${i}`, kind, p);
+            if (definition)
+                Object.assign(enemy, { variant, variantUses: 0, radius: definition.radius, hp: definition.hp, maxHp: definition.hp });
             if (this.plan) {
                 enemy.hp += this.plan.strength - 1;
                 enemy.maxHp = enemy.hp;
@@ -354,6 +360,92 @@ export class HostileEncounter {
             path.next++;
         this.move(e, this.aim(e, path.points[path.next] ?? hero), speed, dt);
     }
+    depthVolley(enemy, definition) {
+        const heading = Math.atan2(enemy.dy, enemy.dx);
+        for (const offset of definition.angles) {
+            const angle = heading + offset;
+            this.shoot(enemy, { x: Math.cos(angle), y: Math.sin(angle) }, definition.shotSpeed);
+        }
+    }
+    releaseDepthAttack(enemy, hero, definition) {
+        if (definition.action === 'dash') {
+            enemy.state = 'charge';
+            enemy.windup = .36;
+            return;
+        }
+        if (definition.action === 'heal') {
+            const ally = this.enemies.find(other => other !== enemy && other.alive && other.hp < other.maxHp && MAG(enemy, other) < 104);
+            if (ally)
+                ally.hp = Math.min(ally.maxHp, ally.hp + 2);
+        }
+        if (definition.action === 'summon' && !enemy.variantUses && this.enemies.length < 12) {
+            try {
+                const spawn = findEnemySpawn(this.world, { x: enemy.x - 23, y: enemy.y + 35 }, ENEMY_RADII.draugr, hero, this.enemies);
+                this.enemies.push(enemyOf(`${enemy.id}-thrall`, 'draugr', spawn));
+            }
+            catch { /* The cast still fires if the chamber has no legal summon tile. */ }
+            enemy.variantUses = 1;
+        }
+        if (definition.action === 'blink' && (enemy.variantUses ?? 0) % 2 === 0) {
+            try {
+                const spawn = findEnemySpawn(this.world, { x: hero.x - enemy.dy * 52, y: hero.y + enemy.dx * 52 }, enemy.radius, hero, this.enemies);
+                enemy.x = spawn.x;
+                enemy.y = spawn.y;
+            }
+            catch { /* Keep the previous position if there is no fair destination. */ }
+            enemy.variantUses = (enemy.variantUses ?? 0) + 1;
+            enemy.state = 'recover';
+            enemy.windup = .23;
+            return;
+        }
+        if (definition.action === 'blink')
+            enemy.variantUses = (enemy.variantUses ?? 0) + 1;
+        this.depthVolley(enemy, definition);
+        enemy.state = 'recover';
+        enemy.windup = .26;
+    }
+    stepDepthEnemy(enemy, hero, toward, dt) {
+        const definition = DEPTH_ENEMIES[enemy.variant];
+        const distance = MAG(enemy, hero);
+        if (enemy.state === 'idle') {
+            if (definition.movement === 'chase')
+                this.chase(enemy, hero, definition.speed, dt);
+            else if (definition.movement === 'retreat' && distance < 81)
+                this.move(enemy, { x: -toward.x, y: -toward.y }, definition.speed, dt);
+            else if (definition.movement === 'orbit') {
+                const pull = distance > 86 ? .46 : distance < 50 ? -.54 : 0;
+                this.move(enemy, norm(-toward.y + toward.x * pull, toward.x + toward.y * pull), definition.speed, dt);
+            }
+            if (enemy.cooldown === 0 && (definition.action !== 'dash' || distance < 145)) {
+                const aim = this.aim(enemy, hero);
+                enemy.state = 'warning';
+                enemy.windup = definition.windup;
+                enemy.dx = aim.x;
+                enemy.dy = aim.y;
+            }
+        }
+        else if (enemy.state === 'warning') {
+            enemy.windup -= dt;
+            if (enemy.windup <= 0)
+                this.releaseDepthAttack(enemy, hero, definition);
+        }
+        else if (enemy.state === 'charge') {
+            this.move(enemy, { x: enemy.dx, y: enemy.dy }, 142, dt);
+            enemy.windup -= dt;
+            if (enemy.windup <= 0) {
+                this.depthVolley(enemy, definition);
+                enemy.state = 'recover';
+                enemy.windup = .31;
+            }
+        }
+        else if (enemy.state === 'recover') {
+            enemy.windup -= dt;
+            if (enemy.windup <= 0) {
+                enemy.state = 'idle';
+                enemy.cooldown = definition.cooldown;
+            }
+        }
+    }
     stepBoss(e, hero, dt) {
         const phase = this.boss.phases[e.phase - 1];
         if (e.state === 'idle') {
@@ -403,7 +495,9 @@ export class HostileEncounter {
             e.flash = Math.max(0, e.flash - dt);
             e.cooldown = Math.max(0, e.cooldown - dt);
             const distance = MAG(e, hero), toward = this.aim(e, hero);
-            if (e.kind === 'draugr') {
+            if (e.variant)
+                this.stepDepthEnemy(e, hero, toward, dt);
+            else if (e.kind === 'draugr') {
                 this.chase(e, hero, ENEMY_SPEED.draugr, dt);
             }
             else if (e.kind === 'wisp') {
@@ -524,7 +618,9 @@ export class HostileEncounter {
                 this.stepBoss(e, hero, dt);
             }
             if (e.state !== 'hidden' && MAG(e, hero) < e.radius + HERO_RADIUS - 2) {
-                health.hurt(e.kind === 'warden' ? 2 : 1, `enemy:${e.kind}`);
+                const hit = health.hurt(e.kind === 'warden' ? 2 : 1, `enemy:${e.variant ?? e.kind}`);
+                if ((hit === 'hurt' || hit === 'dead') && e.variant && DEPTH_ENEMIES[e.variant].action === 'drain')
+                    e.hp = Math.min(e.maxHp, e.hp + 2);
             }
             if (health.state.dead)
                 return;

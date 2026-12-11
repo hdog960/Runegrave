@@ -21,15 +21,23 @@ export function relicCombatProfile(owned, base = SOULBOLT_STATS) {
     }
     return profile;
 }
-export function applyRelicHealing(hooks, health) {
-    let healed = 0;
+export function applyRelicRewards(hooks, health) {
+    let healed = 0, silver = 0;
     for (const hook of hooks) {
-        if (hook.effect === 'heal')
-            healed += health.heal(hook.amount);
-        else
-            for (let i = 0; i < hook.amount; i++)
-                if (!health.addContainer())
-                    break;
+        switch (hook.effect) {
+            case 'heal':
+                healed += health.heal(hook.amount);
+                break;
+            case 'add-container':
+                for (let i = 0; i < hook.amount; i++)
+                    if (!health.addContainer())
+                        break;
+                break;
+            case 'bonus-silver':
+                silver += hook.amount;
+                break;
+            default: health.grantProtection(hook.effect, hook.amount);
+        }
     }
-    return healed;
+    return { healed, silver };
 }
