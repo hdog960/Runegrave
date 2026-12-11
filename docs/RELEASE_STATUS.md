@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.32.0 — Svartalfheim mines and forges
+
+Svartalfheim adds dwarven machinery, timed molten vents and overhead presses, four construct enemies, and two guardians. A signed forge branch converts silver into two exclusive Soulbolt upgrades. The realm saves and records victories independently.
+
 ## v0.31.0 — Niflheim
 
 The pause menu opens an eight-chamber Niflheim descent. The frozen halls have two floor curses, timed frost traps that slow movement, three new frost enemies, and the Rime Thegn and Mist Idol guardians. Niflheim records victories and save slots separately from Midgard.

@@ -33,10 +33,15 @@ export const DEPTH_ENEMIES = {
   'oath-leech':{label:'OATH LEECH',family:'draugr',hp:7,radius:8,speed:44,cost:3,movement:'chase',action:'drain',windup:.85,cooldown:1.55,shotSpeed:146,angles:[0],healing:3,ink:'#dd9cbd',body:'#63465c'},
   'frost-wolf':{label:'FROST WOLF',family:'charger',hp:7,radius:9,speed:46,cost:3,movement:'chase',action:'dash',windup:.76,cooldown:1.3,shotSpeed:122,angles:[-.64,0,.64],dashSpeed:164,ink:'#c3e9ec',body:'#4d6575'},
   'icicle-sower':{label:'ICICLE SOWER',family:'archer',hp:6,radius:8,speed:18,cost:3,movement:'retreat',action:'predict',windup:1.05,cooldown:1.36,shotSpeed:173,angles:[-.27,0,.27],retreatDistance:100,ink:'#acd8ee',body:'#3d5e73'},
-  'mist-binder':{label:'MIST BINDER',family:'shade',hp:8,radius:10,speed:20,cost:4,movement:'orbit',action:'echo',windup:1.07,cooldown:1.86,shotSpeed:72,angles:[-.51,0,.51,Math.PI],ink:'#d5e2f0',body:'#59677e'}
+  'mist-binder':{label:'MIST BINDER',family:'shade',hp:8,radius:10,speed:20,cost:4,movement:'orbit',action:'echo',windup:1.07,cooldown:1.86,shotSpeed:72,angles:[-.51,0,.51,Math.PI],ink:'#d5e2f0',body:'#59677e'},
+  'tongs-construct':{label:'TONGS CONSTRUCT',family:'sentinel',hp:10,radius:12,speed:23,cost:3,movement:'chase',action:'ward',windup:1.06,cooldown:1.65,shotSpeed:124,angles:[-.54,.54],ink:'#e4be88',body:'#6c5b46'},
+  'slag-sprite':{label:'SLAG SPRITE',family:'wisp',hp:5,radius:7,speed:49,cost:2,movement:'orbit',action:'echo',windup:.89,cooldown:1.45,shotSpeed:76,angles:[-.35,0,.35],orbitDirection:-1,ink:'#eda67d',body:'#715249'},
+  'anvil-hauler':{label:'ANVIL HAULER',family:'draugr',hp:12,radius:12,speed:27,cost:4,movement:'chase',action:'contact',windup:0,cooldown:0,shotSpeed:0,angles:[],contactDamage:2,ink:'#cbd6cd',body:'#535d60'},
+  'iron-hound':{label:'IRON HOUND',family:'charger',hp:8,radius:9,speed:35,cost:3,movement:'chase',action:'dash',windup:.96,cooldown:1.47,shotSpeed:127,angles:[-.98,.98,Math.PI],dashSpeed:193,ink:'#d1d4d6',body:'#505462'}
 } as const satisfies Record<string,DepthEnemy>;
 export type DepthEnemyId=keyof typeof DEPTH_ENEMIES;
 export const isDepthEnemy=(value:unknown):value is DepthEnemyId=>typeof value==='string'&&Object.hasOwn(DEPTH_ENEMIES,value);
 export const NIFLHEIM_ENEMY_IDS=['frost-wolf','icicle-sower','mist-binder'] as const satisfies readonly DepthEnemyId[];
+export const SVARTALFHEIM_ENEMY_IDS=['tongs-construct','slag-sprite','anvil-hauler','iron-hound'] as const satisfies readonly DepthEnemyId[];
 export const depthShotOffsets=(definition:DepthEnemy,cast=0):readonly number[]=>
   definition.action==='echo'&&cast>0?definition.angles.map(angle=>angle+.29):definition.angles;

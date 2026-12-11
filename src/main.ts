@@ -96,15 +96,16 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       });
     };
     document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(preserveRun);
-    const realmLink=document.querySelector<HTMLAnchorElement>('#realm-link');
-    if(realmLink&&!realmId){
-      const params=new URLSearchParams({realm:'niflheim'});
+    document.querySelectorAll<HTMLAnchorElement>('[data-realm-link]').forEach(realmLink=>{
+      const id=realmLink.dataset.realmLink;
+      if(!isPlayableRealm(id)||id===realmId)return;
+      const params=new URLSearchParams({realm:id});
       if(session.character!=='wayfarer')params.set('character',session.character);
       realmLink.href=`?${params}`;
-      realmLink.textContent=PLAYABLE_SIDE_REALMS.niflheim.entry;
+      realmLink.textContent=PLAYABLE_SIDE_REALMS[id].entry;
       realmLink.hidden=false;
       preserveRun(realmLink);
-    }
+    });
     const challengePanel=document.querySelector<HTMLDetailsElement>('#challenge-panel');
     const challengeList=document.querySelector<HTMLOListElement>('#challenge-entries');
     if(challengePanel&&challengeList){

@@ -12,6 +12,10 @@ export const PLANNED_REALMS = [
     { id: contentId('realm', 'asgard'), name: 'Asgard' }
 ];
 assertUniqueIds(PLANNED_REALMS.map(realm => realm.id));
-export const PLAYABLE_SIDE_REALMS = { niflheim: { name: 'Niflheim', entry: 'Descend into Niflheim',
-        description: 'Ice traps slow your movement. Defeat the guardian of the frozen halls.' } };
+export const PLAYABLE_SIDE_REALMS = {
+    niflheim: { name: 'Niflheim', entry: 'Descend into Niflheim',
+        description: 'Ice traps slow your movement. Defeat the guardian of the frozen halls.' },
+    svartalfheim: { name: 'Svartalfheim', entry: 'Descend into Svartalfheim',
+        description: 'Watch the presses and molten vents. A forge can temper your Soulbolts for silver.' }
+};
 export const isPlayableRealm = (value) => typeof value === 'string' && Object.hasOwn(PLAYABLE_SIDE_REALMS, value);

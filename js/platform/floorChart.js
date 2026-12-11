@@ -1,9 +1,9 @@
 import { floorCondition } from '../run/floorConditions.js';
 const GLYPH = {
-    start: 'ᛟ', combat: '·', boss: 'ᛏ', shop: 'ᚠ', shrine: 'ᛉ', secret: 'ᚱ', treasure: 'ᛞ'
+    start: 'ᛟ', combat: '·', boss: 'ᛏ', shop: 'ᚠ', shrine: 'ᛉ', secret: 'ᚱ', treasure: 'ᛞ', forge: 'ᚲ'
 };
 const LABEL = {
-    start: 'Landing', combat: 'Combat', boss: 'Guardian', shop: 'Shop', shrine: 'Shrine', secret: 'Cache', treasure: 'Hoard'
+    start: 'Landing', combat: 'Combat', boss: 'Guardian', shop: 'Shop', shrine: 'Shrine', secret: 'Cache', treasure: 'Hoard', forge: 'Forge'
 };
 export function floorChartNodes(floor, current, visited, revealed) {
     const here = floor.rooms[current];

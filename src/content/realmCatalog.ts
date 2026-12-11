@@ -13,8 +13,12 @@ export const PLANNED_REALMS = [
 ] as const;
 assertUniqueIds(PLANNED_REALMS.map(realm => realm.id));
 
-export const PLAYABLE_SIDE_REALMS={niflheim:{name:'Niflheim',entry:'Descend into Niflheim',
-  description:'Ice traps slow your movement. Defeat the guardian of the frozen halls.'}} as const;
+export const PLAYABLE_SIDE_REALMS={
+  niflheim:{name:'Niflheim',entry:'Descend into Niflheim',
+    description:'Ice traps slow your movement. Defeat the guardian of the frozen halls.'},
+  svartalfheim:{name:'Svartalfheim',entry:'Descend into Svartalfheim',
+    description:'Watch the presses and molten vents. A forge can temper your Soulbolts for silver.'}
+} as const;
 export type PlayableRealmId=keyof typeof PLAYABLE_SIDE_REALMS;
 export const isPlayableRealm=(value:unknown):value is PlayableRealmId=>
   typeof value==='string'&&Object.hasOwn(PLAYABLE_SIDE_REALMS,value);

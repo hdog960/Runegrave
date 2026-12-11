@@ -1,3 +1,7 @@
+## v0.32.0 — Svartalfheim
+
+Svartalfheim adds four construct enemies, two guardians, molten vents, overhead presses, and a forge with two exclusive weapon upgrades. The total is 102 relics, 37 regular enemies, and 12 bosses.
+
 ## v0.31.0 — Niflheim
 
 The second playable realm adds three frost enemies and two guardians. Frost pads slow heroes after a visible warning, and Whiteout and Black Ice provide two floor conditions. The realm has distinct glacier art and independent victories.

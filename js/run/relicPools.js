@@ -1,7 +1,8 @@
 import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { pickWeighted } from './encounterSelection.js';
 export const RELIC_SOURCE_LABELS = {
-    treasure: 'HOARD', boss: 'GUARDIAN', shop: 'MERCHANT', secret: 'SECRET CACHE', divine: 'DIVINE SHRINE', covenant: 'COVENANT', specialty: 'RANK TROPHY'
+    treasure: 'HOARD', boss: 'GUARDIAN', shop: 'MERCHANT', secret: 'SECRET CACHE', divine: 'DIVINE SHRINE', covenant: 'COVENANT',
+    specialty: 'RANK TROPHY', forge: 'FORGE'
 };
 const QUALITY_WEIGHTS = [8, 7, 6, 5, 4];
 export function relicPoolWeight(relic) {
@@ -28,5 +29,7 @@ export function relicOfferPrice(source, relic) {
         return 10 + relic.quality * 4;
     if (source === 'covenant')
         return 6 + relic.quality * 3;
+    if (source === 'forge')
+        return relic.id === 'dwarf-forged-edge' ? 17 : 13;
     return 0;
 }

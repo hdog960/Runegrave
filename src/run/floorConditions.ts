@@ -13,7 +13,9 @@ export const FLOOR_CONDITIONS = {
   'eir-mercy':{kind:'blessing',label:'EIR’S MERCY',description:'Restore half a Heart when combat clears.',heal:1},
   'fehu-favor':{kind:'blessing',label:'FEHU’S FAVOR',description:'Receive two silver when combat clears.',silver:2},
   whiteout:{kind:'curse',label:'WHITEOUT',description:'A dense veil dims distant ice and masonry.',mist:.58},
-  'black-ice':{kind:'curse',label:'BLACK ICE',description:'Frost traps cycle faster through warnings and freezing pulses.',frostRate:1.43}
+  'black-ice':{kind:'curse',label:'BLACK ICE',description:'Frost traps cycle faster through warnings and freezing pulses.',frostRate:1.43},
+  'pressure-surge':{kind:'curse',label:'PRESSURE SURGE',description:'Molten vents and presses activate more frequently.',emberRate:1.4},
+  'forgemans-luck':{kind:'blessing',label:'FORGEMAN’S LUCK',description:'Receive three silver on each combat clear.',silver:3}
 } as const satisfies Record<string,FloorCondition>;
 export type FloorConditionId=keyof typeof FLOOR_CONDITIONS;
 const CONDITION_DRAW:readonly FloorConditionId[]=[
@@ -25,4 +27,7 @@ export const selectFloorCondition=(floorSeed:string):FloorConditionId=>
 const NIFLHEIM_CONDITIONS=['whiteout','black-ice','eir-mercy','calm'] as const;
 export const selectNiflheimCondition=(floorSeed:string):FloorConditionId=>
   NIFLHEIM_CONDITIONS[rngStream(floorSeed,'niflheim:conditions').int(NIFLHEIM_CONDITIONS.length)]!;
+const FORGE_CONDITIONS=['pressure-surge','calm','forgemans-luck','calm'] as const;
+export const selectForgeCondition=(floorSeed:string):FloorConditionId=>
+  FORGE_CONDITIONS[rngStream(floorSeed,'svartalfheim:conditions').int(FORGE_CONDITIONS.length)]!;
 export const floorCondition=(id:FloorConditionId='calm'):FloorCondition=>FLOOR_CONDITIONS[id];

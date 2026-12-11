@@ -27,6 +27,7 @@ The current development worktree is `v010-seeded-floor-graphs`, based on GitHub 
 | v0.29 Build diversity | Implemented and locally verified | 100 relics, 30 regular enemies, eight bosses, 300 room configurations, four heroes, and two transformations. Two builds won in Chromium and two fixed-step synergy simulations cleared ranked waves. |
 | v0.30 Midgard art overhaul | Implemented and locally verified | Three new environments share physical collision geometry with combat. Chromium captured burial halls, grove ruins, and forges. 418 Node tests passed. |
 | v0.31 Niflheim | Implemented and locally verified | Playable glacial realm with frost traps, three enemies, two guardians, and separate progression. Both guardians fell in Chromium, and 422 Node tests passed. |
+| v0.32 Svartalfheim | Implemented and locally verified | Mines, molten vents, overhead presses, four constructs, two guardians, and two forge upgrades. Both guardians fell in Chromium, and 426 Node tests passed. |
 
 ## Open qualification
 

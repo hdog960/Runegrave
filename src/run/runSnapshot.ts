@@ -128,7 +128,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.character!==undefined&&!isCharacter(value.character))return;
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
-    if(value.frost!==undefined&&!finite(value.frost,0,value.realm?FROST_DURATION:0))return;
+    if(value.frost!==undefined&&!finite(value.frost,0,value.realm==='niflheim'?FROST_DURATION:0))return;
     const generation=value.generation??1;
     if(generation!==1&&generation!==FLOOR_GENERATION)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||

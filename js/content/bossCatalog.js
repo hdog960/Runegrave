@@ -154,12 +154,42 @@ export const BOSS_CATALOG = {
                         shots: volley([-.9, -.6, -.3, 0, .3, .6, .9], 123), followup: { delay: .37, shots: volley([-.18, .18], 169) } }
                 ] }
         ]
+    },
+    'foundry-engine': {
+        name: 'Foundry Engine', short: 'FOUNDRY', hp: 48, radius: 21, reward: { silver: 23, extra: 'bomb' },
+        phases: [
+            { maxHealth: 1, speed: 9, attacks: [
+                    { id: 'engine-pistons', label: 'PISTON BURST', aim: 'room', windup: 1.07, recovery: .57, cooldown: 1.02,
+                        shots: volley([-.65, 0, .65, Math.PI], 146), followup: { delay: .40, shots: ring(4, Math.PI / 4, 78) } }
+                ] },
+            { maxHealth: .48, speed: 18, attacks: [
+                    { id: 'engine-overpressure', label: 'OVERPRESSURE', aim: 'player', windup: .91, recovery: .45, cooldown: .86,
+                        shots: [...volley([-.25, .25], 168, 2), ...volley([-.92, 0, .92], 76)] },
+                    { id: 'engine-beat', label: 'ENGINE BEAT', aim: 'room', windup: .87, recovery: .5, cooldown: .90, shots: ring(10, .21, 113) }
+                ] }
+        ]
+    },
+    'ore-reeve': {
+        name: 'Ore Reeve', short: 'ORE REEVE', hp: 41, radius: 18, reward: { silver: 21, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 21, attacks: [
+                    { id: 'reeve-hammer', label: 'HAMMER THROW', aim: 'lead', windup: 1.1, recovery: .46, cooldown: .93,
+                        shots: [...volley([0], 162, 2), ...volley([-.48, .48], 101)] },
+                    { id: 'reeve-slag', label: 'SLAG SWEEP', aim: 'player', windup: .95, recovery: .52, cooldown: .93,
+                        shots: volley([-.95, -.57, -.19, .19, .57, .95], 109) }
+                ] },
+            { maxHealth: .43, speed: 32, attacks: [
+                    { id: 'reeve-rivet-storm', label: 'RIVET STORM', aim: 'lead', windup: .98, recovery: .49, cooldown: .79,
+                        shots: volley([-.24, .24], 152), followup: { delay: .45, shots: [...volley([0], 174, 2), ...ring(5, .36, 103)] } }
+                ] }
+        ]
     }
 };
 export const BOSS_IDS = Object.keys(BOSS_CATALOG);
 export const DEFAULT_BOSS = 'rootbound-warden';
 export const ROOTVAULT_BOSSES = ['rootbound-warden', 'cinder-jarl', 'barrow-bell', 'fen-oath', 'winter-cairn', 'forge-marshal', 'cairn-seer'];
 export const NIFLHEIM_BOSSES = ['rime-thegn', 'mist-idol'];
+export const SVARTALFHEIM_BOSSES = ['foundry-engine', 'ore-reeve'];
 export const bossVolley = (attack, followup = false) => followup && attack.followup ? attack.followup.shots : attack.shots;
 export function bossPhaseAt(healthRatio, definition) {
     return definition.phases.reduce((current, phase, index) => healthRatio <= phase.maxHealth ? index + 1 : current, 1);

@@ -33,9 +33,11 @@ import { TRANSFORMATIONS, type TransformationId } from '../content/transformatio
 import { airborneWorld, EmberWake } from '../run/transformations.js';
 import { paintEmberWake, paintTransformation } from './transformationArt.js';
 import { challengeDefinition, type ChallengeId } from '../content/challenges.js';
-import { type PlayableRealmId } from '../content/realmCatalog.js';
+import { PLAYABLE_SIDE_REALMS, type PlayableRealmId } from '../content/realmCatalog.js';
 import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../health/frost.js';
 import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
+import { forgeContact, forgeHazardFlags, isPress, placeForgeHazards } from '../health/forgeHazards.js';
+import { paintForgeHazards, paintSvartalfheim } from './svartalfheimArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -97,6 +99,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const challengeId=seeds?.challenge;
   const realmId=seeds?.realm;
   const inNiflheim=realmId==='niflheim';
+  const inSvartalfheim=realmId==='svartalfheim';
+  const realmTitle=realmId?PLAYABLE_SIDE_REALMS[realmId].name:'Midgard';
   const scenario=challengeId??realmId;
   let generation:FloorGeneration=FLOOR_GENERATION;
   const challenge=challengeId?challengeDefinition(challengeId):undefined;
@@ -206,7 +210,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const woundInk=new WoundInk();
   const motionTrails=new MotionTrails();
   const score=document.querySelector<HTMLElement>('[data-combat-score]');
-  const createTrial=(roomWorld:CollisionWorld)=>inNiflheim?undefined:
+  const createTrial=(roomWorld:CollisionWorld)=>realmId?undefined:
     new EmberTrial(roomWorld,actor,combat?.targets??[],!challenge?.shrineLocked);
   function attachCombat(nextWorld:CollisionWorld){
     combat=new SoulboltCombat(nextWorld,actor,mode==='practice');
@@ -274,7 +278,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(lastScore!==scoreText){lastScore=scoreText;updateText(score,scoreText);}
     const missingRelic=drops.some(d=>d.kind==='relic'&&!d.offer&&!d.collected);
     const offerAvailable=drops.some(d=>d.offer&&!d.collected);
-    const service=floorRoom?.kind==='shop'||floorRoom?.kind==='shrine';
+    const service=floorRoom?.kind==='shop'||floorRoom?.kind==='shrine'||floorRoom?.kind==='forge';
     const th=floorRoom?.kind==='secret'?{label:'HIDDEN CACHE',detail:'USE CHEST',tone:'calm',fraction:0}
       :service?{label:RELIC_SOURCE_LABELS[floorRoom!.relicSource!],detail:offerAvailable?'FIND THE RELIC · USE':'GO TO THE DOOR',tone:'calm',fraction:0}
       :mode==='treasure'?{label:'TREASURE',detail:missingRelic?'CLAIM • RETURN':'GO TO THE DOOR',tone:'calm',fraction:0}
@@ -332,7 +336,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('propHp',String(chamberProp?.hp??0));
       setCanvasData('geometry',floorRoom.geometry??'');
       setCanvasData('roomShape',floorRoom.geometry?ROOM_VARIANTS[floorRoom.geometry].shape:'standard');
-      if(!inNiflheim)setCanvasData('midgardSite',midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind));
+      if(!realmId)setCanvasData('midgardSite',midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind));
       setCanvasData('roomWidth',world?.width.toFixed(2)??'');
       setCanvasData('roomHeight',world?.height.toFixed(2)??'');
       const {keys,bombs}=supplies.state;
@@ -415,11 +419,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       updateText(relicEffect,station?.hint??(price?`${price} SILVER · ${description}`:description));
     }
     updateText(relicLine,`${relicCount} RELICS`);
-    const heading=mode==='practice'?(inNiflheim?'MIDGARD · FROZEN LANDING':'MIDGARD · ROOTVAULT ANTECHAMBER'):
-      mode==='crypt'?`MIDGARD · ${floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title.toUpperCase():currentRoom?.title||'FIRST SOUL CHAMBER'}`:
-      mode==='treasure'?`MIDGARD · ${floorRoom?.relicSource?RELIC_SOURCE_LABELS[floorRoom.relicSource]:'TREASURE CHAMBER'}`:
-      mode==='warden'?`MIDGARD · ${BOSS_CATALOG[floorRoom?.boss??DEFAULT_BOSS].name.toUpperCase()}`:'MIDGARD · DESCENT CLEARED';
-    updateText(floorLabel,inNiflheim?heading.replace(/^MIDGARD/,'NIFLHEIM'):heading);
+    const heading=mode==='practice'?(inNiflheim?'FROZEN LANDING':inSvartalfheim?'MINE LANDING':'ROOTVAULT ANTECHAMBER'):
+      mode==='crypt'?(realmId&&currentRoom?currentRoom.title:
+        floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title:currentRoom?.title||'FIRST SOUL CHAMBER'):
+      mode==='treasure'?(floorRoom?.relicSource?RELIC_SOURCE_LABELS[floorRoom.relicSource]:'TREASURE CHAMBER'):
+      mode==='warden'?BOSS_CATALOG[floorRoom?.boss??DEFAULT_BOSS].name:'DESCENT CLEARED';
+    updateText(floorLabel,`${realmTitle} · ${heading}`.toUpperCase());
     // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
     // a heart is actually damaged, healed, gained or reset.
     const heartSignature=`${hs.units}/${hs.maxUnits}`;
@@ -482,10 +487,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       g!.setTransform(fitted.scale,0,0,fitted.scale,fitted.x,fitted.y);
       g!.beginPath();g!.rect(0,0,W,H);g!.clip();
     }else g!.setTransform(metrics.pixelWidth/W,0,0,metrics.pixelHeight/H,0,0);
-    const site=floorRoom&&!inNiflheim?midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind):undefined;
+    const site=floorRoom&&!realmId?midgardSite(floor!.number,currentRoom?.family,floorRoom.relicSource??floorRoom.kind):undefined;
     if(floorRoom){
       const signature=`${floor!.seed}:${floor!.number}:${floorRoom.id}`;
       if(inNiflheim)paintNiflheim(g!,world,signature);
+      else if(inSvartalfheim)paintSvartalfheim(g!,world,signature);
       else paintMidgard(g!,world,site!,signature);
     }else paintSanctuary(g!,W,H,time,currentRoom?.family||'ROOT',roomIndex);
     const artwork=currentRoom?.artBaseId?{...currentRoom,id:currentRoom.artBaseId}:currentRoom;
@@ -513,6 +519,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     const rules=floorRules();
     if(inNiflheim)paintFrostPads(g!,chamberEmbers);
+    else if(inSvartalfheim)paintForgeHazards(g!,chamberEmbers);
     else if(fitted)drawEmberPads(g!,chamberEmbers,time);
     if(forms.includes('muspel'))paintEmberWake(g!,wake);
     const source=floorRoom?.relicSource;
@@ -576,6 +583,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(destination.kind==='secret')return 'CACHE';
     if(destination.kind==='shop')return 'SHOP';
     if(destination.kind==='shrine')return 'SHRINE';
+    if(destination.kind==='forge')return 'FORGE';
     if(destination.kind==='boss')return 'BOSS';
     return direction===floorRoom!.forward?'DEEPER':'BACK';
   }
@@ -620,7 +628,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     frost=0;
     bomb=undefined;magicPulse=undefined;
     const reserved=[actor,...floorDoors.flatMap(door=>[door.arrival,door.point])];
-    chamberEmbers=inNiflheim&&(room.kind==='combat'||room.kind==='boss')?placeFrostPads(world,reserved,room.depth>=4):
+    const combatRoom=room.kind==='combat'||room.kind==='boss';
+    chamberEmbers=inNiflheim&&combatRoom?placeFrostPads(world,reserved,room.depth>=4):
+      inSvartalfheim&&combatRoom?placeForgeHazards(world,reserved):
       room.geometry?placeChamberPads(room.geometry,world,reserved).map((point,id)=>({
         ...point, id:`chamber-ember:${id}`, radius:CHAMBER_PAD_RADIUS, phase:-id*1.1, active:false, warning:false
       })):[];
@@ -705,7 +715,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     if(room.relic)drops.push({id:`${room.id}:relic`,kind:'relic',x:width*.5,y:middleY,relic:room.relic,amount:1,collected:false});
     const source=room.relicSource;
-    if(source){
+    if(source==='forge'){
+      for(const [index,relic] of eligibleRelics('forge',relicEligibility()).entries()){
+        drops.push({id:`${room.id}:forge:${relic.id}`,kind:'relic',x:width*(.34+index*.32),y:middleY-16,
+          relic,amount:1,collected:false,offer:{source,price:relicOfferPrice(source,relic)}});
+      }
+    }else if(source){
       const offering=newOffering(source,'',width*.51,middleY-38);
       if(offering)drops.push(offering);
     }
@@ -764,7 +779,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     mode='complete';complete=true;walking=ZERO;firing=false;
     if(floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
     if(challenge)updateText(document.querySelector('#clear-summary'),`${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
-    if(inNiflheim&&floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. Niflheim is cleared.`);
+    if(realmId&&floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. ${realmTitle} is cleared.`);
     if(completeOverlay)completeOverlay.hidden=false;
     emitState();checkpoint();onDeath();
   }
@@ -1006,15 +1021,17 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const rules=floorRules();
       const hazardTime=chamberSeconds*((inNiflheim?rules.frostRate:rules.emberRate)??1);
       for(const pad of chamberEmbers){
-        const {active,warning}=inNiflheim?frostPadFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
+        const {active,warning}=inNiflheim?frostPadFlags(hazardTime,pad.phase):inSvartalfheim?forgeHazardFlags(hazardTime,pad):
+          emberPadFlags(hazardTime,pad.phase);
         pad.active=active&&!roomRewardPlaced;
         pad.warning=warning&&!roomRewardPlaced;
-        if(!airborne&&touchesActiveEmber(pad,actor)){
+        const contact=inSvartalfheim?forgeContact(pad,actor):touchesActiveEmber(pad,actor)?1:0;
+        if(contact&&(!airborne||inSvartalfheim&&isPress(pad))){
           if(inNiflheim){
             if(frost===0)chamberContacts++;
             frost=FROST_DURATION;
           }else{
-            const damage=health.hurt(1,pad.id);
+            const damage=health.hurt(contact,pad.id);
             if(damage==='hurt'||damage==='dead')chamberContacts++;
           }
         }

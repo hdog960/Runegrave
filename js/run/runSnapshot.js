@@ -140,7 +140,7 @@ export function parseRunSnapshot(value) {
             return;
         if (value.realm !== undefined && (!isPlayableRealm(value.realm) || value.challenge !== undefined))
             return;
-        if (value.frost !== undefined && !finite(value.frost, 0, value.realm ? FROST_DURATION : 0))
+        if (value.frost !== undefined && !finite(value.frost, 0, value.realm === 'niflheim' ? FROST_DURATION : 0))
             return;
         const generation = value.generation ?? 1;
         if (generation !== 1 && generation !== FLOOR_GENERATION)

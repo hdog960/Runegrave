@@ -28,6 +28,7 @@ elemental_seen=set()
 projectile_seen=set()
 wake_seen=False
 frost_seen=False
+machine_seen=False
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -106,7 +107,7 @@ def navigate(page, target, purpose):
 
 
 def fight(page):
-    global wake_seen,frost_seen
+    global wake_seen,frost_seen,machine_seen
     thunder_used = False
     entered = state(page)
     for _ in range(180):
@@ -118,6 +119,7 @@ def fight(page):
         projectile_seen.update(current.get('projectileBehaviors',[]))
         wake_seen=wake_seen or current.get('wakeSpots',0)>0
         frost_seen=frost_seen or current.get('frost',0)>0
+        machine_seen=machine_seen or (current['health'].get('source') or '').startswith('forge-hazard:')
         if current['phase']=='gate':
             step(page,ms=17)
             return thunder_used
@@ -315,20 +317,32 @@ try:
         door(page,room['forward'])
         if options.realm:
             assert page.locator('#gameplay-canvas').get_attribute('data-realm')==options.realm
+            forged=[]
             for depth in range(1,9):
                 room=graph['rooms'][state(page)['id']]
                 assert room['depth']==depth
                 fight(page)
                 for kind in ('relic','silver','heart','spirit','cursed','bone','balm','bomb','key'):
                     loot(page,kind)
+                for direction,target in room['doors'].items():
+                    venue=graph['rooms'][target]
+                    if venue['kind']=='forge':
+                        door(page,direction)
+                        forged.extend(claim_offer(page,'forge') for _ in range(2))
+                        door(page,next(iter(venue['doors'])))
                 door(page,room['forward'])
             room=graph['rooms'][graph['boss']]
             assert state(page)['encounter']['bossId']==room['boss']
             fight(page)
             door(page,'south' if 'north' in room['doors'] else 'north')
             assert page.locator('#trial-clear-overlay').is_visible()
-            assert page.locator('#clear-summary').inner_text().endswith('Niflheim is cleared.')
-            assert frost_seen, 'The realm playthrough never contacted a frost trap'
+            if options.realm=='niflheim':
+                assert page.locator('#clear-summary').inner_text().endswith('Niflheim is cleared.')
+                assert frost_seen, 'The realm playthrough never contacted a frost trap'
+            if options.realm=='svartalfheim':
+                assert page.locator('#clear-summary').inner_text().endswith('Svartalfheim is cleared.')
+                assert set(forged)=={'dwarf-forged-edge','quenched-rivet'}
+                assert machine_seen, 'The realm playthrough never contacted a press or vent'
             page.wait_for_function('''([seed,realm]) => (async () => {
               const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
               const db=await openRunDatabase();
@@ -340,7 +354,8 @@ try:
               }finally{db.close();}
             })()''',arg=[SEED,options.realm])
             assert not errors,errors
-            print(f'Cleared Niflheim against {room["boss"]}, encountered frost slowing, and saved the realm victory.',flush=True)
+            evidence='encountered frost slowing' if options.realm=='niflheim' else 'paid for both forge upgrades and encountered machinery damage'
+            print(f'Cleared {options.realm} against {room["boss"]}, {evidence}, and saved the realm victory.',flush=True)
             browser.close()
             raise SystemExit(0)
         if options.challenge:

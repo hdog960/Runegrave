@@ -29,7 +29,11 @@ const MASKS = {
     'oath-leech': ['...ss....', '..sccss..', '.sftcfts.', '.sctftcs.', 'sccstcccs', '.scccccs.', '..sctcs..', '...s.s...'],
     'frost-wolf': ['......s.s', '...s..sfs', '..sftsfss', 'sscccccts', '.scccccss', '..scsscs.', '..ss..ss.', '.s.....s.'],
     'icicle-sower': ['....t..t.', '...tft.t.', '..ttcttt.', '..stftts.', '.sccsttts', '..scccts.', '..sctcs..', '.ss...ss.'],
-    'mist-binder': ['.s.....s.', '..sctcs..', '.sccfccs.', 'sctcfccts', 'sccctcccs', '.sccsccs.', '.st...ts.', 'ss.....ss']
+    'mist-binder': ['.s.....s.', '..sctcs..', '.sccfccs.', 'sctcfccts', 'sccctcccs', '.sccsccs.', '.st...ts.', 'ss.....ss'],
+    'tongs-construct': ['st.....ts', 'st..s..ts', '.s.sfs.s.', '.scsfscts', '..scccs..', '..stcts..', '.sctctcs.', '.ss...ss.'],
+    'slag-sprite': ['...f.....', '..sfs.f..', '.scfcss..', 'sccfcfcs.', '.sctttcs.', '..scccs..', '...sfs...', '....s....'],
+    'anvil-hauler': ['.sssssss.', 'sctcfccts', 'sscccccss', '..sfcfs..', '.scccccs.', 'ssscscss.', '..sccs...', '..ss.ss..'],
+    'iron-hound': ['......sts', '..sss.sfs', '.scttscfs', 'sccccctss', 'sscsscccs', '.scttscs.', '..ss..ss.', '.ss...ss.']
 };
 export function paintDepthEnemy(g, enemy, time, reduced) {
     if (!enemy.variant)

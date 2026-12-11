@@ -7,7 +7,8 @@ import { pickWeighted } from './encounterSelection.js';
 export type RelicEligibility = Readonly<{floor:number;character:CharacterId;veteran:boolean;owned:readonly RelicId[];
   challenges?:readonly ChallengeId[]}>;
 export const RELIC_SOURCE_LABELS:Readonly<Record<RelicSource,string>>={
-  treasure:'HOARD',boss:'GUARDIAN',shop:'MERCHANT',secret:'SECRET CACHE',divine:'DIVINE SHRINE',covenant:'COVENANT',specialty:'RANK TROPHY'
+  treasure:'HOARD',boss:'GUARDIAN',shop:'MERCHANT',secret:'SECRET CACHE',divine:'DIVINE SHRINE',covenant:'COVENANT',
+  specialty:'RANK TROPHY',forge:'FORGE'
 };
 const QUALITY_WEIGHTS=[8,7,6,5,4] as const;
 
@@ -35,5 +36,6 @@ export function drawRelicFromPool(source:RelicSource,context:RelicEligibility,rn
 export function relicOfferPrice(source:RelicSource,relic:RelicDefinition):number {
   if(source==='shop')return 10+relic.quality*4;
   if(source==='covenant')return 6+relic.quality*3;
+  if(source==='forge')return relic.id==='dwarf-forged-edge'?17:13;
   return 0;
 }

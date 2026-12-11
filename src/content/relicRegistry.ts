@@ -17,7 +17,7 @@ export const RELIC_ART_IDS = ['wyrd-fang','skald-drum','storm-feather','hugin-le
 export type RelicArtId = typeof RELIC_ART_IDS[number];
 export type RelicVisualMark = 'fang'|'rhythm'|'feather'|'lens'|'anchor'|'shield'|'thread'|'hoard';
 const FIRST_FLOOR_POOLS = ['first-soul','rootvault','hoard'] as const;
-export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty'] as const;
+export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty','forge'] as const;
 export type RelicSource = typeof RELIC_SOURCES[number];
 export const isRelicSource=(value:unknown):value is RelicSource=>typeof value==='string'&&RELIC_SOURCES.some(source=>source===value);
 export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard',...RELIC_SOURCES] as const;
@@ -158,7 +158,13 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...ELEMENTAL_RELICS,
   ...PROJECTILE_RELICS,
   ...CHALLENGE_RELICS,
-  ...SYNERGY_RELICS
+  ...SYNERGY_RELICS,
+  {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',
+    quality:3,rarity:'uncommon',pools:['forge'],visuals:{crest:'wyrd-fang',pedestal:'DMG +1 · PIERCE',custom:{form:'knife',color:'#dce0cd'}},
+    modifiers:[{stat:'damage',operation:'add',value:1}],projectiles:[{kind:'pierce',amount:1}],hooks:[]},
+  {id:'quenched-rivet',name:'Quenched Rivet',rune:'ᚲ',description:'Quench your shots for longer reach and Fire damage.',
+    quality:3,rarity:'uncommon',pools:['forge'],visuals:{crest:'wyrd-fang',pedestal:'FIRE · LONGER SHOTS',custom:{form:'brooch',color:'#eba17b'}},
+    modifiers:[{stat:'range',operation:'multiply',value:1.16}],infusions:[{element:'fire',stacks:1}],hooks:[]}
 ];
 export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic=>({...relic,forms:FORM_TAGS[relic.id]})), [
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,

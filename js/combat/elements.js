@@ -16,7 +16,8 @@ const RESISTANCE = {
     'husk-shard': { bleed: .55 }, 'bone-stalker': { bleed: .5, spectral: 1.25 }, 'ash-vowguard': { fire: .58 },
     'cinder-jarl': { fire: .45, ice: 1.2 }, 'barrow-bell': { bleed: .55, lightning: 1.2 }, wisp: { spectral: 1.25 },
     'frost-wolf': { ice: .45, fire: 1.25 }, 'icicle-sower': { ice: .38 }, 'mist-binder': { ice: .65, lightning: 1.25 },
-    'rime-thegn': { ice: .36, fire: 1.2 }, 'mist-idol': { ice: .42, lightning: 1.25 }
+    'rime-thegn': { ice: .36, fire: 1.2 }, 'mist-idol': { ice: .42, lightning: 1.25 },
+    'tongs-construct': { bleed: .5, lightning: 1.25 }, 'slag-sprite': { fire: .42, ice: 1.2 }, 'anvil-hauler': { bleed: .5 }, 'iron-hound': { bleed: .5, lightning: 1.25 }
 };
 export const isElement = (value) => typeof value === 'string' && Object.hasOwn(ELEMENT_RULES, value);
 export const createElementalState = () => ({ effects: {}, reactionCooldown: 0 });

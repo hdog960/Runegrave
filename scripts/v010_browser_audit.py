@@ -139,7 +139,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 !!await caches.match('./js/content/challenges.js') && !!await caches.match('./js/content/challengeRelics.js') &&
                 !!await caches.match('./js/run/challengeFloor.js') && !!await caches.match('./js/content/synergyRelics.js') &&
                 !!await caches.match('./js/scene/midgardArt.js') && !!await caches.match('./js/scene/niflheimArt.js') &&
-                !!await caches.match('./js/run/niflheimChambers.js') && !!await caches.match('./js/health/frost.js')''')
+                !!await caches.match('./js/run/niflheimChambers.js') && !!await caches.match('./js/health/frost.js') &&
+                !!await caches.match('./js/scene/svartalfheimArt.js') && !!await caches.match('./js/run/svartalfheimChambers.js') &&
+                !!await caches.match('./js/health/forgeHazards.js')''')
             enter_first_room(page)
             page.locator('#pause-btn').click()
             page.locator('#run-save-panel > summary').click()

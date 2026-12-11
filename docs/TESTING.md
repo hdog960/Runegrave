@@ -1,3 +1,8 @@
+## v0.32.0 — Svartalfheim
+
+- 426 Node tests passed without skips. Coverage includes forge branch placement, timed vents and presses, their distinct damage, exclusive stock, exact prices, and real projectile changes from upgrades.
+- Chromium completed routes against both the Foundry Engine and Ore Reeve. Both runs took machinery damage, bought both forge upgrades, and recorded separate realm victories. Offline and viewport audits passed.
+
 ## v0.31.0 — Niflheim
 
 - 422 Node tests passed without skips. Coverage checks the separate frost encounter pool, both guardian seeds, safe trap placement, warnings and movement speed, and isolated save data.

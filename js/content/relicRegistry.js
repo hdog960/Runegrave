@@ -12,7 +12,7 @@ import { CHALLENGE_RELICS } from './challengeRelics.js';
 import { SYNERGY_RELICS } from './synergyRelics.js';
 export const RELIC_ART_IDS = ['wyrd-fang', 'skald-drum', 'storm-feather', 'hugin-lens', 'ash-anchor', 'shieldroot', 'eir-thread', 'raven-hoard'];
 const FIRST_FLOOR_POOLS = ['first-soul', 'rootvault', 'hoard'];
-export const RELIC_SOURCES = ['treasure', 'boss', 'shop', 'secret', 'divine', 'covenant', 'specialty'];
+export const RELIC_SOURCES = ['treasure', 'boss', 'shop', 'secret', 'divine', 'covenant', 'specialty', 'forge'];
 export const isRelicSource = (value) => typeof value === 'string' && RELIC_SOURCES.some(source => source === value);
 export const RELIC_POOLS = [...FIRST_FLOOR_POOLS, 'deep-rootvault', 'deep-hoard', ...RELIC_SOURCES];
 const RELIC_FORMS = ['torque', 'compass', 'knife', 'skein', 'spur', 'lantern', 'pendant', 'spindle', 'pin', 'brooch', 'crown', 'bell'];
@@ -133,7 +133,13 @@ const PASSIVE_RELICS = [
     ...ELEMENTAL_RELICS,
     ...PROJECTILE_RELICS,
     ...CHALLENGE_RELICS,
-    ...SYNERGY_RELICS
+    ...SYNERGY_RELICS,
+    { id: 'dwarf-forged-edge', name: 'Dwarf-Forged Edge', rune: 'ᛏ', description: 'Temper your Soulbolts for higher damage and one extra pierce.',
+        quality: 3, rarity: 'uncommon', pools: ['forge'], visuals: { crest: 'wyrd-fang', pedestal: 'DMG +1 · PIERCE', custom: { form: 'knife', color: '#dce0cd' } },
+        modifiers: [{ stat: 'damage', operation: 'add', value: 1 }], projectiles: [{ kind: 'pierce', amount: 1 }], hooks: [] },
+    { id: 'quenched-rivet', name: 'Quenched Rivet', rune: 'ᚲ', description: 'Quench your shots for longer reach and Fire damage.',
+        quality: 3, rarity: 'uncommon', pools: ['forge'], visuals: { crest: 'wyrd-fang', pedestal: 'FIRE · LONGER SHOTS', custom: { form: 'brooch', color: '#eba17b' } },
+        modifiers: [{ stat: 'range', operation: 'multiply', value: 1.16 }], infusions: [{ element: 'fire', stacks: 1 }], hooks: [] }
 ];
 export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic => ({ ...relic, forms: FORM_TAGS[relic.id] })), [
     { id: 'ward-knot', name: 'Ward Knot', rune: 'ᛉ', description: 'Gain one Spirit Heart', color: '#8dd8d7', cost: 2,

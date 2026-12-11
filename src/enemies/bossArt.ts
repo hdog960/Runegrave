@@ -88,6 +88,18 @@ const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[]
       '..scccfffcccs..','..scfcfffcfcs..','.scccfsfsfcccs.','..scscccscscs..',
       '..sccfcfcfccs..','...scccccccs...','..sccscccsccs..','.scccssssscccs.','ssssscccsssssss','....sssssss....'],
     stone:'#263644',body:'#5c7885',glow:'#e1eaf8'
+  },
+  'foundry-engine':{
+    rows:['..ss....sss.ss.','..sccs..sccscs.','...sccssccccs..','sssscccccsscsss',
+      'sccscfffcfscccs','sccccfcfcfcccs.','sccscccccccsccs','sccsfcfcfcfsccs',
+      '.sccfcccfcccs.','.ssccccccccss..','..sssccccss....','...sccs.sccs...','...sccs.sccs...','...ssss.ssss...'],
+    stone:'#332b27',body:'#705c50',glow:'#ecb77d'
+  },
+  'ore-reeve':{
+    rows:['......s.s......','.....sfcfs.....','....scccccs....','...sfcfcfccs...',
+      '...sccffffcs..s','..sccsccsccs.ss','.ssccfccfccsss.','sccscccccccs...',
+      'scscccccscss...','sccfcfccsccs...','sssccsccsss...','...sccs.cccs...','....scc.scss...','...sss..sss....'],
+    stone:'#2c3537',body:'#616d6b',glow:'#e3c891'
   }
 };
 

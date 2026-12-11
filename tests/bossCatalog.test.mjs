@@ -50,9 +50,11 @@ test('all seeded boss identities are reachable and stable across replay', () => 
     }
     const frost=createFloorGraph(seed,1,'niflheim');
     seen.add(frost.rooms[frost.boss].boss);
+    const forge=createFloorGraph(seed,1,'svartalfheim');
+    seen.add(forge.rooms[forge.boss].boss);
   }
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,10);
+  assert.equal(seen.size,12);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {

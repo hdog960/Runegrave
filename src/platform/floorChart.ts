@@ -2,10 +2,10 @@ import { floorCondition } from '../run/floorConditions.js';
 import type { FloorGraph, FloorRoom } from '../run/floorGraph.js';
 
 const GLYPH:Readonly<Record<FloorRoom['kind'],string>>={
-  start:'ᛟ',combat:'·',boss:'ᛏ',shop:'ᚠ',shrine:'ᛉ',secret:'ᚱ',treasure:'ᛞ'
+  start:'ᛟ',combat:'·',boss:'ᛏ',shop:'ᚠ',shrine:'ᛉ',secret:'ᚱ',treasure:'ᛞ',forge:'ᚲ'
 };
 const LABEL:Readonly<Record<FloorRoom['kind'],string>>={
-  start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard'
+  start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard',forge:'Forge'
 };
 type ChartNode=Readonly<{room:FloorRoom;current:boolean;visited:boolean}>;
 export function floorChartNodes(floor:FloorGraph,current:string,visited:ReadonlySet<string>,revealed:ReadonlySet<string>):ChartNode[] {
