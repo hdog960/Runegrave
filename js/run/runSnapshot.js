@@ -1,5 +1,6 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
+import { CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
 import { FOCUS_SECONDS, GUARD_COOLDOWN } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
@@ -131,6 +132,11 @@ export function parseRunSnapshot(value) {
             return;
         if (value.character !== undefined && !isCharacter(value.character))
             return;
+        if (value.challenge !== undefined && !isChallenge(value.challenge))
+            return;
+        if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > CHALLENGE_IDS.length ||
+            new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
+            return;
         if (value.veteran !== undefined && typeof value.veteran !== 'boolean')
             return;
         if (value.donated !== undefined && (!whole(value.donated, 0, DONATION_LIMIT) || value.donated % STATION_TERMS.donation.price !== 0))
@@ -148,7 +154,7 @@ export function parseRunSnapshot(value) {
         const floorNumber = value.floorNumber ?? 1;
         if (!whole(floorNumber, 1, CAMPAIGN_FLOORS))
             return;
-        const floor = createFloorGraph(value.seed, floorNumber);
+        const floor = createFloorGraph(value.seed, floorNumber, value.challenge);
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;

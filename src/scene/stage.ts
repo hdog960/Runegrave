@@ -32,6 +32,7 @@ import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS, type TransformationId } from '../content/transformations.js';
 import { airborneWorld, EmberWake } from '../run/transformations.js';
 import { paintEmberWake, paintTransformation } from './transformationArt.js';
+import { challengeDefinition, type ChallengeId } from '../content/challenges.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -77,7 +78,7 @@ export function stageMetrics(cssWidth:number,cssHeight:number,devicePixelRatio=1
 function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,h);}
 
 type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;
-  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean}>;
+  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;challenge?:ChallengeId;completedChallenges?:()=>readonly ChallengeId[]}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
 export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=()=>({move:ZERO,aim:ZERO,firing:false,paused:false}),onDeath:()=>void=()=>{},seeds?:FloorSeeds){
@@ -89,12 +90,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let raf=0,lastTime=0,lastFrameMs=-Infinity,paused=false,initialized=false;
   let walking:Vector2=ZERO,firing=false,world:CollisionWorld|undefined,combat:SoulboltCombat|undefined,trial:EmberTrial|undefined;
   let character=seeds?.character??'wayfarer';
+  const challengeId=seeds?.challenge;
+  const challenge=challengeId?challengeDefinition(challengeId):undefined;
+  const floorTotal=challenge?1:CAMPAIGN_FLOORS;
+  let challengeUnlocks=seeds?.completedChallenges?.()??[];
   let veteran=seeds?.hasCampaignVictory?.()??false;
   let donated=0;
   const visited=new Set<string>();
   let chartSignature='';
   let archetype=CHARACTER_CATALOG[character];
-  let health=new MortalHearts(archetype.hearts);
+  let health=new MortalHearts(challenge?.hearts??archetype.hearts);
   grantCharacterProtection(archetype,health);
   let tactics=new CharacterTactics(seeds?archetype.ability:undefined);
   let dead=false,complete=false,restarts=0;
@@ -105,7 +110,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const burnWake=(point:Vector2)=>encounter?.scorchWake(point)??0;
   const supplies=new RunSupplies();
   const loadout=new RunLoadout();
-  const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics});
+  const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks});
+  const grantChallengeKit=()=>{
+    if(!challenge)return;
+    inventory.acquire(challenge.starterRelic,health);
+    supplies.collect('bomb',challenge.bombs);
+  };
+  grantChallengeKit();
   let hoardUnsealed=false;
   const revealedSecrets=new Set<string>();
   const roomProps=new Map<string,ChamberProp>();
@@ -117,7 +128,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let attempt=seeds?newAttempt():'';
   let pendingRestore=seeds?.saved;
   let restoringRun=false;
-  let floor=seeds&&createFloorGraph(seeds.initial);
+  let floor=seeds&&createFloorGraph(seeds.initial,1,challengeId);
   let floorRoom=floor?.rooms[floor.start];
   if(floor)visited.add(floor.start);
   const floorRules=()=>floorCondition(floor?.condition);
@@ -186,6 +197,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const woundInk=new WoundInk();
   const motionTrails=new MotionTrails();
   const score=document.querySelector<HTMLElement>('[data-combat-score]');
+  const createTrial=(roomWorld:CollisionWorld)=>new EmberTrial(roomWorld,actor,combat?.targets??[],!challenge?.shrineLocked);
   function attachCombat(nextWorld:CollisionWorld){
     combat=new SoulboltCombat(nextWorld,actor,mode==='practice');
     combat.setProfile(inventory.profile());
@@ -300,7 +312,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('floorSeed',floor!.seed);
       setCanvasData('floorRoom',floorRoom.id);
       setCanvasData('floorNumber',String(floor!.number));
-      updateText(floorNumberLabel,`FLOOR ${floor!.number}/${CAMPAIGN_FLOORS}`);
+      setCanvasData('challenge',challengeId??'');
+      updateText(floorNumberLabel,challenge?'CHALLENGE':`FLOOR ${floor!.number}/${floorTotal}`);
       setCanvasData('bossId',floorRoom.boss??'');
       setCanvasData('secretRevealed',String(revealedSecrets.size));
       setCanvasData('propHp',String(chamberProp?.hp??0));
@@ -431,7 +444,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     attachCombat(world);
     const movement=combat?.getMovementWorld()||world;
     if(!isPositionFree(movement,actor))actor=safeSpawn(movement,actor);
-    trial=mode==='practice'?new EmberTrial(world,actor,combat?.targets||[]):undefined;
+    trial=mode==='practice'?createTrial(world):undefined;
     if(previous&&trial)trial.restoreState(previous);
     if(pendingRestore){
       const saved=pendingRestore;
@@ -531,7 +544,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function floorDoorLabel(direction:ExitDirection):string {
     const target=floorRoom!.doors[direction];
-    if(!target)return floor!.number<CAMPAIGN_FLOORS?'STAIR':'EXIT';
+    if(!target)return floor!.number<floorTotal?'STAIR':'EXIT';
     const destination=floor!.rooms[target]!;
     if(destination.kind==='treasure')return 'HOARD';
     if(destination.kind==='secret')return 'CACHE';
@@ -705,7 +718,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floor&&!restoringRun)window.dispatchEvent(new Event('runegrave:checkpoint'));
   }
   function finishFloor():void {
-    if(!floor||floor.number>=CAMPAIGN_FLOORS){finishTrial();return;}
+    if(!floor||floor.number>=floorTotal){finishTrial();return;}
     floor=createFloorGraph(floor.seed,floor.number+1);
     visited.clear();
     clearedRooms=new Map();
@@ -715,13 +728,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     enterFloorRoom(floor.rooms[floor.start]!,'east');
     const landing=combat?.getMovementWorld()??world!;
     actor=safeSpawn(landing);
-    trial=new EmberTrial(world!,actor,combat?.targets??[]);
+    trial=createTrial(world!);
     updateText(pickupInfo,`ENTERED · ${FLOOR_TITLES[floor.number-1]!.toUpperCase()}`);
     emitState();checkpoint();
   }
   function finishTrial(){
     mode='complete';complete=true;walking=ZERO;firing=false;
     if(floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
+    if(challenge)updateText(document.querySelector('#clear-summary'),`${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
     if(completeOverlay)completeOverlay.hidden=false;
     emitState();checkpoint();onDeath();
   }
@@ -1055,10 +1069,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       health:health.exportSave(),inventory:inventory.state,supplies:supplies.state,loadout:loadout.state,
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
-      tactics:tactics.exportSave(),aim:lastAim,veteran,donated,visited:[...visited]});
+      tactics:tactics.exportSave(),aim:lastAim,veteran,donated,visited:[...visited],challenge:challengeId,
+      challengeUnlocks:[...challengeUnlocks]});
   }
   function applyRun(snapshot:RunSnapshot):void {
-    floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1);
+    floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1,challengeId);
     const room=floor.rooms[snapshot.room]!;
     attempt=snapshot.attempt;
     dead=false;complete=false;
@@ -1066,9 +1081,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(completeOverlay)completeOverlay.hidden=true;
     character=snapshot.character??'wayfarer';archetype=CHARACTER_CATALOG[character];
     veteran=snapshot.veteran??false;
+    challengeUnlocks=snapshot.challengeUnlocks??[];
     donated=snapshot.donated??0;
     tactics=new CharacterTactics(archetype.ability);tactics.restore(snapshot.tactics);
-    health=new MortalHearts(archetype.hearts);health.restore(snapshot.health);
+    health=new MortalHearts(challenge?.hearts??archetype.hearts);health.restore(snapshot.health);
     inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);inventory.restore(snapshot.inventory);
     forms=inventory.transformations();
     supplies.restore(snapshot.supplies);loadout.restore(snapshot.loadout);
@@ -1099,7 +1115,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     if(room.kind==='start'){
       actor=safeSpawn(combat?.getMovementWorld()??currentWorld,actor);
-      trial=new EmberTrial(currentWorld,actor,combat?.targets??[]);
+      trial=createTrial(currentWorld);
       if(snapshot.trial)trial.restoreState(snapshot.trial);
     }
     if(!roomRewardPlaced){
@@ -1118,7 +1134,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     emitState();render(lastTime);
   }
   function restoreRun(snapshot:RunSnapshot):boolean {
-    if(!floor)return false;
+    if(!floor||snapshot.challenge!==challengeId)return false;
     if(!metrics||!world){pendingRestore=snapshot;return true;}
     const before=saveRun();
     restoringRun=true;
@@ -1164,13 +1180,15 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       supplies.reset();loadout.reset();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
+      grantChallengeKit();
       donated=0;
       revealedSecrets.clear();roomProps.clear();chamberProp=undefined;propWorld=undefined;
       if(pickupInfo)pickupInfo.textContent='GOLD = UPGRADE · SILVER = CURRENCY';
       if(seeds){
         attempt=newAttempt();
         veteran=seeds.hasCampaignVictory?.()??false;
-        floor=createFloorGraph(seeds.next());
+        challengeUnlocks=seeds.completedChallenges?.()??[];
+        floor=createFloorGraph(seeds.next(),1,challengeId);
         visited.clear();
         visited.add(floor.start);
         floorRoom=floor.rooms[floor.start];
@@ -1183,7 +1201,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       actor=safeSpawn(world);lastAim={x:0,y:1};walking=ZERO;firing=false;
       attachCombat(world);
       actor=safeSpawn(combat?.getMovementWorld()||world,actor);
-      trial=new EmberTrial(world,actor,combat?.targets||[]);
+      trial=createTrial(world);
       if(deathOverlay)deathOverlay.hidden=true;
       if(completeOverlay)completeOverlay.hidden=true;
       emitState();render(lastTime);checkpoint();

@@ -1,3 +1,8 @@
+## v0.28.0 — Wave challenges
+
+- 410 Node tests passed without skips. Coverage checks legal arena spawns, three-wave transitions, guardian routing, challenge-specific snapshots, locked healing, and individual reward eligibility.
+- Chromium won all five challenges through normal gameplay input, recorded each permanent reward, and verified that the campaign slot and victory record stayed separate. The campaign and offline audits passed.
+
 ## v0.27.0 — Transformations
 
 - 406 Node tests passed without skips. Coverage checks unique tag counting, compatible forms, inventory restore, flight collision and ember immunity, and one-time damage from each wake spot.

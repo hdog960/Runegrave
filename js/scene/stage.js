@@ -30,6 +30,7 @@ import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS } from '../content/transformations.js';
 import { airborneWorld, EmberWake } from '../run/transformations.js';
 import { paintEmberWake, paintTransformation } from './transformationArt.js';
+import { challengeDefinition } from '../content/challenges.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { CAMPAIGN_FLOORS, FLOOR_TITLES } from '../run/campaign.js';
@@ -82,12 +83,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let raf = 0, lastTime = 0, lastFrameMs = -Infinity, paused = false, initialized = false;
     let walking = ZERO, firing = false, world, combat, trial;
     let character = seeds?.character ?? 'wayfarer';
+    const challengeId = seeds?.challenge;
+    const challenge = challengeId ? challengeDefinition(challengeId) : undefined;
+    const floorTotal = challenge ? 1 : CAMPAIGN_FLOORS;
+    let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
     let donated = 0;
     const visited = new Set();
     let chartSignature = '';
     let archetype = CHARACTER_CATALOG[character];
-    let health = new MortalHearts(archetype.hearts);
+    let health = new MortalHearts(challenge?.hearts ?? archetype.hearts);
     grantCharacterProtection(archetype, health);
     let tactics = new CharacterTactics(seeds ? archetype.ability : undefined);
     let dead = false, complete = false, restarts = 0;
@@ -98,7 +103,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const burnWake = (point) => encounter?.scorchWake(point) ?? 0;
     const supplies = new RunSupplies();
     const loadout = new RunLoadout();
-    const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics });
+    const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks });
+    const grantChallengeKit = () => {
+        if (!challenge)
+            return;
+        inventory.acquire(challenge.starterRelic, health);
+        supplies.collect('bomb', challenge.bombs);
+    };
+    grantChallengeKit();
     let hoardUnsealed = false;
     const revealedSecrets = new Set();
     const roomProps = new Map();
@@ -110,7 +122,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let attempt = seeds ? newAttempt() : '';
     let pendingRestore = seeds?.saved;
     let restoringRun = false;
-    let floor = seeds && createFloorGraph(seeds.initial);
+    let floor = seeds && createFloorGraph(seeds.initial, 1, challengeId);
     let floorRoom = floor?.rooms[floor.start];
     if (floor)
         visited.add(floor.start);
@@ -186,6 +198,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const woundInk = new WoundInk();
     const motionTrails = new MotionTrails();
     const score = document.querySelector('[data-combat-score]');
+    const createTrial = (roomWorld) => new EmberTrial(roomWorld, actor, combat?.targets ?? [], !challenge?.shrineLocked);
     function attachCombat(nextWorld) {
         combat = new SoulboltCombat(nextWorld, actor, mode === 'practice');
         combat.setProfile(inventory.profile());
@@ -322,7 +335,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('floorSeed', floor.seed);
             setCanvasData('floorRoom', floorRoom.id);
             setCanvasData('floorNumber', String(floor.number));
-            updateText(floorNumberLabel, `FLOOR ${floor.number}/${CAMPAIGN_FLOORS}`);
+            setCanvasData('challenge', challengeId ?? '');
+            updateText(floorNumberLabel, challenge ? 'CHALLENGE' : `FLOOR ${floor.number}/${floorTotal}`);
             setCanvasData('bossId', floorRoom.boss ?? '');
             setCanvasData('secretRevealed', String(revealedSecrets.size));
             setCanvasData('propHp', String(chamberProp?.hp ?? 0));
@@ -504,7 +518,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const movement = combat?.getMovementWorld() || world;
         if (!isPositionFree(movement, actor))
             actor = safeSpawn(movement, actor);
-        trial = mode === 'practice' ? new EmberTrial(world, actor, combat?.targets || []) : undefined;
+        trial = mode === 'practice' ? createTrial(world) : undefined;
         if (previous && trial)
             trial.restoreState(previous);
         if (pendingRestore) {
@@ -651,7 +665,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function floorDoorLabel(direction) {
         const target = floorRoom.doors[direction];
         if (!target)
-            return floor.number < CAMPAIGN_FLOORS ? 'STAIR' : 'EXIT';
+            return floor.number < floorTotal ? 'STAIR' : 'EXIT';
         const destination = floor.rooms[target];
         if (destination.kind === 'treasure')
             return 'HOARD';
@@ -873,7 +887,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             window.dispatchEvent(new Event('runegrave:checkpoint'));
     }
     function finishFloor() {
-        if (!floor || floor.number >= CAMPAIGN_FLOORS) {
+        if (!floor || floor.number >= floorTotal) {
             finishTrial();
             return;
         }
@@ -889,7 +903,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         enterFloorRoom(floor.rooms[floor.start], 'east');
         const landing = combat?.getMovementWorld() ?? world;
         actor = safeSpawn(landing);
-        trial = new EmberTrial(world, actor, combat?.targets ?? []);
+        trial = createTrial(world);
         updateText(pickupInfo, `ENTERED · ${FLOOR_TITLES[floor.number - 1].toUpperCase()}`);
         emitState();
         checkpoint();
@@ -901,6 +915,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         firing = false;
         if (floorRoom?.boss)
             updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
+        if (challenge)
+            updateText(document.querySelector('#clear-summary'), `${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
         if (completeOverlay)
             completeOverlay.hidden = false;
         emitState();
@@ -1366,10 +1382,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited] });
+            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited], challenge: challengeId,
+            challengeUnlocks: [...challengeUnlocks] });
     }
     function applyRun(snapshot) {
-        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1);
+        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, challengeId);
         const room = floor.rooms[snapshot.room];
         attempt = snapshot.attempt;
         dead = false;
@@ -1381,10 +1398,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         character = snapshot.character ?? 'wayfarer';
         archetype = CHARACTER_CATALOG[character];
         veteran = snapshot.veteran ?? false;
+        challengeUnlocks = snapshot.challengeUnlocks ?? [];
         donated = snapshot.donated ?? 0;
         tactics = new CharacterTactics(archetype.ability);
         tactics.restore(snapshot.tactics);
-        health = new MortalHearts(archetype.hearts);
+        health = new MortalHearts(challenge?.hearts ?? archetype.hearts);
         health.restore(snapshot.health);
         inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
         inventory.restore(snapshot.inventory);
@@ -1422,7 +1440,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (room.kind === 'start') {
             actor = safeSpawn(combat?.getMovementWorld() ?? currentWorld, actor);
-            trial = new EmberTrial(currentWorld, actor, combat?.targets ?? []);
+            trial = createTrial(currentWorld);
             if (snapshot.trial)
                 trial.restoreState(snapshot.trial);
         }
@@ -1450,7 +1468,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         render(lastTime);
     }
     function restoreRun(snapshot) {
-        if (!floor)
+        if (!floor || snapshot.challenge !== challengeId)
             return false;
         if (!metrics || !world) {
             pendingRestore = snapshot;
@@ -1543,6 +1561,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             hoardUnsealed = false;
             bomb = undefined;
             magicPulse = undefined;
+            grantChallengeKit();
             donated = 0;
             revealedSecrets.clear();
             roomProps.clear();
@@ -1553,7 +1572,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             if (seeds) {
                 attempt = newAttempt();
                 veteran = seeds.hasCampaignVictory?.() ?? false;
-                floor = createFloorGraph(seeds.next());
+                challengeUnlocks = seeds.completedChallenges?.() ?? [];
+                floor = createFloorGraph(seeds.next(), 1, challengeId);
                 visited.clear();
                 visited.add(floor.start);
                 floorRoom = floor.rooms[floor.start];
@@ -1575,7 +1595,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             firing = false;
             attachCombat(world);
             actor = safeSpawn(combat?.getMovementWorld() || world, actor);
-            trial = new EmberTrial(world, actor, combat?.targets || []);
+            trial = createTrial(world);
             if (deathOverlay)
                 deathOverlay.hidden = true;
             if (completeOverlay)

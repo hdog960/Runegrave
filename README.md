@@ -1,3 +1,7 @@
+## v0.28.0 candidate — Wave challenges
+
+Open **Wave Challenges** in the pause menu. Each trial has a fixed starting loadout, three waves, and a guardian. A victory unlocks a relic for future descents. Challenge progress saves separately from the campaign.
+
 ## v0.27.0 candidate — Relic-set transformations
 
 Three relics from a matching set awaken a form. The Child of Muspelheim leaves a burning wake while moving through combat. Valkyrie’s Ascension lifts you above low stones and ember pads.

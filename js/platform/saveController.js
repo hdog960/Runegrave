@@ -1,8 +1,10 @@
 import { availableCharacters } from '../content/characters.js';
+import { isChallenge } from '../content/challenges.js';
 import { parseRunSnapshot, record } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, SaveConflictError, writeRun } from './runSaves.js';
 const MAX_EXPORT_BYTES = 1_000_000;
 const unlockedFrom = (progress) => availableCharacters(progress.victories ?? {}, progress.victoryCharacters);
+const challengesFrom = (progress) => Object.keys(progress.challengeVictories ?? {}).filter(isChallenge);
 const saveText = (text) => {
     const element = document.querySelector('[data-save-status]');
     if (element)
@@ -11,11 +13,12 @@ const saveText = (text) => {
 export function decodeRunBackup(value) {
     return record(value) && value.schema === RUN_SAVE_SCHEMA ? parseRunSnapshot(value.run) : undefined;
 }
-export async function startRunSaves(seed, requested = 'wayfarer') {
+export async function startRunSaves(seed, requested = 'wayfarer', challenge) {
     const panel = document.querySelector('#run-save-panel');
     if (panel)
         panel.hidden = false;
     let unlocked = availableCharacters({});
+    let challenges = [];
     let character = unlocked.includes(requested) ? requested : 'wayfarer';
     let slot = runSlot(seed);
     let db;
@@ -28,16 +31,17 @@ export async function startRunSaves(seed, requested = 'wayfarer') {
         db = await openRunDatabase();
         const starting = await readRun(db, slot);
         unlocked = unlockedFrom(starting.progress);
+        challenges = challengesFrom(starting.progress);
         character = unlocked.includes(requested) ? requested : 'wayfarer';
-        slot = runSlot(seed, character);
-        const { run, progress } = character === 'wayfarer' ? starting : await readRun(db, slot);
+        slot = runSlot(seed, character, challenge);
+        const { run, progress } = character === 'wayfarer' && !challenge ? starting : await readRun(db, slot);
         progressCount = Object.keys(progress.victories ?? {}).length;
         if (run) {
             revision = Number.isSafeInteger(run.revision) && run.revision >= 1 ? run.revision : 0;
             if (run.schema === RUN_SAVE_SCHEMA) {
                 const matching = (value) => {
                     const snapshot = parseRunSnapshot(value);
-                    return snapshot && (snapshot.character ?? 'wayfarer') === character ? snapshot : undefined;
+                    return snapshot && (snapshot.character ?? 'wayfarer') === character && snapshot.challenge === challenge ? snapshot : undefined;
                 };
                 restore = matching(run.current);
                 if (!restore) {
@@ -88,7 +92,9 @@ export async function startRunSaves(seed, requested = 'wayfarer') {
                         if (wins)
                             wins.textContent = `${Object.keys(progress.victories ?? {}).length} ROOTVAULT CLEARS RECORDED`;
                         unlocked = unlockedFrom(progress);
+                        challenges = challengesFrom(progress);
                         window.dispatchEvent(new CustomEvent('runegrave:characters-unlocked', { detail: unlocked }));
+                        window.dispatchEvent(new CustomEvent('runegrave:challenges-completed', { detail: challenges }));
                     }).catch(() => { });
                 }
                 return true;
@@ -132,7 +138,8 @@ export async function startRunSaves(seed, requested = 'wayfarer') {
                 if (file.size > MAX_EXPORT_BYTES)
                     throw new Error('File is too large');
                 const snapshot = decodeRunBackup(JSON.parse(await file.text()));
-                if (!snapshot || seed && snapshot.seed !== seed || (snapshot.character ?? 'wayfarer') !== character)
+                if (!snapshot || seed && snapshot.seed !== seed || (snapshot.character ?? 'wayfarer') !== character ||
+                    snapshot.challenge !== challenge)
                     throw new Error('Invalid run or a different replay seed');
                 await save();
                 if (!controls?.restore(snapshot))
@@ -151,7 +158,8 @@ export async function startRunSaves(seed, requested = 'wayfarer') {
         window.addEventListener('runegrave:checkpoint', () => void save());
         void save();
     }
-    return { restore, bind, character, unlocked, hasCampaignVictory: () => unlocked.includes('brynja'), saveBeforeSwitch: () => save(),
+    return { restore, bind, character, unlocked, hasCampaignVictory: () => unlocked.includes('brynja'), completedChallenges: () => challenges,
+        saveBeforeSwitch: () => save(),
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {
             if (await save() || exported && JSON.stringify(controls?.snapshot()) === exported)

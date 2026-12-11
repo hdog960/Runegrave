@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
 arguments.add_argument('--seed', default='first-descent')
+arguments.add_argument('--challenge')
 arguments.add_argument('--require-elemental',action='store_true')
 arguments.add_argument('--require-projectile',action='store_true')
 arguments.add_argument('--require-forms',action='store_true')
@@ -252,16 +253,20 @@ try:
         start=datetime.now(timezone.utc)
         page.clock.install(time=start)
         page.clock.pause_at(start+timedelta(seconds=1))
-        url=f"http://127.0.0.1:{server.server_port}/?{urlencode({'seed':SEED})}"
+        route_params={'challenge':options.challenge} if options.challenge else {'seed':SEED}
+        url=f"http://127.0.0.1:{server.server_port}/?{urlencode(route_params)}"
         page.goto(url)
         page.locator('#guide-start-btn').click()
-        page.evaluate('''async seed => {
+        if options.challenge:
+            page.wait_for_function('''id=>document.querySelector('#gameplay-canvas').dataset.challenge===id''',arg=options.challenge)
+            SEED=page.locator('#gameplay-canvas').get_attribute('data-floor-seed')
+        page.evaluate('''async ([seed,challenge]) => {
           const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js'
           ].map(path=>import(path)));
-          const floors=[undefined,graph.createFloorGraph(seed),graph.createFloorGraph(seed,2)];
+          const floors=[undefined,graph.createFloorGraph(seed,1,challenge||undefined),challenge?undefined:graph.createFloorGraph(seed,2)];
           const placedDoors=new Map();
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
             rooms(state){return floors[state.floorNumber].rooms;},
@@ -284,11 +289,39 @@ try:
               const base=window.floorTools.baseWorld(state);
               return state.transformations?.includes('valkyrie')?forms.airborneWorld(base):base;
             }};
-        }''',SEED)
-        graph=page.evaluate('(seed)=>window.floorTools.createFloorGraph(seed)',SEED)
+        }''',[SEED,options.challenge])
+        graph=page.evaluate('([seed,challenge])=>window.floorTools.createFloorGraph(seed,1,challenge||undefined)',[SEED,options.challenge])
         room=graph['rooms'][graph['start']]
         assert state(page)['id']==room['id']
         door(page,room['forward'])
+        if options.challenge:
+            room=graph['rooms'][state(page)['id']]
+            assert len(room['encounter']['waves'])==3
+            fight(page)
+            assert state(page)['encounter']['wave']==3
+            for kind in ('heart','relic','silver','spirit','cursed','bone','bomb'):
+                loot(page,kind)
+            door(page,room['forward'])
+            room=graph['rooms'][graph['boss']]
+            assert state(page)['encounter']['bossId']==room['boss']
+            fight(page)
+            door(page,'south' if 'north' in room['doors'] else 'north')
+            assert page.locator('#trial-clear-overlay').is_visible()
+            assert 'Unlocked' in page.locator('#clear-summary').inner_text()
+            page.wait_for_function('''([seed,challenge]) => (async () => {
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{
+                const {run,progress}=await readRun(db,runSlot(seed,'wayfarer',challenge));
+                const campaign=await readRun(db,runSlot(seed));
+                return run?.current?.outcome==='complete'&&progress.challengeVictories?.[challenge]===run.current.attempt
+                  &&!Object.keys(progress.victories).length&&!campaign.run;
+              }finally{db.close();}
+            })()''',arg=[SEED,options.challenge])
+            assert not errors,errors
+            print(f'Cleared all three waves and guardian in {options.challenge}, unlocking its permanent relic.',flush=True)
+            browser.close()
+            raise SystemExit(0)
         thunder_used=False
         for depth in range(1,9):
             current=state(page)

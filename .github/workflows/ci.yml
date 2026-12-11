@@ -35,6 +35,7 @@ jobs:
         timeout-minutes: 7
       - run: python scripts/v00947_browser_audit.py && python scripts/v00948_practice_browser_audit.py
       - run: python scripts/v010_browser_audit.py && python scripts/play_seeded_floor.py
+      - run: python scripts/play_seeded_floor.py --challenge ember-watch
       - uses: actions/upload-artifact@v4
         if: always()
         with:

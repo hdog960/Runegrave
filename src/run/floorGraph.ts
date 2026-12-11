@@ -8,6 +8,8 @@ import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
 import { campaignFloorSeed } from './campaign.js';
 import { selectFloorCondition, type FloorConditionId } from './floorConditions.js';
+import { challengeDefinition, type ChallengeId } from '../content/challenges.js';
+import { createChallengeFloor } from './challengeFloor.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
@@ -41,6 +43,7 @@ export type FloorGraph = Readonly<{
   seed: string;
   number: number;
   condition:FloorConditionId;
+  challenge?:ChallengeId;
   start: string;
   boss: string;
   rooms: Readonly<Record<string, FloorRoom>>;
@@ -69,8 +72,12 @@ function shuffle<T>(values: readonly T[], rng: SeededRng): T[] {
   return result;
 }
 
-export function createFloorGraph(seed: string,number=1): FloorGraph {
+export function createFloorGraph(seed: string,number=1,challenge?:ChallengeId): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
+  if(challenge){
+    if(number!==1||seed!==challengeDefinition(challenge).seed)throw new RangeError('Invalid challenge floor');
+    return createChallengeFloor(challenge);
+  }
   const floorSeed=campaignFloorSeed(seed,number);
   const layout = rngStream(floorSeed, 'descent:layout');
   const encounters = [...(number===1?FIRST_SOUL_ROOMS:ASHEN_ENCOUNTERS)];

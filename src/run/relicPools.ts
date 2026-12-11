@@ -1,9 +1,11 @@
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicId, type RelicSource } from '../content/relicRegistry.js';
 import type { CharacterId } from '../content/characters.js';
+import type { ChallengeId } from '../content/challenges.js';
 import type { SeededRng } from '../core/rng.js';
 import { pickWeighted } from './encounterSelection.js';
 
-export type RelicEligibility = Readonly<{floor:number;character:CharacterId;veteran:boolean;owned:readonly RelicId[]}>;
+export type RelicEligibility = Readonly<{floor:number;character:CharacterId;veteran:boolean;owned:readonly RelicId[];
+  challenges?:readonly ChallengeId[]}>;
 export const RELIC_SOURCE_LABELS:Readonly<Record<RelicSource,string>>={
   treasure:'HOARD',boss:'GUARDIAN',shop:'MERCHANT',secret:'SECRET CACHE',divine:'DIVINE SHRINE',covenant:'COVENANT',specialty:'RANK TROPHY'
 };
@@ -20,7 +22,8 @@ export function eligibleRelics(source:RelicSource,context:RelicEligibility):Reli
     if(owned.has(relic.id))return false;
     const rule=relic.eligibility;
     return !rule||context.floor>=(rule.minFloor??1)&&(!rule.character||rule.character===context.character)&&
-      (!rule.veteran||context.veteran)&&(!rule.exclusiveGroup||!groups.has(rule.exclusiveGroup));
+      (!rule.veteran||context.veteran)&&(!rule.exclusiveGroup||!groups.has(rule.exclusiveGroup))&&
+      (!rule.challenge||context.challenges?.includes(rule.challenge)===true);
   });
 }
 

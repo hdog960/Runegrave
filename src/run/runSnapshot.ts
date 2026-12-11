@@ -1,5 +1,6 @@
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
+import { CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { FOCUS_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY, type RelicSource } from '../content/relicRegistry.js';
@@ -30,6 +31,7 @@ export type RunSnapshot = Readonly<{
   tactics?:CharacterAbilitySave; aim?:Vec2;
   veteran?:boolean; donated?:number;
   visited?:string[];
+  challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -119,6 +121,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !finite(value.world.x,240,700)||!finite(value.world.y,148,1000)||!finite(value.chamberSeconds,0,100_000)||
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
     if(value.character!==undefined&&!isCharacter(value.character))return;
+    if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
+    if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
+      new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
     if(value.donated!==undefined&&(!whole(value.donated,0,DONATION_LIMIT)||value.donated%STATION_TERMS.donation.price!==0))return;
     const ability=CHARACTER_CATALOG[value.character??'wayfarer'].ability;
@@ -131,7 +136,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1,CAMPAIGN_FLOORS))return;
-    const floor=createFloorGraph(value.seed,floorNumber);
+    const floor=createFloorGraph(value.seed,floorNumber,value.challenge);
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);

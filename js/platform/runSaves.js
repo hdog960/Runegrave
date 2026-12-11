@@ -7,7 +7,9 @@ export const EMPTY_PROGRESS = { victories: {} };
 export class SaveConflictError extends Error {
     constructor() { super('Another tab updated this run'); this.name = 'SaveConflictError'; }
 }
-export function runSlot(seed, character = 'wayfarer') {
+export function runSlot(seed, character = 'wayfarer', challenge) {
+    if (challenge)
+        return `challenge:${challenge}:${character}`;
     const key = seed ? `seed:${seed}` : 'main';
     return character === 'wayfarer' ? key : `hero:${character}:${key}`;
 }
@@ -69,9 +71,16 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                 const existing = profiles.get(PROFILE_KEY);
                 existing.onsuccess = () => {
                     const profile = existing.result ?? EMPTY_PROGRESS;
+                    const challenge = snapshot.challenge;
+                    if (challenge) {
+                        if (!profile.challengeVictories?.[challenge])
+                            profiles.put({ ...profile,
+                                challengeVictories: { ...profile.challengeVictories, [challenge]: snapshot.attempt } }, PROFILE_KEY);
+                        return;
+                    }
                     const victories = profile.victories && typeof profile.victories === 'object' ? profile.victories : {};
                     if (!Object.hasOwn(victories, snapshot.attempt)) {
-                        profiles.put({ victories: { ...victories, [snapshot.attempt]: snapshot.boss },
+                        profiles.put({ ...profile, victories: { ...victories, [snapshot.attempt]: snapshot.boss },
                             victoryCharacters: { ...profile.victoryCharacters, [snapshot.attempt]: snapshot.character ?? 'wayfarer' } }, PROFILE_KEY);
                     }
                 };

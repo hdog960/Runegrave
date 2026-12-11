@@ -1,3 +1,7 @@
+## v0.28.0 — Five arena challenges
+
+Ember Watch, Rime Hunt, Iron Fate, Woven Dark, and The Last Vow each have three waves and a guardian. Their five permanent relic rewards bring the total to 79.
+
 ## v0.27.0 — Two playable transformations
 
 Child of Muspelheim lays a damaging wake, while Valkyrie’s Ascension passes over low stones and active ember pads. Both forms arise from three qualifying relics and have distinct in-world artwork.

@@ -1,4 +1,5 @@
 import type { CharacterId } from '../content/characters.js';
+import type { ChallengeId } from '../content/challenges.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
 
 export const RUN_SAVE_SCHEMA=2;
@@ -9,13 +10,15 @@ const PROFILE_KEY='local';
 
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
-  victoryCharacters?:Readonly<Record<string,CharacterId>>}>;
+  victoryCharacters?:Readonly<Record<string,CharacterId>>;
+  challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>}>;
 export const EMPTY_PROGRESS:PermanentProgress={victories:{}};
 export class SaveConflictError extends Error {
   constructor(){super('Another tab updated this run');this.name='SaveConflictError';}
 }
 
-export function runSlot(seed:string|undefined,character:CharacterId='wayfarer'):string {
+export function runSlot(seed:string|undefined,character:CharacterId='wayfarer',challenge?:ChallengeId):string {
+  if(challenge)return `challenge:${challenge}:${character}`;
   const key=seed?`seed:${seed}`:'main';
   return character==='wayfarer'?key:`hero:${character}:${key}`;
 }
@@ -70,9 +73,15 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
         const existing=profiles.get(PROFILE_KEY);
         existing.onsuccess=()=>{
           const profile:PermanentProgress=existing.result??EMPTY_PROGRESS;
+          const challenge=snapshot.challenge;
+          if(challenge){
+            if(!profile.challengeVictories?.[challenge])profiles.put({...profile,
+              challengeVictories:{...profile.challengeVictories,[challenge]:snapshot.attempt}},PROFILE_KEY);
+            return;
+          }
           const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
           if(!Object.hasOwn(victories,snapshot.attempt)){
-            profiles.put({victories:{...victories,[snapshot.attempt]:snapshot.boss},
+            profiles.put({...profile,victories:{...victories,[snapshot.attempt]:snapshot.boss},
               victoryCharacters:{...profile.victoryCharacters,[snapshot.attempt]:snapshot.character??'wayfarer'}},PROFILE_KEY);
           }
         };

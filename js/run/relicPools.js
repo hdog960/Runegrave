@@ -15,7 +15,8 @@ export function eligibleRelics(source, context) {
             return false;
         const rule = relic.eligibility;
         return !rule || context.floor >= (rule.minFloor ?? 1) && (!rule.character || rule.character === context.character) &&
-            (!rule.veteran || context.veteran) && (!rule.exclusiveGroup || !groups.has(rule.exclusiveGroup));
+            (!rule.veteran || context.veteran) && (!rule.exclusiveGroup || !groups.has(rule.exclusiveGroup)) &&
+            (!rule.challenge || context.challenges?.includes(rule.challenge) === true);
     });
 }
 export function drawRelicFromPool(source, context, rng) {

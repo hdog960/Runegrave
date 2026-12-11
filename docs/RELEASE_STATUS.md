@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.28.0 — Wave challenges and permanent relics
+
+Five arena challenges are available from the pause menu. Each has three authored waves, a guardian, a fixed starting loadout, and a distinct risk. A clear unlocks its relic for future campaigns and records the result in a separate challenge profile.
+
 ## v0.27.0 — Relic-set transformations
 
 Three relics tagged for a form unlock its silhouette and behavior for the rest of the run. Child of Muspelheim leaves embers that burn pursuers. Valkyrie’s Ascension lets the hero fly over low stones and ember pads. Both forms can be active together.

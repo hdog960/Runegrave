@@ -29,12 +29,14 @@ function findSpot(world, preferred, radius, avoid) {
     throw new Error('No fair room placement for Ember Trial health objects');
 }
 export class EmberTrial {
+    healing;
     pads;
     shrine;
     seconds = 0;
     contacts = 0;
     healEvents = 0;
-    constructor(world, hero, targets) {
+    constructor(world, hero, targets, healing = true) {
+        this.healing = healing;
         const avoid = [{ ...hero, radius: HERO_RADIUS + 5 }, ...targets.filter(t => t.alive).map(t => ({ x: t.x, y: t.y, radius: t.radius }))];
         const centerY = world.minY + (world.maxY - world.minY) * .55;
         this.pads = [
@@ -48,7 +50,7 @@ export class EmberTrial {
             avoid.push({ ...p, radius: pad.radius });
         }
         const shrineSpot = findSpot(world, { x: world.width * .5, y: world.maxY - 12 }, 9, avoid);
-        this.shrine = { ...shrineSpot, radius: 9, ready: true, cooldown: 0 };
+        this.shrine = { ...shrineSpot, radius: 9, ready: healing, cooldown: 0 };
         this.recompute();
     }
     recompute() {
@@ -63,7 +65,7 @@ export class EmberTrial {
         this.seconds = v.seconds;
         this.contacts = v.contacts;
         this.healEvents = v.healEvents;
-        this.shrine.ready = v.ready;
+        this.shrine.ready = this.healing && v.ready;
         this.shrine.cooldown = v.cooldown;
         this.recompute();
     }
@@ -75,7 +77,7 @@ export class EmberTrial {
             return { damage: null, healed: 0, source: null };
         this.seconds += dt;
         this.recompute();
-        if (!this.shrine.ready) {
+        if (this.healing && !this.shrine.ready) {
             this.shrine.cooldown = Math.max(0, this.shrine.cooldown - dt);
             if (this.shrine.cooldown === 0)
                 this.shrine.ready = true;

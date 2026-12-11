@@ -7,21 +7,25 @@ import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { readFloorSeed } from './run/floorGraph.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from './content/characters.js';
+import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
 import { PLANNED_REALMS } from './content/realmCatalog.js';
 
 const parameters=new URLSearchParams(window.location.search);
 const firstSoul=parameters.get('mode')==='first-soul';
-const explicitSeed=readFloorSeed(parameters);
+const chosenChallenge=parameters.get('challenge');
+const challengeId=!firstSoul&&isChallenge(chosenChallenge)?chosenChallenge:undefined;
+const challenge=challengeId?challengeDefinition(challengeId):undefined;
+const explicitSeed=challenge?.seed??readFloorSeed(parameters);
 const selected=parameters.get('character');
 const requested=isCharacter(selected)?selected:'wayfarer';
 const newSeed=()=>explicitSeed??crypto.getRandomValues(new Uint32Array(2)).join('-');
 const version=document.querySelector<HTMLElement>('[data-release]');
-if(version)version.textContent=`${APP_VERSION} · ${firstSoul?'FIRST SOUL':'SEEDED FLOOR'}`;
+if(version)version.textContent=`${APP_VERSION} · ${firstSoul?'FIRST SOUL':challenge?'CHALLENGE':'SEEDED FLOOR'}`;
 if(!firstSoul)document.documentElement.dataset.descent='seeded';
 const modeLink=document.querySelector<HTMLAnchorElement>('#run-mode-link');
 if(modeLink){
-  modeLink.href=firstSoul?'./':'?mode=first-soul';
-  modeLink.textContent=firstSoul?'PLAY SEEDED FLOOR':'PLAY FIRST SOUL';
+  modeLink.href=firstSoul||challenge?'./':'?mode=first-soul';
+  modeLink.textContent=firstSoul||challenge?'PLAY CAMPAIGN':'PLAY FIRST SOUL';
 }
 const modeText:Record<string,string>={
   '#guide-intro':'Descend through Rootvault and the Ashen Vault. Defeat each guardian to reach the stairs or complete the descent.',
@@ -34,7 +38,8 @@ const modeText:Record<string,string>={
 };
 if(!firstSoul)for(const [selector,content] of Object.entries(modeText)){
   const element=document.querySelector<HTMLElement>(selector);
-  if(element)element.textContent=content;
+  if(element)element.textContent=challenge&&selector==='#guide-intro'?`${challenge.name} · ${challenge.risk}`:
+    challenge&&selector==='#clear-heading'?'CHALLENGE CLEARED':content;
 }
 const canvas=document.querySelector<HTMLCanvasElement>('#gameplay-canvas');
 if(!canvas)throw new Error('Missing center-only game canvas');
@@ -43,7 +48,8 @@ const controls=new TwinStickControls(paused=>stage?.setPaused(paused));
 function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
     initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,
-    onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory
+    onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,
+    completedChallenges:session?.completedChallenges
   });
   installFirstRunGuide(controls,!session?.restore);
   installRelicDiscovery(controls);
@@ -53,7 +59,8 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     if(chooser)chooser.hidden=false;
     const link=(id:CharacterId)=>{
       const params=new URLSearchParams();
-      if(explicitSeed)params.set('seed',explicitSeed);
+      if(challengeId)params.set('challenge',challengeId);
+      else if(explicitSeed)params.set('seed',explicitSeed);
       if(id!=='wayfarer')params.set('character',id);
       return params.size?`?${params}`:'./';
     };
@@ -73,13 +80,37 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     };
     updateCharacters(session.unlocked);
     window.addEventListener('runegrave:characters-unlocked',event=>updateCharacters((event as CustomEvent<CharacterId[]>).detail));
-    document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>{
+    const preserveRun=(option:HTMLAnchorElement)=>{
       option.addEventListener('click',event=>{
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
         void session.saveBeforeSwitch().then(()=>window.location.assign(option.href));
       });
-    });
+    };
+    document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(preserveRun);
+    const challengePanel=document.querySelector<HTMLDetailsElement>('#challenge-panel');
+    const challengeList=document.querySelector<HTMLOListElement>('#challenge-entries');
+    if(challengePanel&&challengeList){
+      challengePanel.hidden=false;
+      const renderChallenges=()=>{
+        const completed=new Set(session.completedChallenges());
+        challengeList.replaceChildren(...CHALLENGE_IDS.map(id=>{
+          const trial=challengeDefinition(id);
+          const entry=document.createElement('li'),option=document.createElement('a');
+          const params=new URLSearchParams({challenge:id});
+          if(session.character!=='wayfarer')params.set('character',session.character);
+          option.href=`?${params}`;option.className='character-link';
+          option.textContent=`${trial.name}${completed.has(id)?' · CLEARED':''}`;
+          if(id===challengeId)option.setAttribute('aria-current','true');
+          const details=document.createElement('p');details.textContent=`${trial.risk} Clearing unlocks ${trial.reward}.`;
+          preserveRun(option);
+          entry.append(option,details);
+          return entry;
+        }));
+      };
+      renderChallenges();
+      window.addEventListener('runegrave:challenges-completed',renderChallenges);
+    }
   }
   session?.bind({snapshot:running.saveRun,restore:snapshot=>{
     if(!running.restoreRun(snapshot))return false;
@@ -91,7 +122,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   void preparePwa(session?.beforeUpdate);
 }
 if(firstSoul)begin();
-else void startRunSaves(explicitSeed,requested).then(begin);
+else void startRunSaves(explicitSeed,requested,challengeId).then(begin);
 document.querySelector<HTMLButtonElement>('#active-relic-btn')?.addEventListener('click',()=>stage?.activateRelic());
 document.querySelector<HTMLButtonElement>('#consume-item-btn')?.addEventListener('click',()=>stage?.consumeHeld());
 document.querySelector<HTMLButtonElement>('#rune-bomb-btn')?.addEventListener('click',()=>stage?.plantBomb());

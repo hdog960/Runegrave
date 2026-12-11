@@ -7,6 +7,8 @@ import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import { campaignFloorSeed } from './campaign.js';
 import { selectFloorCondition } from './floorConditions.js';
+import { challengeDefinition } from '../content/challenges.js';
+import { createChallengeFloor } from './challengeFloor.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
@@ -28,9 +30,14 @@ function shuffle(values, rng) {
     }
     return result;
 }
-export function createFloorGraph(seed, number = 1) {
+export function createFloorGraph(seed, number = 1, challenge) {
     if (!seed.trim() || seed.length > MAX_SEED_LENGTH)
         throw new RangeError('Expected a seed of 1–160 characters');
+    if (challenge) {
+        if (number !== 1 || seed !== challengeDefinition(challenge).seed)
+            throw new RangeError('Invalid challenge floor');
+        return createChallengeFloor(challenge);
+    }
     const floorSeed = campaignFloorSeed(seed, number);
     const layout = rngStream(floorSeed, 'descent:layout');
     const encounters = [...(number === 1 ? FIRST_SOUL_ROOMS : ASHEN_ENCOUNTERS)];

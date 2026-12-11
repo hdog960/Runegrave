@@ -7,6 +7,8 @@ import { ELEMENT_RULES, isElement } from '../combat/elements.js';
 import { PROJECTILE_LIMITS, isProjectileRule } from '../combat/projectileRules.js';
 import { PROJECTILE_RELICS } from './projectileRelics.js';
 import { FORM_TAGS, isTransformation } from './transformations.js';
+import { isChallenge } from './challenges.js';
+import { CHALLENGE_RELICS } from './challengeRelics.js';
 export const RELIC_ART_IDS = ['wyrd-fang', 'skald-drum', 'storm-feather', 'hugin-lens', 'ash-anchor', 'shieldroot', 'eir-thread', 'raven-hoard'];
 const FIRST_FLOOR_POOLS = ['first-soul', 'rootvault', 'hoard'];
 export const RELIC_SOURCES = ['treasure', 'boss', 'shop', 'secret', 'divine', 'covenant', 'specialty'];
@@ -54,6 +56,7 @@ export function createRelicRegistry(definitions, actives = []) {
         }
         if (eligibility && ((eligibility.minFloor !== undefined && (!Number.isInteger(eligibility.minFloor) || eligibility.minFloor < 1 || eligibility.minFloor > 10)) ||
             (eligibility.character !== undefined && !isCharacter(eligibility.character)) ||
+            (eligibility.challenge !== undefined && !isChallenge(eligibility.challenge)) ||
             (eligibility.veteran !== undefined && typeof eligibility.veteran !== 'boolean') ||
             (eligibility.exclusiveGroup !== undefined && !/^[a-z][a-z0-9-]+$/.test(eligibility.exclusiveGroup)))) {
             throw new Error(`Invalid eligibility for relic ${id}`);
@@ -127,7 +130,8 @@ const PASSIVE_RELICS = [
     ...ASHEN_RELICS,
     ...SOURCE_RELICS,
     ...ELEMENTAL_RELICS,
-    ...PROJECTILE_RELICS
+    ...PROJECTILE_RELICS,
+    ...CHALLENGE_RELICS
 ];
 export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic => ({ ...relic, forms: FORM_TAGS[relic.id] })), [
     { id: 'ward-knot', name: 'Ward Knot', rune: 'ᛉ', description: 'Gain one Spirit Heart', color: '#8dd8d7', cost: 2,

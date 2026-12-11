@@ -40,7 +40,7 @@ export class EmberTrial {
   private seconds=0;
   private contacts=0;
   private healEvents=0;
-  constructor(world:CollisionWorld,hero:Vec2,targets:readonly TrainingTarget[]){
+  constructor(world:CollisionWorld,hero:Vec2,targets:readonly TrainingTarget[],private readonly healing=true){
     const avoid:(Vec2&{radius:number})[]=[{...hero,radius:HERO_RADIUS+5},...targets.filter(t=>t.alive).map(t=>({x:t.x,y:t.y,radius:t.radius}))];
     const centerY=world.minY+(world.maxY-world.minY)*.55;
     this.pads=[
@@ -53,7 +53,7 @@ export class EmberTrial {
       avoid.push({...p,radius:pad.radius});
     }
     const shrineSpot=findSpot(world,{x:world.width*.5,y:world.maxY-12},9,avoid);
-    this.shrine={...shrineSpot,radius:9,ready:true,cooldown:0};
+    this.shrine={...shrineSpot,radius:9,ready:healing,cooldown:0};
     this.recompute();
   }
   private recompute(){
@@ -65,7 +65,7 @@ export class EmberTrial {
   restoreState(v:ReturnType<EmberTrial['exportState']>){
     if(!Number.isFinite(v.seconds)||v.seconds<0)return;
     this.seconds=v.seconds;this.contacts=v.contacts;this.healEvents=v.healEvents;
-    this.shrine.ready=v.ready;this.shrine.cooldown=v.cooldown;this.recompute();
+    this.shrine.ready=this.healing&&v.ready;this.shrine.cooldown=v.cooldown;this.recompute();
   }
   get state(){return {seconds:this.seconds,contacts:this.contacts,healEvents:this.healEvents,shrineReady:this.shrine.ready};}
   step(dt:number,hero:Vec2,health:MortalHearts,airborne=false):TrialResult {
@@ -73,7 +73,7 @@ export class EmberTrial {
     if(health.state.dead)return {damage:null,healed:0,source:null};
     this.seconds+=dt;
     this.recompute();
-    if(!this.shrine.ready){
+    if(this.healing&&!this.shrine.ready){
       this.shrine.cooldown=Math.max(0,this.shrine.cooldown-dt);
       if(this.shrine.cooldown===0)this.shrine.ready=true;
     }
