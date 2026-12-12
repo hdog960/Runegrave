@@ -2,15 +2,16 @@ import { ZERO, normalizeStick, combineDirections, clampVector, stickDirectionGly
 
 export type StickRole='move'|'aim';
 export type InputSnapshot=Readonly<{move:Vector2; aim:Vector2; firing:boolean; paused:boolean}>;
-export type ControlPreferences={leftHanded:boolean;padScale:number;padOffset:number;deadZone:number};
+export type ControlPreferences={leftHanded:boolean;padScale:number;padOffset:number;deadZone:number;wideGamepad:boolean};
 type GamepadMenuAction='pause'|'accept'|'back'|'up'|'down'|'left'|'right';
 export const SETTINGS_KEY='runegrave:input:v1';
-const DEFAULTS:ControlPreferences={leftHanded:false,padScale:100,padOffset:0,deadZone:0.15};
+const DEFAULTS:ControlPreferences={leftHanded:false,padScale:100,padOffset:0,deadZone:0.15,wideGamepad:false};
 export function sanitizeSettings(value:unknown):ControlPreferences {
   if(typeof value!=='object'||!value)return {...DEFAULTS};
   const o=value as Partial<ControlPreferences>;
   const clamp=(v:unknown,min:number,max:number,fallback:number)=>typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
-  return {leftHanded:o.leftHanded===true,padScale:clamp(o.padScale,85,110,100),padOffset:clamp(o.padOffset,-9,9,0),deadZone:clamp(o.deadZone,.08,.30,.15)};
+  return {leftHanded:o.leftHanded===true,padScale:clamp(o.padScale,85,110,100),padOffset:clamp(o.padOffset,-9,9,0),
+    deadZone:clamp(o.deadZone,.08,.30,.15),wideGamepad:o.wideGamepad===true};
 }
 function loadSettings():ControlPreferences {try {return sanitizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'));}catch{return {...DEFAULTS};}}
 function saveSettings(p:ControlPreferences):void {try {localStorage.setItem(SETTINGS_KEY,JSON.stringify(p));}catch{/* browser storage may be disabled */}}
@@ -21,6 +22,7 @@ export class TwinStickControls {
   private pointers=new Map<number,{side:'left'|'right';role:StickRole}>();
   private vectors:{move:Vector2;aim:Vector2}={move:ZERO,aim:ZERO};
   private gamepad={move:ZERO,aim:ZERO};
+  private gamepadConnected=false;
   private gamepadSticksReady=false;
   private paused=false;
   private dead=false;
@@ -67,12 +69,15 @@ export class TwinStickControls {
     const scale=get<HTMLInputElement>('#pad-scale');
     const offset=get<HTMLInputElement>('#pad-offset');
     const deadZone=get<HTMLInputElement>('#dead-zone');
+    const wideGamepad=get<HTMLInputElement>('#gamepad-wide');
     mirror.checked=this.prefs.leftHanded;
     scale.value=String(this.prefs.padScale);offset.value=String(this.prefs.padOffset);deadZone.value=String(Math.round(this.prefs.deadZone*100));
+    wideGamepad.checked=this.prefs.wideGamepad;
     this.listen(mirror,'change',()=>this.setPreferences({leftHanded:mirror.checked}));
     this.listen(scale,'input',()=>this.setPreferences({padScale:Number(scale.value)}));
     this.listen(offset,'input',()=>this.setPreferences({padOffset:Number(offset.value)}));
     this.listen(deadZone,'input',()=>this.setPreferences({deadZone:Number(deadZone.value)/100}));
+    this.listen(wideGamepad,'change',()=>this.setPreferences({wideGamepad:wideGamepad.checked}));
     this.applyPreferences(); this.refreshStatus();
   }
   private listen(el:EventTarget,name:string,handler:EventListener) {el.addEventListener(name,handler);this.stopListeners.push(()=>el.removeEventListener(name,handler));}
@@ -163,6 +168,14 @@ export class TwinStickControls {
   get gamepadAvailable():boolean {
     return !this.destroyed&&!document.hidden&&document.hasFocus()&&
       !document.documentElement.hasAttribute('data-camera-limited')&&!!this.pauseButton.getClientRects().length;
+  }
+  setGamepadConnected(connected:boolean){
+    this.gamepadConnected=connected;
+    if(connected&&this.prefs.wideGamepad)this.pauseForInterruption();
+    this.applyGamepadLayout();
+  }
+  private applyGamepadLayout(){
+    document.documentElement.toggleAttribute('data-wide-gamepad',this.gamepadConnected&&this.prefs.wideGamepad);
   }
   setGamepadAxes(axes?:readonly number[]){
     if(!axes){
@@ -286,6 +299,7 @@ export class TwinStickControls {
       pad.style.setProperty('--pad-offset',`${this.prefs.padOffset}px`);
     }
     document.documentElement.dataset.handed=this.prefs.leftHanded?'left':'standard';
+    this.applyGamepadLayout();
   }
   refreshStatus(){
     const s=this.snapshot;

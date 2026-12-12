@@ -22,6 +22,7 @@ export function installStandardGamepad(controls, onAction) {
             index = pad?.index;
             previous = undefined;
             controls.setGamepadAxes();
+            controls.setGamepadConnected(Boolean(pad));
             hints.forEach(hint => { hint.hidden = !pad; });
         }
         if (!pad)

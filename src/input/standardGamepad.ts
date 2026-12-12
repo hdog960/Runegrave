@@ -23,6 +23,7 @@ export function installStandardGamepad(controls:TwinStickControls,onAction:(acti
       index=pad?.index;
       previous=undefined;
       controls.setGamepadAxes();
+      controls.setGamepadConnected(Boolean(pad));
       hints.forEach(hint=>{hint.hidden=!pad;});
     }
     if(!pad)return;

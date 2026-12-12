@@ -1,8 +1,10 @@
-## v0.40.59 development candidate — Frost Crossing
+## v0.40.60 development candidate — Frost Crossing
 
 Clear Niflheim in a side descent to unlock a second stair after the Rootvault guardian. An open Midgard tab picks up the clear even while you are in the guardian chamber. **FROST PASS** takes your current character and build through a glacial chapter before rejoining the Halls of Hel. The chosen route is saved and earns its own Codex mark.
 
 Single-player gamepads with the browser’s standard mapping can move with the left stick and aim and fire with the right. Menu pauses or resumes. D-pad Up and Down browse controls and scroll a focused Saga Codex list. Left and Right adjust focused settings, and the bottom face button selects or uses nearby gear. In campaign combat, the left face button places a bomb, the top activates a relic, and the right uses the held item.
+
+With a gamepad connected, open Pause and enable **Wider Playfield with Gamepad**. The side grips narrow where the camera has enough height, then return to their regular size when the controller disconnects.
 
 ## v0.39.0 candidate — Ten trials
 

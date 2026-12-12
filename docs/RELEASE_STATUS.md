@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.60 — Offer a wider playfield for gamepads
+
+Enable **Wider Playfield with Gamepad** in Pause to narrow the grips and expand the center display. The camera limits expansion on shallow screens, and the regular touch layout returns on disconnect. The preference is saved on the device.
+
 ## v0.40.59 — Scroll Saga Codex entries with the D-pad
 
 Focus the Saga Codex list with the D-pad. Up and Down scroll through its entries until the list reaches an edge. Left and Right move back to the surrounding menu controls.

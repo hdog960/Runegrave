@@ -500,12 +500,18 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(heartLine){const label=`Mortal Hearts ${description}`;if(heartLine.getAttribute('aria-label')!==label)heartLine.setAttribute('aria-label',label);}
   }
   function resize(){
+    const root=document.documentElement;
+    // Reserve enough height for the same camera even when the side grips get narrower.
+    const screenLimit=`${Math.floor(parent!.clientHeight*WIDTH/MIN_CAMERA_HEIGHT)}px`;
+    if(root.style.getPropertyValue('--gamepad-screen-limit')!==screenLimit){
+      root.style.setProperty('--gamepad-screen-limit',screenLimit);
+    }
     const bounds=parent!.getBoundingClientRect();
     const next=bounds.width>=1&&bounds.height>=1
       ?stageMetrics(bounds.width,bounds.height,window.devicePixelRatio||1)
       :undefined;
     const cameraLimited=bounds.width>=1&&(!next||next.cameraHeight<MIN_CAMERA_HEIGHT);
-    document.documentElement.toggleAttribute('data-camera-limited',cameraLimited);
+    root.toggleAttribute('data-camera-limited',cameraLimited);
     if(!next||cameraLimited){
       if(hasViewport){
         hasViewport=false;

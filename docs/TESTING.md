@@ -1,3 +1,8 @@
+## v0.40.60 — Offer a wider playfield for gamepads
+
+- Chromium and WebKit 26.5 enabled the wider layout using the gamepad in the 600 × 320 campaign and 844 × 390 First Soul. Both checked the camera height and separation of the grips, HUD, and canvas at each size and at 1194 × 320.
+- Both engines disconnected the controller, saw the original touch layout, and moved and fired with the restored thumbsticks. Reload preserved the setting and applied it after reconnecting. All 474 Node tests passed. Both browsers preserved two descents through the offline update from v0.40.59 and saved Eira’s next Helheim checkpoint.
+
 ## v0.40.59 — Scroll Saga Codex entries with the D-pad
 
 - Chromium reproduced D-pad Down moving out of the Codex while challenge entries remained below the visible area. At 600 × 320, Chromium and WebKit 26.5 scrolled down and up while the list kept focus. Both engines reached the list’s end and moved to the next control, returned to the category at the top, and left the list with Right.

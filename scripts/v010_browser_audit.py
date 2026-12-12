@@ -275,11 +275,15 @@ def check_standard_gamepad(browser, base):
             guide=page.locator('#guide-start-btn')
             guide.wait_for(state='visible')
             assert page.locator('#guide-overlay [data-gamepad-guide]').is_hidden()
-            page.evaluate("""() => {
-              window.auditPad={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],
-                buttons:Array.from({length:17},(_,index)=>({pressed:index===0}))};
-              window.dispatchEvent(new Event('gamepadconnected'));
-            }""")
+
+            def connect(hold_start=False):
+                page.evaluate("""holdStart => {
+                  window.auditPad={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],
+                    buttons:Array.from({length:17},(_,index)=>({pressed:holdStart&&index===0}))};
+                  window.dispatchEvent(new Event('gamepadconnected'));
+                }""",arg=hold_start)
+
+            connect(hold_start=True)
             page.locator('#guide-overlay [data-gamepad-guide]').wait_for(state='visible')
             assert guide.is_visible(),'The button held during connection skipped the guide.'
 
@@ -365,6 +369,40 @@ def check_standard_gamepad(browser, base):
             original=int(page.locator('#dead-zone').input_value())
             press(15)
             assert int(page.locator('#dead-zone').input_value())==original+2
+            def canvas_width():
+                return canvas.evaluate('canvas=>canvas.getBoundingClientRect().width')
+
+            def check_wide_geometry():
+                assert page.evaluate("""() => {
+                  const canvas=document.querySelector('canvas');
+                  const stage=canvas.getBoundingClientRect();
+                  return +canvas.dataset.cameraHeight>=148&&!document.documentElement.hasAttribute('data-camera-limited')&&
+                    [...document.querySelectorAll('.grip,.rune-key,.rune-socket,[data-hud]')].every(element=>{
+                      const box=element.getBoundingClientRect();
+                      return Math.min(stage.right,box.right)<=Math.max(stage.left,box.left)||
+                        Math.min(stage.bottom,box.bottom)<=Math.max(stage.top,box.top);
+                    });
+                }"""),page.viewport_size
+
+            original_width=canvas_width()
+            press(13)
+            assert focused('#gamepad-wide')
+            assert not page.locator('#gamepad-wide').is_checked()
+            press(0)
+            assert page.locator('#gamepad-wide').is_checked()
+            assert page.evaluate("JSON.parse(localStorage.getItem('runegrave:input:v1')).wideGamepad") is True
+            page.wait_for_function("width=>document.querySelector('canvas').getBoundingClientRect().width>width+10",arg=original_width)
+            check_wide_geometry()
+            page.set_viewport_size({'width':1194,'height':320})
+            page.wait_for_function("""() => {
+              const canvas=document.querySelector('canvas');
+              const {width,height}=canvas.getBoundingClientRect();
+              return width>700&&Math.abs(+canvas.dataset.cameraHeight-420*height/width)<.02;
+            }""")
+            check_wide_geometry()
+            page.set_viewport_size(viewport)
+            page.wait_for_function("width=>document.querySelector('canvas').getBoundingClientRect().width<width+150",arg=original_width)
+            check_wide_geometry()
             if query=='?seed=first-descent':
                 press(13)
                 assert focused('#run-ledger > summary')
@@ -423,6 +461,10 @@ def check_standard_gamepad(browser, base):
             }""")
             page.locator('#pause-overlay').wait_for(state='visible')
             assert page.locator('#gamepad-pause-guide').is_hidden()
+            assert page.locator('#gamepad-wide').is_hidden()
+            assert abs(canvas_width()-original_width)<.1
+            for disc in ('#move-rune-disc','#aim-rune-disc'):
+                assert page.locator(disc).is_visible()
             fallback=position()
             page.locator('#resume-btn').click()
             advance_frames()
@@ -432,9 +474,21 @@ def check_standard_gamepad(browser, base):
                 page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX<x-1",arg=fallback[0])
             finally:
                 page.keyboard.up('a')
+            check_two_thumb_controls(page)
+            page.reload()
+            if query=='?seed=first-descent':
+                check_floor(page)
+            else:
+                page.wait_for_function("document.querySelector('canvas').dataset.room==='practice'")
+            assert abs(canvas_width()-original_width)<.1
+            assert page.locator('#gamepad-wide').is_checked()
+            connect()
+            page.locator('#pause-overlay').wait_for(state='visible')
+            page.wait_for_function("width=>document.querySelector('canvas').getBoundingClientRect().width>width+10",arg=original_width)
+            check_wide_geometry()
         finally:
             context.close()
-    print(f'{engine}: the gamepad drove combat in both modes, adjusted grips, scrolled the Codex, and released safely on disconnect.',flush=True)
+    print(f'{engine}: moved and fired with a gamepad, widened the playfield safely, and restored touch grips on disconnect.',flush=True)
 
 
 def check_motion_preference(browser, base):

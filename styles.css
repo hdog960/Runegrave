@@ -19,6 +19,10 @@
   /* Keep the hidden frame measurable so resizing can restore play. */
   html[data-camera-limited] .handheld{visibility:hidden}
   html[data-camera-limited] .size-warning{display:flex}
+  html[data-wide-gamepad] .handheld{
+    --wide-gamepad-rail:min(max(96px,20%),max(108px,14%,calc((100% - var(--gamepad-screen-limit,0px)) / 2)));
+    grid-template-columns:var(--wide-gamepad-rail) minmax(0,1fr) var(--wide-gamepad-rail);
+  }
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
