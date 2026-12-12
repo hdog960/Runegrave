@@ -1,3 +1,4 @@
+import { LIBRARY_ARENAS, LIBRARY_BIOMES, ROOM_LIBRARY_GENERATION } from './chamberLibrary.js';
 import { FINAL_GUARDIAN_GENERATION } from '../content/finalGuardians.js';
 import { FINAL_REALM_GUARDIANS } from './guardianSources.js';
 import { FINAL_CHAMBERS, FINAL_ENEMY_GENERATION } from './finalChambers.js';
@@ -161,6 +162,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         encounters.push(...UNWRITTEN_CHAMBERS[biome]);
     if (generation >= FINAL_ENEMY_GENERATION && !returning && !thread)
         encounters.push(...FINAL_CHAMBERS[biome]);
+    if (generation >= ROOM_LIBRARY_GENERATION)
+        geometries.push(...LIBRARY_BIOMES[biome]);
     if (expandedHel) {
         encounters.push(...HEL_ECHO_CHAMBERS);
         geometries.push(...HEL_ECHO_GEOMETRY_IDS);
@@ -301,7 +304,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         }
     }
     if (generation >= RARE_ROOM_GENERATION && (chapter === 'rootvault' || chapter === 'ashen-vault' || chapter === 'halls-of-hel')) {
-        const rare = drawRareRoom(floorSeed);
+        const rare = drawRareRoom(floorSeed, generation);
         if (rare) {
             const options = trunk.flatMap(room => EXIT_DIRECTIONS.filter(direction => available(room, direction)).map(direction => ({ room, direction })));
             const discovered = options.filter(({ room }) => room.depth >= 2 && room.depth <= 7);
@@ -349,6 +352,11 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             geometry = 'ring-of-witnesses';
         if (room.kind === 'miniboss')
             geometry = specials.guardian.geometry;
+        if (generation >= ROOM_LIBRARY_GENERATION && (room.kind === 'boss' || room.kind === 'miniboss')) {
+            const arena = rngStream(floorSeed, `library:arena:${room.id}`);
+            if (arena.int(3) === 0)
+                geometry = LIBRARY_ARENAS[arena.int(LIBRARY_ARENAS.length)];
+        }
         if (room.kind === 'gauntlet') {
             geometry = specials.gauntlet.geometry;
             encounter = specials.gauntlet.encounter;

@@ -45,7 +45,7 @@ test('world content counts include the Lower Ferry and arena foes appear in play
   }
 });
 
-test('at least 4,300 actual encounter and layout combinations spawn, clear, and have reachable exits',t=>{
+test('at least 5,000 actual encounter and layout combinations spawn, clear, and have reachable exits',t=>{
   const configurations=new Map();
   const foes=new Set();
   const locations=Object.keys(PLAYABLE_SIDE_REALMS).map(realm=>[1,realm]);
@@ -67,7 +67,7 @@ test('at least 4,300 actual encounter and layout combinations spawn, clear, and 
       if(!configurations.has(key))configurations.set(key,room);
     }
   }
-  assert.ok(configurations.size>=4300,`${configurations.size} distinct playable rooms`);
+  assert.ok(configurations.size>=5000,`${configurations.size} distinct playable rooms`);
   const missing=[...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES),...Object.keys(UNWRITTEN_ENEMIES),...Object.keys(FINAL_ENEMIES)]
     .filter(enemy=>!foes.has(enemy));
   assert.deepEqual(missing,[]);

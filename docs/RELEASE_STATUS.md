@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.85.0 — The Room Library
+
+The expanded chamber library is verified locally. The next milestone fills the challenge roster. Owner review and physical device testing are open.
+
 ## v0.84.0 — The Last Guardians
 
 The 100-guardian catalog is locally verified. The next milestone completes the room configuration library and extends arena and rare-room variety. Physical and owner acceptance checks remain open.

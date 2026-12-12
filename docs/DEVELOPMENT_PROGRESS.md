@@ -150,6 +150,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.82 The Last Relics | Locally verified on the route branch | 750 relics and 110 authored pairs. Both browsers cleared using impact bursts and verified the retained wound rule. 597 tests passed. |
 | v0.83 Enemy roster | Locally verified on the route branch | 250 enemies with 30 added opponents, new attack timings and optional warning sounds. Both browsers verified real inputs and a saved counter. 600 tests passed. |
 | v0.84 Guardian roster | Locally verified on the route branch | 100 encounters. Real browser clears verified Cedar Hinge and the White River Jarl. All 602 tests passed. |
+| v0.85 Room library | Locally verified on the route branch | 26 new layouts, two mechanically distinct rare rooms and 6,514 verified combinations. All 604 tests passed. |
 
 ## Open qualification
 
@@ -161,7 +162,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next technical milestone is v0.85, the room configuration library. Gate C owner review of the mature visuals and controls is open. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next technical milestone is v0.86, the 40 curated challenges. Gate C owner review of the mature visuals and controls is open. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

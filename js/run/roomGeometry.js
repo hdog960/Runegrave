@@ -1,3 +1,4 @@
+import { LIBRARY_VARIANTS } from './chamberLibrary.js';
 import { reachableFloor } from '../enemies/encounters.js';
 import { isPositionFree, makeRootvaultWorld, safeSpawn } from '../physics/world.js';
 const DIMENSIONS = {
@@ -138,7 +139,7 @@ const SERPENT_ARENAS = {
 const REALITY_LOOM = {
     'reality-loom': { shape: 'double', title: 'Reality Loom', weight: 1, fixtures: [[.27, .28, 25, 35], [.71, .28, 25, 35], [.49, .70, 34, 20]], sockets: [] }
 };
-export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA,
+export const ROOM_VARIANTS = { ...LIBRARY_VARIANTS, ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA,
     ...RARE_VARIANTS, ...CHECKPOINT_VARIANTS, ...DEEP_REALM_VARIANTS, ...MUSPEL_VARIANTS, ...MUSPEL_ARENA, ...JOTUN_VARIANTS, ...JOTUN_ARENAS, ...HEL_ECHO_VARIANTS, ...HEL_HIDDEN_ARENAS, ...CELESTIAL_VARIANTS, ...CELESTIAL_SHRINES, ...SERPENT_VARIANTS, ...SERPENT_ARENAS, ...REALITY_LOOM };
 export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
 export const SERPENT_GEOMETRY_IDS = Object.keys(SERPENT_VARIANTS);

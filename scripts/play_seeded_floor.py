@@ -59,7 +59,7 @@ arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swea
 arguments.add_argument('--require-altar',choices=['portal','silver'],help='Pay all three sacrifice costs in a fresh campaign.')
 arguments.add_argument('--require-artifacts',action='store_true',help='Assemble the artifacts and open the Gjöll Archive from a fresh profile.')
 arguments.add_argument('--require-gauntlet',action='store_true',help='Earn entry to the Einherjar Gauntlet and clear it from a fresh profile.')
-arguments.add_argument('--require-rare',choices=['wyrd','reversal','crawlspace','veiled-trader'],help='Discover and complete a seeded rare chamber.')
+arguments.add_argument('--require-rare',choices=['wyrd','reversal','crawlspace','veiled-trader','cistern','taxed-cache'],help='Discover and complete a seeded rare chamber.')
 arguments.add_argument('--require-new-hero',choices=['nott','brokkr','mimir'],help='Earn the hero and prove the starting power or tempering service.')
 arguments.add_argument('--require-runic-form',action='store_true',help='Assemble and reload Brokkr’s Runic Construct after earning his unlock.')
 arguments.add_argument('--require-roster',action='store_true')
@@ -3312,8 +3312,9 @@ def play_rare_chamber(page,seed,kind):
         if room['id']==host:
             break
         door(page,room['forward'])
-    if kind=='crawlspace':
-        assert 'CRAWLSPACE' not in page.locator('[data-run-status]').inner_text()
+    if kind in ('crawlspace','taxed-cache'):
+        label='CRAWLSPACE' if kind=='crawlspace' else 'TAXED CACHE'
+        assert label not in page.locator('[data-run-status]').inner_text()
         door(page,direction,'near')
         before=state(page)['supplies']['bombs']
         page.keyboard.press('b')
@@ -3329,6 +3330,32 @@ def play_rare_chamber(page,seed,kind):
         page.keyboard.press('f')
         assert state(page)['secretRevealed']==1 and state(page)['supplies']['bombs']==before
     door(page,direction)
+    if kind in ('cistern','taxed-cache'):
+        action='cistern-drink' if kind=='cistern' else 'cache-toll'
+        before,after=use_station(page,action)
+        if kind=='cistern':
+            assert after['inventory']['silver']==before['inventory']['silver']-5
+            assert after['protection']['spirit']==before['protection']['spirit']+2
+        else:
+            assert after['inventory']['silver']==before['inventory']['silver']+8
+            assert after['supplies']['keys']==before['supplies']['keys']-1
+            assert after['protection']['cursed']==before['protection']['cursed']+1
+        wait_for_saved_state(page,'the spent rare service','''async ([seed,room,action])=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{const {run}=await readRun(db,runSlot(seed));return run?.current?.room===room&&
+            run.current.currentDrops.some(drop=>drop.station?.action===action&&drop.collected);}
+          finally{db.close();}
+        }''',[seed,venue['id'],action])
+        page.reload()
+        page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=venue['id'])
+        install_floor_tools(page,seed,None)
+        door(page,back)
+        door(page,direction)
+        assert any(drop.get('station',{}).get('action')==action and drop['collected']
+                   for drop in state(page)['drops'])
+        print(f'Found {kind}, paid once, and verified the spent service after reload and backtracking.',flush=True)
+        return
     if kind=='wyrd':
         before,after=use_station(page,'wyrd-reroll')
         original=next(drop['relic']['id'] for drop in before['drops'] if drop.get('offer') and not drop['collected'])

@@ -77,6 +77,8 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-elite-hunt --seed hunter-13
       - run: python scripts/play_seeded_floor.py --require-hoard-trials
       - run: python scripts/play_seeded_floor.py --require-forsaken-hoard
+      - run: python scripts/play_seeded_floor.py --seed library-near-58 --require-rare taxed-cache
+      - run: python scripts/play_seeded_floor.py --seed library-near-38 --require-rare cistern
       - run: python scripts/play_seeded_floor.py --seed cedar-hinge-3 --optional-guardian cedar-hinge
       - run: python scripts/play_seeded_floor.py --seed cedar-hinge-3 --realm niflheim --deep-guardian white-river-jarl
       - run: python scripts/play_seeded_floor.py --seed hinge-counter-11 --require-final-enemies

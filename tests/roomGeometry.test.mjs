@@ -1,3 +1,4 @@
+import { LIBRARY_BIOMES } from '../dist/js/run/chamberLibrary.js';
 import test from 'node:test';
 import { DEEP_REALM_GEOMETRY } from '../dist/js/run/deepRealmChambers.js';
 import assert from 'node:assert/strict';
@@ -31,7 +32,7 @@ test('seeded encounter selection is budgeted, weighted by depth, and samples dis
       if (room.depth===8) lateCost+=cost;
     }
   }
-  assert.deepEqual(used,new Set([...ROOM_GEOMETRY_IDS,...checkpointGeometry('midgard'),...DEEP_REALM_GEOMETRY.midgard]));
+  assert.deepEqual(used,new Set([...ROOM_GEOMETRY_IDS,...checkpointGeometry('midgard'),...DEEP_REALM_GEOMETRY.midgard,...LIBRARY_BIOMES.midgard]));
   assert.ok(lateCost>earlyCost*1.35);
 });
 

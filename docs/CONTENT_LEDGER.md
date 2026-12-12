@@ -1,3 +1,7 @@
+## v0.85.0 — The Room Library
+
+- 26 new layouts include twenty combat chambers, four guardian arenas and two rare rooms. The world sweep qualified 6,514 distinct encounter and geometry configurations.
+
 ## v0.84.0 — The Last Guardians
 
 - 100 guardian encounters, including 15 new original masks and independent phase schedules. Nine enter through optional champion doors and six through seeded realm finales. The encounter and geometry sweep qualified 5,784 configurations.

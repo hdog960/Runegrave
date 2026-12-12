@@ -28,6 +28,10 @@ export const STATION_TERMS = {
     iron: { label: 'IRON DRAW', rune: 'ᛇ', ink: '#a9cedc', price: 9, currency: 'silver', limit: 2, odds: 3, silver: 27, hint: '9 SILVER · 1 IN 3 TO WIN 27' },
     lightwell: { label: 'LIGHTWELL', rune: 'ᛋ', ink: '#eddba1', price: 0, currency: 'silver', limit: 1,
         gift: { kind: 'spirit', units: 2 }, hint: 'FREE · ONE SPIRIT HEART' },
+    'cistern-drink': { label: 'CISTERN DRINK', rune: 'ᛚ', ink: '#bdd8d4', price: 5, currency: 'silver', limit: 1,
+        healing: 1, gift: { kind: 'spirit', units: 2 }, hint: '5 SILVER · SPIRIT HEART AND HALF A HEART OF HEALING' },
+    'cache-toll': { label: 'CACHE TOLL', rune: 'ᚦ', ink: '#e4bc9b', price: 1, currency: 'key', limit: 1,
+        silver: 8, gift: { kind: 'cursed', units: 1 }, hint: '1 KEY · 8 SILVER AND HALF A CURSED HEART' },
     'root-bargain': { label: 'ROOT BARGAIN', rune: 'ᛒ', ink: '#b7cf9d', price: 1, currency: 'bomb', limit: 1,
         gift: { kind: 'bone', units: 2 }, hint: '1 BOMB FOR 1 FILLED BONE HEART' },
     'divine-vow': { label: 'DIVINE VOW', rune: 'ᛋ', ink: '#f3dca7', price: DIVINE_PRICE, currency: 'silver', limit: 1, hint: 'OFFER SILVER TO THE GODS' },
@@ -61,6 +65,10 @@ export function roomStations(room, hero) {
         return ['wyrd-reroll'];
     if (room.rare === 'reversal')
         return REVERSAL_PLATES;
+    if (room.rare === 'cistern')
+        return ['cistern-drink'];
+    if (room.rare === 'taxed-cache')
+        return ['cache-toll'];
     const standard = stationsFor(room.relicSource, room.patrons);
     const regular = room.wyrdWell ? [...standard, 'wyrd-well'] : standard;
     if (hero === 'brokkr' && room.relicSource === 'shop')
@@ -90,8 +98,9 @@ export function quoteStation(station, wallet, rng, freeRestock = false) {
     const won = terms.odds === undefined || rng.int(terms.odds) === 0;
     const silver = won ? terms.silver ?? 0 : 0;
     const donated = terms.donation ?? 0, keys = terms.key ?? 0, healing = terms.healing ?? 0;
-    const message = terms.gift ? `GRANTED · ${terms.gift.kind.toUpperCase()} HEART` : terms.odds ? (won ? `WON ${silver} SILVER` : 'THE RUNE DRAW LOST') :
-        donated ? `DONATED ${wallet.donated + donated} SILVER TOTAL` :
-            action === 'exchange' ? 'EXCHANGED A BOMB FOR A KEY' : action === 'beggar' ? 'GAVE A KEY · 7 SILVER AND HEALING' : 'NEW STOCK ARRIVED';
+    const message = action === 'cistern-drink' ? 'CISTERN DRINK · SPIRIT AND HEALING' :
+        action === 'cache-toll' ? 'CACHE OPEN · 8 SILVER AND CURSED PROTECTION' : terms.gift ? `GRANTED · ${terms.gift.kind.toUpperCase()} HEART` : terms.odds ? (won ? `WON ${silver} SILVER` : 'THE RUNE DRAW LOST') :
+            donated ? `DONATED ${wallet.donated + donated} SILVER TOTAL` :
+                action === 'exchange' ? 'EXCHANGED A BOMB FOR A KEY' : action === 'beggar' ? 'GAVE A KEY · 7 SILVER AND HEALING' : 'NEW STOCK ARRIVED';
     return { ok: true, action, uses: uses + 1, currency: terms.currency, price, silver, keys, donated, healing, gift: terms.gift, message };
 }

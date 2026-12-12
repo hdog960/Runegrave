@@ -2,7 +2,9 @@ const RARE_INK = {
     wyrd: { rune: 'ᛈ', line: '#c1a5d5', shade: '#352d49' },
     reversal: { rune: 'ᛊ ᛇ', line: '#e1c28b', shade: '#403a4d' },
     crawlspace: { rune: 'ᚦ', line: '#ada581', shade: '#2d3431' },
-    'veiled-trader': { rune: 'ᚠ', line: '#d3ad83', shade: '#443838' }
+    'veiled-trader': { rune: 'ᚠ', line: '#d3ad83', shade: '#443838' },
+    cistern: { rune: 'ᛚ', line: '#aad5cc', shade: '#2e4951' },
+    'taxed-cache': { rune: 'ᚦ', line: '#d4b096', shade: '#4f373e' }
 };
 export function paintRareChamber(g, world, id) {
     const { width, minY, maxY } = world, { rune, line, shade } = RARE_INK[id];
@@ -31,6 +33,28 @@ export function paintRareChamber(g, world, id) {
             g.fillStyle = line;
             g.fillRect(x - 3, y - 2, 6, 1);
         }
+    if (id === 'cistern') {
+        for (const [x, y] of [[-36, 41], [-22, 49], [5, 45], [32, 43]]) {
+            g.strokeStyle = line;
+            g.globalAlpha = .55;
+            g.beginPath();
+            g.ellipse(x, y, 12, 4, 0, 0, Math.PI * 2);
+            g.stroke();
+        }
+        g.globalAlpha = 1;
+    }
+    if (id === 'taxed-cache') {
+        g.strokeStyle = line;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(-32, 63);
+        g.lineTo(-32, 42);
+        g.lineTo(32, 42);
+        g.lineTo(32, 63);
+        g.stroke();
+        for (const x of [-24, -8, 8, 24])
+            g.strokeRect(x - 2, 46, 4, 11);
+    }
     if (id === 'wyrd' || id === 'veiled-trader') {
         g.strokeStyle = shade;
         g.lineWidth = 4;

@@ -36,7 +36,7 @@ test('the rare roll is independent and preserves existing rooms while giving eve
     assert.equal(apparent(new Set()),!isCrackedChamber(rare));
     assert.equal(apparent(new Set([rare.id])),true);
   }
-  assert.deepEqual(seen,new Set(RARE_ROOM_IDS));
+  assert.deepEqual(seen,new Set(RARE_ROOM_IDS.slice(0,4)));
   assert.equal(orders.size,2);
   assert.ok(draws>=230&&draws<=390);
 });

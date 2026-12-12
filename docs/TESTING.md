@@ -1,3 +1,8 @@
+## v0.85.0 — The Room Library
+
+- All 604 Node tests passed. Players could reach each arena or chamber entrance, encounter pad and exit in 6,514 played configurations. All 79,112 sampled earlier floors and both generation-42 Hoards matched.
+- Chromium bombed the Taxed Cache wall and spent one key on the hidden reward. WebKit bought the Cistern reward. Both restored the spent reward after re-entry. Both full browser suites and both offline update audits passed with 265 precached modules.
+
 ## v0.84.0 — The Last Guardians
 
 - All 602 Node tests passed, including all 100 guardian schedules, legal spawns, phase transitions, and exits. The Cedar Hinge second warning changed direction when the hero moved and survived restoration. All 76,592 earlier floor graphs and both generation-41 Hoards matched.

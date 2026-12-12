@@ -1,3 +1,7 @@
+## v0.85.0 — The Room Library
+
+- Explore 26 handcrafted layouts across ten realms. Station Cistern exchanges silver for Spirit protection and limited healing. A cracked wall in the Taxed Cache conceals silver behind a locked chest that grants Cursed protection.
+
 ## v0.84.0 — The Last Guardians
 
 - Nine optional campaign champions and six alternate realm guardians complete the 100-guardian roster. The new moves include circling or retreating between attacks and a second volley that can aim again after its own warning.
