@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.22 — Route unlock notices
+
+The victory screen names the campaign gates opened by the saved clear and the guardian room where they appear. A Niflheim victory points to Frost Pass after the Rootvault guardian.
+
 ## v0.40.21 — Return after a side-descent defeat
 
 The defeat screen in a side realm or challenge now offers Return to Campaign. It saves the fallen run in the Saga Codex and resumes the original hero and replay checkpoint. If the save is interrupted, the screen offers a retry and a backup download.

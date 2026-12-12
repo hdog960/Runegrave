@@ -41,6 +41,15 @@ test('a gate can require a realm clear, a trial victory, and a story ending toge
   assert.deepEqual(missingRouteRequirements(requirements,{...trial,endingVictories:{'hels-dominion':'hel-clear'}}),[]);
 });
 
+test('a victory notice names a gate only when the saved clear fulfills a requirement',()=>{
+  const attempt=niflheim.realmVictories.niflheim;
+  const gate={from:'rootvault',to:'frost-crossing',missing:[]};
+  assert.deepEqual(campaignRouteGates(5,{},attempt),[]);
+  assert.deepEqual(campaignRouteGates(5,niflheim,'another-clear'),[]);
+  assert.deepEqual(campaignRouteGates(4,niflheim,attempt),[]);
+  assert.deepEqual(campaignRouteGates(5,niflheim,attempt),[gate]);
+});
+
 test('a route prerequisite uses the specific route victory record',()=>{
   const frost={kind:'route',id:'frost-crossing'};
   const onward={to:'ashen-vault',branch:'ash-watch',requires:[frost]};
@@ -123,6 +132,7 @@ test('a saved route can follow a second fork after its parent route',async ()=>{
   const gate={from:parent,to:'ashen-vault',parent,missing:requirements};
   assert.deepEqual(campaignRouteGates(5,{}).at(-1),gate);
   assert.deepEqual(campaignRouteGates(5,{challengeVictories:{'ember-watch':'trial-win'}}).at(-1),{...gate,missing:[]});
+  assert.deepEqual(campaignRouteGates(5,{challengeVictories:{'ember-watch':'trial-win'}},'trial-win'),[{...gate,missing:[]}]);
 
   CAMPAIGN_BRANCHES[parent]={...CAMPAIGN_BRANCHES[parent],parent:branch};
   assert.throws(()=>campaignPath(5,branch),/parents contain a cycle/);

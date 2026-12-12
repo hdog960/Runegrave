@@ -73,6 +73,22 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   const running=stage;
   if(session){
     installSagaCodex(session.codexProgress);
+    const clearRoutes=document.querySelector<HTMLElement>('#clear-route-unlocks');
+    if(clearRoutes){
+      const updateClearRoutes=()=>{
+        const attempt=running.isComplete()?running.saveRun()?.attempt:undefined;
+        const message=attempt?campaignRouteGates(FLOOR_GENERATION,session.routeProgress(),attempt).map(({from,to,parent})=>{
+          const destination=CAMPAIGN_CHAPTERS[to];
+          const route=parent?` on the ${CAMPAIGN_BRANCHES[parent].name} route`:'';
+          return `${destination.title} unlocked. Look for ${destination.gate} after the ${CAMPAIGN_CHAPTERS[from].title} guardian${route}.`;
+        }).join(' '):'';
+        if(clearRoutes.textContent!==message)clearRoutes.textContent=message;
+        clearRoutes.hidden=!message;
+      };
+      updateClearRoutes();
+      window.addEventListener('runegrave:progress-refreshed',updateClearRoutes);
+      window.addEventListener('runegrave:checkpoint',updateClearRoutes);
+    }
     const routeHint=document.querySelector<HTMLElement>('#campaign-route-hint');
     if(routeHint&&!challengeId&&!realmId){
       const olderRun=session.restore&&(session.restore.generation??1)<FLOOR_GENERATION;

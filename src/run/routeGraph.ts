@@ -78,25 +78,30 @@ export function campaignChapter(floor:number,generation:FloorGeneration,branch?:
   if(step&&step.branch===branch)return step.chapter;
 }
 
+function requirementVictory({kind,id}:RouteRequirement,progress:RouteProgress):string|undefined {
+  switch(kind){
+    case 'realm': return progress.realmVictories?.[id];
+    case 'challenge': return progress.challengeVictories?.[id];
+    case 'route': return progress.routeVictories?.[id];
+    case 'ending': return progress.endingVictories?.[id];
+  }
+}
+
 export function missingRouteRequirements(requirements:readonly RouteRequirement[],progress:RouteProgress):RouteRequirement[] {
-  return requirements.filter(({kind,id})=>{
-    let attempt:string|undefined;
-    switch(kind){
-      case 'realm': attempt=progress.realmVictories?.[id];break;
-      case 'challenge': attempt=progress.challengeVictories?.[id];break;
-      case 'route': attempt=progress.routeVictories?.[id];break;
-      case 'ending': attempt=progress.endingVictories?.[id];break;
-    }
+  return requirements.filter(requirement=>{
+    const attempt=requirementVictory(requirement,progress);
     return typeof attempt!=='string'||attempt.length===0;
   });
 }
 
-export function campaignRouteGates(generation:FloorGeneration,progress:RouteProgress):readonly RouteGate[] {
+export function campaignRouteGates(generation:FloorGeneration,progress:RouteProgress,earnedBy?:string):readonly RouteGate[] {
   return (Object.keys(CAMPAIGN_EDGES) as CampaignChapter[]).flatMap(from=>
     edgesInGeneration(from,generation).flatMap(edge=>{
       if(!edge.branch||!edge.requires?.length)return [];
+      const missing=missingRouteRequirements(edge.requires,progress);
+      if(earnedBy!==undefined&&(missing.length||!edge.requires.some(requirement=>requirementVictory(requirement,progress)===earnedBy)))return [];
       const {parent}=CAMPAIGN_BRANCHES[edge.branch];
-      return [{from,to:edge.to,...(parent?{parent}:{}),missing:missingRouteRequirements(edge.requires,progress)}];
+      return [{from,to:edge.to,...(parent?{parent}:{}),missing}];
     }));
 }
 

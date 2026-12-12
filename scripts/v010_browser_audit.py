@@ -351,15 +351,24 @@ def check_campaign_return(browser, base, mode, course, fallen=False):
         if mode=='realm' and not fallen:
             return_link.click()
             page.locator('#campaign-return-save-status').wait_for(state='visible')
+            notice=page.locator('#clear-route-unlocks')
+            assert not notice.is_visible()
             assert 'realm=niflheim' in page.url
             with page.expect_download() as event:
                 page.locator('#export-clear-backup').click()
             exported=json.loads(Path(event.value.path()).read_bytes())
             assert exported['run']['outcome']=='complete' and exported['run']['realm']=='niflheim'
             page.evaluate('window.blockRealmVictory=false')
+            notice.wait_for(state='visible')
+            assert notice.text_content()=='Frost Crossing unlocked. Look for FROST PASS after the Rootvault guardian.'
+            page.reload()
+            notice.wait_for(state='visible')
+            assert 'FROST PASS' in notice.text_content()
         return_link.click()
         check_floor(page,room='1,0')
         assert page.locator('canvas').get_attribute('data-character')=='eira'
+        if mode=='realm' and not fallen:
+            assert page.locator('#campaign-route-hint').text_content().startswith('Frost Crossing is open')
         assert page.evaluate('''async ([mode,course,fallen])=>{
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
