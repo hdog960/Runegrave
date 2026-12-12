@@ -1,3 +1,7 @@
+## v0.41.0 development candidate — The Throne of Asgard
+
+Finish **Hel’s Dominion**, then begin another descent and clear the Ashen Vault guardian. Take **SKY STAIR** to the Shattered Causeway. Watch for the two strikes from each marked floor seal, trade silver at the Asgard shrine, and face the Sky Stair Keeper and Odin’s Echo. The ending unlocks the **Empty Throne Seal** for future campaigns.
+
 ## v0.40.66 development candidate — Frost Crossing
 
 Clear Niflheim in a side descent to unlock a second stair after the Rootvault guardian. An open Midgard tab picks up the clear even while you are in the guardian chamber. **FROST PASS** takes your current character and build through a glacial chapter before rejoining the Halls of Hel. The chosen route is saved and earns its own Codex mark.

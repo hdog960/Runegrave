@@ -1198,23 +1198,25 @@ def check_first_soul_defeat_keyboard(browser, base):
         context.close()
 
 
-def check_campaign_terminal_backup(browser, base, fallen):
+def check_campaign_terminal_backup(browser, base, fallen, branch='frost-crossing'):
     context=browser.new_context(viewport={'width':600,'height':320},is_mobile=True,has_touch=True,service_workers='block')
     try:
         page=context.new_page()
-        seed='campaign-defeat-backup' if fallen else 'campaign-ending-backup'
+        seed='campaign-defeat-backup' if fallen else 'asgard-ending-backup' if branch=='asgard' else 'campaign-ending-backup'
         outcome='dead' if fallen else 'complete'
         page.goto(base+'__terminal_backup_probe__')
-        room=page.evaluate('''async ([seed,fallen])=>{
+        room=page.evaluate('''async ([seed,fallen,branch])=>{
           const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
           const {MortalHearts}=await import('./js/health/mortalHearts.js');
           const {HostileEncounter}=await import('./js/enemies/encounters.js');
           const {makeRootvaultWorld}=await import('./js/physics/world.js');
+          const {makeChamberWorld}=await import('./js/run/roomGeometry.js');
           const {placeFloorDoors}=await import('./js/run/floorDoors.js');
           const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
-          const branch='frost-crossing',floor=createFloorGraph(seed,3,undefined,FLOOR_GENERATION,branch);
+          const number=branch==='asgard'?4:3;
+          const floor=createFloorGraph(seed,number,undefined,FLOOR_GENERATION,branch);
           const guardian=floor.rooms[floor.boss];
-          const world=makeRootvaultWorld(420,235);
+          const world=guardian.geometry?makeChamberWorld(guardian.geometry):makeRootvaultWorld(420,235);
           const [door]=placeFloorDoors(world,[guardian.doors.north?'south':'north']);
           const health=new MortalHearts();
           if(fallen){
@@ -1222,7 +1224,7 @@ def check_campaign_terminal_backup(browser, base, fallen):
             for(let tick=0;tick<30;tick++)health.step(1/30);
           }
           const encounter=fallen?new HostileEncounter(world,'warden',door.arrival,undefined,door.direction,guardian.boss).exportSave():undefined;
-          const checkpoint={attempt:seed,seed,branch,generation:FLOOR_GENERATION,floorNumber:3,room:guardian.id,boss:guardian.boss,
+          const checkpoint={attempt:seed,seed,branch,generation:FLOOR_GENERATION,floorNumber:number,room:guardian.id,boss:guardian.boss,
             outcome:'running',actor:door.arrival,world:{x:world.width,y:world.height},health:health.exportSave(),
             inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:fallen?1:0},loadout:{},revealed:[],
             hoardUnlocked:false,cleared:fallen?[]:[[guardian.id,[]]],encounter,currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
@@ -1230,7 +1232,7 @@ def check_campaign_terminal_backup(browser, base, fallen):
           try{await writeRun(db,runSlot(seed),0,checkpoint);}
           finally{db.close();}
           return guardian.id;
-        }''',arg=[seed,fallen])
+        }''',arg=[seed,fallen,branch])
         page.add_init_script('''(()=>{
           localStorage.setItem('runegrave:input:v1',JSON.stringify({largeMenuText:true}));
           window.blockTerminalSave=true;
@@ -1254,11 +1256,15 @@ def check_campaign_terminal_backup(browser, base, fallen):
         else:
             walk_to_exit(page,room)
         page.locator(overlay).wait_for(state='visible')
+        if branch=='asgard':
+            assert page.locator('#clear-heading').inner_text()=='The Throne of Asgard'
         page.wait_for_function('window.terminalSaveFailed===true')
         status='#defeat-return-save-status' if fallen else '#campaign-return-save-status'
         export='#export-defeat-backup' if fallen else '#export-clear-backup'
         restart='#restart-btn' if fallen else '#trial-new-run-btn'
-        check_terminal_keyboard(page,overlay,restart,export)
+        brynja=f'{overlay} [data-choose-brynja]'
+        first=brynja if not fallen and page.locator(brynja).is_visible() else restart
+        check_terminal_keyboard(page,overlay,first,export)
         assert page.locator(status).evaluate('element=>parseFloat(getComputedStyle(element).fontSize)>=14')
         assert page.locator(export).is_visible()
         check_terminal_layout(page,overlay,[status,export])
@@ -1266,7 +1272,7 @@ def check_campaign_terminal_backup(browser, base, fallen):
         with page.expect_download() as event:
             page.keyboard.press('Enter')
         run=json.loads(Path(event.value.path()).read_bytes())['run']
-        assert run['attempt']==seed and run['outcome']==outcome and run['branch']=='frost-crossing'
+        assert run['attempt']==seed and run['outcome']==outcome and run['branch']==branch
         assert not page.locator('#return-after-defeat' if fallen else '#return-to-campaign').is_visible()
         page.evaluate('window.blockTerminalSave=false')
         page.wait_for_function("selector=>document.querySelector(selector).textContent==='Run saved on this device.'",arg=status)
@@ -1277,7 +1283,7 @@ def check_campaign_terminal_backup(browser, base, fallen):
         page.keyboard.press('r')
         check_floor(page,seed)
         assert page.locator(':focus').get_attribute('id')=='gameplay-canvas'
-        print(f'{engine}: exported the campaign {"defeat" if fallen else "ending"} from its 600 × 320 result screen and reopened it after storage recovered.',flush=True)
+        print(f'{engine}: exported the {branch} {"defeat" if fallen else "ending"} from its 600 × 320 result screen and reopened it after storage recovered.',flush=True)
     finally:
         context.close()
 
@@ -1292,7 +1298,10 @@ def check_imported_route_hints(browser, base):
         page.goto(base+'?seed='+seed)
         check_floor(page,seed)
         hint=page.locator('#campaign-route-hint')
-        locked_hint='Clear Niflheim to open Frost Crossing after Rootvault.'
+        frost_hint='Clear Niflheim to open Frost Crossing after Rootvault.'
+        asgard_hint='Reach Hel’s Dominion to open The Shattered Causeway after Ashen Vault.'
+        new_run='Newer campaign routes require a new descent.'
+        locked_hint=f'{frost_hint} {asgard_hint}'
         assert hint.text_content()==locked_hint
         page.locator('#pause-btn').click()
         page.locator('#run-save-panel > summary').click()
@@ -1301,7 +1310,8 @@ def check_imported_route_hints(browser, base):
         original=json.loads(Path(event.value.path()).read_bytes())
         original_run=original['run']
         for overrides, chapter, expected in [
-            ({'generation':4},'rootvault','Newer campaign routes require a new descent.'),
+            ({'generation':4},'rootvault',new_run),
+            ({'generation':5},'rootvault',f'{frost_hint} {new_run}'),
             ({'floorNumber':2,'branch':'frost-crossing'},'frost-crossing',''),
             ({},'rootvault',locked_hint),
         ]:
@@ -2273,6 +2283,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_adjusted_grips(browser,base)
             check_campaign_terminal_backup(browser,base,fallen=True)
             check_campaign_terminal_backup(browser,base,fallen=False)
+            check_campaign_terminal_backup(browser,base,fallen=False,branch='asgard')
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
             check_damaged_codex(browser,base)

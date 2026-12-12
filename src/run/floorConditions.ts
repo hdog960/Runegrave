@@ -18,6 +18,7 @@ export const FLOOR_CONDITIONS = {
   'forgemans-luck':{kind:'blessing',label:'FORGEMAN’S LUCK',description:'Receive three silver on each combat clear.',silver:3},
   'dawn-mending':{kind:'blessing',label:'DAWN MENDING',description:'Alfheim light restores half a Heart on each combat clear.',heal:1},
   'gjoll-lights':{kind:'curse',label:'PALE LIGHTS',description:'Lantern circles warn before the dead reach up from Gjöll.'},
+  'sky-seals':{kind:'curse',label:'SKY SEALS',description:'The floor seals warn before two strikes from above. Step clear until the second strike passes.'},
   'root-surge':{kind:'curse',label:'ROOT SURGE',description:'Vanaheim briars warn and awaken more frequently.',emberRate:1.4}
 } as const satisfies Record<string,FloorCondition>;
 export type FloorConditionId=keyof typeof FLOOR_CONDITIONS;

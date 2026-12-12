@@ -1,3 +1,10 @@
+## v0.41.0 — The Throne of Asgard
+
+- All 480 Node tests passed. A sweep of 240 seeds per Asgard chapter found all 20 authored encounter plans and all four combat layouts. A separate simulation spawned and cleared 196 distinct geometry, wave, and strength combinations and confirmed reachable exits for 110 door configurations. The simulation uses direct damage to exercise room transitions. The input-driven browser audit exercises real combat.
+- A comparison with v0.40.66 matched 4,560 existing campaign and side-descent floor graphs across all previously supported generations. Chromium and WebKit upgraded two descents to the exact branch-root files, reopened both saves offline, and saved Eira’s next Helheim checkpoint.
+- Chromium and WebKit 26.5 reopened an Odin’s Echo test checkpoint with the host shut down and drew both phases of the sky seals. Both engines checked keyboard focus and backup export on the 600 × 320 Asgard ending and restored it after storage recovered.
+- The input-driven Chromium and WebKit runs earned Hel’s Dominion from fresh profiles, took the Sky Stair in new descents, and reopened their Asgard checkpoints. Both used the shrine and hoard, defeated the two guardians, saved the ending and route marks, and received the Empty Throne Seal on restart. Both verified the Folded Court pickup after moving the pillar that crowded its approach.
+
 ## v0.40.66 — Verify the GitHub Pages files against the build
 
 - The new `npm run check:pages` command flagged 39 stale generated scripts before export. A separate negative check removed an icon and restored the old recovery module. The verifier reported both paths and passed after export.

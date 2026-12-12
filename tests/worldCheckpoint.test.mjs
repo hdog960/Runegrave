@@ -16,11 +16,11 @@ import { createFloorGraph } from '../dist/js/run/floorGraph.js';
 import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
-test('world checkpoint counts functional content and every new foe appears in a playable trial',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,185);
+test('world content counts include both Asgard chapters and arena foes appear in playable trials',()=>{
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,208);
   assert.equal(Object.keys(CHARACTER_CATALOG).length,7);
-  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,60);
-  assert.equal(BOSS_IDS.length,20);
+  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,63);
+  assert.equal(BOSS_IDS.length,22);
   assert.equal(TRANSFORMATION_IDS.length,5);
   assert.equal(CHALLENGE_IDS.length,10);
   const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);

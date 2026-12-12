@@ -115,6 +115,18 @@ const NEW_BOSSES = {
             '.scfcccssccfcs.', 'sccfccscsccccfs', 'ssscfscsccscss.', '..sss.sss.sss..'],
         stone: '#302943', body: '#655e88', glow: '#e9e3c8'
     },
+    'sky-stair-keeper': {
+        rows: ['.s....sss....s.', '.ss..scfcs..ss.', '.scs.scccs.scs.', '..scsccfccscs..',
+            '...scccccccs...', '..scccsfscccs..', '.scccsfff scccs', 'sfccsfffffsccfs',
+            'sfccsfffffsccfs', 'sscccsfffscccss', '.sscccssscccss.', '..scccccccccs..', '...ssccccc ss..', '....sss.sss....'],
+        stone: '#342a43', body: '#92754f', glow: '#f8e1a4'
+    },
+    'odins-echo': {
+        rows: ['......f.f......', '.....sf.fs.....', '....scssscs....', '...sccfccccs...',
+            '...scccccccs...', '..sccccsccccs..', '..sccscfcsscs..', '.sccsccfcscccs.',
+            '.scscsffcscccs.', 'sccscccfcscsscs', 'scscscccfsccscs', 'scsscccsfscsscs', 'ssccccccfscccss', '..ssssssfssss..'],
+        stone: '#29203a', body: '#665e81', glow: '#fff1c5'
+    },
     'tithe-keeper': {
         rows: ['......sss......', '.....scfcs.....', '....sccfccs....', '....scfscfs....', '...ssccfcsss...',
             's.sccccscccs.s.', 'sfscfccsccfssc.', 'sssscccsccssss.', '.sccfccscccfcs.', '.scccscccscs...',

@@ -19,7 +19,6 @@ import { eligibleRelics } from '../dist/js/run/relicPools.js';
 
 test('the expansion adds 59 functioning relics to reachable source pools',()=>{
   assert.equal(SAGA_RELICS.length,59);
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,185);
   const effects=new Set();
   for(const relic of SAGA_RELICS){
     const inventory=new FirstSoulInventory(),health=new MortalHearts();

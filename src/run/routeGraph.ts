@@ -7,11 +7,14 @@ export const CAMPAIGN_CHAPTERS={
   rootvault:{title:'Rootvault',gate:'ROOTVAULT',biome:'midgard',seedSuffix:''},
   'ashen-vault':{title:'Ashen Vault',gate:'ASHEN STAIR',biome:'midgard',seedSuffix:'campaign-floor:2'},
   'frost-crossing':{title:'Frost Crossing',gate:'FROST PASS',biome:'niflheim',seedSuffix:'campaign-frost-crossing'},
-  'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim',seedSuffix:'campaign-floor:3'}
+  'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim',seedSuffix:'campaign-floor:3'},
+  'shattered-causeway':{title:'The Shattered Causeway',gate:'SKY STAIR',biome:'asgard',seedSuffix:'asgard-causeway'},
+  'valaskjalf':{title:'Valaskjálf',gate:'THRONE GATE',biome:'asgard',seedSuffix:'asgard-throne'}
 } as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
 const branches={
-  'frost-crossing':{name:'Frost Crossing'}
+  'frost-crossing':{name:'Frost Crossing'},
+  asgard:{name:'Asgard Ascent'}
 } as const;
 export type CampaignBranch=keyof typeof branches;
 export const CAMPAIGN_BRANCHES:Readonly<Record<CampaignBranch,Readonly<{name:string;parent?:CampaignBranch}>>>=branches;
@@ -33,9 +36,12 @@ type RouteGate=Readonly<{from:CampaignChapter;to:CampaignChapter;parent?:Campaig
 
 export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]>>={
   rootvault:[{to:'ashen-vault'},{to:'frost-crossing',branch:'frost-crossing',requires:[{kind:'realm',id:'niflheim'}],minGeneration:5}],
-  'ashen-vault':[{to:'halls-of-hel',minGeneration:3}],
+  'ashen-vault':[{to:'halls-of-hel',minGeneration:3},
+    {to:'shattered-causeway',branch:'asgard',requires:[{kind:'ending',id:'hels-dominion'}],minGeneration:6}],
   'frost-crossing':[{to:'halls-of-hel',minGeneration:5}],
-  'halls-of-hel':[]
+  'halls-of-hel':[],
+  'shattered-causeway':[{to:'valaskjalf',minGeneration:6}],
+  valaskjalf:[]
 };
 
 export const isCampaignBranch=(value:unknown):value is CampaignBranch=>

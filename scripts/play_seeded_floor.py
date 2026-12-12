@@ -25,6 +25,7 @@ arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
 arguments.add_argument('--require-route',action='store_true')
+arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -32,6 +33,8 @@ if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
 if options.require_route and options.realm!='niflheim':
     arguments.error('--require-route needs --realm niflheim.')
+if options.require_asgard and (options.realm or options.challenge):
+    arguments.error('--require-asgard needs the main campaign.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -333,7 +336,7 @@ def install_floor_tools(page, seed, scenario, branch=None):
             }};
         }''',[seed,scenario,branch])
 
-def clear_campaign_chapter(page,chapter,realm):
+def clear_campaign_chapter(page,chapter,realm,asgard_rewards=None):
     landing=state(page)
     assert landing['chapter']==chapter and landing['realm']==realm
     assert bool(landing['midgardSite'])==(realm=='midgard')
@@ -345,11 +348,87 @@ def clear_campaign_chapter(page,chapter,realm):
         fight(page)
         for kind in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
             loot(page,kind)
+        if asgard_rewards is not None:
+            for direction,target in room['doors'].items():
+                venue=rooms[target]
+                if venue['kind']=='shrine' and 'shrine' not in asgard_rewards:
+                    assert venue['offerPool']=='asgard-shrine'
+                    door(page,direction)
+                    asgard_rewards['shrine']=claim_offer(page,'divine')
+                elif venue['kind']=='treasure' and 'hoard' not in asgard_rewards:
+                    assert set(venue['relic']['pools'])&{'asgard-hoard','asgard-throne-hoard'}
+                    door(page,direction,'near')
+                    assert state(page)['supplies']['keys']>0
+                    page.keyboard.press('e')
+                    door(page,direction)
+                    loot(page,'relic')
+                    asgard_rewards['hoard']=venue['relic']['id']
+                    assert asgard_rewards['hoard'] in state(page)['inventory']['relics']
+                else:
+                    continue
+                door(page,next(iter(venue['doors'])))
         door(page,room['forward'])
     guardian=rooms[state(page)['id']]
     assert guardian['kind']=='boss'
     fight(page)
     return guardian
+
+
+def play_asgard(page,seed):
+    install_floor_tools(page,seed,None)
+    for chapter,realm in (('rootvault','midgard'),('ashen-vault','midgard'),('halls-of-hel','helheim')):
+        guardian=clear_campaign_chapter(page,chapter,realm)
+        assert not state(page)['alternateGates']
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+    assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+    page.wait_for_function("document.querySelector('#clear-route-unlocks').textContent.includes('SKY STAIR')",polling=100)
+    print('Earned Hel’s Dominion and its Sky Stair unlock in a fresh profile.',flush=True)
+
+    page.locator('#trial-new-run-btn').click()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    install_floor_tools(page,seed,None,'asgard')
+    guardian=clear_campaign_chapter(page,'rootvault','midgard')
+    door(page,'south' if 'north' in guardian['doors'] else 'north')
+    clear_campaign_chapter(page,'ashen-vault','midgard')
+    [sky_stair]=state(page)['alternateGates']
+    assert 'SKY STAIR' in page.locator('[data-run-status]').inner_text()
+    door(page,sky_stair)
+    wait_for_saved_state(page,'the Asgard entry','''async seed => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed));
+        return run?.current?.branch==='asgard'&&run.current.floorNumber===3;
+      }finally{db.close();}
+    }''',arg=seed)
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='shattered-causeway'")
+    install_floor_tools(page,seed,None,'asgard')
+    rewards={}
+    for chapter,boss in (('shattered-causeway','sky-stair-keeper'),('valaskjalf','odins-echo')):
+        guardian=clear_campaign_chapter(page,chapter,'asgard',rewards)
+        assert guardian['boss']==boss
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+        print(f'Cleared {chapter} and defeated {boss}.',flush=True)
+    assert set(rewards)=={'hoard','shrine'},rewards
+    assert page.locator('#clear-heading').inner_text()=='The Throne of Asgard'
+    wait_for_saved_state(page,'Asgard’s ending, route mark, and history','''async seed => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed));
+        const attempt=run?.current?.attempt;
+        return run?.current?.outcome==='complete'&&run.current.boss==='odins-echo'
+          &&progress.routeVictories?.asgard===attempt&&progress.endingVictories?.['throne-of-asgard']===attempt
+          &&progress.codex?.marks?.wayfarer?.includes('route:asgard')
+          &&progress.codex?.history.some(entry=>entry.attempt===attempt&&entry.ending==='throne-of-asgard');
+      }finally{db.close();}
+    }''',arg=seed)
+    page.locator('#trial-new-run-btn').click()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    assert 'empty-throne-seal' in state(page)['inventory']['relics']
+    assert state(page)['protection']['bone']==[2]
+    print('Bought an Asgard shrine relic, claimed a hoard relic, and received the ending relic in a new descent.',flush=True)
 
 
 def prepare_campaign_route(page,seed):
@@ -547,6 +626,11 @@ try:
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
+        if options.require_asgard:
+            play_asgard(page,SEED)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.challenge:
             page.wait_for_function('''id=>document.querySelector('#gameplay-canvas').dataset.challenge===id''',arg=options.challenge)
             SEED=page.locator('#gameplay-canvas').get_attribute('data-floor-seed')

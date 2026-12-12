@@ -19,6 +19,7 @@ test('seeded chapters select defined, reproducible curses and blessings',()=>{
     found.add(createFloorGraph(seed,1,'svartalfheim').condition);
     found.add(createFloorGraph(seed,1,'alfheim').condition);
     found.add(createFloorGraph(seed,1,'vanaheim').condition);
+    found.add(createFloorGraph(seed,3,undefined,undefined,'asgard').condition);
   }
   assert.deepEqual(found,new Set(Object.keys(FLOOR_CONDITIONS)));
   assert.ok(FLOOR_CONDITIONS['restless-embers'].emberRate>1);

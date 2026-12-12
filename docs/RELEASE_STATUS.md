@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.41.0 — The Throne of Asgard
+
+A saved Hel’s Dominion victory opens the Sky Stair beyond the Ashen Vault guardian in a new descent. The Shattered Causeway and Valaskjálf have their own encounters, floor seals, layouts, guardians, and relic pools. The Asgard ending records the route and story in the Saga Codex and awards the Empty Throne Seal to future descents. Earlier saved descents retain their original floor generation.
+
 ## v0.40.66 — Verify the GitHub Pages files against the build
 
 Regenerated the branch-root assets from the TypeScript build. The previously checked-in recovery renderer could throw after a charger, shade, or Warden finished its attack. Both GitHub Actions workflows now compare the Pages files with the tested build and report any missing or stale copy.

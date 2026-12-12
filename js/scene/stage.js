@@ -41,6 +41,8 @@ import { forgeContact, forgeHazardFlags, isPress, placeForgeHazards } from '../h
 import { paintForgeHazards, paintSvartalfheim } from './svartalfheimArt.js';
 import { deadLightFlags, placeDeadLights } from '../health/helHazards.js';
 import { paintDeadLights, paintHelHall } from './helArt.js';
+import { placeSkySeals, skySealFlags } from '../health/asgardHazards.js';
+import { paintAsgardHall, paintSkySeals } from './asgardArt.js';
 import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import { paintForest, paintForestHazards } from './forestArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
@@ -115,6 +117,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let availableExits = [];
     const floorTotal = () => scenario ? 1 : campaignFloorCount(generation, branch);
     const inHel = () => biome() === 'helheim';
+    const inAsgard = () => biome() === 'asgard';
     const completedEndings = new Set();
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
@@ -528,7 +531,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         updateText(relicLine, `${relicCount} RELICS`);
         const heading = mode === 'practice' ? (inNiflheim() ? 'FROZEN LANDING' : inSvartalfheim() ? 'MINE LANDING' :
-            forest === 'alfheim' ? 'SUNLIT GATE' : forest ? 'ROOTED GATE' : inHel() ? 'GJÖLL LANDING' : 'ROOTVAULT ANTECHAMBER') :
+            forest === 'alfheim' ? 'SUNLIT GATE' : forest ? 'ROOTED GATE' : inHel() ? 'GJÖLL LANDING' :
+                inAsgard() && floor?.chapter ? CAMPAIGN_CHAPTERS[floor.chapter].title : 'ROOTVAULT ANTECHAMBER') :
             mode === 'crypt' ? ((biome() !== 'midgard' || floorRoom?.kind === 'gauntlet') && currentRoom ? currentRoom.title :
                 floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title : currentRoom?.title || 'FIRST SOUL CHAMBER') :
                 mode === 'treasure' ? (floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER') :
@@ -667,6 +671,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 paintForest(g, world, forest, signature);
             else if (inHel())
                 paintHelHall(g, world, signature, floorRoom.kind === 'boss');
+            else if (inAsgard())
+                paintAsgardHall(g, world, signature, floor?.chapter === 'valaskjalf' && floorRoom.kind === 'boss');
             else if (site)
                 paintMidgard(g, world, site, signature);
         }
@@ -711,6 +717,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintForestHazards(g, chamberEmbers, forest);
         else if (inHel())
             paintDeadLights(g, chamberEmbers);
+        else if (inAsgard())
+            paintSkySeals(g, chamberEmbers);
         else if (fitted)
             drawEmberPads(g, chamberEmbers, time);
         if (document.documentElement.hasAttribute('data-hazard-markers')) {
@@ -888,9 +896,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             inSvartalfheim() && combatRoom ? placeForgeHazards(world, reserved) :
                 forest && combatRoom ? placeForestHazards(world, reserved, forest) :
                     inHel() && combatRoom && room.kind !== 'gauntlet' ? placeDeadLights(world, reserved) :
-                        room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
-                            ...point, id: `${room.kind === 'gauntlet' ? 'gauntlet-spike' : 'chamber-ember'}:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
-                        })) : [];
+                        inAsgard() && combatRoom ? placeSkySeals(world, reserved, floor?.chapter === 'valaskjalf') :
+                            room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
+                                ...point, id: `${room.kind === 'gauntlet' ? 'gauntlet-spike' : 'chamber-ember'}:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
+                            })) : [];
         const propKind = room.kind === 'combat' ? propKindAt(room.depth) : undefined;
         chamberProp = roomProps.get(room.id);
         if (!chamberProp && propKind) {
@@ -1547,11 +1556,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const hazardTime = chamberSeconds * ((inNiflheim() ? rules.frostRate : rules.emberRate) ?? 1);
             for (const pad of chamberEmbers) {
                 const { active, warning } = gauntlet ? gauntletPadFlags(hazardTime, pad.phase) : inNiflheim() ? frostPadFlags(hazardTime, pad.phase) : inSvartalfheim() ? forgeHazardFlags(hazardTime, pad) :
-                    forest ? forestHazardFlags(hazardTime, pad.phase, forest) : inHel() ? deadLightFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
+                    forest ? forestHazardFlags(hazardTime, pad.phase, forest) : inHel() ? deadLightFlags(hazardTime, pad.phase) :
+                        inAsgard() ? skySealFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
                 const contact = inSvartalfheim() ? forgeContact(pad, actor) : touchesActiveEmber(pad, actor) ? (gauntlet ? 2 : 1) : 0;
-                if (contact && (!flying || inSvartalfheim() && isPress(pad) || inHel())) {
+                if (contact && (!flying || inSvartalfheim() && isPress(pad) || inHel() || inAsgard())) {
                     if (inNiflheim() && !gauntlet) {
                         if (frost === 0)
                             chamberContacts++;

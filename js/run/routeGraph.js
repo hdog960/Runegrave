@@ -3,17 +3,23 @@ export const CAMPAIGN_CHAPTERS = {
     rootvault: { title: 'Rootvault', gate: 'ROOTVAULT', biome: 'midgard', seedSuffix: '' },
     'ashen-vault': { title: 'Ashen Vault', gate: 'ASHEN STAIR', biome: 'midgard', seedSuffix: 'campaign-floor:2' },
     'frost-crossing': { title: 'Frost Crossing', gate: 'FROST PASS', biome: 'niflheim', seedSuffix: 'campaign-frost-crossing' },
-    'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim', seedSuffix: 'campaign-floor:3' }
+    'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim', seedSuffix: 'campaign-floor:3' },
+    'shattered-causeway': { title: 'The Shattered Causeway', gate: 'SKY STAIR', biome: 'asgard', seedSuffix: 'asgard-causeway' },
+    'valaskjalf': { title: 'Valaskjálf', gate: 'THRONE GATE', biome: 'asgard', seedSuffix: 'asgard-throne' }
 };
 const branches = {
-    'frost-crossing': { name: 'Frost Crossing' }
+    'frost-crossing': { name: 'Frost Crossing' },
+    asgard: { name: 'Asgard Ascent' }
 };
 export const CAMPAIGN_BRANCHES = branches;
 export const CAMPAIGN_EDGES = {
     rootvault: [{ to: 'ashen-vault' }, { to: 'frost-crossing', branch: 'frost-crossing', requires: [{ kind: 'realm', id: 'niflheim' }], minGeneration: 5 }],
-    'ashen-vault': [{ to: 'halls-of-hel', minGeneration: 3 }],
+    'ashen-vault': [{ to: 'halls-of-hel', minGeneration: 3 },
+        { to: 'shattered-causeway', branch: 'asgard', requires: [{ kind: 'ending', id: 'hels-dominion' }], minGeneration: 6 }],
     'frost-crossing': [{ to: 'halls-of-hel', minGeneration: 5 }],
-    'halls-of-hel': []
+    'halls-of-hel': [],
+    'shattered-causeway': [{ to: 'valaskjalf', minGeneration: 6 }],
+    valaskjalf: []
 };
 export const isCampaignBranch = (value) => typeof value === 'string' && Object.hasOwn(CAMPAIGN_BRANCHES, value);
 function edgesInGeneration(chapter, generation) {

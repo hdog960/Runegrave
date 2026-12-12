@@ -23,9 +23,20 @@ const SPECIAL_VARIANTS = {
     'cairn-wheel': { shape: 'wide', title: 'Cairn Wheel', weight: 4, fixtures: [[.41, .47, 35, 34], [.59, .47, 35, 34]], sockets: [[.32, .68], [.70, .34]] },
     'iron-choir': { shape: 'standard', title: 'Iron Choir', weight: 4, fixtures: [[.43, .30, 35, 22], [.59, .70, 35, 22]], sockets: [[.34, .66], [.67, .36]] }
 };
-export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS };
+const ASGARD_VARIANTS = {
+    'span-buttresses': { shape: 'wide', title: 'Span Buttresses', weight: 6, fixtures: [[.23, .37, 26, 42], [.43, .68, 56, 16], [.72, .37, 27, 40]], sockets: [] },
+    'gilt-steps': { shape: 'long', title: 'Gilt Steps', weight: 5, fixtures: [[.37, .38, 38, 24], [.61, .53, 38, 24], [.32, .70, 24, 29]], sockets: [] },
+    'raven-balcony': { shape: 'double', title: 'Raven Balcony', weight: 4, fixtures: [[.29, .39, 62, 18], [.71, .39, 62, 18], [.50, .67, 48, 23]], sockets: [] },
+    'folded-court': { shape: 'standard', title: 'Folded Court', weight: 5, fixtures: [[.36, .34, 24, 36], [.68, .34, 30, 20], [.61, .73, 39, 18]], sockets: [] }
+};
+const ASGARD_ARENAS = {
+    'sky-stair-arena': { shape: 'wide', title: 'Sky Stair', weight: 1, fixtures: [[.29, .43, 24, 39], [.69, .62, 24, 39]], sockets: [] },
+    'empty-throne-arena': { shape: 'double', title: 'The Empty Throne', weight: 1, fixtures: [[.32, .58, 25, 40], [.68, .58, 25, 40]], sockets: [] }
+};
+export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS };
 export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
 export const SPECIAL_GEOMETRY_IDS = Object.keys(SPECIAL_VARIANTS);
+export const ASGARD_GEOMETRY_IDS = Object.keys(ASGARD_VARIANTS);
 export function makeChamberWorld(id) {
     const variant = ROOM_VARIANTS[id];
     const [width, height] = DIMENSIONS[variant.shape];

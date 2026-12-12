@@ -1,3 +1,9 @@
+## v0.41.0 — The Throne of Asgard
+
+The Shattered Causeway and Valaskjálf add 20 authored encounter plans, four combat layouts, two guardian arenas, three regular enemies, two bosses, and 23 functional relics. The two chapters draw from separate chamber and hoard pools and share an Asgard shrine pool. The ending unlocks the Empty Throne Seal.
+
+The current catalog has 208 functional relics, seven heroes, 63 regular enemies, 22 bosses, five transformations, ten challenges, and two story endings. The earlier v0.39 count below describes its verified configurations. Asgard’s authored plans and layouts are recorded directly.
+
 ## v0.39.0 — World checkpoint candidate
 
 | Content | Verified count |

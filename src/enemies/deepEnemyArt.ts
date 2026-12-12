@@ -58,7 +58,10 @@ const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   'sap-witch':['....t....','..sttts..','..scfcs..','.sccfccs.','stccsctss','stccfctss','.scccccs.','...sss...'],
   'fern-buck':['t...s...t','tt.scs.tt','.ttccctt.','..sffcs..','.scccscts','sccccccts','.sccsccs.','..s...s..'],
   'gjoll-reaver':['...ts....','..scfts..','..sfffs.t','.scccscft','stccsccft','stccfctfs','.sccsccs.','..ss.ss..'],
-  'ash-midwife':['...sts...','..scccs..','.stcfcst.','stccsccfs','scctfctcs','scccccccs','.sccccc.s','..s.s.s..']
+  'ash-midwife':['...sts...','..scccs..','.stcfcst.','stccsccfs','scctfctcs','scccccccs','.sccccc.s','..s.s.s..'],
+  'golden-vigil':['.t.s.s.t.','.stftfts.','.scccccs.','ssstctsss','sttftftts','stccfccts','.sccccc.s','..ss.ss..'],
+  'broken-valkyrie':['s...t...s','ss.tft.ss','sctsfs.cs','.fscscfs.','..scccs..','.stcccts.','s.sctcs.s','..ss.ss..'],
+  'seat-scribe':['...sts...','..stfts..','..scccs..','.sccsccs.','sccsftscs','scsfttsss','.sccccc.s','..ss.ss..']
 };
 
 export function paintDepthEnemy(g:CanvasRenderingContext2D,enemy:Enemy,time:number,reduced:boolean):void {

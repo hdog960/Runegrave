@@ -66,13 +66,20 @@ export const DEPTH_ENEMIES = {
     'gjoll-reaver': { label: 'GJÖLL REAVER', family: 'draugr', hp: 10, radius: 11, speed: 34, cost: 5, movement: 'chase', action: 'drain',
         windup: 1.02, cooldown: 1.49, shotSpeed: 121, angles: [-.18, 0, .18], shotDamage: 2, ink: '#a7cfd5', body: '#526272' },
     'ash-midwife': { label: 'ASH MIDWIFE', family: 'shade', hp: 9, radius: 10, speed: 16, cost: 4, movement: 'retreat', action: 'summon',
-        windup: 1.1, cooldown: 1.77, shotSpeed: 96, angles: [], summon: 'cairn-crow', retreatDistance: 114, ink: '#d5bbdb', body: '#665975' }
+        windup: 1.1, cooldown: 1.77, shotSpeed: 96, angles: [], summon: 'cairn-crow', retreatDistance: 114, ink: '#d5bbdb', body: '#665975' },
+    'golden-vigil': { label: 'GOLDEN VIGIL', family: 'sentinel', hp: 11, radius: 10, speed: 15, cost: 5, movement: 'orbit', action: 'ward',
+        windup: 1.16, cooldown: 1.85, shotSpeed: 134, angles: [-.73, -.28, .28, .73], orbitDirection: -1, ink: '#f3d39d', body: '#756274' },
+    'broken-valkyrie': { label: 'BROKEN VALKYRIE', family: 'charger', hp: 9, radius: 9, speed: 37, cost: 5, movement: 'orbit', action: 'dash',
+        windup: .94, cooldown: 1.63, shotSpeed: 118, angles: [-1.15, .4, Math.PI], dashSpeed: 184, ink: '#f0e1c4', body: '#665e82' },
+    'seat-scribe': { label: 'SEAT SCRIBE', family: 'archer', hp: 7, radius: 8, speed: 21, cost: 4, movement: 'retreat', action: 'echo',
+        windup: 1.09, cooldown: 1.68, shotSpeed: 139, angles: [-.55, .12, .55], retreatDistance: 112, ink: '#f5c87d', body: '#796454' }
 };
 export const isDepthEnemy = (value) => typeof value === 'string' && Object.hasOwn(DEPTH_ENEMIES, value);
 export const NIFLHEIM_ENEMY_IDS = ['frost-wolf', 'icicle-sower', 'mist-binder'];
 export const SVARTALFHEIM_ENEMY_IDS = ['tongs-construct', 'slag-sprite', 'anvil-hauler', 'iron-hound'];
 export const FOREST_ENEMY_IDS = ['sun-moth', 'prism-spirit', 'lantern-deer', 'spore-satyr', 'root-tangler', 'briar-boar'];
 export const HEL_ENEMY_IDS = ['oath-collector', 'river-wight', 'lament-weaver'];
+export const ASGARD_ENEMY_IDS = ['golden-vigil', 'broken-valkyrie', 'seat-scribe'];
 export const ARENA_ENEMY_IDS = [
     'rime-surveyor', 'white-ram', 'rime-summoner', 'ice-midge', 'slag-gull', 'ore-tally', 'stamp-guard', 'glass-finch',
     'dawn-spear', 'mirror-satyr', 'sap-witch', 'fern-buck', 'gjoll-reaver', 'ash-midwife'

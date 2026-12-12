@@ -1,0 +1,11 @@
+import { placePulsePads } from './frost.js';
+export function skySealFlags(seconds, offset) {
+    const cycle = 4.1;
+    const phase = ((seconds + offset) % cycle + cycle) % cycle;
+    const firstStrike = phase >= 1.34 && phase < 1.59;
+    const secondStrike = phase >= 2.25 && phase < 2.5;
+    return { active: firstStrike || secondStrike, warning: phase >= .57 && phase < 2.5 && !firstStrike && !secondStrike };
+}
+export function placeSkySeals(world, reserved, throne) {
+    return placePulsePads(world, reserved, throne ? [.28, .52, .72] : [.38, .67], 15, 'sky-seal');
+}

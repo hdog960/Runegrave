@@ -235,6 +235,51 @@ export const BOSS_CATALOG = {
                 ] }
         ]
     },
+    'sky-stair-keeper': {
+        name: 'Sky Stair Keeper', short: 'SKY KEEPER', hp: 70, radius: 20, reward: { silver: 30, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 18, attacks: [
+                    { id: 'sky-keeper-bars', label: 'GATE BARS', aim: 'room', windup: 1.1, recovery: .57, cooldown: 1.06,
+                        shots: volley([-.28, .28, Math.PI - .28, Math.PI + .28], 142),
+                        followup: { delay: .42, shots: volley([Math.PI / 2, -Math.PI / 2], 154, 2) } },
+                    { id: 'sky-keeper-latch', label: 'DRAW THE LATCH', aim: 'lead', windup: 1.02, recovery: .53, cooldown: 1.12,
+                        shots: [...volley([0], 178, 2), ...volley([-.92, -.62, .62, .92], 100)] }
+                ] },
+            { maxHealth: .49, speed: 32, attacks: [
+                    { id: 'sky-keeper-shear', label: 'BREAK THE STAIR', aim: 'player', windup: .89, recovery: .52, cooldown: .94,
+                        shots: volley([-.79, -.17, .22, .83], 118), followup: { delay: .34, shots: volley([-.47, 0, .52], 151, 2) } },
+                    { id: 'sky-keeper-lock', label: 'SKY LOCK', aim: 'room', windup: 1.05, recovery: .49, cooldown: .91,
+                        shots: [...volley([.22, 1.35, 3.36, 4.49], 127), ...volley([2.36, 5.50], 163, 2)],
+                        followup: { delay: .44, shots: ring(4, 0, 102) } }
+                ] }
+        ]
+    },
+    'odins-echo': {
+        name: 'Odin’s Echo', short: 'ODIN’S ECHO', hp: 102, radius: 21, reward: { silver: 44, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 12, attacks: [
+                    { id: 'odin-eye', label: 'THE EMPTY EYE', aim: 'lead', windup: 1.19, recovery: .61, cooldown: 1.16,
+                        shots: [...volley([-.29, .29], 162, 2), ...volley([-1.15, 1.15], 94)],
+                        followup: { delay: .5, shots: volley([0], 179, 2) } },
+                    { id: 'odin-ravens', label: 'RAVENS RETURN', aim: 'player', windup: 1.05, recovery: .56, cooldown: 1.07,
+                        shots: volley([-1.3, -.81, .81, 1.3], 126), followup: { delay: .48, shots: volley([-.43, .43, Math.PI], 144) } }
+                ] },
+            { maxHealth: .63, speed: 25, attacks: [
+                    { id: 'odin-well', label: 'THE WELL BELOW', aim: 'room', windup: 1.11, recovery: .54, cooldown: .99,
+                        shots: ring(9, 0, 108), followup: { delay: .44, shots: ring(6, Math.PI / 6, 152, 2) } },
+                    { id: 'odin-spear', label: 'GUNGNIR', aim: 'lead', windup: 1.06, recovery: .48, cooldown: .92,
+                        shots: [...volley([0], 189, 2), ...volley([-.77, -.42, .42, .77], 111)],
+                        followup: { delay: .41, shots: volley([-.2, .2], 161) } }
+                ] },
+            { maxHealth: .27, speed: 36, attacks: [
+                    { id: 'odin-sever', label: 'THE SEVERED ROOT', aim: 'room', windup: .98, recovery: .48, cooldown: .90,
+                        shots: [...ring(8, Math.PI / 8, 142), ...volley([0, Math.PI], 173, 2)],
+                        followup: { delay: .42, shots: ring(8, 0, 117) } },
+                    { id: 'odin-echoes', label: 'THE THRONE ECHOES', aim: 'lead', windup: .95, recovery: .43, cooldown: .87,
+                        shots: volley([-.96, -.44, 0, .44, .96], 145), followup: { delay: .37, shots: volley([-.18, .18], 183, 2) } }
+                ] }
+        ]
+    },
     'tithe-keeper': {
         name: 'Tithe Keeper', short: 'TITHE KEEPER', hp: 26, radius: 16, reward: { silver: 17, extra: 'bomb' },
         phases: [

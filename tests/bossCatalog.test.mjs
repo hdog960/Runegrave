@@ -40,15 +40,16 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   const seen=new Set();
   for(let i=0;i<300;i++){
     const seed=`boss-${i}`;
-    for(const number of [1,2,3]){
-      const first=createFloorGraph(seed,number);
-      const second=createFloorGraph(seed,number);
+    for(const [number,branch] of [[1],[2],[3],[3,'asgard'],[4,'asgard']]){
+      const first=createFloorGraph(seed,number,undefined,undefined,branch);
+      const second=createFloorGraph(seed,number,undefined,undefined,branch);
       const room=first.rooms[first.boss];
       assert.equal(room.boss,second.rooms[second.boss].boss);
       assert.ok(BOSS_IDS.includes(room.boss));
       assert.equal(room.kind,'boss');
       seen.add(room.boss);
-      seen.add(Object.values(first.rooms).find(space=>space.kind==='miniboss').boss);
+      const champion=Object.values(first.rooms).find(space=>space.kind==='miniboss');
+      if(champion)seen.add(champion.boss);
     }
     const frost=createFloorGraph(seed,1,'niflheim');
     seen.add(frost.rooms[frost.boss].boss);
@@ -61,7 +62,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   }
   for(const id of CHALLENGE_IDS)seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,20);
+  assert.equal(seen.size,22);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {

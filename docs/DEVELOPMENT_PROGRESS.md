@@ -106,6 +106,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.64 Optional floor hazard markers | Locally verified on the route branch | Chromium and WebKit observed distinct opt-in markers during live trap cycles in First Soul and Niflheim. Both passed an approved two-tab update using release-specific module URLs. 475 Node tests passed. |
 | v0.40.65 Optional fewer combat particles | Locally verified on the route branch | Chromium and WebKit observed continued Soulbolt hits and active hazard markers with decorative particle drawing disabled in the campaign and First Soul. Chromium cleared Frost Crossing through Helheim with both options enabled. 475 Node tests passed. |
 | v0.40.66 GitHub Pages build parity | Locally verified on the route branch | Regenerated 39 stale modules and added a CI byte comparison for the branch-root assets. Both browsers updated to those exact files, restored two saves offline, and saved the next Helheim checkpoint. 475 Node tests passed. |
+| v0.41 The Throne of Asgard | Locally verified on the route branch | Chromium and WebKit cleared Helheim, opened the Sky Stair, defeated the Sky Stair Keeper and Odin’s Echo, and received the ending reward after restart. Both verified offline Asgard, and 480 Node tests passed. |
 
 ## Open qualification
 
@@ -117,7 +118,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, realm, guardians, gate labels, offering pools, and ending reward. v0.41 still needs the divine halls, guardian fights, authored treasure and shrine rewards, and a playable ending for the story of Odin's absence.
+The next content milestone is v0.42, the Helheim path. The current Halls of Hel already support the first ending. Continue with the underworld route’s added geography, spectral encounters, cursed rewards, and distinct progression. The focused v0.41 Asgard route is implemented locally. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 
@@ -158,3 +159,5 @@ The v0.39.0 playtest build remains separate from this branch. The route branch i
 Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.
 
 Run `npm run export:pages` after runtime changes to regenerate the branch-root assets. Run `npm run check:pages` after building to compare those assets with `dist/`. Pull request and Pages validation both run the check.
+
+Run `python scripts/play_seeded_floor.py --require-asgard` to reproduce the v0.41 campaign checks from a fresh profile. It earns the Helheim ending before taking the new Sky Stair in a second descent and uses the real movement, combat, shrine, and treasure controls.

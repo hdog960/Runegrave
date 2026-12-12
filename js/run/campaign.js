@@ -2,7 +2,7 @@ import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES } fr
 import { rngStream } from '../core/rng.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS = [1, 2, 3, 4, 5];
+const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6];
 export const FLOOR_GENERATION = FLOOR_GENERATIONS.at(-1);
 export const isFloorGeneration = (value) => FLOOR_GENERATIONS.some(generation => generation === value);
 export const CAMPAIGN_ENDINGS = {
@@ -13,6 +13,14 @@ export const CAMPAIGN_ENDINGS = {
         arrival: 'Gjöll runs through the halls. Stay clear of the pale lights.',
         revelation: 'Hel shows you the abandoned loom. The Norns tied the dead to Yggdrasil’s roots to mend them, and every lost soul pulled the knot tighter.',
         epilogue: 'You cut your own thread and carry the loose end back to the living. The tree can begin to heal.'
+    },
+    'throne-of-asgard': {
+        chapter: 'valaskjalf', minGeneration: 6, boss: 'odins-echo',
+        name: 'The Throne of Asgard',
+        reward: 'empty-throne-seal',
+        arrival: 'Odin’s seat is empty. Something still watches the worlds through it.',
+        revelation: 'The Echo remembers Odin pulling the first root loose to find the fate of the gods. He went below to follow it and left a voice on his throne to answer in his place.',
+        epilogue: 'You break the seal that binds the voice to the seat. For the first time since Odin left, Asgard can hear what is happening below.'
     }
 };
 export const HELS_DOMINION = CAMPAIGN_ENDINGS['hels-dominion'];
@@ -34,7 +42,9 @@ const CHAPTER_GUARDIANS = {
     rootvault: rootvaultGuardian,
     'ashen-vault': () => 'ash-vowguard',
     'frost-crossing': floorSeed => drawGuardian(floorSeed, 'niflheim:boss', NIFLHEIM_BOSSES),
-    'halls-of-hel': () => HELS_DOMINION.boss
+    'halls-of-hel': () => HELS_DOMINION.boss,
+    'shattered-causeway': () => 'sky-stair-keeper',
+    valaskjalf: () => CAMPAIGN_ENDINGS['throne-of-asgard'].boss
 };
 export function campaignGuardian(chapter, floorSeed, generation) {
     return CHAPTER_GUARDIANS[chapter](floorSeed, generation);

@@ -17,6 +17,6 @@ export const PLAYABLE_SIDE_REALMS={
     description:'The living roots snare unwary travelers. A grove shrine trades a bomb for Bone protection.'}
 } as const;
 export type PlayableRealmId=keyof typeof PLAYABLE_SIDE_REALMS;
-export type FloorBiome=PlayableRealmId|'midgard'|'helheim';
+export type FloorBiome=PlayableRealmId|'midgard'|'helheim'|'asgard';
 export const isPlayableRealm=(value:unknown):value is PlayableRealmId=>
   typeof value==='string'&&Object.hasOwn(PLAYABLE_SIDE_REALMS,value);
