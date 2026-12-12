@@ -1,3 +1,8 @@
+## v0.84.0 — The Last Guardians
+
+- Nine optional campaign champions and six alternate realm guardians complete the 100-guardian roster. The new moves include circling or retreating between attacks and a second volley that can aim again after its own warning.
+- The encounters have distinct health phases, timing, rewards and original art.
+
 ## v0.83.0 — The Enemy Roster
 
 - Thirty enemies join the encounter pools across ten biomes. A ready counter enemy waits until it is struck. A sweeper warns between three changing shot lanes. Some enemies add a silver bounty to the chamber reward.

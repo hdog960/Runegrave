@@ -1,3 +1,4 @@
+import { FINAL_REALM_GUARDIANS } from '../dist/js/run/guardianSources.js';
 import { DEEP_REALM_GUARDIANS } from '../dist/js/content/deepRealmBosses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +36,7 @@ test('critical heat survives a damage grace period and scalds for one heart',()=
   assert.deepEqual(stepMuspelHeat(HEAT_AFTER_SCALD,0,false),{heat:.30,scalded:false});
 });
 
-test('all three volcano guardians and the original fire creatures populate reachable volcanic chambers',()=>{
+test('all four volcano guardians and the original fire creatures populate reachable volcanic chambers',()=>{
   const bosses=new Set(), foes=new Set(), geometries=new Map();
   for(let index=0;index<80;index++){
     const floor=createFloorGraph(`muspel-ledger-${index}`,1,'muspelheim');
@@ -48,7 +49,7 @@ test('all three volcano guardians and the original fire creatures populate reach
       geometries.set(room.geometry,room);
     }
   }
-  assert.deepEqual([...bosses].sort(),[...Object.keys(MUSPEL_BOSS_DEFINITIONS),DEEP_REALM_GUARDIANS.muspelheim].sort());
+  assert.deepEqual([...bosses].sort(),[...Object.keys(MUSPEL_BOSS_DEFINITIONS),DEEP_REALM_GUARDIANS.muspelheim,FINAL_REALM_GUARDIANS.muspelheim].sort());
   assert.ok(Object.keys(MUSPEL_ENEMIES).every(foe=>foes.has(foe)));
   for(const id of [...MUSPEL_GEOMETRY_IDS,'crown-of-scales'])assert.ok(geometries.has(id),id);
   for(const room of geometries.values()){

@@ -1,3 +1,6 @@
+import { FINAL_GUARDIAN_GENERATION } from '../content/finalGuardians.js';
+import { FINAL_CHAPTER_GUARDIANS } from './guardianSources.js';
+import { FINAL_CHAMBERS } from './finalChambers.js';
 import { UNWRITTEN_CHAMBERS, UNWRITTEN_CHAMPIONS, UNWRITTEN_GENERATION } from './unwrittenChambers.js';
 import type { BossId } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
@@ -49,6 +52,17 @@ const CHECKPOINT_WAVES:Readonly<Partial<Record<CampaignChapter,FirstRoom['waves'
 };
 
 export function drawSpecialChambers(seed:string,chapter:CampaignChapter,generation=4):SpecialDraw|undefined {
+  const finalGuardian=FINAL_CHAPTER_GUARDIANS[chapter];
+  if(finalGuardian&&generation>=FINAL_GUARDIAN_GENERATION){
+    const rng=rngStream(seed,'final:guardian');
+    if(rng.int(4)===0){
+      const {biome}=CAMPAIGN_CHAPTERS[chapter];
+      const geometries=DEEP_REALM_GEOMETRY[biome];
+      const index=rng.int(2);
+      return {guardian:{boss:finalGuardian,geometry:geometries[index]!},
+        gauntlet:{encounter:FINAL_CHAMBERS[biome][index]!,geometry:geometries[1-index]!}};
+    }
+  }
   const unwritten=UNWRITTEN_CHAMPIONS[chapter];
   if(unwritten&&generation>=UNWRITTEN_GENERATION){
     const rng=rngStream(seed,'unwritten:champion');

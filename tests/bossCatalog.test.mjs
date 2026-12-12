@@ -21,8 +21,8 @@ const open={...makeRootvaultWorld(420,285),solids:[]};
 
 function finishWarning(battle,enemy,health){
   const planned=enemy.bossCast;
-  const angle=Math.atan2(enemy.dy,enemy.dx);
   for(const shots of [planned.shots,...(planned.followup?[planned.followup.shots]:[])]){
+    const angle=Math.atan2(enemy.dy,enemy.dx);
     const before=battle.snapshot.shots;
     while(enemy.state==='warning'&&enemy.windup>dt*2){
       battle.step(dt,hero,health);
@@ -76,7 +76,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   }
   for(const id of [...CHALLENGE_IDS,HOARD_TRIAL,FORSAKEN_HOARD])seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,85);
+  assert.equal(seen.size,100);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {

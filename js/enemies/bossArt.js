@@ -1,3 +1,4 @@
+import { FINAL_GUARDIAN_INK } from '../scene/finalGuardianArt.js';
 import { UNWRITTEN_BOSS_INK } from '../scene/unwrittenArt.js';
 import { CROWN_BOSS_INK } from '../scene/crownArt.js';
 import { BOSS_CATALOG, bossVolley } from '../content/bossCatalog.js';
@@ -230,8 +231,10 @@ export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedM
     const data = BOSS_CATALOG[e.bossId];
     const cinder = e.bossId === 'cinder-jarl';
     const vowguard = e.bossId === 'ash-vowguard';
+    const final = FINAL_GUARDIAN_INK[e.bossId];
     const form = NEW_BOSSES[e.bossId] ?? CROWN_BOSS_INK[e.bossId] ??
-        UNWRITTEN_BOSS_INK[e.bossId];
+        UNWRITTEN_BOSS_INK[e.bossId] ??
+        final;
     const stone = form?.stone ?? (vowguard ? '#2a242d' : cinder ? '#322122' : '#202d36');
     const fill = form?.body ?? (vowguard ? (e.phase === 2 ? '#8a6272' : '#5f546a') : cinder ? (e.phase === 2 ? '#a75841' : '#6b4538') : (e.phase === 3 ? '#637390' : '#536277'));
     const glow = form?.glow ?? (vowguard ? (e.phase === 2 ? '#ffd8a4' : '#dcb5ce') : cinder ? (e.phase === 2 ? '#ffdb8d' : '#ea9369') : (e.phase === 3 ? '#f2d7ff' : '#adcae1'));
@@ -270,14 +273,15 @@ export function paintAlternateBoss(g, e, time, worldWidth, worldHeight, reducedM
     g.fill();
     const rows = form?.rows ?? (vowguard ? VOWGUARD : cinder ? JARL : BELL);
     const stride = reducedMotion ? 0 : e.state === 'warning' ? -1 : e.state === 'recover' ? 1 : Math.sin(time * 4) * .9;
-    const palette = { s: stone, c: fill, f: e.flash > 0 ? '#fff7dd' : glow };
+    const palette = { s: stone, c: fill, f: e.flash > 0 ? '#fff7dd' : glow,
+        ...(final ? { t: '#ad9e87' } : {}) };
     for (const [y, row] of rows.entries())
         for (const [x, pixel] of [...row].entries()) {
             const color = palette[pixel];
             if (!color)
                 continue;
             g.fillStyle = color;
-            g.fillRect(x * 2 - 15, y * 2 - 17 + stride, 2, 2);
+            g.fillRect(x * 2 - (final ? 12 : 15), y * 2 - (final ? 13 : 17) + stride, 2, 2);
         }
     g.fillStyle = stone;
     g.fillRect(-18, 19, 36, 5);

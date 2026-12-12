@@ -1,3 +1,4 @@
+import { FINAL_GUARDIANS } from './finalGuardians.js';
 import { UNWRITTEN_BOSSES } from './unwrittenGuardians.js';
 import { FATEBOUND_BOSSES } from './fateboundBosses.js';
 import { THREAD_BOSSES } from './threadGuardians.js';
@@ -14,9 +15,9 @@ import { MUSPEL_BOSS_DEFINITIONS } from './muspelBosses.js';
 export type BossShot = Readonly<{offset:number;speed:number;damage:number}>;
 export type BossAttack = Readonly<{
   id:string;label:string;aim:'player'|'room'|'lead';windup:number;recovery:number;cooldown:number;shots:readonly BossShot[];
-  followup?:Readonly<{delay:number;shots:readonly BossShot[]}>;
+  followup?:Readonly<{delay:number;shots:readonly BossShot[];reaim?:true}>;
 }>;
-export type BossPhase = Readonly<{maxHealth:number;speed:number;attacks:readonly BossAttack[]}>;
+export type BossPhase = Readonly<{maxHealth:number;speed:number;attacks:readonly BossAttack[];movement?:'orbit'|'retreat'}>;
 export type BossDefinition = Readonly<{
   name:string;short:string;hp:number;radius:number;phases:readonly BossPhase[];
   reward:Readonly<{silver:number;extra?:'bomb'|'spirit'}>;
@@ -30,6 +31,7 @@ export const BOSS_CATALOG = {
   ...THREAD_BOSSES,
   ...FATEBOUND_BOSSES,
   ...UNWRITTEN_BOSSES,
+  ...FINAL_GUARDIANS,
   ...CHECKPOINT_BOSSES,
   ...DEEP_REALM_BOSSES,
   ...ELITE_BOSSES,

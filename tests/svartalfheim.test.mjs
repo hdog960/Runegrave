@@ -1,3 +1,4 @@
+import { FINAL_REALM_GUARDIANS } from '../dist/js/run/guardianSources.js';
 import { DEEP_REALM_GUARDIANS } from '../dist/js/content/deepRealmBosses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +31,7 @@ test('each Svartalfheim floor has one forge, eight encounters, and a reachable m
     for(const chamber of chambers)for(const enemy of chamber.encounter.waves.flat())enemies.add(enemy);
     bosses.add(floor.rooms[floor.boss].boss);
   }
-  assert.deepEqual(bosses,new Set([...SVARTALFHEIM_BOSSES,DEEP_REALM_GUARDIANS.svartalfheim]));
+  assert.deepEqual(bosses,new Set([...SVARTALFHEIM_BOSSES,DEEP_REALM_GUARDIANS.svartalfheim,FINAL_REALM_GUARDIANS.svartalfheim]));
   assert.ok(SVARTALFHEIM_ENEMY_IDS.every(id=>enemies.has(id)));
 });
 

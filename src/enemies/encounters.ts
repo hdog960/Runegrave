@@ -440,7 +440,14 @@ export class HostileEncounter {
   private stepBoss(e:Enemy,hero:Vec2,velocity:Vec2,dt:number):void {
     const phase=this.boss!.phases[e.phase-1]!;
     if(e.state==='idle'){
-      if(MAG(e,hero)>58)this.move(e,this.aim(e,hero),phase.speed,dt);
+      const distance=MAG(e,hero);
+      const toward=this.aim(e,hero);
+      if(phase.movement==='orbit'){
+        const pull=distance>93?.56:distance<53?-.35:0;
+        this.move(e,norm(-toward.y+toward.x*pull,toward.x+toward.y*pull),phase.speed,dt);
+      }else if(phase.movement==='retreat'){
+        if(distance<90)this.move(e,{x:-toward.x,y:-toward.y},phase.speed,dt);
+      }else if(distance>58)this.move(e,toward,phase.speed,dt);
       if(e.cooldown===0){
         const attack=phase.attacks[this.bossCursor++%phase.attacks.length]!;
         const heading=attack.aim==='room'?{x:1,y:0}:attack.aim==='lead'?
@@ -460,6 +467,10 @@ export class HostileEncounter {
         this.shoot(e,{x:Math.cos(angle),y:Math.sin(angle)},shot.speed,shot.damage);
       }
       if(attack.followup&&!e.bossBurst){
+        if(attack.followup.reaim){
+          const heading=predictiveAim(e,hero,velocity,attack.followup.shots[0]!.speed);
+          e.dx=heading.x;e.dy=heading.y;
+        }
         e.bossBurst=true;e.windup=attack.followup.delay;return;
       }
       e.bossBurst=false;

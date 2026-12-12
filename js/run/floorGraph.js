@@ -1,3 +1,5 @@
+import { FINAL_GUARDIAN_GENERATION } from '../content/finalGuardians.js';
+import { FINAL_REALM_GUARDIANS } from './guardianSources.js';
 import { FINAL_CHAMBERS, FINAL_ENEMY_GENERATION } from './finalChambers.js';
 import { FATEBOUND, FATEBOUND_GENERATION, fateboundGuardian } from './fatebound.js';
 import { UNWRITTEN_CHAMBERS, UNWRITTEN_GENERATION } from './unwrittenChambers.js';
@@ -210,7 +212,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const sideBosses = realmFloor?.bosses;
     const bossId = chapter ? campaignGuardian(chapter, floorSeed, generation) :
         realm && sideBosses ? drawGuardian(floorSeed, `${biome}:boss`, generation >= DEEP_REALM_GENERATION ?
-            [...sideBosses, DEEP_REALM_GUARDIANS[realm]] : sideBosses) : undefined;
+            [...sideBosses, DEEP_REALM_GUARDIANS[realm], ...(generation >= FINAL_GUARDIAN_GENERATION ? [FINAL_REALM_GUARDIANS[realm]] : [])] : sideBosses) : undefined;
     if (!bossId)
         throw new RangeError('Floor has no guardian');
     // At least the topmost or bottommost combat room has a free outer edge.

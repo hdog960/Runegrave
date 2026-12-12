@@ -1,3 +1,8 @@
+## v0.84.0 — The Last Guardians
+
+- All 602 Node tests passed, including all 100 guardian schedules, legal spawns, phase transitions, and exits. The Cedar Hinge second warning changed direction when the hero moved and survived restoration. All 76,592 earlier floor graphs and both generation-41 Hoards matched.
+- Chromium defeated Cedar Hinge, took the optional prize and returned to its entrance. WebKit defeated the White River Jarl and recorded the Niflheim victory. Both full browser suites and both approved offline updates passed. The new worker installed 264 modules.
+
 ## v0.83.0 — The Enemy Roster
 
 - All 600 Node tests passed. The world sweep verified 5,787 combat and gauntlet configurations. All 74,072 earlier floor graphs and both generation-40 Hoards matched.

@@ -1,3 +1,7 @@
+## v0.84.0 — The Last Guardians
+
+- 100 guardian encounters, including 15 new original masks and independent phase schedules. Nine enter through optional champion doors and six through seeded realm finales. The encounter and geometry sweep qualified 5,784 configurations.
+
 ## v0.83.0 — The Enemy Roster
 
 - 250 regular enemies, 30 original enemy masks and 20 new encounter plans. 5,787 validated combat and gauntlet configurations across the sampled campaign and realm routes. The two attack patterns use existing warning phases and preserve pending attacks in checkpoints.

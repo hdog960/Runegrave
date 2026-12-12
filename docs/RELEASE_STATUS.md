@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.84.0 — The Last Guardians
+
+The 100-guardian catalog is locally verified. The next milestone completes the room configuration library and extends arena and rare-room variety. Physical and owner acceptance checks remain open.
+
 ## v0.83.0 — The Enemy Roster
 
 The 250-enemy catalog is locally verified across ten playable biomes. The next milestone completes the 100-guardian catalog. Physical iPhone, installed PWA, gamepad and owner visual reviews remain open.

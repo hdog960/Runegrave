@@ -1,3 +1,4 @@
+import { FINAL_REALM_GUARDIANS } from '../dist/js/run/guardianSources.js';
 import { DEEP_REALM_GUARDIANS } from '../dist/js/content/deepRealmBosses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,7 +50,7 @@ test('a connected optional Cairn Gate and giant guardians appear in every seeded
     firstLever.add(gate.cairnLevers[0]);
     rooms.filter(room=>room.kind==='combat').flatMap(room=>room.encounter.waves.flat()).forEach(foe=>foes.add(foe));
   }
-  assert.deepEqual([...guards].sort(),[...Object.keys(JOTUN_BOSSES),DEEP_REALM_GUARDIANS.jotunheim].sort());
+  assert.deepEqual([...guards].sort(),[...Object.keys(JOTUN_BOSSES),DEEP_REALM_GUARDIANS.jotunheim,FINAL_REALM_GUARDIANS.jotunheim].sort());
   assert.equal(firstLever.size,3);
   assert.ok(Object.keys(JOTUN_ENEMIES).every(foe=>foes.has(foe)));
 });
