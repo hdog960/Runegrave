@@ -25,6 +25,7 @@ arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
 arguments.add_argument('--require-route',action='store_true')
+arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-surety'],help='Earn a Helheim revival pact and exercise it through lethal combat.')
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
@@ -43,6 +44,8 @@ if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
 if options.require_route and options.realm!='niflheim':
     arguments.error('--require-route needs --realm niflheim.')
+if options.require_hel_surety and (options.realm or options.challenge):
+    arguments.error('--require-hel-surety needs a fresh campaign.')
 if options.require_jotun_gate and options.realm!='jotunheim':
     arguments.error('--require-jotun-gate needs --realm jotunheim.')
 if options.require_muspel_heat and options.realm!='muspelheim':
@@ -96,7 +99,7 @@ def state(page):
       return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:result.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
               phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGates:d.alternateGates.split(',').filter(Boolean),
               bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed,
-              hazardHits:+d.hazardHits,heat:Number(d.heat??0),ready:document.documentElement.dataset.doorReady==='true'};
+              hazardHits:+d.hazardHits,heat:Number(d.heat??0),revivalPact:d.revivalPact,spectralSeconds:+d.spectralSeconds,ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
 
@@ -328,17 +331,17 @@ def equip_consumable(page, identity):
 
 def install_floor_tools(page, seed, scenario, branch=None):
     page.evaluate('''async ([seed,scenario,branch]) => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign,lava,rockfall]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign,lava,rockfall,hel]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js',
-            './js/run/routeGraph.js','./js/run/campaign.js','./js/health/muspelHeat.js','./js/health/jotunHazards.js'
+            './js/run/routeGraph.js','./js/run/campaign.js','./js/health/muspelHeat.js','./js/health/jotunHazards.js','./js/health/helHazards.js'
           ].map(path=>import(path)));
           const steps=scenario?[]:routes.campaignPath(graph.FLOOR_GENERATION,branch||undefined);
           const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario)]:
             [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,graph.FLOOR_GENERATION,step.branch))];
           const placedDoors=new Map();
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,...rockfall,
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,...rockfall,...hel,
             rooms(state){return floors[state.floorNumber].rooms;},
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
@@ -487,6 +490,90 @@ def check_cairn_gate(page,venue,seed):
     if page.locator('#relic-reveal-continue').is_visible():
         page.locator('#relic-reveal-continue').click()
     print('Lifted the Cairn Gate by its marked chains and kept the first pull across reload.',flush=True)
+
+
+def play_hel_surety(page,seed,choice):
+    def wait_pact(pact):
+        wait_for_saved_state(page,f'the {pact} pact','''async ([seed,pact])=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run}=await readRun(db,runSlot(seed));
+            return run?.current?.outcome==='running'&&run.current.revivalPact===pact;
+          }finally{db.close();}
+        }''',[seed,pact])
+    install_floor_tools(page,seed,None)
+    for chapter in ('rootvault','ashen-vault'):
+        guardian=clear_campaign_chapter(page,chapter,'midgard')
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+    assert state(page)['chapter']=='halls-of-hel'
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    crypt=next(room for room in rooms.values() if room['kind']=='surety-crypt')
+    host=next(iter(crypt['doors'].values()))
+    door(page,rooms[state(page)['id']]['forward'])
+    revived=False
+    for _ in range(8):
+        room=rooms[state(page)['id']]
+        if state(page)['revivalPact']==choice:
+            contact=page.evaluate('''([state,entry])=>{
+              const tools=window.floorTools,doors=tools.roomDoors(state);
+              return tools.placeDeadLights(tools.makeChamberWorld(state.geometry),
+                [doors.find(door=>door.direction===entry).arrival,...doors.flatMap(door=>[door.arrival,door.point])])[0];
+            }''',[state(page),entry])
+            navigate(page,contact,'cross')
+            for _ in range(420):
+                current=state(page)
+                if current['revivalPact']=='spent' or current['phase']=='gate':
+                    break
+                step(page,ms=190)
+            else:
+                raise AssertionError(('Helheim damage did not spend the pact',state(page)))
+            revival=state(page)
+            if revival['revivalPact']=='spent':
+                assert revival['health']['units']==(2 if choice=='silver-surety' else 4)
+                assert revival['spectralSeconds']>0 and page.locator('[data-hel-pact]').is_visible()
+                assert not page.locator('#death-overlay').is_visible()
+                wait_pact('spent')
+                page.reload()
+                page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room['id'])
+                install_floor_tools(page,seed,None)
+                assert state(page)['revivalPact']=='spent' and state(page)['spectralSeconds']>0
+                print(f'{choice} prevented a lethal defeat and restored its temporary spectral state after reload.',flush=True)
+                revived=True
+        fight(page)
+        for item in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
+            loot(page,item)
+        if room['id']==host:
+            [exit_to_crypt]=[direction for direction,target in room['doors'].items() if target==crypt['id']]
+            door(page,exit_to_crypt,'near')
+            before=state(page)
+            assert before['supplies']['bombs']>0
+            page.keyboard.press('b')
+            away={'west':[1,0],'east':[-1,0],'north':[0,1],'south':[0,-1]}
+            step(page,move=away[exit_to_crypt],ms=280)
+            step(page,ms=750)
+            assert state(page)['supplies']['bombs']==before['supplies']['bombs']-1
+            door(page,exit_to_crypt)
+            before,after=use_station(page,choice)
+            assert after['revivalPact']==choice
+            if choice=='silver-surety':
+                assert after['inventory']['silver']==before['inventory']['silver']-8
+            else:
+                assert after['health']['containers']==before['health']['containers']-1
+            alternative='mortal-surety' if choice=='silver-surety' else 'silver-surety'
+            before,unchanged=use_station(page,alternative)
+            assert unchanged['revivalPact']==choice and unchanged['inventory']==before['inventory']
+            assert unchanged['health']['containers']==before['health']['containers']
+            wait_pact(choice)
+            door(page,next(iter(crypt['doors'])))
+        entry={'north':'south','east':'west','south':'north','west':'east'}[room['forward']]
+        door(page,room['forward'])
+    assert revived
+    guardian=rooms[state(page)['id']]
+    fight(page)
+    door(page,'south' if 'north' in guardian['doors'] else 'north')
+    assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+    print('Finished Hel’s Dominion with the used pact and its victory saved.',flush=True)
 
 
 def earn_hel_ending(page,seed,unlocks):
@@ -1364,6 +1451,11 @@ try:
             raise SystemExit(0)
         if options.require_altar:
             play_altar(page,SEED,options.require_altar)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_hel_surety:
+            play_hel_surety(page,SEED,options.require_hel_surety)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

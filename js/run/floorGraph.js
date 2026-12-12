@@ -4,9 +4,9 @@ import { rngStream } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
-import { ASGARD_GEOMETRY_IDS, JOTUN_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
+import { ASGARD_GEOMETRY_IDS, HEL_ECHO_GEOMETRY_IDS, JOTUN_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
 import { drawSpecialChambers } from './specialChambers.js';
-import { HEL_CHAMBERS, NASTROND_CHAMBERS } from './helChambers.js';
+import { HEL_CHAMBERS, HEL_ECHO_CHAMBERS, NASTROND_CHAMBERS } from './helChambers.js';
 import { CAUSEWAY_CHAMBERS, THRONE_CHAMBERS } from './asgardChambers.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import { campaignFloorSeed, campaignGuardian, drawGuardian, FLOOR_GENERATION } from './campaign.js';
@@ -22,6 +22,7 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { HEL_EXPANSION_GENERATION } from './helSurety.js';
 import { cairnOrder } from './jotunGate.js';
 import { JOTUN_CHAMBERS } from './jotunChambers.js';
 import { MUSPEL_CHAMBERS } from './muspelChambers.js';
@@ -66,7 +67,7 @@ export function readFloorSeed(parameters, key = 'seed') {
     return seed && seed.length <= MAX_SEED_LENGTH ? seed : undefined;
 }
 export function isCrackedChamber(room) {
-    return room?.kind === 'secret' || Boolean(room?.rare && RARE_ROOMS[room.rare].concealed);
+    return room?.kind === 'secret' || room?.kind === 'surety-crypt' || Boolean(room?.rare && RARE_ROOMS[room.rare].concealed);
 }
 export function requiresReveal(room) {
     return room?.kind === 'oath-arena' || isCrackedChamber(room);
@@ -98,6 +99,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const layout = rngStream(floorSeed, 'descent:layout');
     const chapterFloor = chapter ? CHAPTER_FLOORS[chapter] : undefined;
     const realmFloor = chapterFloor ?? (biome === 'midgard' ? undefined : REALM_FLOORS[biome]);
+    const expandedHel = generation >= HEL_EXPANSION_GENERATION && (chapter === 'halls-of-hel' || chapter === 'nastrond-shore');
     const rootvault = chapter === 'rootvault';
     const entryRewards = rootvault || realm !== undefined;
     const encounters = [...(realmFloor?.encounters ?? (rootvault ? FIRST_SOUL_ROOMS :
@@ -109,6 +111,10 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     if (generation >= CHECKPOINT_GENERATION) {
         encounters.push(...checkpointChambers(biome, chapter));
         geometries.push(...checkpointGeometry(biome));
+    }
+    if (expandedHel) {
+        encounters.push(...HEL_ECHO_CHAMBERS);
+        geometries.push(...HEL_ECHO_GEOMETRY_IDS);
     }
     const rewards = rngStream(floorSeed, 'descent:rewards');
     const weight = (item) => RARITY_WEIGHTS[item.rarity];
@@ -183,6 +189,12 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         const landing = choices[rngStream(floorSeed, 'jotun:gate-location').int(choices.length)];
         addRoom(landing.room, landing.direction, 'cairn-gate', landing.room.depth);
     }
+    if (expandedHel && chapter === 'halls-of-hel') {
+        const open = serviceBranches();
+        const choices = open.length ? open : [{ room: start, direction: 'west' }];
+        const place = choices[rngStream(floorSeed, 'hel:surety-crypt').int(choices.length)];
+        addRoom(place.room, place.direction, 'surety-crypt', place.room.depth);
+    }
     const specials = chapter && generation >= 4 ? drawSpecialChambers(floorSeed, chapter, generation) : undefined;
     if (specials) {
         const specialLayout = rngStream(floorSeed, 'special-chamber-doors');
@@ -232,7 +244,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
     const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop',
         shrine: realmFloor?.shrine ?? (entryRewards ? 'divine' : 'covenant'), forge: 'forge', miniboss: 'miniboss', gauntlet: 'gauntlet',
-        altar: undefined, 'oath-arena': 'miniboss', 'artifact-archive': undefined, rare: undefined, 'cairn-gate': undefined };
+        altar: undefined, 'oath-arena': 'miniboss', 'artifact-archive': undefined, rare: undefined, 'cairn-gate': undefined, 'surety-crypt': undefined };
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
@@ -244,6 +256,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             geometry = realmFloor?.arena;
         if (room.kind === 'cairn-gate')
             geometry = 'cairn-gate';
+        if (room.kind === 'surety-crypt')
+            geometry = 'surety-crypt';
         if (room.kind === 'oath-arena')
             geometry = 'ring-of-witnesses';
         if (room.kind === 'miniboss')
@@ -282,6 +296,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             ...(room.rare === 'reversal' && reversedRunes(floorSeed) ? { reverseRunes: true } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss :
                 room.kind === 'oath-arena' ? 'stone-witness' : undefined });
     }
-    const condition = (realmFloor?.condition ?? selectFloorCondition)(floorSeed);
+    const hollowChoir = expandedHel && chapter === 'halls-of-hel' && rngStream(floorSeed, 'hel:echo-curse').int(2) === 0;
+    const condition = hollowChoir ? 'hollow-choir' : (realmFloor?.condition ?? selectFloorCondition)(floorSeed);
     return Object.freeze({ seed, number, realm, chapter, biome, condition, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });
 }

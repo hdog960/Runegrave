@@ -91,10 +91,21 @@ const JOTUN_ARENAS={
   'cairn-gate':{shape:'double',title:'Cairn Gate',weight:1,fixtures:[[.26,.28,35,26],[.74,.28,35,26],[.28,.72,45,22],[.72,.72,45,22]],sockets:[]}
 } as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
 
+const HEL_ECHO_VARIANTS={
+  'drowned-archive':{shape:'double',title:'Drowned Archive',weight:5,fixtures:[[.25,.34,56,24],[.70,.35,37,29],[.51,.74,48,16]],sockets:[]},
+  'pilgrims-reach':{shape:'wide',title:'Pilgrims’ Reach',weight:6,fixtures:[[.33,.35,29,31],[.63,.66,35,28]],sockets:[]},
+  'veil-chapel':{shape:'long',title:'Veil Chapel',weight:5,fixtures:[[.35,.34,47,25],[.60,.68,47,27]],sockets:[]},
+  'seam-vault':{shape:'standard',title:'Seam Vault',weight:5,fixtures:[[.29,.38,23,37],[.72,.57,22,34]],sockets:[]}
+} as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
+const HEL_HIDDEN_ARENAS={
+  'surety-crypt':{shape:'wide',title:'Surety Crypt',weight:1,fixtures:[[.20,.33,23,43],[.80,.33,23,43],[.51,.69,33,19]],sockets:[]}
+} as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
+
 export const ROOM_VARIANTS={...STANDARD_VARIANTS,...SPECIAL_VARIANTS,...ASGARD_VARIANTS,...ASGARD_ARENAS,...NASTROND_VARIANTS,...NASTROND_ARENA,
-  ...RARE_VARIANTS,...CHECKPOINT_VARIANTS,...MUSPEL_VARIANTS,...MUSPEL_ARENA,...JOTUN_VARIANTS,...JOTUN_ARENAS};
+  ...RARE_VARIANTS,...CHECKPOINT_VARIANTS,...MUSPEL_VARIANTS,...MUSPEL_ARENA,...JOTUN_VARIANTS,...JOTUN_ARENAS,...HEL_ECHO_VARIANTS,...HEL_HIDDEN_ARENAS};
 export type RoomGeometryId=keyof typeof ROOM_VARIANTS;
 export const ROOM_GEOMETRY_IDS=Object.keys(STANDARD_VARIANTS) as (keyof typeof STANDARD_VARIANTS)[];
+export const HEL_ECHO_GEOMETRY_IDS=Object.keys(HEL_ECHO_VARIANTS) as (keyof typeof HEL_ECHO_VARIANTS)[];
 export const JOTUN_GEOMETRY_IDS=Object.keys(JOTUN_VARIANTS) as (keyof typeof JOTUN_VARIANTS)[];
 export const MUSPEL_GEOMETRY_IDS=Object.keys(MUSPEL_VARIANTS) as (keyof typeof MUSPEL_VARIANTS)[];
 export const SPECIAL_GEOMETRY_IDS=Object.keys(SPECIAL_VARIANTS) as (keyof typeof SPECIAL_VARIANTS)[];

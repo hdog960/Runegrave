@@ -60,6 +60,14 @@ export class MortalHearts {
     this.grace=DAMAGE_GRACE_SECONDS;
     return 'hurt';
   }
+  revive(halfHearts:number):boolean {
+    validateHalfHearts(halfHearts);
+    if(!this.dead)return false;
+    this.units=Math.min(halfHearts,this.maxUnits);
+    this.dead=false;
+    this.grace=DAMAGE_GRACE_SECONDS;
+    return true;
+  }
   heal(halfHearts:number):number {
     validateHalfHearts(halfHearts);
     if(this.dead)return 0; // a normal healing pickup is never a revival

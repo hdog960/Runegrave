@@ -1,3 +1,8 @@
+## v0.52.0 — Helheim Expansion
+
+- Six spectral creatures bring the catalog to 118 enemies. Seven spectral encounter plans and four authored layouts appear in the Halls or on the Nastrond Shore.
+- The Halls can roll Hollow Choir, whose two warnings precede Spirit-converting waves. A concealed Surety Crypt offers two mutually exclusive revival pacts.
+
 ## v0.51.0 — Jötunheim
 
 - Four large ruin layouts, the wide Giant’s Hall and an optional Cairn Gate provide six original chambers. Rockfall circles warn before they deliver a full Heart of damage.

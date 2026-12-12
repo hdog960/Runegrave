@@ -21,3 +21,10 @@ export function undertowFlags(seconds:number,offset:number):Pick<EmberPad,'activ
 export function placeUndertow(world:CollisionWorld,reserved:readonly Vec2[],guardian:boolean):EmberPad[] {
   return placePulsePads(world,reserved,guardian?[.29,.49,.72]:[.37,.68],18,'gjoll-undertow');
 }
+
+export function hollowChoirFlags(seconds:number,offset:number):Pick<EmberPad,'active'|'warning'> {
+  const period=4.2;
+  const phase=((seconds+offset)%period+period)%period;
+  return {warning:phase>=.53&&phase<1.38||phase>=1.70&&phase<2.54,
+    active:phase>=1.38&&phase<1.70||phase>=2.54&&phase<2.94};
+}

@@ -295,3 +295,28 @@ export function paintUndertow(g, pools) {
         g.restore();
     }
 }
+export function paintSuretyCrypt(g, world, claimed) {
+    const x = Math.round(world.width / 2), y = world.minY + 17;
+    g.fillStyle = '#26323b';
+    g.fillRect(x - 72, y - 7, 144, 38);
+    g.fillStyle = '#747788';
+    g.fillRect(x - 66, y - 6, 131, 4);
+    g.fillRect(x - 59, y - 1, 9, 26);
+    g.fillRect(x + 50, y - 1, 9, 26);
+    g.fillStyle = '#a7a6b3';
+    g.fillRect(x - 38, y + 23, 76, 4);
+    g.fillStyle = claimed ? '#77708c' : '#a8c4ce';
+    g.beginPath();
+    g.ellipse(x, y + 11, 19, 9, 0, 0, 2 * Math.PI);
+    g.fill();
+    g.fillStyle = '#394154';
+    g.beginPath();
+    g.ellipse(x, y + 11, 14, 6, 0, 0, 2 * Math.PI);
+    g.fill();
+    if (!claimed) {
+        g.fillStyle = '#d4d7ee';
+        g.fillRect(x - 2, y + 2, 4, 14);
+        g.fillStyle = '#8b95bc';
+        g.fillRect(x - 7, y + 8, 14, 3);
+    }
+}

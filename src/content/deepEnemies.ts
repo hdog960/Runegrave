@@ -1,5 +1,6 @@
 /** Distinct enemy behaviors armed in the Ashen Vault. */
 import { CHECKPOINT_ENEMIES } from './checkpointEnemies.js';
+import { HEL_EXPANSION_ENEMIES } from './helExpansionEnemies.js';
 import { JOTUN_ENEMIES } from './jotunEnemies.js';
 import { MUSPEL_ENEMIES } from './muspelEnemies.js';
 
@@ -13,6 +14,7 @@ export type DepthEnemy = Readonly<{
 export const DEPTH_ENEMIES = {
   ...MUSPEL_ENEMIES,
   ...JOTUN_ENEMIES,
+  ...HEL_EXPANSION_ENEMIES,
   ...CHECKPOINT_ENEMIES,
   'ash-hound':{label:'ASH HOUND',family:'charger',hp:6,radius:9,speed:40,cost:2,movement:'chase',action:'dash',windup:.64,cooldown:1.15,shotSpeed:110,angles:[-.38,.38],ink:'#ecaa79',body:'#524139'},
   'rime-moth':{label:'RIME MOTH',family:'wisp',hp:4,radius:8,speed:43,cost:2,movement:'orbit',action:'volley',windup:.75,cooldown:1.35,shotSpeed:112,angles:[-.30,.30],ink:'#b5dce9',body:'#445969'},

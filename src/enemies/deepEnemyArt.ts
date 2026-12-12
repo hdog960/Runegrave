@@ -7,6 +7,12 @@ import { CHECKPOINT_ENEMY_ART } from './checkpointEnemyArt.js';
 
 const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   ...CHECKPOINT_ENEMY_ART,
+  'unseated-judge':['..ss.ss..','..sccfs..','.sctftcs.','scccscccs','sccftfccs','.sccsccs.','..scccs..','.sss.sss.'],
+  'hollow-skald':['....s....','...sfs...','..sctcs.t','...sss..t','..sccs.tt','.scccsst.','scccs....','ssssss...'],
+  'wake-moth':['s.......s','scs...scs','.sfstsfs.','..scfcs..','.sctftcs.','s.ccscc.s','..s.s.s..','...s.s...'],
+  'oarless-dead':['...ss....','..sccs...','..sffs...','.sccss.s.','sccctsscs','..sctcs..','..sc.cs..','.sss.sss.'],
+  'grave-stitcher':['....ss...','...scts..','..scfcs..','.sccscsts','ssctcs.t.','..scs.t..','..sc.cs..','..ss.ss..'],
+  'seam-rider':['...sss..s','..scfcs.s','.sccsccst','sctcffccs','sccctcccs','.scscscs.','..scs.cs.','.sss.sss.'],
   'scree-hound':['....s.s..','...sscs..','..sccfsss','sscctccfs','sccccccss','.scccsccs','..ss.sss.','.ss..ss..'],
   'ridge-tosser':['..ss...ss','.sccs.scs','.sfcstscs','..scssss.','.sccfscs.','sccccs...','..scscs..','.sss.sss.'],
   'rune-hauler':['...ssss..','..scfcfs.','..scccsc.','.sssctsss','scccttccs','scccttccs','.sccsccs.','.sss.sss.'],

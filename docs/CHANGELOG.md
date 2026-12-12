@@ -1,3 +1,8 @@
+## v0.52.0 — Helheim Expansion
+
+- Added four Helheim layouts, six spectral enemies, and the Hollow Choir condition.
+- Added the hidden Surety Crypt. Silver buys one restored Mortal Heart and six seconds of Spectral Soulbolts. A Mortal container buys two restored Hearts and twelve seconds.
+
 ## v0.51.0 — Jötunheim
 
 - Added Jötunheim’s ruined mountain halls, marked rockfalls, and the Ridge Father and Stone Matron.

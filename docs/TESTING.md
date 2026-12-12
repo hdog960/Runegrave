@@ -1,3 +1,9 @@
+## v0.52.0 — Helheim Expansion
+
+- All 516 Node tests passed. The new cases cover both Helheim conditions, all six spectral creature identities, the hidden Surety Crypt, exact restored health and damage grace, and invalid revival snapshots. All 18,735 earlier floor graphs matched v0.51.
+- Chromium and WebKit each paid for both Sureties in independent fresh campaigns. Both saw the chosen pact stop a lethal defeat, reopened the spent pact and active Spectral timer from an IndexedDB save, and reached Hel’s Dominion.
+- Both engines passed the full browser audit and carried two descents through the approved v0.51 update. Eira continued from Frost Crossing to Helheim offline.
+
 ## v0.51.0 — Jötunheim
 
 - All 513 Node tests passed. The new cases check rockfall warning and strike phases, reserved exits, the six giant-ruin enemies, both guardians, and rejection of out-of-order chain saves. All 17,175 sampled older floor graphs matched v0.50.

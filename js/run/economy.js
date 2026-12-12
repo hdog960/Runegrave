@@ -3,11 +3,13 @@ import { DIVINE_PRICE, isPatronAction, PATRON_ACTIONS } from './patrons.js';
 import { SACRIFICE_LIMIT } from './sacrificeAltar.js';
 import { ARTIFACT_STATIONS, isArtifactStep } from './artifactQuest.js';
 import { isReversalPlate, REVERSAL_PLATES } from './rareRooms.js';
+import { HEL_SURETY_STATIONS, isHelSurety } from './helSurety.js';
 import { CAIRN_STATIONS, isJotunLever, JOTUN_LEVERS } from './jotunGate.js';
 export const DONATION_LIMIT = 15;
 export const DONATION_DISCOUNT_THRESHOLD = 10;
 export const STATION_TERMS = {
     ...ARTIFACT_STATIONS,
+    ...HEL_SURETY_STATIONS,
     ...CAIRN_STATIONS,
     'wyrd-reroll': { label: 'TWIST STRAND', rune: 'ᛈ', ink: '#c9b2e1', price: 6, currency: 'silver', limit: 1, hint: '6 SILVER · REPLACE THE UNCLAIMED RELIC' },
     'sun-plate': { label: 'SUN PLATE', rune: 'ᛊ', ink: '#eac381', price: 0, currency: 'silver', limit: 1, hint: 'STEP ON THE FLOOR RUNE' },
@@ -37,6 +39,8 @@ export function stationsFor(source, patrons = false) {
     return patrons ? [...ordinary, ...PATRON_ACTIONS] : ordinary;
 }
 export function roomStations(room, hero) {
+    if (room.kind === 'surety-crypt')
+        return ['silver-surety', 'mortal-surety'];
     if (room.kind === 'cairn-gate')
         return JOTUN_LEVERS;
     if (room.kind === 'altar')
@@ -58,7 +62,7 @@ export function quoteStation(station, wallet, rng, freeRestock = false) {
     const { action, uses } = station;
     if (isReversalPlate(action))
         return { ok: false, message: 'STEP ON THE FLOOR RUNE' };
-    if (isPatronAction(action) || isArtifactStep(action) || isJotunLever(action) || action === 'sacrifice')
+    if (isPatronAction(action) || isArtifactStep(action) || isJotunLever(action) || isHelSurety(action) || action === 'sacrifice')
         return { ok: false, message: 'READ THE OFFER AT THE STATION' };
     const terms = STATION_TERMS[action];
     const price = action === 'restock' && freeRestock ? 0 : terms.price;

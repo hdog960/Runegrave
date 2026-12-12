@@ -31,6 +31,7 @@ import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './
 import { isPatronOath, type PatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep, type ArtifactStep } from './artifactQuest.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
+import { HEL_EXPANSION_GENERATION, isHelSurety, MAX_SPECTRAL_SECONDS, type RevivalPact } from './helSurety.js';
 import { runeOrder } from './rareRooms.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
@@ -42,6 +43,7 @@ export type RunSnapshot = Readonly<{
   chamberSeconds:number; chamberContacts:number;
   tactics?:CharacterAbilitySave; aim?:Vec2;
   veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
+  revivalPact?:RevivalPact; spectralSeconds?:number;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   einherjarTicks?:number;
@@ -185,6 +187,11 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.frost!==undefined&&!finite(value.frost,0,floor.biome==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,floor.biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     if(value.heat!==undefined&&(floor.biome!=='muspelheim'||!finite(value.heat,0,MAX_MUSPEL_HEAT)))return;
+    const pact=value.revivalPact;
+    if(pact!==undefined&&(generation<HEL_EXPANSION_GENERATION||floor.biome!=='helheim'||value.realm||value.challenge||
+      pact!=='spent'&&(!isHelSurety(pact)||value.outcome==='dead')))return;
+    if(value.spectralSeconds!==undefined&&(!finite(value.spectralSeconds,0,MAX_SPECTRAL_SECONDS)||pact!=='spent'||
+      value.outcome==='dead'&&value.spectralSeconds>0))return;
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     if(room.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle'))return;
@@ -224,6 +231,12 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const currentDrops=parseDrops(value.currentDrops,room,value.character,generation);
     if(!currentDrops)return;
+    const suretyCrypt=Object.values(floor.rooms).find(area=>area.kind==='surety-crypt');
+    if(suretyCrypt){
+      const records=room.id===suretyCrypt.id?currentDrops:cleared.find(([id])=>id===suretyCrypt.id)?.[1]??[];
+      const used=records.filter(drop=>drop.collected&&isHelSurety(drop.station?.action));
+      if(pact===undefined?used.length!==0:used.length!==1||pact!=='spent'&&used[0]?.station?.action!==pact)return;
+    }
     const artifactRoom=Object.values(floor.rooms).find(area=>area.artifact);
     if(artifactRoom?.artifact){
       const collected=hasArtifact(artifactProgress,artifactRoom.artifact);

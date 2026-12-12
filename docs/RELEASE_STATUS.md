@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.52.0 — Helheim Expansion
+
+The Halls and Nastrond Shore gain spectral encounters and new floor shapes. In the Halls, the Hollow Choir pulses twice and can turn Spirit protection into Cursed protection. A cracked door hides the Surety Crypt. One pact buys one return from defeat and temporary Spectral Soulbolts. The choice and the remaining duration survive a checkpoint.
+
 ## v0.51.0 — Jötunheim
 
 Climb into Jötunheim from Pause. Rockfall circles flash before stones land. Follow the mason’s mark in the Cairn Gate to lift the three chains and bind the Counterweight. Defeat the Ridge Father or the Stone Matron for a separate realm victory.

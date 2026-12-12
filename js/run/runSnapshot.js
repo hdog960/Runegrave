@@ -26,6 +26,7 @@ import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './
 import { isPatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep } from './artifactQuest.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
+import { HEL_EXPANSION_GENERATION, isHelSurety, MAX_SPECTRAL_SECONDS } from './helSurety.js';
 import { runeOrder } from './rareRooms.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -216,6 +217,13 @@ export function parseRunSnapshot(value) {
             return;
         if (value.heat !== undefined && (floor.biome !== 'muspelheim' || !finite(value.heat, 0, MAX_MUSPEL_HEAT)))
             return;
+        const pact = value.revivalPact;
+        if (pact !== undefined && (generation < HEL_EXPANSION_GENERATION || floor.biome !== 'helheim' || value.realm || value.challenge ||
+            pact !== 'spent' && (!isHelSurety(pact) || value.outcome === 'dead')))
+            return;
+        if (value.spectralSeconds !== undefined && (!finite(value.spectralSeconds, 0, MAX_SPECTRAL_SECONDS) || pact !== 'spent' ||
+            value.outcome === 'dead' && value.spectralSeconds > 0))
+            return;
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;
@@ -273,6 +281,13 @@ export function parseRunSnapshot(value) {
         const currentDrops = parseDrops(value.currentDrops, room, value.character, generation);
         if (!currentDrops)
             return;
+        const suretyCrypt = Object.values(floor.rooms).find(area => area.kind === 'surety-crypt');
+        if (suretyCrypt) {
+            const records = room.id === suretyCrypt.id ? currentDrops : cleared.find(([id]) => id === suretyCrypt.id)?.[1] ?? [];
+            const used = records.filter(drop => drop.collected && isHelSurety(drop.station?.action));
+            if (pact === undefined ? used.length !== 0 : used.length !== 1 || pact !== 'spent' && used[0]?.station?.action !== pact)
+                return;
+        }
         const artifactRoom = Object.values(floor.rooms).find(area => area.artifact);
         if (artifactRoom?.artifact) {
             const collected = hasArtifact(artifactProgress, artifactRoom.artifact);

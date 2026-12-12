@@ -20,7 +20,7 @@ import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
   assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,327);
   assert.equal(Object.keys(CHARACTER_CATALOG).length,10);
-  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,112);
+  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,118);
   assert.equal(BOSS_IDS.length,39);
   assert.equal(TRANSFORMATION_IDS.length,8);
   assert.equal(CHALLENGE_IDS.length,15);

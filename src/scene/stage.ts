@@ -33,6 +33,7 @@ import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, q
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep, type ArtifactStep } from '../run/artifactQuest.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+import { HEL_REVIVAL_TERMS, HEL_SURETY_STATIONS, isHelSurety, type HelSurety, type RevivalPact } from '../run/helSurety.js';
 import { CAIRN_STATIONS, isJotunLever, JOTUN_GATE_REWARD, type JotunLever } from '../run/jotunGate.js';
 import { isReversalPlate, RARE_ROOMS, runeOrder } from '../run/rareRooms.js';
 import { floorCondition } from '../run/floorConditions.js';
@@ -50,8 +51,8 @@ import { paintCairnGate, paintJotunheim, paintRockfalls } from './jotunheimArt.j
 import { placeRockfalls, rockfallFlags } from '../health/jotunHazards.js';
 import { paintLavaVents, paintMuspelheim } from './muspelheimArt.js';
 import { HEAT_AFTER_SCALD, lavaVentFlags, MAX_MUSPEL_HEAT, MUSPEL_SCALD, placeLavaVents, stepMuspelHeat } from '../health/muspelHeat.js';
-import { deadLightFlags, placeDeadLights, placeUndertow, undertowFlags } from '../health/helHazards.js';
-import { paintDeadLights, paintGjollLoom, paintHelHall, paintNastrond, paintUndertow } from './helArt.js';
+import { hollowChoirFlags, deadLightFlags, placeDeadLights, placeUndertow, undertowFlags } from '../health/helHazards.js';
+import { paintDeadLights, paintGjollLoom, paintSuretyCrypt, paintHelHall, paintNastrond, paintUndertow } from './helArt.js';
 import { placeSkySeals, skySealFlags } from '../health/asgardHazards.js';
 import { paintAsgardHall, paintSkySeals } from './asgardArt.js';
 import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
@@ -147,6 +148,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let patronOath:PatronOath|undefined;
   let oathDebt=false;
   let artifactProgress:ArtifactStep|undefined;
+  let revivalPact:RevivalPact|undefined;
+  let spectralSeconds=0;
   let frost=0;
   let rooted=0;
   let heat=0;
@@ -161,7 +164,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);
   let forms:readonly TransformationId[]=[];
   const airborne=()=>character==='sigrun'||forms.includes('valkyrie');
-  const shotInfusions=()=>character==='sigrun'?[...inventory.infusions(),{element:'spectral' as const,stacks:1}]:inventory.infusions();
+  const shotInfusions=()=>character==='sigrun'||spectralSeconds>0?[...inventory.infusions(),{element:'spectral' as const,stacks:1}]:inventory.infusions();
   const wake=new EmberWake();
   const burnWake=(point:Vector2)=>encounter?.scorchWake(point)??0;
   const supplies=new RunSupplies();
@@ -241,6 +244,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const altarReadout=document.querySelector<HTMLElement>('[data-altar-status]');
   const artifactReadout=document.querySelector<HTMLElement>('[data-artifact-clue]');
   const heatReadout=document.querySelector<HTMLElement>('[data-muspel-heat]');
+  const pactReadout=document.querySelector<HTMLElement>('[data-hel-pact]');
   if(useButton)useButton.disabled=!floor;
   const ledger=document.querySelector<HTMLDetailsElement>('#run-ledger');
   const ledgerList=document.querySelector<HTMLOListElement>('#ledger-relics');
@@ -359,7 +363,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const rare=floorRoom?.rare;
     const reversal=rare==='reversal'?reversalHint():undefined;
     const cairn=floorRoom?.kind==='cairn-gate'?cairnHint():undefined;
+    const surety=floorRoom?.kind==='surety-crypt'?(revivalPact?'PACT CHOSEN · RETURN':'CHOOSE SILVER OR A MORTAL CONTAINER · USE'):undefined;
     const th=rare?{label:RARE_ROOMS[rare].name.toUpperCase(),detail:reversal??(missingRelic?'CLAIM · RETURN':offerAvailable?'APPROACH THE OFFERING · USE':'GO TO THE DOOR'),tone:'calm',fraction:0}
+      :surety?{label:'SURETY CRYPT',detail:surety,tone:'calm',fraction:0}
       :cairn?{label:'CAIRN GATE',detail:cairn,tone:'calm',fraction:0}
       :floorRoom?.kind==='artifact-archive'?{label:'GJÖLL ARCHIVE',detail:offerAvailable?'APPROACH THE LOOM · USE':'RETURN TO THE HALLS',tone:'calm',fraction:0}
       :floorRoom?.kind==='secret'?{label:'HIDDEN CACHE',detail:floorRoom.artifact?'SEARCH THE CACHE · USE':'USE CHEST',tone:'calm',fraction:0}
@@ -373,6 +379,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(threatStrip&&threatStrip.dataset.tone!==th.tone)threatStrip.dataset.tone=th.tone;
     if(threatGauge){const percent=`${Math.round(th.fraction*100)}%`;if(threatGauge.style.width!==percent)threatGauge.style.width=percent;}
     const hs=health.state;
+    setCanvasData('revivalPact',revivalPact??'');
+    setCanvasData('spectralSeconds',String(Math.ceil(spectralSeconds)));
+    if(pactReadout){
+      pactReadout.hidden=revivalPact===undefined;
+      updateText(pactReadout,spectralSeconds>0?`SPECTRAL ${Math.ceil(spectralSeconds)}S`:
+        revivalPact==='spent'?'SURETY SPENT':revivalPact?'SURETY READY':'');
+    }
     setCanvasData('heartUnits',String(hs.units));setCanvasData('heartMax',String(hs.maxUnits));
     if(inMuspelheim()){
       const percent=Math.floor(100*heat/MAX_MUSPEL_HEAT);
@@ -691,6 +704,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(forms.includes('muspel'))paintEmberWake(g!,wake);
     const source=floorRoom?.relicSource;
     if(floorRoom?.rare)paintRareChamber(g!,world,floorRoom.rare);
+    if(floorRoom?.kind==='surety-crypt')paintSuretyCrypt(g!,world,Boolean(revivalPact));
     if(floorRoom?.kind==='cairn-gate')paintCairnGate(g!,world,3-pendingCairnLevers().length);
     if(floorRoom?.kind==='artifact-archive'){
       const loom=drops.find(drop=>drop.station?.action==='woven-thread');
@@ -768,6 +782,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(destination.kind==='gauntlet')return 'GAUNTLET';
     if(destination.kind==='altar')return 'ALTAR';
     if(destination.kind==='oath-arena')return 'OATH PORTAL';
+    if(destination.kind==='surety-crypt')return 'SURETY CRYPT';
     if(destination.kind==='cairn-gate')return 'CAIRN GATE';
     if(destination.kind==='artifact-archive')return 'GJÖLL ARCHIVE';
     if(destination.rare)return RARE_ROOMS[destination.rare].door;
@@ -1122,6 +1137,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     if(isArtifactStep(station.action))return useArtifact(drop,station.action);
     if(isJotunLever(station.action))return useCairnLever(drop,station.action);
+    if(isHelSurety(station.action))return useHelSurety(drop,station.action);
     if(isPatronAction(station.action))return usePatron(drop,station.action);
     if(station.action==='sacrifice')return useSacrifice(drop,station.uses);
     const wallet={silver:inventory.state.silver,key:supplies.state.keys,bomb:supplies.state.bombs,donated};
@@ -1158,6 +1174,19 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     drop.collected=quote.uses===STATION_TERMS[station.action].limit;
     if(station.action==='temper')bindRelic({...drop,kind:'relic',relic:RELIC_REGISTRY.require('brokkr-temper'),station:undefined});
     else updateText(pickupInfo,quote.message);
+    emitState();checkpoint();
+    return true;
+  }
+  function useHelSurety(drop:RoomDrop,action:HelSurety):boolean {
+    if(revivalPact){updateText(pickupInfo,'ONLY ONE PACT MAY BE SWORN');return false;}
+    const paid=action==='silver-surety'?inventory.spendSilver(HEL_SURETY_STATIONS[action].price):health.spendContainer();
+    if(!paid){
+      updateText(pickupInfo,action==='silver-surety'?'BRING 8 SILVER':'KEEP AT LEAST ONE MORTAL CONTAINER');
+      return false;
+    }
+    revivalPact=action;
+    drop.station={action,uses:1};drop.collected=true;
+    updateText(pickupInfo,'PACT SWORN · RETURN ONCE IF YOU FALL');
     emitState();checkpoint();
     return true;
   }
@@ -1454,6 +1483,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     tactics.step(dt,moving);
     if(Math.hypot(input.aim.x,input.aim.y)>.04)lastAim=input.aim;
     combat?.update(dt,actor,lastAim,input.firing,tactics.boost(moving));
+    if(spectralSeconds>0){
+      spectralSeconds=Math.max(0,spectralSeconds-dt);
+      if(spectralSeconds===0)combat?.setInfusions(shotInfusions());
+    }
     const previousHealthUnits=health.totalUnits;
     health.step(dt);
     stepBomb(dt);
@@ -1464,10 +1497,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const gauntlet=floorRoom?.kind==='gauntlet';
       const undertow=inNastrond()&&!gauntlet;
       const hazardTime=chamberSeconds*((inNiflheim()?rules.frostRate:rules.emberRate)??1);
+      const hollowChoir=floor?.condition==='hollow-choir';
       let lavaContact:EmberPad|undefined;
       for(const pad of chamberEmbers){
         const {active,warning}=gauntlet?gauntletPadFlags(hazardTime,pad.phase):inNiflheim()?frostPadFlags(hazardTime,pad.phase):inSvartalfheim()?forgeHazardFlags(hazardTime,pad):
-          forest?forestHazardFlags(hazardTime,pad.phase,forest):undertow?undertowFlags(hazardTime,pad.phase):inHel()?deadLightFlags(hazardTime,pad.phase):
+          forest?forestHazardFlags(hazardTime,pad.phase,forest):undertow?undertowFlags(hazardTime,pad.phase):hollowChoir?hollowChoirFlags(hazardTime,pad.phase):inHel()?deadLightFlags(hazardTime,pad.phase):
           inAsgard()?skySealFlags(hazardTime,pad.phase):inMuspelheim()?lavaVentFlags(hazardTime,pad.phase):inJotunheim()?rockfallFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
         pad.active=active&&!roomRewardPlaced;
         pad.warning=warning&&!roomRewardPlaced;
@@ -1484,11 +1518,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
             if(rooted===0)chamberContacts++;
             rooted=ROOT_SNARE_SECONDS*(forms.includes('rootkeeper')?.5:1);
           }else{
-            const damage=health.hurt(contact,pad.id,undertow?'curse-spirit':'normal');
+            const damage=health.hurt(contact,pad.id,undertow||hollowChoir?'curse-spirit':'normal');
             if(damage==='hurt'||damage==='dead'||damage==='converted')chamberContacts++;
             if(damage==='converted'){
               magicPulse={origin:{...actor},remaining:.24,radius:18,color:'#f5d8ff'};
-              updateText(pickupInfo,'SPECTRAL TIDE · SPIRIT BECAME CURSED');
+              updateText(pickupInfo,`${hollowChoir?'HOLLOW CHOIR':'SPECTRAL TIDE'} · SPIRIT BECAME CURSED`);
             }
           }
         }
@@ -1577,6 +1611,19 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function checkDeath():boolean {
     if(!health.state.dead)return false;
+    if(isHelSurety(revivalPact)){
+      const term=HEL_REVIVAL_TERMS[revivalPact];
+      revivalPact='spent';
+      health.revive(term.halfHearts);
+      spectralSeconds=term.seconds;
+      combat?.setInfusions(shotInfusions());
+      magicPulse={origin:{...actor},remaining:.24,radius:34,color:'#d0e5ff'};
+      feedback.add(actor,'heal',health.state.units);
+      updateText(pickupInfo,'PACT SPENT · SPECTRAL SOULBOLTS');
+      emitState();checkpoint();
+      return false;
+    }
+    spectralSeconds=0;
     dead=true;walking=ZERO;firing=false;
     if(deathOverlay)deathOverlay.hidden=false;
     if(deathCount)deathCount.textContent=`${health.state.hits} WOUNDS · ${encounter?.snapshot.kills||0} HOSTILES FELLED`;
@@ -1618,6 +1665,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
       einherjarTicks:einherjar?einherjarTicks:undefined,
+      revivalPact,spectralSeconds:spectralSeconds||undefined,
       heat:inMuspelheim()?heat:undefined,
       challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,branch,frost,rooted,knownBrews:[...knownBrews],discoveries:discoveries.state(),familiars:squad.save()});
   }
@@ -1625,6 +1673,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     generation=snapshot.generation??1;
     branch=snapshot.branch;
     artifactProgress=snapshot.artifactProgress;
+    revivalPact=snapshot.revivalPact;
+    spectralSeconds=snapshot.spectralSeconds??0;
     einherjarTicks=snapshot.einherjarTicks??0;
     floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1,scenario,generation,branch);
     const room=floor.rooms[snapshot.room]!;
@@ -1764,6 +1814,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       patronOath=undefined;
       oathDebt=false;
       artifactProgress=undefined;
+      revivalPact=undefined;spectralSeconds=0;
       einherjarTicks=0;
       frost=0;
       rooted=0;

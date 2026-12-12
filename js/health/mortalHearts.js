@@ -68,6 +68,15 @@ export class MortalHearts {
         this.grace = DAMAGE_GRACE_SECONDS;
         return 'hurt';
     }
+    revive(halfHearts) {
+        validateHalfHearts(halfHearts);
+        if (!this.dead)
+            return false;
+        this.units = Math.min(halfHearts, this.maxUnits);
+        this.dead = false;
+        this.grace = DAMAGE_GRACE_SECONDS;
+        return true;
+    }
     heal(halfHearts) {
         validateHalfHearts(halfHearts);
         if (this.dead)

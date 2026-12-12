@@ -34,3 +34,17 @@ const SHORE:readonly HelChamber[]=[
 export const NASTROND_CHAMBERS:readonly FirstRoom[]=SHORE.map((room,index)=>({
   ...room,id:`shore-${index+1}`,family:'SPIRIT',accent:'#c6aedb'
 }));
+
+const ECHO_CHAMBERS:readonly HelChamber[]=[
+  {title:'GUARDS OF THE LAST NAME',rune:'ᛏ',strength:2,waves:[['unseated-judge','wake-moth']]},
+  {title:'PALLBEARERS’ ROAD',rune:'ᛟ',strength:2,waves:[['oarless-dead','grave-stitcher']]},
+  {title:'THE UNWRITTEN VERSE',rune:'ᚺ',strength:2,waves:[['hollow-skald','wake-moth'],['grave-stitcher']]},
+  {title:'COURT OF ECHOES',rune:'ᚾ',strength:3,waves:[['grave-stitcher','seam-rider'],['unseated-judge']]},
+  {title:'THREADS ON THE WATER',rune:'ᛚ',strength:3,waves:[['seam-rider','wake-moth'],['oarless-dead','grave-stitcher']]},
+  {title:'THE DROWNED CHOIR',rune:'ᛞ',strength:3,waves:[['hollow-skald','oarless-dead'],['wake-moth','unseated-judge']]},
+  {title:'WAKE AT THE LAST OAR',rune:'ᛜ',strength:3,waves:[['seam-rider','oarless-dead'],['hollow-skald']]}
+];
+
+export const HEL_ECHO_CHAMBERS:readonly FirstRoom[]=ECHO_CHAMBERS.map((room,index)=>({
+  ...room,id:`hel-echo-${index+1}`,family:'SPIRIT',accent:'#ccb6dc',artBaseId:'fs-16'
+}));
