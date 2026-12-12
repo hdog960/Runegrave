@@ -1,9 +1,9 @@
-import { campaignChapter, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignChapter, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, ROOTVAULT_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES,
   type BossId } from '../content/bossCatalog.js';
 import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
-import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicSource } from '../content/relicRegistry.js';
+import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicPool, type RelicSource } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
 import { ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { drawSpecialChambers } from './specialChambers.js';
@@ -14,7 +14,7 @@ import { CAMPAIGN_ENDINGS, campaignEndingIn, campaignFloorSeed, FLOOR_GENERATION
 import { selectAlfheimCondition, selectFloorCondition, selectForgeCondition, selectNiflheimCondition, selectVanaheimCondition,
   type FloorConditionId } from './floorConditions.js';
 import { challengeDefinition, isChallenge, type ChallengeId } from '../content/challenges.js';
-import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
+import { isPlayableRealm, type FloorBiome, type PlayableRealmId } from '../content/realmCatalog.js';
 import { createChallengeFloor } from './challengeFloor.js';
 import { NIFLHEIM_ENCOUNTERS } from './niflheimChambers.js';
 import { SVARTALFHEIM_ENCOUNTERS } from './svartalfheimChambers.js';
@@ -29,12 +29,22 @@ export const DOOR_OFFSET: Readonly<Record<ExitDirection, readonly [number, numbe
 };
 const COMBAT_ROOMS = 8;
 export { FLOOR_GENERATION, type FloorGeneration } from './campaign.js';
-const REALM_FLOORS={
-  niflheim:{encounters:NIFLHEIM_ENCOUNTERS,bosses:NIFLHEIM_BOSSES,condition:selectNiflheimCondition,shrine:'divine'},
-  svartalfheim:{encounters:SVARTALFHEIM_ENCOUNTERS,bosses:SVARTALFHEIM_BOSSES,condition:selectForgeCondition,shrine:'divine'},
-  alfheim:{encounters:ALFHEIM_ENCOUNTERS,bosses:ALFHEIM_BOSSES,condition:selectAlfheimCondition,shrine:'light'},
-  vanaheim:{encounters:VANAHEIM_ENCOUNTERS,bosses:VANAHEIM_BOSSES,condition:selectVanaheimCondition,shrine:'growth'}
-} as const;
+type RealmFloor=Readonly<{
+  encounters:readonly FirstRoom[];
+  depthBonus:number;
+  condition:(floorSeed:string)=>FloorConditionId;
+  bosses?:readonly BossId[];
+  shrine?:RelicSource;
+  hoardPool?:RelicPool;
+  chamberPool?:RelicPool;
+}>;
+const REALM_FLOORS:Readonly<Record<Exclude<FloorBiome,'midgard'>,RealmFloor>>={
+  niflheim:{encounters:NIFLHEIM_ENCOUNTERS,bosses:NIFLHEIM_BOSSES,condition:selectNiflheimCondition,shrine:'divine',depthBonus:2},
+  svartalfheim:{encounters:SVARTALFHEIM_ENCOUNTERS,bosses:SVARTALFHEIM_BOSSES,condition:selectForgeCondition,shrine:'divine',depthBonus:2},
+  alfheim:{encounters:ALFHEIM_ENCOUNTERS,bosses:ALFHEIM_BOSSES,condition:selectAlfheimCondition,shrine:'light',depthBonus:2},
+  vanaheim:{encounters:VANAHEIM_ENCOUNTERS,bosses:VANAHEIM_BOSSES,condition:selectVanaheimCondition,shrine:'growth',depthBonus:2},
+  helheim:{encounters:HEL_CHAMBERS,condition:()=>'gjoll-lights',depthBonus:6,hoardPool:'hel-hoard',chamberPool:'hel-chambers'}
+};
 const MAX_SEED_LENGTH = 160;
 
 type DoorLinks = Partial<Record<ExitDirection, string>>;
@@ -65,7 +75,7 @@ export type FloorGraph = Readonly<{
   challenge?:ChallengeId;
   realm?:PlayableRealmId;
   chapter?:CampaignChapter;
-  biome?:PlayableRealmId;
+  biome:FloorBiome;
   start: string;
   boss: string;
   rooms: Readonly<Record<string, FloorRoom>>;
@@ -105,21 +115,20 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const realm=isPlayableRealm(scenario)?scenario:undefined;
   if(scenario&&(!realm||number!==1))throw new RangeError('Invalid realm floor');
   const ending=campaignEndingIn(chapter);
-  const crossing=chapter==='frost-crossing';
-  const biome=realm??(crossing?'niflheim':undefined);
+  const biome=chapter?CAMPAIGN_CHAPTERS[chapter].biome:realm??'midgard';
   const floorSeed=realm?`${seed}::${realm}`:campaignFloorSeed(seed,number,generation,branch);
-  const underworld=chapter==='halls-of-hel';
   const layout = rngStream(floorSeed, 'descent:layout');
-  const realmFloor=biome?REALM_FLOORS[biome]:undefined;
+  const realmFloor=biome==='midgard'?undefined:REALM_FLOORS[biome];
   const encounters = [...(realmFloor?.encounters??(number===1?FIRST_SOUL_ROOMS:
-    underworld?HEL_CHAMBERS:generation===1?ASHEN_ENCOUNTERS.slice(0,10):ASHEN_ENCOUNTERS))];
+    generation===1?ASHEN_ENCOUNTERS.slice(0,10):ASHEN_ENCOUNTERS))];
+  const encounterDepthBonus=realmFloor?.depthBonus??(number===2?2:0);
   const encounterStream = rngStream(floorSeed, 'descent:encounters');
   const geometryStream = rngStream(floorSeed, 'descent:chambers');
   const geometries = [...ROOM_GEOMETRY_IDS];
   const rewards = rngStream(floorSeed, 'descent:rewards');
   const weight=(item:RelicDefinition)=>RARITY_WEIGHTS[item.rarity];
-  const hoard = pickWeighted(RELIC_REGISTRY.forPool(number===1?'hoard':underworld?'hel-hoard':'deep-hoard'),weight,rngStream(floorSeed,'descent:hoard-reward'));
-  const eligible = RELIC_REGISTRY.forPool(number===1?'rootvault':underworld?'hel-chambers':'deep-rootvault').filter(item=>item.id!==hoard.id);
+  const hoard = pickWeighted(RELIC_REGISTRY.forPool(realmFloor?.hoardPool??(number===1?'hoard':'deep-hoard')),weight,rngStream(floorSeed,'descent:hoard-reward'));
+  const eligible = RELIC_REGISTRY.forPool(realmFloor?.chamberPool??(number===1?'rootvault':'deep-rootvault')).filter(item=>item.id!==hoard.id);
   const relics = number===1?shuffle(eligible,rewards):Array.from({length:COMBAT_ROOMS-1},()=>{
     const item=pickWeighted(eligible,weight,rewards);
     eligible.splice(eligible.indexOf(item),1);
@@ -155,8 +164,9 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const boss = previous;
   const expansion=rngStream(floorSeed,'descent:boss-alt').int(12);
   const realmBosses=realmFloor?.bosses;
-  const bossId=realmBosses?realmBosses[rngStream(floorSeed,`${biome}:boss`).int(realmBosses.length)]!:
-    ending?CAMPAIGN_ENDINGS[ending].boss:number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
+  const bossId=ending?CAMPAIGN_ENDINGS[ending].boss:
+    realmBosses?realmBosses[rngStream(floorSeed,`${biome}:boss`).int(realmBosses.length)]!:
+    number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
     ROOTVAULT_BOSSES[rngStream(floorSeed,'descent:boss').int(3)]!):'ash-vowguard';
 
   // At least the topmost or bottommost combat room has a free outer edge.
@@ -211,7 +221,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
       encounter=specials!.gauntlet.encounter;
     }
     if (room.kind === 'combat') {
-      encounter = selectEncounter(encounters, room.depth+(underworld?6:number===2||realm?2:0), encounterStream);
+      encounter = selectEncounter(encounters, room.depth+encounterDepthBonus, encounterStream);
       const choices = room.depth <= 2 ? geometries.filter(id => !ROOM_VARIANTS[id].sockets.length) : geometries;
       geometry = pickWeighted(choices, id => ROOM_VARIANTS[id].weight, geometryStream);
       geometries.splice(geometries.indexOf(geometry), 1);
@@ -221,13 +231,13 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
     }
-    const configuration=number===2&&!crossing&&room.kind==='combat'&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
+    const configuration=chapter==='ashen-vault'&&room.kind==='combat'&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
     const rank=room.kind==='gauntlet'?'quickened':configuration&&room.depth===5?rankOrder[0]:configuration&&room.depth===8?rankOrder[1]:undefined;
     const relicSource=room.kind==='start'||room.kind==='combat'?(rank&&room.depth===5?'specialty':undefined):venue[room.kind];
     const shopAdjustment=room.kind==='shop'?rngStream(floorSeed,`shop-quote:${room.id}`).int(5)-2:undefined;
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
       geometry, configuration:configuration?.id, relic, rank, relicSource, shopAdjustment,boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:undefined});
   }
-  const condition=underworld?'gjoll-lights':(realmFloor?.condition??selectFloorCondition)(floorSeed);
+  const condition=(realmFloor?.condition??selectFloorCondition)(floorSeed);
   return Object.freeze({seed,number,realm,chapter,biome,condition,start:start.id,boss:boss.id,rooms:Object.freeze(rooms)});
 }

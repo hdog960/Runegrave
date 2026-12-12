@@ -27,10 +27,12 @@ test('world checkpoint counts functional content and every new foe appears in a 
   assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,5);
   const hired=arenas.flatMap(challenge=>challenge.waves.flat());
   assert.ok(ARENA_ENEMY_IDS.every(foe=>hired.includes(foe)));
-  for(const challenge of arenas){
-    const floor=createFloorGraph(challenge.seed,1,CHALLENGE_IDS.find(id=>challengeDefinition(id)===challenge));
+  for(const id of CHALLENGE_IDS){
+    const challenge=challengeDefinition(id),floor=createFloorGraph(challenge.seed,1,id);
+    assert.equal(floor.biome,challenge.theme??'midgard');
+    assert.equal(floor.realm,undefined);
     assert.equal(floor.rooms[floor.boss].boss,challenge.boss);
-    assert.ok(RELIC_REGISTRY.forPool('specialty').some(relic=>relic.name===challenge.reward));
+    if(challenge.theme)assert.ok(RELIC_REGISTRY.forPool('specialty').some(relic=>relic.name===challenge.reward));
   }
 });
 

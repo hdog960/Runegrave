@@ -11,5 +11,5 @@ export function createChallengeFloor(id) {
             rank: challenge.rank, geometry: challenge.geometry, relic: RELIC_REGISTRY.require(challenge.arenaRelic) },
         '2,0': { id: '2,0', x: 2, y: 0, kind: 'boss', depth: 2, doors: { west: '1,0' }, boss: challenge.boss }
     };
-    return { seed: challenge.seed, number: 1, condition: challenge.condition, start: '0,0', boss: '2,0', rooms, challenge: id };
+    return { seed: challenge.seed, number: 1, biome: challenge.theme ?? 'midgard', condition: challenge.condition, start: '0,0', boss: '2,0', rooms, challenge: id };
 }

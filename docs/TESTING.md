@@ -1,3 +1,10 @@
+## v0.40.4 — Realm selection
+
+- 455 Node tests passed. A compatibility check matched the layouts, conditions, encounters, rewards, and guardians across 2,860 floors from v0.40.3, including old campaign generations, side realms, and all ten challenges.
+- Ten starting canvas frames matched v0.40.3 pixel for pixel in Chromium. The sample included First Soul, the four side realms, Midgard, and four themed challenges.
+- Chromium finished both routes to Helheim and cleared The Last Lantern. The Frost Crossing playthrough checked the realm and cleared Midgard metadata on entry, resumed after reload, and recorded the route mark.
+- Linux WebKit also completed Frost Crossing and restored its branch. Chromium passed the two-thumb input, backup, offline recovery, and First Soul audit. Both engines preserved the current save through an approved update and offline reload. The WebKit update passed on rerun after a first activation timeout.
+
 ## v0.40.3 — Campaign route unlocks
 
 - 455 Node tests passed. Frost Crossing requires Niflheim, and clears in other realms leave it locked. Older campaign generations use their original gate list.

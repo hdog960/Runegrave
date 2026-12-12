@@ -2,7 +2,7 @@ import { isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
-import { challengeDefinition, CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
+import { CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
@@ -160,9 +160,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1))return;
     const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch);
-    const biome=value.challenge?challengeDefinition(value.challenge).theme:floor.biome;
-    if(value.frost!==undefined&&!finite(value.frost,0,biome==='niflheim'?FROST_DURATION:0))return;
-    if(value.rooted!==undefined&&!finite(value.rooted,0,biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
+    if(value.frost!==undefined&&!finite(value.frost,0,floor.biome==='niflheim'?FROST_DURATION:0))return;
+    if(value.rooted!==undefined&&!finite(value.rooted,0,floor.biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&

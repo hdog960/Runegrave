@@ -50,7 +50,8 @@ def state(page):
       const result = window.__floorAudit();
       const d = document.querySelector('#gameplay-canvas').dataset;
       return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
-              phase:d.roomPhase, chapter:d.chapter, alternateGate:d.alternateGate, bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed, ready:document.documentElement.dataset.doorReady==='true'};
+              phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGate:d.alternateGate,
+              bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed, ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
 
@@ -318,10 +319,12 @@ def finish_campaign_route(page,seed):
         start.click()
     page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='rootvault'")
     install_floor_tools(page,seed,None,branch)
-    for number,chapter in enumerate(('rootvault',branch,'halls-of-hel'),start=1):
-        assert state(page)['chapter']==chapter
-        rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
-        room=rooms[state(page)['id']]
+    for number,(chapter,realm) in enumerate((('rootvault','midgard'),(branch,'niflheim'),('halls-of-hel','helheim')),start=1):
+        landing=state(page)
+        assert landing['chapter']==chapter and landing['realm']==realm
+        assert bool(landing['midgardSite'])==(realm=='midgard')
+        rooms=page.evaluate('state=>window.floorTools.rooms(state)',landing)
+        room=rooms[landing['id']]
         door(page,room['forward'])
         for depth in range(1,9):
             room=rooms[state(page)['id']]
@@ -337,8 +340,8 @@ def finish_campaign_route(page,seed):
             alternate=state(page)['alternateGate']
             assert alternate and alternate not in room['doors']
             door(page,alternate)
-            assert state(page)['chapter']==branch
-            assert page.locator('#gameplay-canvas').get_attribute('data-realm')=='niflheim'
+            landing=state(page)
+            assert landing['chapter']==branch and landing['realm']=='niflheim' and landing['midgardSite']==''
             page.wait_for_function('''([seed,branch]) => (async () => {
               const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
               const db=await openRunDatabase();
@@ -863,8 +866,9 @@ try:
             print('Observed flight over real chamber stone and ember wakes during combat.',flush=True)
         finish='south' if 'north' in room['doors'] else 'north'
         door(page,finish)
-        assert state(page)['floorNumber']==3 and state(page)['mode']=='practice'
-        assert page.locator('#gameplay-canvas').get_attribute('data-realm')=='helheim'
+        landing=state(page)
+        assert landing['floorNumber']==3 and landing['mode']=='practice'
+        assert landing['realm']=='helheim' and landing['midgardSite']==''
         page.wait_for_function('''async seed => {
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();

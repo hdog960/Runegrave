@@ -48,6 +48,7 @@ test('800 seeded runs keep both chapter doors reachable and preserve older main 
     assert.deepEqual(root,legacy);
     assert.notDeepEqual(destination.rooms,createFloorGraph(seed,2).rooms);
     assert.equal(destination.biome,'niflheim');
+    assert.equal(destination.realm,undefined);
     const rooms=Object.values(destination.rooms);
     const frostBoss=destination.rooms[destination.boss].boss;
     outcomes.add(frostBoss);

@@ -1,13 +1,13 @@
-import type { PlayableRealmId } from '../content/realmCatalog.js';
+import type { FloorBiome, PlayableRealmId } from '../content/realmCatalog.js';
 import type { FloorGeneration } from './campaign.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const CAMPAIGN_CHAPTERS={
-  rootvault:{title:'Rootvault',gate:'ROOTVAULT'},
-  'ashen-vault':{title:'Ashen Vault',gate:'ASHEN STAIR'},
+  rootvault:{title:'Rootvault',gate:'ROOTVAULT',biome:'midgard'},
+  'ashen-vault':{title:'Ashen Vault',gate:'ASHEN STAIR',biome:'midgard'},
   'frost-crossing':{title:'Frost Crossing',gate:'FROST PASS',biome:'niflheim',seedSuffix:'campaign-frost-crossing'},
   'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim'}
-} as const;
+} as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix?:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
 export type CampaignBranch='frost-crossing';
 type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:PlayableRealmId;minGeneration?:FloorGeneration}>;

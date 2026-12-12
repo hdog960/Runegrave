@@ -18,6 +18,8 @@ test('Helheim adds a connected third chapter with its own encounters, relics, an
   const observed=new Set(),enemies=new Set();
   for(let index=0;index<150;index++){
     const seed=`helheim-${index}`,floor=createFloorGraph(seed,3);
+    assert.equal(floor.biome,'helheim');
+    assert.equal(floor.realm,undefined);
     assert.equal(floor.condition,'gjoll-lights');
     assert.equal(floor.rooms[floor.boss].boss,HELS_DOMINION.boss);
     let room=floor.rooms[floor.start],chambers=0;

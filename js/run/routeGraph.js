@@ -1,7 +1,7 @@
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 export const CAMPAIGN_CHAPTERS = {
-    rootvault: { title: 'Rootvault', gate: 'ROOTVAULT' },
-    'ashen-vault': { title: 'Ashen Vault', gate: 'ASHEN STAIR' },
+    rootvault: { title: 'Rootvault', gate: 'ROOTVAULT', biome: 'midgard' },
+    'ashen-vault': { title: 'Ashen Vault', gate: 'ASHEN STAIR', biome: 'midgard' },
     'frost-crossing': { title: 'Frost Crossing', gate: 'FROST PASS', biome: 'niflheim', seedSuffix: 'campaign-frost-crossing' },
     'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim' }
 };

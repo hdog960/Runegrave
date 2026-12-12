@@ -1,4 +1,4 @@
-import type { PlayableRealmId } from './realmCatalog.js';
+import type { FloorBiome } from './realmCatalog.js';
 import type { BossId } from './bossCatalog.js';
 import type { FirstRoom } from '../run/firstSoul.js';
 import type { RoomGeometryId } from '../run/roomGeometry.js';
@@ -8,7 +8,7 @@ import type { EnemyRank } from '../enemies/enemyRanks.js';
 type ChallengeDefinition=Readonly<{
   name:string;risk:string;seed:string;geometry:RoomGeometryId;condition:FloorConditionId;
   waves:FirstRoom['waves'];boss:BossId;arenaRelic:string;reward:string;starterRelic:string;bombs:number;
-  art:string;hearts?:number;rank?:EnemyRank;shrineLocked?:boolean;theme?:PlayableRealmId|'helheim';
+  art:string;hearts?:number;rank?:EnemyRank;shrineLocked?:boolean;theme?:FloorBiome;
 }>;
 export const CHALLENGES={
   'ember-watch':{name:'Ember Watch',risk:'Faster ember pads. Begin with two bombs.',seed:'trial-ember-watch',geometry:'furnace-span',

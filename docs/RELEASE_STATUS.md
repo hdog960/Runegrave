@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.4 — Realm selection
+
+Each floor declares its biome. The same value supplies the realm art, hazard timers, and save validation for campaigns, side descents, and challenges. The floor also clears Midgard scenery metadata on entry to another realm. This gives the next campaign branch a place to define its own encounters, condition, and treasure pools.
+
 ## v0.40.3 — Campaign route unlocks
 
 Leaving Midgard open while clearing Niflheim in another tab now updates the Frost Crossing hint. The gate checks that saved victory on entry to the Rootvault guardian room. The two runs keep their own save slots. First Soul remains available from the mode switch.
