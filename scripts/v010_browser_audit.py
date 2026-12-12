@@ -370,6 +370,79 @@ def check_imported_route_hints(browser, base):
         context.close()
 
 
+def check_backup_repair(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        seed='backup-repair'
+
+        def saved_record():
+            return page.evaluate('''async seed=>{
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{return (await readRun(db,runSlot(seed))).run;}
+              finally{db.close();}
+            }''',arg=seed)
+
+        page.goto(base+'?seed='+seed)
+        check_floor(page,seed)
+        enter_first_room(page)
+        page.locator('#pause-btn').click()
+        page.locator('#run-save-panel > summary').click()
+        with page.expect_download() as event:
+            page.locator('#export-run-btn').click()
+        backup=Path(event.value.path()).read_bytes()
+        attempt=json.loads(backup)['run']['attempt']
+        for newer_schema in (True,False):
+            page.evaluate('''async ([seed,newer])=>{
+              const {openRunDatabase,runSlot,RUN_SAVE_SCHEMA}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{
+                await new Promise((resolve,reject)=>{
+                  const tx=db.transaction('runs','readwrite');
+                  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+                  tx.objectStore('runs').put({schema:RUN_SAVE_SCHEMA+(newer?1:0),revision:42,savedAt:Date.now(),
+                    current:{damaged:'current'},previous:{damaged:'previous'}},runSlot(seed));
+                });
+              }finally{db.close();}
+            }''',arg=[seed,newer_schema])
+            page.reload()
+            check_floor(page,seed)
+            page.locator('#pause-btn').click()
+            page.locator('#run-save-panel > summary').click()
+            status=page.locator('#run-save-panel [data-save-status]')
+            expected='Existing data is preserved.' if newer_schema else 'Import a matching backup to repair it.'
+            assert status.text_content()==f'Saved run unavailable. {expected}'
+            page.locator('#save-run-btn').click()
+            picker=page.locator('#import-run-file')
+            if not newer_schema:
+                picker.set_input_files({'name':'damaged.json','mimeType':'application/json','buffer':b'{"schema":2,"run":{}}'})
+                page.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent.includes('could not be imported')")
+                preserved=saved_record()
+                assert preserved['revision']==42 and preserved['current']=={'damaged':'current'}
+            picker.set_input_files({
+                'name':'runegrave-save.json','mimeType':'application/json','buffer':backup,
+            })
+            page.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent.startsWith('Run imported')")
+            outcome=status.text_content()
+            expected='Run imported for this session.' if newer_schema else 'Run imported. The saved checkpoint was repaired.'
+            assert outcome.startswith(expected),outcome
+            check_floor(page,seed,'1,0')
+            saved=saved_record()
+            if newer_schema:
+                assert saved['schema']==3 and saved['revision']==42 and saved['current']=={'damaged':'current'}
+            else:
+                assert saved['schema']==2 and saved['revision']>=43 and saved['current']['attempt']==attempt
+        page.reload()
+        check_floor(page,seed,'1,0')
+        assert not errors,errors
+        print(f'{engine}: a valid backup repaired a damaged save and survived reload while a newer schema stayed protected.',flush=True)
+    finally:
+        context.close()
+
+
 def check_guardian_gate_labels(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -590,6 +663,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_backup_repair(browser,base)
             check_guardian_gate_labels(browser,base)
             check_imported_route_hints(browser,base)
             check_victory_write_recovery(browser,base)

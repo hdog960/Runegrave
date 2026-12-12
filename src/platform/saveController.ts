@@ -48,6 +48,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let restore:RunSnapshot|undefined;
   let needsRecovery=false;
   let preserveRecord=false;
+  let canRepairRecord=false;
   let progressCount=0;
   let lastProgress:PermanentProgress=EMPTY_PROGRESS;
   try{
@@ -63,6 +64,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     if(run){
       revision=Number.isSafeInteger(run.revision)&&run.revision>=1?run.revision:0;
       if(run.schema===RUN_SAVE_SCHEMA){
+        canRepairRecord=revision>0&&revision<Number.MAX_SAFE_INTEGER;
         const matching=(value:unknown)=>{
           const snapshot=parseRunSnapshot(value);
           return snapshot&&(snapshot.character??'wayfarer')===character&&snapshot.challenge===challenge&&
@@ -76,7 +78,9 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       }
       preserveRecord=!restore;
     }
-    saveText(preserveRecord?'Saved run unavailable. Existing data is preserved.':needsRecovery?'Recovered the previous save.':restore?'Run restored.':'This run saves automatically.');
+    const unavailable=canRepairRecord?'Saved run unavailable. Import a matching backup to repair it.':
+      'Saved run unavailable. Existing data is preserved.';
+    saveText(preserveRecord?unavailable:needsRecovery?'Recovered the previous save.':restore?'Run restored.':'This run saves automatically.');
   }catch{
     db?.close();db=undefined;
     saveText('Storage unavailable. You can export this run from the pause menu.');
@@ -197,8 +201,13 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         for(const victory of victories){
           if(!pendingVictories.has(victory.attempt))pendingVictories.set(victory.attempt,victory);
         }
+        // A validated import can replace a damaged checkpoint in the current format.
+        // Let normal saves retry if the first repair write is interrupted.
+        const repairing=preserveRecord&&canRepairRecord;
+        if(repairing)preserveRecord=false;
         const result=await save(true);
-        saveText(result?'Run imported. Your previous save is backed up.':'Run imported for this session. Export it to keep progress.');
+        const imported=repairing?'Run imported. The saved checkpoint was repaired.':'Run imported. Your previous save is backed up.';
+        saveText(result?imported:'Run imported for this session. Export it to keep progress.');
       }catch{saveText('This file could not be imported. Current play was preserved.');}
     });
     window.setInterval(()=>void save(),1_100);

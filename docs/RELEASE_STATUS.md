@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.26 — Repair a damaged save from backup
+
+If a save in the current format cannot open, the save menu offers to repair it with a matching JSON backup. After import, the recovered run saves to the same slot and can resume after reload. A save in a newer format stays protected.
+
 ## v0.40.25 — Pause when the play area is hidden
 
 Rotating into portrait or shrinking below the supported landscape width releases the thumb controls and pauses combat. When the game is visible again, Resume continues the same run with neutral movement and aim. First Soul comparison mode follows the same interruption behavior.

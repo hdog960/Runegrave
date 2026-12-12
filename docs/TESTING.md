@@ -1,3 +1,9 @@
+## v0.40.26 — Repair a damaged save from backup
+
+- All 470 Node tests passed. Chromium and WebKit 26.5 imported a backup from a real combat chamber after both saved checkpoints were damaged. The saved slot advanced to a new revision, and the same run resumed after reload.
+- Both browsers verified that Save Now and a malformed file left the damaged record intact before a valid repair. Importing a backup into a slot with a newer schema opened the run for that session and preserved the stored record.
+- Chromium finished Frost Crossing through Helheim. Both engines passed First Soul comparison and saved the next Frost Crossing checkpoint offline after an approved update from v0.40.25.
+
 ## v0.40.25 — Pause when the play area is hidden
 
 - All 470 Node tests passed. Chromium and WebKit 26.5 switched to portrait and to a 568 × 320 landscape with both sticks held. The hidden stage stopped requesting frames and advancing physics. Both browsers released the sticks, kept the pause menu open on return, and resumed with no unintended movement or firing.
