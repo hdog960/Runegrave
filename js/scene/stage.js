@@ -81,7 +81,7 @@ import { placeSkySeals, skySealFlags } from '../health/asgardHazards.js';
 import { paintAsgardHall, paintSkySeals, paintCelestialSanctuary } from './asgardArt.js';
 import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import { paintForest, paintForestHazards } from './forestArt.js';
-import { objectiveText } from '../platform/firstRunGuide.js';
+import { descentObjective, objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS } from '../run/wayfinding.js';
 import { RunDiscoveries } from '../run/codex.js';
 import { CAMPAIGN_ENDINGS, CAMPAIGN_ENDING_IDS, campaignEndingFor, campaignEndingIn, campaignFloorCount } from '../run/campaign.js';
@@ -320,7 +320,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const activeButton = document.querySelector('#active-relic-btn');
     const activeLabel = document.querySelector('[data-active-charge]');
     const consumableButton = document.querySelector('#consume-item-btn');
-    const equippedReadout = document.querySelector('[data-equipped-items]');
+    const gearActive = document.querySelector('[data-gear-active]');
+    const gearTalisman = document.querySelector('[data-gear-talisman]');
+    const gearHeld = document.querySelector('[data-gear-held]');
     const patronReadout = document.querySelector('[data-patron-status]');
     const altarReadout = document.querySelector('[data-altar-status]');
     const artifactReadout = document.querySelector('[data-artifact-clue]');
@@ -328,18 +330,20 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const pactReadout = document.querySelector('[data-hel-pact]');
     if (useButton)
         useButton.disabled = !floor;
-    const ledger = document.querySelector('#run-ledger');
     const ledgerList = document.querySelector('#ledger-relics');
     const ledgerCurrency = document.querySelector('[data-ledger-currency]');
+    const ledgerCount = document.querySelector('[data-ledger-count]');
     let displayedRelicLedger = '';
     let encounter;
     let practiceExit;
     let exitTrail = [];
     let routeRefresh = 0;
     let lastHeartSignature = "";
-    let lastObjective = "";
-    let lastScore = "";
     const statusFooter = document.querySelector('[data-run-status]');
+    const pauseObjective = document.querySelector('[data-pause-objective]');
+    const nearbyLabel = document.querySelector('[data-nearby-label]');
+    const nearbyCue = document.querySelector('[data-nearby-cue]');
+    let equipmentNotice;
     const threatLabel = document.querySelector('[data-threat-label]');
     const threatDetail = document.querySelector('[data-threat-detail]');
     const threatGauge = document.querySelector('[data-threat-gauge]');
@@ -367,6 +371,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const woundInk = new WoundInk();
     const motionTrails = new MotionTrails();
     const score = document.querySelector('[data-combat-score]');
+    if (score)
+        score.hidden = !einherjar;
     const createTrial = (roomWorld) => realmId ? undefined :
         new EmberTrial(roomWorld, actor, combat?.targets ?? [], !challenge?.shrineLocked);
     function syncFamiliars() {
@@ -496,11 +502,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('hits', String(state?.hits || 0));
         setCanvasData('shattered', String(state?.shattered || 0));
         setCanvasData('liveTargets', String(state?.liveTargets || 0));
-        const scoreText = einherjar ? `TIME ${einherjarTime(einherjarTicks)}` : `ᛉ ${state?.shattered || 0} SHATTERED`;
-        if (lastScore !== scoreText) {
-            lastScore = scoreText;
-            updateText(score, scoreText);
-        }
+        if (einherjar)
+            updateText(score, `Time ${einherjarTime(einherjarTicks)}`);
         const missingRelic = drops.some(d => d.kind === 'relic' && !d.offer && !d.collected);
         const offerAvailable = drops.some(d => (d.offer || d.station) && !d.collected);
         const service = floorRoom?.kind === 'shop' || floorRoom?.kind === 'shrine' || floorRoom?.kind === 'forge' || floorRoom?.kind === 'altar';
@@ -663,8 +666,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 if (consumableButton.getAttribute('aria-label') !== label)
                     consumableButton.setAttribute('aria-label', label);
             }
-            updateText(equippedReadout, [item ? `RELIC ${item.name}` : '', talisman ? `TALISMAN ${TALISMANS[talisman.id].name}` : '',
-                held ? `HELD ${held.name}` : ''].filter(Boolean).join(' · ') || 'NO EQUIPMENT');
+            updateText(gearActive, item ? `${item.name} · ${item.description} · RELIC uses a full charge (${active.charge}/${item.cost}). Clear a room to regain one charge.` : 'Empty. Equip an active relic with USE.');
+            updateText(gearTalisman, talisman ? equipmentSummary(talisman) : 'Empty. Talismans work while worn.');
+            updateText(gearHeld, held ? `${held.name} · ${held.category === 'brew' ? held.title : held.description} Press ITEM to use it once.` : 'Empty. Equip a consumable with USE.');
         }
         setRootData('doorReady', String(Boolean(exitOpen)));
         setRootData('routeChoice', String(exitOpen && floorRoom?.kind === 'boss' && availableExits.length > 1));
@@ -682,38 +686,42 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return next !== undefined && floor?.rooms[next]?.kind === 'artifact-archive';
         });
         setRootData('archiveChoice', String(archiveChoice));
+        const objectiveContext = {
+            mode: mode === 'treasure' ? 'crypt' : mode, phase: encounter?.snapshot.phase || 'gate',
+            alive: encounter?.snapshot.enemies.filter(e => e.alive).length || 0,
+            missingRelic: !floorRoom && missingRelic,
+            roomNumber: roomIndex + 1, roomTotal: FIRST_SOUL_CHAMBERS, exitDirection: gateDirection
+        };
         const doorChoices = floorRoom && exitOpen && visibleDoors.length > 1
-            ? visibleDoors.map(door => `${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction) ? 'KEY' : floorDoorLabel(door.direction)}`).join(' · ')
-            : undefined;
-        setRootData('roomPhase', doorChoices ?? reversal ?? cairn ?? (service && offerAvailable ? 'APPROACH THE OFFERING · PRESS USE' :
-            challenge && mode === 'crypt' && !exitOpen ? 'CLEAR THREE WAVES · DEFEAT THE GUARDIAN' :
-                floorRoom?.kind === 'secret' ? 'USE CHEST · RETURN THROUGH THE DOOR' : mode === 'treasure'
-                    ? (missingRelic ? 'CLAIM THE GOLD RELIC' : 'RETURN THROUGH THE DOOR')
-                    : objectiveText({
-                        mode, phase: encounter?.snapshot.phase || 'gate',
-                        alive: encounter?.snapshot.enemies.filter(e => e.alive).length || 0,
-                        missingRelic: !floorRoom && missingRelic,
-                        roomNumber: roomIndex + 1, roomTotal: FIRST_SOUL_CHAMBERS, exitDirection: gateDirection
-                    })));
-        const objective = document.documentElement.dataset.roomPhase || '';
-        if (lastObjective !== objective) {
-            lastObjective = objective;
-            updateText(statusFooter, objective);
-        }
+            ? visibleDoors.map(({ direction }) => `${EXIT_LABELS[direction].arrow} ${floorDoorLabel(direction)}${needsHoardKey(direction) ? ' (key)' : ''}`).join(' · ')
+            : '';
+        const hasReward = drops.some(drop => !drop.collected && !drop.offer && !drop.station);
+        const objective = hoardDelay > 0 ? `Get ready. Next wave in ${Math.ceil(hoardDelay)}s.` :
+            reversal ?? cairn ?? surety ?? (service && offerAvailable ? 'Approach the offering and press USE.' :
+                floorRoom?.kind === 'secret' && hasReward ? 'Search this cache, then return through the door.' :
+                    floorRoom ? descentObjective(objectiveContext, floorDoorLabel(gateDirection), hasReward, !state?.shattered) : objectiveText(objectiveContext));
+        setRootData('roomPhase', objective);
+        updateText(statusFooter, objective);
+        updateText(pauseObjective, objective);
+        const cue = nearbyInstruction(Boolean(exitOpen), Boolean(rules.hideRelics));
+        updateText(nearbyLabel, cue ? 'Nearby' : doorChoices ? 'Doors' : 'Room');
+        const practiceNote = trial ? 'No enemies here. Amber circles burn when lit. The green cross heals.' : 'No enemies here. The marked figures are practice targets.';
+        updateText(nearbyCue, cue || doorChoices || (mode === 'practice' ? practiceNote :
+            th.tone === 'urgent' ? 'Move away from the marked attack.' : exitOpen ? (hasReward ? 'Approach a reward for instructions.' : 'Open doors are marked in green.') :
+                'Aim at enemies to fire. Sidestep enemy shots and marked floor attacks.'));
         updateText(doorHint, `${EXIT_LABELS[gateDirection].arrow} ${EXIT_LABELS[gateDirection].label} DOOR`);
         updateText(silverCounter, `SILVER ${inventory.state.silver}`);
-        updateText(ledgerCurrency, `ᚠ ${inventory.state.silver} SILVER${challenge ? '' : ` · ${roomIndex + 1}/${FIRST_SOUL_CHAMBERS} CHAMBERS`}`);
+        updateText(ledgerCurrency, floorRoom ? `${inventory.state.silver} silver for shops · ${supplies.state.keys} keys for locks · ${supplies.state.bombs} bombs to break obstacles or hit foes` : `${inventory.state.silver} silver`);
         const ids = inventory.state.relics;
         const relicCount = floor ? String(ids.length) : `${ids.length}/${FIRST_SOUL_RELICS.length}`;
-        if (ledger)
-            updateText(ledger.querySelector('summary'), `ᛟ BOUND RELICS · ${relicCount}`);
+        updateText(ledgerCount, `· ${ids.length} bound`);
         if (displayedRelicLedger !== ids.join(',')) {
             displayedRelicLedger = ids.join(',');
             if (ledgerList) {
                 ledgerList.replaceChildren();
                 if (!ids.length) {
                     const li = document.createElement('li');
-                    li.textContent = 'Fate has not yet bound a relic.';
+                    li.textContent = 'Walk over a gold relic to gain its power for this run.';
                     ledgerList.append(li);
                 }
                 for (const id of ids) {
@@ -1083,6 +1091,24 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintCharacter(g, character, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace, tactics.twilightElement === 'spectral' || hero.movement.activeBody === 'echo');
         else
             drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace, Boolean(floorRoom));
+        if (mode === 'practice' && combat?.state.shattered === 0) {
+            const target = combat.targets.find(item => item.alive);
+            if (target) {
+                g.save();
+                g.font = 'bold 11px system-ui, sans-serif';
+                g.textAlign = 'center';
+                g.lineWidth = 3;
+                g.strokeStyle = '#0b1115';
+                for (const [label, point, color] of [['YOU', actor, '#d1f5eb'], ['PRACTICE TARGET', target, '#ffe3a7']]) {
+                    const x = Math.max(54, Math.min(W - 54, point.x));
+                    const y = Math.max(13, point.y - 24);
+                    g.strokeText(label, x, y);
+                    g.fillStyle = color;
+                    g.fillText(label, x, y);
+                }
+                g.restore();
+            }
+        }
         if (character === 'fractured-fen')
             paintWolfPack(g, actor, pack.quarry(encounter), pack.progress);
         if (character === 'fractured-hroth') {
@@ -1205,6 +1231,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function enterFloorRoom(room, arrival) {
         const forest = forestSite();
+        equipmentNotice = undefined;
         if (patronOath?.patron === 'divine')
             patronOath = { ...patronOath, entryHits: health.state.hits };
         floorRoom = room;
@@ -1323,6 +1350,73 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             }
         }
         return closest;
+    }
+    function equipmentSummary(equipment) {
+        if (equipment.slot === 'active') {
+            const item = RELIC_REGISTRY.requireActive(equipment.id);
+            return `${item.name} · ${item.description}`;
+        }
+        if (equipment.slot === 'talisman') {
+            const item = TALISMANS[equipment.id];
+            return `${item.name} · ${item.description}`;
+        }
+        const item = describeConsumable(equipment.id);
+        return `${item.name} · ${item.category === 'brew' ? item.title : item.description}`;
+    }
+    function nearbyInstruction(exitOpen, hideRelics) {
+        const distance = (point) => Math.hypot(point.x - actor.x, point.y - actor.y);
+        if (trial?.pads.some(pad => distance(pad) < pad.radius + 13)) {
+            return 'Ember circle · Step out when it lights up.';
+        }
+        if (trial && distance(trial.shrine) < trial.shrine.radius + 13) {
+            return trial.shrine.ready ? 'Healing cross · Walk over it to heal a heart.' : 'Healing cross · Unavailable now.';
+        }
+        if (chamberEmbers.some(pad => (pad.active || pad.warning) && distance(pad) < pad.radius + 14)) {
+            return 'Floor hazard · Move off the marked area.';
+        }
+        if (equipmentNotice && performance.now() < equipmentNotice.expires)
+            return equipmentNotice.text;
+        const drop = closestDrop(56, () => true);
+        if (drop) {
+            const ready = distance(drop) < 27;
+            if (drop.equipment)
+                return `${ready ? 'USE to equip' : 'Approach to equip'} · ${equipmentSummary(drop.equipment)}`;
+            if (drop.station)
+                return `${STATION_TERMS[drop.station.action].label} · ${STATION_TERMS[drop.station.action].hint}`;
+            if (drop.kind === 'chest') {
+                const chest = CHESTS[drop.chest ?? 'wooden'];
+                return `${chest.label} · ${chest.key && !supplies.state.keys ? 'Needs a key.' : ready ? 'Press USE to open.' : 'Approach and press USE to open.'}`;
+            }
+            if (drop.relic) {
+                const item = hideRelics ? 'Unknown relic' : `${drop.relic.name} · ${drop.relic.description}`;
+                if (!drop.offer)
+                    return `Walk over to bind · ${item}`;
+                const price = quotedOfferPrice(drop.offer);
+                return `USE to ${price ? `buy for ${price} silver` : 'claim'} · ${item}`;
+            }
+            if (drop.kind === 'heart')
+                return health.canHeal ? 'Red heart · Walk over it to heal.' : 'Red heart · Heals when you’re wounded.';
+            if (drop.kind === 'silver')
+                return 'Silver · Walk over it to collect money for shops.';
+            if (drop.kind === 'key')
+                return 'Key · Walk over it to collect. Opens locked chests and hoards.';
+            if (drop.kind === 'bomb')
+                return 'Bomb · Walk over it to collect. BOMB places an explosive.';
+            if (isHeartPickup(drop.kind))
+                return `${HEART_PICKUP_NAMES[drop.kind]} · Walk over it to gain protection.`;
+        }
+        if (chamberProp && chamberProp.hp > 0 && distance(chamberProp.point) < 46) {
+            return chamberProp.kind === 'crate' ? 'Crate · Shoot it to break it.' : 'Wardstone · Break it with a bomb.';
+        }
+        const door = floorRoom && floorDoors.find(({ direction, point }) => distance(point) < 44 && floorDoorAvailable(direction) && !concealedPassage(direction));
+        if (!door)
+            return '';
+        const label = floorDoorLabel(door.direction);
+        if (!exitOpen)
+            return `${label} · Clear the room to open this door.`;
+        if (needsHoardKey(door.direction))
+            return supplies.state.keys ? 'Hoard · Press USE at the door to spend a key.' : 'Hoard · Find a key to open this treasure room.';
+        return `${label} · Walk through the open doorway.`;
     }
     function quotedOfferPrice(offer) {
         const price = offer.source === 'shop' ? shopPrice(offer.price, floorRoom?.shopAdjustment ?? 0, donated) : offer.price;
@@ -2268,6 +2362,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             if (equipment.slot === 'talisman')
                 bindCombatRunes();
             updateText(pickupInfo, `EQUIPPED · ${equipmentName(equipment)}`);
+            const action = equipment.slot === 'active' ? 'RELIC activates it.' : equipment.slot === 'consumable' ? 'ITEM uses it once.' : 'Works while worn.';
+            equipmentNotice = { text: `Equipped ${equipmentSummary(equipment)} · ${action}`, expires: performance.now() + 5500 };
             emitState();
             checkpoint();
             return true;

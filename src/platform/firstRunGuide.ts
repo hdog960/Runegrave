@@ -1,10 +1,9 @@
-/** Gate A feedback: first-time guided entry and a short contextual objective, not a gameplay overlay.
- * The only guide overlay is visible while the fixed-step simulation is paused.
- */
+/** The opening guide pauses play. Live objectives belong in the run HUD. */
 import type { TwinStickControls } from '../input/twinStick.js';
 import { EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 
 export const GUIDE_SEEN_KEY = 'runegrave:guided-start:v1';
+const DESCENT_GUIDE_SEEN_KEY = 'runegrave:descent-guide:v1';
 export type ObjectiveContext = Readonly<{
   mode:'practice'|'crypt'|'warden'|'complete';
   phase:string;alive:number;missingRelic:boolean;roomNumber:number;roomTotal:number;exitDirection?:ExitDirection;
@@ -19,6 +18,22 @@ export function objectiveText(s:ObjectiveContext):string {
   }
   if(s.mode==='warden')return 'BOSS: DODGE WARNINGS · FIRE BACK';
   return `ROOM ${s.roomNumber}/${s.roomTotal} · DEFEAT ${s.alive} ENEM${s.alive===1?'Y':'IES'}`;
+}
+
+export function descentObjective({mode, alive, phase, exitDirection}:ObjectiveContext,
+  doorLabel:string, hasReward:boolean, hasTarget:boolean):string {
+  const arrow=EXIT_LABELS[exitDirection??'east'].arrow;
+  const door=`${arrow} ${doorLabel}`;
+  if(mode==='complete')return 'Descent complete';
+  if(mode==='practice')return hasTarget?`Shoot the practice targets or take ${door}.`:`Walk through ${door} to continue.`;
+  if(phase!=='gate') {
+    if(mode==='warden')return 'Defeat the guardian. Move out of marked attacks and fire back.';
+    if(!alive)return 'Get ready for the next wave.';
+    return `Defeat ${alive} ${alive===1?'enemy':'enemies'} to open the doors.`;
+  }
+  if(hasReward)return mode==='warden'?`Guardian defeated. Collect rewards or take ${door}.`:`Collect rewards or take ${door}.`;
+  if(mode==='warden')return `Guardian defeated. Walk through ${door}.`;
+  return `Take ${door}${doorLabel==='BACK'?' to return':' to continue'}.`;
 }
 
 export function installFirstRunGuide(controls:Pick<TwinStickControls,'setPaused'>,showInitial=true):void {
@@ -43,7 +58,10 @@ export function installFirstRunGuide(controls:Pick<TwinStickControls,'setPaused'
   const dismiss=()=>{
     if(!open)return;
     open=false;guide.hidden=true;pauseButton.disabled=false;document.documentElement.dataset.guide='closed';
-    try{localStorage.setItem(GUIDE_SEEN_KEY,'seen');}catch{/* private browsing fallback: show next visit */}
+    try{
+      localStorage.setItem(GUIDE_SEEN_KEY,'seen');
+      localStorage.setItem(DESCENT_GUIDE_SEEN_KEY,'seen');
+    }catch{/* private browsing fallback: show next visit */}
     controls.setPaused(false);
   };
   replay.addEventListener('click',show);
@@ -55,6 +73,6 @@ export function installFirstRunGuide(controls:Pick<TwinStickControls,'setPaused'
     }
   },true);
   let hasSeen=false;
-  try{hasSeen=localStorage.getItem(GUIDE_SEEN_KEY)==='seen';}catch{/* show guidance */}
+  try{hasSeen=localStorage.getItem(DESCENT_GUIDE_SEEN_KEY)==='seen';}catch{/* show guidance */}
   if(showInitial&&!hasSeen)show();
 }

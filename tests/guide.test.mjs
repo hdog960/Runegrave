@@ -2,7 +2,7 @@ import { CACHE_TAG } from './currentVersion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { objectiveText, GUIDE_SEEN_KEY } from '../dist/js/platform/firstRunGuide.js';
+import { descentObjective, objectiveText, GUIDE_SEEN_KEY } from '../dist/js/platform/firstRunGuide.js';
 const context=(overrides={})=>({mode:'practice',phase:'gate',alive:0,missingRelic:false,roomNumber:0,roomTotal:8,...overrides});
 test('first-time guide is namespaced without overriding saved control preferences',()=>{
  assert.equal(GUIDE_SEEN_KEY,'runegrave:guided-start:v1');
@@ -23,6 +23,15 @@ test('boss objective, finish gate and clear state each explain the next action',
  assert.match(objectiveText(context({mode:'warden',phase:'locked',alive:1})),/BOSS.* DODGE.*FIRE/);
  assert.match(objectiveText(context({mode:'warden',phase:'gate'})),/BOSS DEFEATED.*EXIT/);
  assert.match(objectiveText(context({mode:'complete'})),/TRIAL CLEARED.* RESTART/);
+});
+test('seeded objectives use the actual route and distinguish optional rewards from a required fight',()=>{
+ assert.match(descentObjective(context({exitDirection:'south'}),'DEEPER',false,true),/practice targets.*↓ DEEPER/);
+ assert.match(descentObjective(context({exitDirection:'north'}),'DEEPER',false,false),/↑ DEEPER/);
+ assert.match(descentObjective(context({mode:'crypt',phase:'locked',alive:0}),'DEEPER',false,false),/next wave/);
+ assert.match(descentObjective(context({mode:'crypt',phase:'locked',alive:1}),'DEEPER',false,false),/1 enemy to open the doors/);
+ assert.match(descentObjective(context({mode:'crypt',exitDirection:'west'}),'BACK',true,false),/Collect rewards or take ← BACK/);
+ assert.match(descentObjective(context({mode:'warden',phase:'locked',alive:1}),'ASHEN VAULT',false,false),/Defeat the guardian/);
+ assert.match(descentObjective(context({mode:'warden'}),'ASHEN VAULT',false,false),/Guardian defeated.*ASHEN VAULT/);
 });
 test('the tutorial is a pre-combat paused screen and is replayable from pause',()=>{
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');

@@ -59,9 +59,7 @@ if(modeLink){
   modeLink.textContent=firstSoul||sideRun?'PLAY MIDGARD':'PLAY FIRST SOUL';
 }
 const modeText:Record<string,string>={
-  '#guide-intro':'Defeat the guardians of Rootvault and the Ashen Vault. Find out what waits below the final stair.',
-  '#guide-advance':'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
-  '#pause-route':'USE equips gear and opens chests. Active relics recharge after combat. Soulbolts shatter crates. A bomb can break reinforced stones or reveal a passage behind cracked masonry.',
+  '#guide-advance':'Clear each fight, pick up rewards, then take DEEPER or BOSS. Side doors lead to treasure and other discoveries.',
   '#keyboard-guide':'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F ITEM · ESC PAUSE',
   '#gamepad-pause-guide':'GAMEPAD · D-PAD UP/DOWN BROWSE · LEFT/RIGHT ADJUST · BOTTOM SELECT / USE · LEFT FACE BOMB · TOP RELIC · RIGHT FACE BACK / ITEM · MENU PAUSE / RESUME',
   '#clear-heading':'ROOTVAULT DESCENT CLEARED',
@@ -123,7 +121,17 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,realm:realmId,
     completedChallenges:session?.completedChallenges,wyrdDonated:session?.wyrdDonated,hasEndingVictory:session?.hasEndingVictory,hasHeroEnding:session?.hasHeroEnding,routeProgress:session?.routeProgress
   },()=>controls.pauseForInterruption());
-  installFirstRunGuide(controls,!session?.restore);
+  if(!firstSoul) {
+    const hero=CHARACTER_CATALOG[session?.character??requested];
+    const mission=challenge?`${challenge.name}. ${challenge.risk}${unlockHint}`:realm?realm.description:
+      `You’re ${hero.short}, beneath the World Tree. Defeat the Rootvault guardian to reach the Ashen Vault.`;
+    for(const selector of ['#guide-intro','#pause-route']) {
+      const text=document.querySelector<HTMLElement>(selector);
+      if(text)text.textContent=mission;
+    }
+  }
+  const restored=session?.restore;
+  installFirstRunGuide(controls,!restored||restored.room==='0,0'&&restored.outcome==='running');
   installRelicDiscovery(controls);
   const running=stage;
   installStandardGamepad(controls,action=>{
