@@ -1,3 +1,9 @@
+## v0.40.17 — Victory save recovery
+
+- All 468 Node tests passed. In Chromium and WebKit 26.5, the browser audit aborted the same IndexedDB victory write before and after the player started the next descent. Once the transaction could commit, both browsers preserved the Frost Crossing route victory, Hel’s Dominion, a single Codex history entry, and the new run with its earned relic. Reload restored the new run.
+- The same fault on v0.40.16 left the victory write without a retry after restart. Both browsers also passed controls, backups, offline recovery, First Soul comparison, and an approved update from v0.40.16 with two active saves.
+- Chromium completed a full seeded Frost Crossing campaign, including the Niflheim unlock and a reload after choosing the route.
+
 ## v0.40.16 — Route victory prerequisites
 
 - 465 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.15. The new test checks that an ending record, a different route record, and an empty record leave the route requirement due.

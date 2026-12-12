@@ -53,6 +53,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.15 Starting relic transformations | Locally verified on the route branch | Starting relics now activate their completed forms on entry and restart. A browser fixture started Helbound with three earned ending relics and restored the exact health after reload. 464 Node tests passed. |
 | v0.40.16 Route victory prerequisites | Locally verified on the route branch | A test gate required a Frost Crossing victory. It opened after that route cleared, and the chosen route resumed after reload. 465 Node tests passed. |
 | v0.40.16 Campaign reachability audit | Locally verified on the route branch | The suite checks that each authored fork leads to an earnable ending. It verified both paths across 80 seeds each and detected a test gate locked behind its own victory. 468 Node tests passed. |
+| v0.40.17 Victory save recovery | Locally verified on the route branch | The save queue retries a completed run before writing its successor. Chromium and WebKit recovered the Frost Crossing victory and the new descent after interrupted storage writes. 468 Node tests passed. |
 
 ## Open qualification
 

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.17 — Victory save recovery
+
+If a victory save is interrupted, the game keeps the completed descent in its save queue. Starting another descent still works. When storage is available, the game saves the victory and its rewards before saving the new checkpoint.
+
 ## v0.40.16 — Route victory prerequisites
 
 A campaign gate can require completion of a specific route. The hint names that route, and the guardian room checks its saved victory record. A route victory can be combined with realm, challenge, and ending requirements.

@@ -70,6 +70,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         wins.textContent = `${progressCount} CAMPAIGN CLEARS RECORDED`;
     let controls;
     let writeTail = Promise.resolve(true);
+    const pendingVictories = new Map();
     let fingerprint = restore && !needsRecovery ? JSON.stringify(restore) : '';
     let exported = '';
     const progressUpdates = db && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('runegrave-progress') : undefined;
@@ -94,44 +95,53 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         }
         catch { /* Use the last readable record if storage shuts down. */ }
     }
+    async function commit(snapshot, explicit) {
+        if (!db || preserveRecord)
+            return false;
+        const signature = JSON.stringify(snapshot);
+        if (signature === fingerprint) {
+            if (explicit)
+                saveText('Run saved on this device.');
+            return true;
+        }
+        try {
+            const saved = await writeRun(db, slot, revision, snapshot, needsRecovery);
+            revision = saved.revision;
+            needsRecovery = false;
+            preserveRecord = false;
+            fingerprint = signature;
+            saveText('Run saved on this device.');
+            if (snapshot.outcome === 'complete' || clearedAshenVault(snapshot) && (!unlocked.includes('brynja') || character === 'wayfarer' && !unlocked.includes('skadi'))) {
+                progressUpdates?.postMessage('refresh');
+                void refreshProgress();
+            }
+            return true;
+        }
+        catch (error) {
+            if (error instanceof SaveConflictError) {
+                db.close();
+                db = undefined;
+                saveText('Another tab owns the newer save. Export this run to keep its progress.');
+            }
+            else
+                saveText('Save unavailable. Export this run to keep its progress.');
+            return false;
+        }
+    }
     function save(explicit = false) {
         const snapshot = controls?.snapshot();
-        if (!snapshot)
+        if (!snapshot || !db || preserveRecord)
             return Promise.resolve(false);
-        if (!db || preserveRecord)
-            return Promise.resolve(false);
-        const signature = JSON.stringify(snapshot);
         writeTail = writeTail.then(async () => {
-            if (!db || preserveRecord)
-                return false;
-            if (signature === fingerprint) {
-                if (explicit)
-                    saveText('Run saved on this device.');
-                return true;
+            // Keep a failed victory ahead of subsequent checkpoints even after a restart.
+            if (snapshot.outcome === 'complete')
+                pendingVictories.set(snapshot.attempt, snapshot);
+            for (const [attempt, victory] of pendingVictories) {
+                if (!await commit(victory, explicit))
+                    return false;
+                pendingVictories.delete(attempt);
             }
-            try {
-                const saved = await writeRun(db, slot, revision, snapshot, needsRecovery);
-                revision = saved.revision;
-                needsRecovery = false;
-                preserveRecord = false;
-                fingerprint = signature;
-                saveText('Run saved on this device.');
-                if (snapshot.outcome === 'complete' || clearedAshenVault(snapshot) && (!unlocked.includes('brynja') || character === 'wayfarer' && !unlocked.includes('skadi'))) {
-                    progressUpdates?.postMessage('refresh');
-                    void refreshProgress();
-                }
-                return true;
-            }
-            catch (error) {
-                if (error instanceof SaveConflictError) {
-                    db.close();
-                    db = undefined;
-                    saveText('Another tab owns the newer save. Export this run to keep its progress.');
-                }
-                else
-                    saveText('Save unavailable. Export this run to keep its progress.');
-                return false;
-            }
+            return snapshot.outcome === 'complete' || commit(snapshot, explicit);
         });
         return writeTail;
     }

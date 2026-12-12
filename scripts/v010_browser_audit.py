@@ -52,9 +52,9 @@ def check_floor(page, seed='first-descent', room='0,0'):
 
 
 
-def enter_first_room(page):
+def walk_to_exit(page, room):
     # Use only the shipped movement surface and the visible door's position.
-    page.evaluate('''() => {
+    page.evaluate('''room => {
         const canvas = document.querySelector('#gameplay-canvas');
         const pad = document.querySelector('#move-rune-disc');
         const bounds = pad.getBoundingClientRect();
@@ -67,7 +67,7 @@ def enter_first_room(page):
         let first = true;
         function walk() {
             const state = canvas.dataset;
-            if (state.floorRoom !== '0,0') {pointer('pointerup',0,0);return;}
+            if (state.floorRoom !== room || state.room === 'complete') {pointer('pointerup',0,0);return;}
             const x = +state.exitX - +state.actorX;
             const y = +state.exitY - +state.actorY;
             const distance = Math.hypot(x,y) || 1;
@@ -76,7 +76,11 @@ def enter_first_room(page):
             requestAnimationFrame(walk);
         }
         walk();
-    }''')
+    }''', arg=room)
+
+
+def enter_first_room(page):
+    walk_to_exit(page,'0,0')
     page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.floorRoom === '1,0'",
                            timeout=8_000)
     canvas = page.locator('#gameplay-canvas')
@@ -128,6 +132,86 @@ def stop_origin(server,worker):
     raise AssertionError('The offline test server still accepts connections.')
 
 
+def check_victory_write_recovery(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        seed='victory-save-recovery'
+        page.goto(base+'__save_recovery_probe__')
+        room=page.evaluate('''async seed=>{
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {makeRootvaultWorld}=await import('./js/physics/world.js');
+          const {placeFloorDoors}=await import('./js/run/floorDoors.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const branch='frost-crossing';
+          const floor=createFloorGraph(seed,3,undefined,FLOOR_GENERATION,branch);
+          const guardian=floor.rooms[floor.boss];
+          const world=makeRootvaultWorld(420,235);
+          const [door]=placeFloorDoors(world,[guardian.doors.north?'south':'north']);
+          const snapshot={
+            attempt:seed,seed,branch,generation:FLOOR_GENERATION,floorNumber:3,room:guardian.id,boss:guardian.boss,
+            outcome:'running',actor:door.arrival,world:{x:world.width,y:world.height},
+            health:new MortalHearts().exportSave(),inventory:{silver:0,heartsRestored:0,relics:[]},
+            supplies:{keys:0,bombs:0},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[guardian.id,[]]],
+            currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0
+          };
+          const db=await openRunDatabase();
+          try{await writeRun(db,runSlot(seed),0,snapshot);}
+          finally{db.close();}
+          return guardian.id;
+        }''',arg=seed)
+        page.goto(base+'?seed='+seed)
+        check_floor(page,seed,room)
+        page.evaluate('''attempt=>{
+          window.blockVictoryWrite=true;
+          window.abortedVictories=0;
+          const put=IDBObjectStore.prototype.put;
+          IDBObjectStore.prototype.put=function(...args){
+            const request=put.apply(this,args);
+            if(window.blockVictoryWrite&&this.name==='profiles'&&args[0].endingVictories?.['hels-dominion']===attempt){
+              window.abortedVictories++;
+              this.transaction.abort();
+            }
+            return request;
+          };
+        }''',arg=seed)
+        walk_to_exit(page,room)
+        page.wait_for_function('window.abortedVictories>0')
+        assert page.locator('#clear-heading').text_content()=='Hel’s Dominion'
+        failures=page.evaluate('window.abortedVictories')
+        page.locator('#trial-new-run-btn').click()
+        check_floor(page,seed)
+        page.wait_for_function('count=>window.abortedVictories>count',arg=failures,timeout=6_000)
+        page.evaluate('window.blockVictoryWrite=false')
+        assert page.evaluate('''async seed=>{
+          const {openRunDatabase,runSlot,readRun}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const deadline=performance.now()+6_000;
+            while(performance.now()<deadline){
+              const {run,progress}=await readRun(db,runSlot(seed));
+              const current=run?.current;
+              const history=progress.codex?.history?.filter(entry=>entry.attempt===seed);
+              if(current?.outcome==='running'&&current.attempt!==seed&&current.floorNumber===1&&
+                current.inventory.relics.includes('hel-thread')&&progress.routeVictories?.['frost-crossing']===seed&&
+                progress.endingVictories?.['hels-dominion']===seed&&history?.length===1&&history[0].ending==='hels-dominion')return true;
+              await new Promise(resolve=>setTimeout(resolve,50));
+            }
+            return false;
+          }finally{db.close();}
+        }''',arg=seed)
+        page.reload()
+        check_floor(page,seed)
+        assert page.locator('canvas').get_attribute('data-relic-count')=='1'
+        assert not errors,errors
+        print(f'{engine}: saved the Frost Crossing victory and its successor after interrupted IndexedDB writes.',flush=True)
+    finally:
+        context.close()
+
+
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)) as server:
     worker = Thread(target=server.serve_forever, daemon=True)
     worker.start()
@@ -161,6 +245,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_victory_write_recovery(browser,base)
             for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)
