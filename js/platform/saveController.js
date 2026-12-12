@@ -39,6 +39,8 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let unlocked = availableCharacters({});
     let challenges = [];
     let character = unlocked.includes(requested) ? requested : 'wayfarer';
+    const matchesSlot = (snapshot) => (!seed || snapshot.seed === seed) && (snapshot.character ?? 'wayfarer') === character &&
+        snapshot.challenge === challenge && snapshot.realm === realm;
     let slot = runSlot(seed);
     let db;
     let revision = 0;
@@ -64,8 +66,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 canRepairRecord = revision > 0 && revision < Number.MAX_SAFE_INTEGER;
                 const matching = (value) => {
                     const snapshot = parseRunSnapshot(value);
-                    return snapshot && (snapshot.character ?? 'wayfarer') === character && snapshot.challenge === challenge &&
-                        snapshot.realm === realm ? snapshot : undefined;
+                    return snapshot && matchesSlot(snapshot) ? snapshot : undefined;
                 };
                 restore = matching(run.current);
                 if (!restore) {
@@ -214,8 +215,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 if (!backup)
                     throw new Error('Invalid run backup');
                 const { run, victories } = backup;
-                if (seed && (run.seed !== seed || victories.some(victory => victory.seed !== seed)) ||
-                    (run.character ?? 'wayfarer') !== character || run.challenge !== challenge || run.realm !== realm) {
+                if (!matchesSlot(run) || seed && victories.some(victory => victory.seed !== seed)) {
                     throw new Error('Backup does not match this run slot');
                 }
                 await save();

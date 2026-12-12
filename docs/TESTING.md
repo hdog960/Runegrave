@@ -1,3 +1,8 @@
+## v0.40.30 — Replay checkpoints match their seed
+
+- All 473 Node tests passed. Chromium and WebKit 26.5 recovered a previous Frost Crossing checkpoint whose seed matched the replay link, wrote it as the current checkpoint, and restored it after reload. A replay with only a mismatched checkpoint opened the requested seed and preserved the stored record. The unseeded campaign reopened its stored run.
+- Chromium finished Frost Crossing through Helheim. Both browsers passed First Soul comparison, backup repair, and the approved offline update from v0.40.29 with two active runs.
+
 ## v0.40.29 — Stable seeds for shared chapters
 
 - All 473 Node tests passed. Ashen Vault and Helheim generated identical rooms, encounter pools, guardians, and rewards when a test moved them one floor later. A comparison against v0.40.28 matched 3,810 floor graphs across the existing campaign, realms, and challenges.

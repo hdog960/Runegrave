@@ -448,6 +448,72 @@ def check_backup_repair(browser, base):
         context.close()
 
 
+def check_replay_save_seeds(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        seed='matching-replay'
+        other_seed='different-replay'
+        mismatched_slot='replay-needing-backup'
+        page.goto(base+'__replay_save_probe__')
+        expected_room=page.evaluate('''async ([seed,otherSeed,mismatchedSlot])=>{
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const checkpoint=seed=>{
+            const branch='frost-crossing',floor=createFloorGraph(seed,2,undefined,FLOOR_GENERATION,branch);
+            return {attempt:seed,seed,branch,generation:FLOOR_GENERATION,floorNumber:2,room:floor.boss,boss:floor.rooms[floor.boss].boss,
+              outcome:'running',actor:{x:175,y:112},world:{x:420,y:235},health:new MortalHearts().exportSave(),
+              inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},revealed:[],
+              hoardUnlocked:false,cleared:[[floor.boss,[]]],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+          };
+          const matching=checkpoint(seed),different=checkpoint(otherSeed);
+          if(!parseRunSnapshot(matching)||!parseRunSnapshot(different))throw new Error('Invalid replay fixture');
+          const db=await openRunDatabase();
+          try{
+            await writeRun(db,runSlot(seed),0,matching);
+            await writeRun(db,runSlot(seed),1,different);
+            await writeRun(db,runSlot(undefined),0,different);
+            await writeRun(db,runSlot(mismatchedSlot),0,different);
+          }finally{db.close();}
+          return matching.room;
+        }''',arg=[seed,other_seed,mismatched_slot])
+        page.goto(base+'?seed='+seed)
+        canvas=page.locator('#gameplay-canvas')
+        page.wait_for_function("document.querySelector('canvas').dataset.floorSeed")
+        assert canvas.get_attribute('data-floor-seed')==seed,canvas.get_attribute('data-floor-seed')
+        check_floor(page,seed,expected_room)
+        page.wait_for_function('''async seed=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run}=await readRun(db,runSlot(seed));
+            return run?.current?.seed===seed&&run.revision>=3;
+          }finally{db.close();}
+        }''',arg=seed)
+        page.reload()
+        check_floor(page,seed,expected_room)
+        page.goto(base+'?seed='+mismatched_slot)
+        check_floor(page,mismatched_slot)
+        assert page.locator('#run-save-panel [data-save-status]').text_content()=='Saved run unavailable. Import a matching backup to repair it.'
+        assert page.evaluate('''async ([slotSeed,otherSeed])=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run}=await readRun(db,runSlot(slotSeed));
+            return run?.revision===1&&run.current.seed===otherSeed;
+          }finally{db.close();}
+        }''',arg=[mismatched_slot,other_seed])
+        page.goto(base)
+        page.wait_for_function("document.querySelector('canvas').dataset.floorSeed")
+        assert canvas.get_attribute('data-floor-seed')==other_seed
+        assert canvas.get_attribute('data-chapter')=='frost-crossing'
+        print(f'{engine}: replay saves followed their requested seed, and the unseeded campaign reopened its saved seed.',flush=True)
+    finally:
+        context.close()
+
+
 def check_guardian_gate_labels(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -668,6 +734,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
             check_guardian_gate_labels(browser,base)
             check_imported_route_hints(browser,base)

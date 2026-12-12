@@ -68,6 +68,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.27 Chapter encounters and realm venues | Locally verified on the route branch | Ashen Vault retains its encounter difficulty on a later floor, and Svartalfheim keeps its forge in a campaign chapter. A comparison matched 3,810 floors against v0.40.26, and 472 Node tests passed. |
 | v0.40.28 Keep earlier campaign layouts playable | Locally verified on the route branch | The latest and supported floor generations share one list. Chromium and WebKit updated a generation 5 Frost Crossing run to a disposable generation 6 build, reopened it offline, and saved the next chapter on generation 5. 473 Node tests passed. |
 | v0.40.29 Stable seeds for shared chapters | Locally verified on the route branch | Ashen Vault and Helheim generated the same rooms and rewards when a test detour moved them later in the campaign. A comparison matched 3,810 existing floors against v0.40.28, and 473 Node tests passed. |
+| v0.40.30 Replay checkpoints match their seed | Locally verified on the route branch | Chromium and WebKit recovered a matching previous Frost Crossing checkpoint, preserved a mismatched record, and restored the saved seed of the main campaign. 473 Node tests passed. |
 
 ## Open qualification
 

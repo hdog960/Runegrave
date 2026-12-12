@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.30 — Replay checkpoints match their seed
+
+A replay link restores a checkpoint for the seed in the link. If its current checkpoint belongs to a different seed, the loader can recover a matching previous checkpoint. A replay missing a match opens the requested map and preserves the stored record. The main campaign still reopens its saved seed.
+
 ## v0.40.29 — Stable seeds for shared chapters
 
 The seed for Ashen Vault or Helheim follows the chapter. A detour can move either chapter later in the campaign while preserving its rooms, encounters, and rewards for the same run seed.
