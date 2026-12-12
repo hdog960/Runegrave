@@ -1,3 +1,10 @@
+## v0.40.20 — Return to campaign
+
+- All 469 Node tests passed. Chromium and WebKit 26.5 left a seeded Eira campaign, switched to Wayfarer during Niflheim and Ember Watch, then used Return to Campaign after the clears. Both browsers restored the original hero and first combat chamber with the side victories recorded.
+- An interrupted Niflheim save kept the clear screen open and exposed a backup download. The downloaded file contained the completed descent. A retry saved the victory and returned to the campaign.
+- Both browsers passed controls, save recovery, backup validation, offline play, and First Soul comparison. The approved update from v0.40.19 preserved two active runs through an offline restart.
+- Chromium completed Frost Crossing through Helheim and earned its Codex mark after a Niflheim clear in another tab.
+
 ## v0.40.19 — Victory backups
 
 - 469 Node tests passed. Backup validation accepts earlier single-run files and rejects duplicate victories, running snapshots in the victory list, invalid checkpoints, and victories for another character.

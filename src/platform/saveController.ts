@@ -15,8 +15,7 @@ const unlockedFrom=(progress:PermanentProgress)=>availableCharacters(progress.vi
   });
 const challengesFrom=(progress:PermanentProgress)=>Object.keys(progress.challengeVictories??{}).filter(isChallenge);
 const saveText=(text:string)=>{
-  const element=document.querySelector<HTMLElement>('[data-save-status]');
-  if(element)element.textContent=text;
+  document.querySelectorAll<HTMLElement>('[data-save-status]').forEach(element=>{element.textContent=text;});
 };
 
 export function decodeRunBackup(value:unknown):RunBackup|undefined {
@@ -161,23 +160,24 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     const victories=[...pendingVictories.values()].filter(victory=>run.outcome!=='complete'||victory.attempt!==run.attempt);
     return {run,victories};
   }
+  function exportBackup():void {
+    const backup=backupContents();
+    if(!backup)return;
+    const {run,victories}=backup;
+    const data={schema:RUN_SAVE_SCHEMA,run,...(victories.length?{victories}:{})};
+    const file=new Blob([JSON.stringify(data)],{type:'application/json'});
+    if(file.size>MAX_EXPORT_BYTES){saveText('The run backup is too large to import.');return;}
+    const link=document.createElement('a');
+    const url=URL.createObjectURL(file);
+    link.href=url;link.download='runegrave-save.json';link.click();
+    window.setTimeout(()=>URL.revokeObjectURL(url),5_000);
+    exported=backup;
+    saveText(victories.length?'Run and queued victories exported.':'Run exported.');
+  }
   function bind(stage:RunControls):void {
     controls=stage;
     document.querySelector('#save-run-btn')?.addEventListener('click',()=>void save(true));
-    document.querySelector('#export-run-btn')?.addEventListener('click',()=>{
-      const backup=backupContents();
-      if(!backup)return;
-      const {run,victories}=backup;
-      const data={schema:RUN_SAVE_SCHEMA,run,...(victories.length?{victories}:{})};
-      const file=new Blob([JSON.stringify(data)],{type:'application/json'});
-      if(file.size>MAX_EXPORT_BYTES){saveText('The run backup is too large to import.');return;}
-      const link=document.createElement('a');
-      const url=URL.createObjectURL(file);
-      link.href=url;link.download='runegrave-save.json';link.click();
-      window.setTimeout(()=>URL.revokeObjectURL(url),5_000);
-      exported=backup;
-      saveText(victories.length?'Run and queued victories exported.':'Run exported.');
-    });
+    document.querySelector('#export-run-btn')?.addEventListener('click',exportBackup);
     document.querySelector<HTMLInputElement>('#import-run-file')?.addEventListener('change',async event=>{
       const picker=event.currentTarget as HTMLInputElement;
       const file=picker.files?.[0];
@@ -218,7 +218,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     await refreshProgress();
     return lastProgress;
   }
-  return {restore,bind,character,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
+  return {restore,bind,exportBackup,character,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
     hasEndingVictory:(id:CampaignEndingId)=>!!lastProgress.endingVictories?.[id],completedChallenges:()=>challenges,
     saveBeforeSwitch:()=>save(),
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},

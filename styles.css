@@ -94,6 +94,7 @@
 .death-stone{border-color:#ce8268;background:linear-gradient(155deg,#44322f,#1b2426 82%);gap:clamp(5px,1vh,9px)}
 .death-stone h2{color:#f1c3a3;font-size:clamp(16px,2.7vw,27px)}
 .death-stone .restart-btn{min-height:32px;background:linear-gradient(#63483a,#312c2b);border-color:#e6b38a}
+#return-to-campaign:not([hidden]){display:grid;place-items:center;min-height:32px;text-decoration:none}
 .pause-key:disabled{opacity:.55;cursor:not-allowed}
 @media(orientation:landscape) and (max-height:360px){.death-stone{gap:3px;padding:6px}.death-stone h2{font-size:16px}}
 

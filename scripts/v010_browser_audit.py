@@ -276,6 +276,92 @@ def check_victory_write_recovery(browser, base):
         context.close()
 
 
+def check_campaign_return(browser, base, mode, course):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        page.goto(base+'?seed=first-descent&character=eira')
+        check_floor(page)
+        enter_first_room(page)
+        page.locator('#pause-btn').click()
+        checkpoint=page.evaluate('''async ([mode,course])=>{
+          const {challengeDefinition}=await import('./js/content/challenges.js');
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {makeRootvaultWorld}=await import('./js/physics/world.js');
+          const {placeFloorDoors}=await import('./js/run/floorDoors.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const realm=mode==='realm'?course:undefined, challenge=mode==='challenge'?course:undefined;
+          const seed=challenge?challengeDefinition(challenge).seed:'return-side-descent';
+          const floor=createFloorGraph(seed,1,course);
+          const guardian=floor.rooms[floor.boss];
+          const world=makeRootvaultWorld(420,235);
+          const [door]=placeFloorDoors(world,[guardian.doors.north?'south':'north']);
+          const snapshot={
+            attempt:'return-audit',seed,realm,challenge,generation:FLOOR_GENERATION,floorNumber:1,
+            room:guardian.id,boss:guardian.boss,outcome:'running',actor:door.arrival,world:{x:world.width,y:world.height},
+            health:new MortalHearts().exportSave(),inventory:{silver:0,heartsRestored:0,relics:[]},
+            supplies:{keys:0,bombs:0},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[guardian.id,[]]],
+            currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0
+          };
+          const db=await openRunDatabase();
+          try{await writeRun(db,runSlot(undefined,'wayfarer',challenge,realm),0,snapshot);}
+          finally{db.close();}
+          return {seed,room:guardian.id};
+        }''',arg=[mode,course])
+        if mode=='realm':
+            page.locator(f'[data-realm-link="{course}"]').click()
+        else:
+            page.locator('#challenge-panel > summary').click()
+            page.locator(f'#challenge-entries a[href*="challenge={course}"]').click()
+        page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.floorRoom==='0,0'")
+        dismiss_guide(page)
+        page.locator('#pause-btn').click()
+        page.locator('#character-choices > summary').click()
+        page.locator('#character-choices [data-choose-character="wayfarer"]').click()
+        check_floor(page,checkpoint['seed'],checkpoint['room'])
+        assert page.locator('canvas').get_attribute('data-character')=='wayfarer'
+        if mode=='realm':
+            page.evaluate('''()=>{
+              window.blockRealmVictory=true;
+              const put=IDBObjectStore.prototype.put;
+              IDBObjectStore.prototype.put=function(...args){
+                const request=put.apply(this,args);
+                if(window.blockRealmVictory&&this.name==='profiles'&&args[0].realmVictories?.niflheim==='return-audit')this.transaction.abort();
+                return request;
+              };
+            }''')
+        walk_to_exit(page,checkpoint['room'])
+        return_link=page.locator('#return-to-campaign')
+        assert return_link.get_attribute('href')=='?seed=first-descent&character=eira'
+        if mode=='realm':
+            return_link.click()
+            page.locator('#campaign-return-save-status').wait_for(state='visible')
+            assert 'realm=niflheim' in page.url
+            with page.expect_download() as event:
+                page.locator('#export-clear-backup').click()
+            exported=json.loads(Path(event.value.path()).read_bytes())
+            assert exported['run']['outcome']=='complete' and exported['run']['realm']=='niflheim'
+            page.evaluate('window.blockRealmVictory=false')
+        return_link.click()
+        check_floor(page,room='1,0')
+        assert page.locator('canvas').get_attribute('data-character')=='eira'
+        assert page.evaluate('''async ([mode,course])=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {progress}=await readRun(db,runSlot('first-descent','eira'));
+            return (mode==='realm'?progress.realmVictories:progress.challengeVictories)?.[course]==='return-audit';
+          }finally{db.close();}
+        }''',arg=[mode,course])
+        assert not errors,errors
+        print(f'{engine}: returned from {course} to the original seeded campaign and saved its reward.',flush=True)
+    finally:
+        context.close()
+
+
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)) as server:
     worker = Thread(target=server.serve_forever, daemon=True)
     worker.start()
@@ -310,6 +396,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
             check_victory_write_recovery(browser,base)
+            check_campaign_return(browser,base,'realm','niflheim')
+            check_campaign_return(browser,base,'challenge','ember-watch')
             for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)

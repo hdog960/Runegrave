@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.20 — Return to campaign
+
+After a side realm or challenge clear, Return to Campaign saves the victory and opens the campaign slot that started the trip. The return remembers the original hero and replay seed. If the clear cannot save yet, the screen offers a retry and a backup download.
+
 ## v0.40.19 — Victory backups
 
 The JSON export includes completed runs still waiting to save. Importing it into a compatible run slot restores the current checkpoint and records those queued victories together.

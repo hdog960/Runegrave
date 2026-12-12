@@ -36,8 +36,8 @@ const MAX_SEED_LENGTH = 160;
 export function isBattleRoom(room) {
     return !!room.boss || room.kind === 'combat' || room.kind === 'gauntlet';
 }
-export function readFloorSeed(parameters) {
-    const seed = parameters.get('seed')?.trim();
+export function readFloorSeed(parameters, key = 'seed') {
+    const seed = parameters.get(key)?.trim();
     return seed && seed.length <= MAX_SEED_LENGTH ? seed : undefined;
 }
 function shuffle(values, rng) {

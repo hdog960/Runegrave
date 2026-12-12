@@ -97,6 +97,9 @@ test('combat and boss rooms can spawn from their reciprocal doorway at minimum c
 
 test('shareable seeds are readable and the graph and door modules ship in the offline cache', () => {
   assert.equal(readFloorSeed(new URLSearchParams('seed=%20Yggdrasil%20%26%20ᚠ%20')), 'Yggdrasil & ᚠ');
+  const linked=new URLSearchParams({seed:'side-descent','return-seed':' Yggdrasil & ᚠ '});
+  assert.equal(readFloorSeed(linked,'return-seed'),'Yggdrasil & ᚠ');
+  assert.equal(readFloorSeed(linked),'side-descent');
   assert.equal(readFloorSeed(new URLSearchParams(`seed=${'x'.repeat(161)}`)), undefined);
   assert.throws(() => createFloorGraph(' '), RangeError);
   const sw = readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8');

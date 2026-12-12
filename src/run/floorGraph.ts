@@ -92,8 +92,8 @@ type RoomLayout = {
   doors: DoorLinks;
 };
 
-export function readFloorSeed(parameters: URLSearchParams): string | undefined {
-  const seed = parameters.get('seed')?.trim();
+export function readFloorSeed(parameters: URLSearchParams, key='seed'): string | undefined {
+  const seed = parameters.get(key)?.trim();
   return seed && seed.length <= MAX_SEED_LENGTH ? seed : undefined;
 }
 

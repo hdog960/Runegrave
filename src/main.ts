@@ -22,6 +22,8 @@ const chosenRealm=parameters.get('realm');
 const realmId=!firstSoul&&!challengeId&&isPlayableRealm(chosenRealm)?chosenRealm:undefined;
 const realm=realmId?PLAYABLE_SIDE_REALMS[realmId]:undefined;
 const explicitSeed=challenge?.seed??readFloorSeed(parameters);
+const sideRun=Boolean(challengeId||realmId);
+const returnSeed=sideRun?readFloorSeed(parameters,'return-seed'):explicitSeed;
 const selected=parameters.get('character');
 const requested=isCharacter(selected)?selected:'wayfarer';
 const newSeed=()=>explicitSeed??crypto.getRandomValues(new Uint32Array(2)).join('-');
@@ -91,6 +93,12 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     }
     const chooser=document.querySelector<HTMLElement>('#character-choices');
     if(chooser)chooser.hidden=false;
+    const originHero=parameters.get('return-character');
+    const returnCharacter=sideRun&&isCharacter(originHero)?originHero:session.character;
+    const retainCampaignOrigin=(params:URLSearchParams)=>{
+      if(returnSeed)params.set('return-seed',returnSeed);
+      params.set('return-character',returnCharacter);
+    };
     const link=(id:CharacterId)=>{
       const params=new URLSearchParams();
       if(challengeId)params.set('challenge',challengeId);
@@ -99,6 +107,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
         if(explicitSeed)params.set('seed',explicitSeed);
       }
       if(id!=='wayfarer')params.set('character',id);
+      if(sideRun)retainCampaignOrigin(params);
       return params.size?`?${params}`:'./';
     };
     const updateCharacters=(available:readonly CharacterId[])=>{
@@ -117,19 +126,45 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     };
     updateCharacters(session.unlocked);
     window.addEventListener('runegrave:characters-unlocked',event=>updateCharacters((event as CustomEvent<CharacterId[]>).detail));
-    const preserveRun=(option:HTMLAnchorElement)=>{
+    const preserveRun=(option:HTMLAnchorElement,onFailure?:()=>void)=>{
+      let switching=false;
       option.addEventListener('click',event=>{
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
-        void session.saveBeforeSwitch().then(()=>window.location.assign(option.href));
+        if(switching)return;
+        switching=true;
+        void session.saveBeforeSwitch().then(saved=>{
+          if(saved||!onFailure)window.location.assign(option.href);
+          else{switching=false;onFailure();}
+        });
       });
     };
-    document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(preserveRun);
+    if(sideRun){
+      const params=new URLSearchParams();
+      if(returnSeed)params.set('seed',returnSeed);
+      if(returnCharacter!=='wayfarer')params.set('character',returnCharacter);
+      const href=params.size?`?${params}`:'./';
+      if(modeLink){modeLink.href=href;preserveRun(modeLink);}
+      const returnLink=document.querySelector<HTMLAnchorElement>('#return-to-campaign');
+      const saveStatus=document.querySelector<HTMLElement>('#campaign-return-save-status');
+      const exportButton=document.querySelector<HTMLButtonElement>('#export-clear-backup');
+      if(returnLink&&saveStatus&&exportButton){
+        returnLink.href=href;
+        returnLink.hidden=false;
+        preserveRun(returnLink,()=>{saveStatus.hidden=false;exportButton.hidden=false;});
+        exportButton.addEventListener('click',session.exportBackup);
+        window.addEventListener('runegrave:checkpoint',()=>{
+          if(!running.isComplete()){saveStatus.hidden=true;exportButton.hidden=true;}
+        });
+      }
+    }
+    document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>preserveRun(option));
     document.querySelectorAll<HTMLAnchorElement>('[data-realm-link]').forEach(realmLink=>{
       const id=realmLink.dataset.realmLink;
       if(!isPlayableRealm(id)||id===realmId)return;
       const params=new URLSearchParams({realm:id});
       if(session.character!=='wayfarer')params.set('character',session.character);
+      retainCampaignOrigin(params);
       realmLink.href=`?${params}`;
       realmLink.textContent=PLAYABLE_SIDE_REALMS[id].entry;
       realmLink.hidden=false;
@@ -146,6 +181,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
           const entry=document.createElement('li'),option=document.createElement('a');
           const params=new URLSearchParams({challenge:id});
           if(session.character!=='wayfarer')params.set('character',session.character);
+          retainCampaignOrigin(params);
           option.href=`?${params}`;option.className='character-link';
           option.textContent=`${trial.name}${completed.has(id)?' · CLEARED':''}`;
           if(id===challengeId)option.setAttribute('aria-current','true');
