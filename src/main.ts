@@ -161,8 +161,8 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
         event.preventDefault();
         if(switching)return;
         switching=true;
-        void session.saveBeforeSwitch().then(saved=>{
-          if(saved||!requireSave)window.location.assign(option.href);
+        void session.beforeSwitch(requireSave).then(canSwitch=>{
+          if(canSwitch)window.location.assign(option.href);
           else switching=false;
         });
       });
@@ -176,7 +176,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       if(returnSeed)params.set('seed',returnSeed);
       if(returnCharacter!=='wayfarer')params.set('character',returnCharacter);
       const href=params.size?`?${params}`:'./';
-      if(modeLink){modeLink.href=href;preserveRun(modeLink);}
+      if(modeLink)modeLink.href=href;
       document.querySelectorAll<HTMLElement>('[data-campaign-defeat-text]').forEach(text=>{text.hidden=true;});
       document.querySelectorAll<HTMLAnchorElement>('[data-campaign-return]').forEach(returnLink=>{
         returnLink.href=href;
@@ -184,6 +184,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
         preserveRun(returnLink,true);
       });
     }
+    if(modeLink)preserveRun(modeLink);
     document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>preserveRun(option));
     document.querySelectorAll<HTMLAnchorElement>('[data-realm-link]').forEach(realmLink=>{
       const id=realmLink.dataset.realmLink;

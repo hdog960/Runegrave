@@ -182,8 +182,8 @@ function begin(session) {
                 if (switching)
                     return;
                 switching = true;
-                void session.saveBeforeSwitch().then(saved => {
-                    if (saved || !requireSave)
+                void session.beforeSwitch(requireSave).then(canSwitch => {
+                    if (canSwitch)
                         window.location.assign(option.href);
                     else
                         switching = false;
@@ -201,10 +201,8 @@ function begin(session) {
             if (returnCharacter !== 'wayfarer')
                 params.set('character', returnCharacter);
             const href = params.size ? `?${params}` : './';
-            if (modeLink) {
+            if (modeLink)
                 modeLink.href = href;
-                preserveRun(modeLink);
-            }
             document.querySelectorAll('[data-campaign-defeat-text]').forEach(text => { text.hidden = true; });
             document.querySelectorAll('[data-campaign-return]').forEach(returnLink => {
                 returnLink.href = href;
@@ -212,6 +210,8 @@ function begin(session) {
                 preserveRun(returnLink, true);
             });
         }
+        if (modeLink)
+            preserveRun(modeLink);
         document.querySelectorAll('[data-choose-character]').forEach(option => preserveRun(option));
         document.querySelectorAll('[data-realm-link]').forEach(realmLink => {
             const id = realmLink.dataset.realmLink;

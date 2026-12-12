@@ -1,3 +1,8 @@
+## v0.40.34 — Protect pending results when switching descents
+
+- All 474 Node tests passed. Chromium and WebKit 26.5 tried switching to Eira after reweaving while a Niflheim defeat save was blocked. Save and Backup opened on the current page. With saving still blocked, the character switch succeeded after exporting a backup containing that defeat.
+- Chromium completed Frost Crossing through Helheim and verified the committed ending and Codex mark. Both browsers passed First Soul comparison, side-descents returning after a successful save, and offline updates from v0.40.33.
+
 ## v0.40.33 — Export backups from campaign results
 
 - All 474 Node tests passed. At 600 × 320, Chromium and WebKit 26.5 interrupted writes for a campaign defeat and the Helheim ending. Both showed the save failure and exported the correct run directly from the result screen. Saving recovered, and reload reopened the same result.

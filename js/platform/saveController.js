@@ -96,7 +96,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let writeTail = Promise.resolve(true);
     const pendingResults = new Map();
     let fingerprint = restore && !needsRecovery ? JSON.stringify(restore) : '';
-    let exported;
+    let portableBackup;
     const progressUpdates = db && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('runegrave-progress') : undefined;
     async function refreshProgress() {
         if (!db)
@@ -182,6 +182,12 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         const results = [...pendingResults.values()].filter(result => run.outcome === 'running' || result.attempt !== run.attempt);
         return { run, results };
     }
+    function backupCoversResults(results) {
+        if (!portableBackup)
+            return false;
+        const backedUp = new Set([portableBackup.run, ...portableBackup.results].map(result => JSON.stringify(result)));
+        return results.every(result => backedUp.has(JSON.stringify(result)));
+    }
     function exportBackup() {
         const backup = backupContents();
         if (!backup)
@@ -201,7 +207,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         link.download = 'runegrave-save.json';
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 5_000);
-        exported = backup;
+        portableBackup = backup;
         saveText(results.length ? 'Run and queued results exported.' : 'Run exported.');
     }
     function bind(stage) {
@@ -227,6 +233,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 await save();
                 if (!controls?.restore(run))
                     throw new Error('The snapshot does not match play state');
+                portableBackup = backup;
                 for (const result of results) {
                     if (!pendingResults.has(result.attempt))
                         pendingResults.set(result.attempt, result);
@@ -264,19 +271,30 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         await refreshProgress();
         return lastProgress;
     }
+    async function beforeSwitch(requireSave = false) {
+        if (await save())
+            return true;
+        if (requireSave)
+            return false;
+        if (!pendingResults.size || backupCoversResults([...pendingResults.values()]))
+            return true;
+        saveText('Export a backup before leaving this descent.');
+        if (panel?.getClientRects().length) {
+            panel.open = true;
+            panel.scrollIntoView({ block: 'nearest' });
+        }
+        return false;
+    }
     return { restore, bind, exportBackup, character, unlocked, codexProgress, routeProgress: () => lastProgress, hasCampaignVictory: () => unlocked.includes('brynja'),
         hasEndingVictory: (id) => !!lastProgress.endingVictories?.[id], completedChallenges: () => challenges,
-        saveBeforeSwitch: () => save(),
+        beforeSwitch,
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {
             if (await save())
                 return true;
             const current = backupContents();
-            if (exported && current && JSON.stringify(current.run) === JSON.stringify(exported.run)) {
-                const backedUpResults = new Set(exported.results.map(result => JSON.stringify(result)));
-                if (current.results.every(result => backedUpResults.has(JSON.stringify(result))))
-                    return true;
-            }
+            if (portableBackup && current && JSON.stringify(current.run) === JSON.stringify(portableBackup.run) && backupCoversResults(current.results))
+                return true;
             saveText('Export this run before applying the update.');
             return false;
         } };

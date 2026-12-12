@@ -652,19 +652,35 @@ def check_guardian_gate_labels(browser, base):
         context.close()
 
 
-def check_reweave_preserves_defeat(browser, base, page):
+def check_reweave_preserves_defeat(browser, base, page, switch_with_backup=False):
     page.wait_for_function('window.abortedSideWrites>0')
     page.locator('#restart-btn').click()
     page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
     seed=page.locator('canvas').get_attribute('data-floor-seed')
     page.locator('#pause-btn').click()
-    page.locator('#run-save-panel > summary').click()
+    page.locator('#character-choices > summary').click()
+    switch=page.locator('#character-choices [data-choose-character="eira"]')
+    original_url=page.url
+    switch.click()
+    page.wait_for_function('''()=>new URL(location.href).searchParams.get('character')==='eira'||
+      document.querySelector('#run-save-panel [data-save-status]').textContent==='Export a backup before leaving this descent.'
+    ''')
+    assert page.url==original_url,'Switching characters discarded a result whose save was still blocked.'
+    assert page.locator('#export-run-btn').is_visible()
     with page.expect_download() as event:
         page.locator('#export-run-btn').click()
     backup=Path(event.value.path()).read_bytes()
     payload=json.loads(backup)
     successor=payload['run']['attempt']
     assert payload['run']['seed']==seed and payload['run']['outcome']=='running'
+    assert payload['schema']==3
+    assert [(run['attempt'],run['outcome']) for run in payload['results']]==[('return-audit','dead')]
+    if switch_with_backup:
+        switch.click()
+        page.wait_for_function("document.querySelector('canvas').dataset.character==='eira'")
+        assert 'realm=niflheim' in page.url
+        print(f'{engine}: held the character switch until the interrupted defeat was included in a backup.',flush=True)
+        return
 
     def wait_for_both_runs(tab):
         assert tab.evaluate('''async successor=>{
@@ -687,8 +703,6 @@ def check_reweave_preserves_defeat(browser, base, page):
     page.evaluate('window.blockSideOutcome=false')
     page.locator('#save-run-btn').click()
     wait_for_both_runs(page)
-    assert payload['schema']==3
-    assert [(run['attempt'],run['outcome']) for run in payload['results']]==[('return-audit','dead')]
     restored=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
         tab=restored.new_page()
@@ -709,7 +723,7 @@ def check_reweave_preserves_defeat(browser, base, page):
     print(f'{engine}: saved the interrupted defeat and new descent together, and recovered both from a backup in a new profile.',flush=True)
 
 
-def check_campaign_return(browser, base, mode, course, fallen=False, reweave=False):
+def check_campaign_return(browser, base, mode, course, fallen=False, reweave=None):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
         check_defeat_checkpoint=fallen and mode=='challenge'
@@ -816,7 +830,7 @@ def check_campaign_return(browser, base, mode, course, fallen=False, reweave=Fal
         else:
             walk_to_exit(page,checkpoint['room'])
         if reweave:
-            check_reweave_preserves_defeat(browser,base,page)
+            check_reweave_preserves_defeat(browser,base,page,switch_with_backup=reweave=='switch')
             assert not errors,errors
             return
         overlay='#death-overlay' if fallen else '#trial-clear-overlay'
@@ -917,7 +931,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_campaign_return(browser,base,'challenge','ember-watch')
             check_campaign_return(browser,base,'realm','niflheim',fallen=True)
             check_campaign_return(browser,base,'challenge','ember-watch',fallen=True)
-            check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave=True)
+            check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave='save')
+            check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave='switch')
             for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)

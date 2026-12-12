@@ -40,7 +40,7 @@ export function decodeRunBackup(value:unknown):RunBackup|undefined {
 }
 
 export async function startRunSaves(seed:string|undefined,requested:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId){
-  const panel=document.querySelector<HTMLElement>('#run-save-panel');
+  const panel=document.querySelector<HTMLDetailsElement>('#run-save-panel');
   if(panel)panel.hidden=false;
   let unlocked=availableCharacters({});
   let challenges:ChallengeId[]=[];
@@ -97,7 +97,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let writeTail=Promise.resolve(true);
   const pendingResults=new Map<string,RunSnapshot>();
   let fingerprint=restore&&!needsRecovery?JSON.stringify(restore):'';
-  let exported:RunBackup|undefined;
+  let portableBackup:RunBackup|undefined;
   const progressUpdates=db&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('runegrave-progress'):undefined;
 
   async function refreshProgress():Promise<void>{
@@ -169,6 +169,11 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     const results=[...pendingResults.values()].filter(result=>run.outcome==='running'||result.attempt!==run.attempt);
     return {run,results};
   }
+  function backupCoversResults(results:readonly RunSnapshot[]):boolean {
+    if(!portableBackup)return false;
+    const backedUp=new Set([portableBackup.run,...portableBackup.results].map(result=>JSON.stringify(result)));
+    return results.every(result=>backedUp.has(JSON.stringify(result)));
+  }
   function exportBackup():void {
     const backup=backupContents();
     if(!backup)return;
@@ -182,7 +187,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     const url=URL.createObjectURL(file);
     link.href=url;link.download='runegrave-save.json';link.click();
     window.setTimeout(()=>URL.revokeObjectURL(url),5_000);
-    exported=backup;
+    portableBackup=backup;
     saveText(results.length?'Run and queued results exported.':'Run exported.');
   }
   function bind(stage:RunControls):void {
@@ -204,6 +209,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         }
         await save();
         if(!controls?.restore(run))throw new Error('The snapshot does not match play state');
+        portableBackup=backup;
         for(const result of results){
           if(!pendingResults.has(result.attempt))pendingResults.set(result.attempt,result);
         }
@@ -233,17 +239,25 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     await refreshProgress();
     return lastProgress;
   }
+  async function beforeSwitch(requireSave=false):Promise<boolean>{
+    if(await save())return true;
+    if(requireSave)return false;
+    if(!pendingResults.size||backupCoversResults([...pendingResults.values()]))return true;
+    saveText('Export a backup before leaving this descent.');
+    if(panel?.getClientRects().length){
+      panel.open=true;
+      panel.scrollIntoView({block:'nearest'});
+    }
+    return false;
+  }
   return {restore,bind,exportBackup,character,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
     hasEndingVictory:(id:CampaignEndingId)=>!!lastProgress.endingVictories?.[id],completedChallenges:()=>challenges,
-    saveBeforeSwitch:()=>save(),
+    beforeSwitch,
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
     beforeUpdate:async()=>{
       if(await save())return true;
       const current=backupContents();
-      if(exported&&current&&JSON.stringify(current.run)===JSON.stringify(exported.run)){
-        const backedUpResults=new Set(exported.results.map(result=>JSON.stringify(result)));
-        if(current.results.every(result=>backedUpResults.has(JSON.stringify(result))))return true;
-      }
+      if(portableBackup&&current&&JSON.stringify(current.run)===JSON.stringify(portableBackup.run)&&backupCoversResults(current.results))return true;
       saveText('Export this run before applying the update.');
       return false;
     }};

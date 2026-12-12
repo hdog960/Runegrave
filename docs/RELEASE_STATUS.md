@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.34 — Protect pending results when switching descents
+
+If a victory or defeat is still waiting to save, switching character, realm, or mode keeps the current descent open and directs the player to a backup. The switch can proceed once the result saves or is included in a backup file.
+
 ## v0.40.33 — Export backups from campaign results
 
 Campaign victories and defeats show their save status and an Export Backup button on the result screen. If storage is unavailable, the backup can keep the result before you start another descent. Side descents also offer Return to Campaign.

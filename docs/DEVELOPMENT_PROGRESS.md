@@ -73,6 +73,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.32 Keep fallen descents through an interrupted save | Locally verified on the route branch | Chromium and WebKit saved a Niflheim defeat and its replacement together after storage recovered. A backup exported during the interruption restored both in a fresh profile. 474 Node tests passed. |
 | v0.40.33 Export backups from campaign results | Locally verified on the route branch | Chromium and WebKit exported a defeat and the Helheim ending directly at 600 × 320 during interrupted storage. Both restored the result after saving recovered. 474 Node tests passed. |
 | v0.40.33 Playthrough save verification | Locally verified on the route branch | The audit awaits committed campaign, realm, trial, and treasure checkpoints. Chromium confirmed the ending reward in the next descent and the Frost Crossing mark. A deliberately failed Ember Watch write failed the updated audit. |
+| v0.40.34 Protect pending results when switching descents | Locally verified on the route branch | Chromium and WebKit kept an interrupted defeat on the current page, opened Save and Backup, and switched characters after the exported file included the defeat. 474 Node tests passed. |
 
 ## Open qualification
 
