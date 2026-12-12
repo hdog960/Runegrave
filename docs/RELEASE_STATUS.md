@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.56 — Preserve Reduce Motion through viewport redraws
+
+Resizing a paused game keeps the last displayed lighting phase. Changing the system’s Reduce Motion setting repaints the scene immediately, including while the game is paused.
+
 ## v0.40.55 — Keep keyboard focus in victory and defeat
 
 Victory and defeat move keyboard focus into the result and keep Tab navigation there. The export and restart actions remain available by keyboard. Restart puts focus back in the playfield.

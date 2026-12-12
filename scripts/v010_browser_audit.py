@@ -254,6 +254,58 @@ def check_adjusted_grips(browser, base):
           'Campaign and First Soul retained mirrored input and showed matching guide directions after reload.',flush=True)
 
 
+def check_motion_preference(browser, base):
+    for query in ('?seed=first-descent','?mode=first-soul'):
+        context=browser.new_context(viewport={'width':844,'height':390},reduced_motion='no-preference',service_workers='block')
+        try:
+            page=context.new_page()
+            page.add_init_script("""(() => {
+              const prototype=CanvasRenderingContext2D.prototype;
+              const fill=Object.getOwnPropertyDescriptor(prototype,'fillStyle');
+              const door='rgba(143,252,167,';
+              window.auditDoorPulse={count:0,opacity:0};
+              // Sample the tint passed to the real open-door painter.
+              Object.defineProperty(prototype,'fillStyle',{...fill,set(color){
+                if(typeof color==='string'&&color.startsWith(door)){
+                  window.auditDoorPulse={count:window.auditDoorPulse.count+1,opacity:Number(color.slice(door.length,-1))};
+                }
+                fill.set.call(this,color);
+              }});
+            })()""")
+            page.goto(base+query)
+            page.locator('#guide-start-btn').click()
+            page.wait_for_function("Math.abs(window.auditDoorPulse.opacity-.38)>.025 && window.auditDoorPulse.count>3")
+            page.locator('#pause-btn').click()
+            page.locator('#pause-overlay').wait_for(state='visible')
+            phase=page.evaluate('window.auditDoorPulse.opacity')
+            canvas=page.locator('#gameplay-canvas')
+            tick=int(canvas.get_attribute('data-physics-tick'))
+
+            def sample_paint(action):
+                previous=page.evaluate('window.auditDoorPulse.count')
+                action()
+                page.wait_for_function('previous=>window.auditDoorPulse.count>previous',arg=previous,timeout=5000)
+                return page.evaluate('window.auditDoorPulse.opacity')
+
+            resized=sample_paint(lambda:page.set_viewport_size({'width':932,'height':430}))
+            assert abs(resized-phase)<1e-9,(query,'resize changed the paused phase',phase,resized)
+            reduced=sample_paint(lambda:page.emulate_media(reduced_motion='reduce'))
+            assert abs(reduced-.38)<1e-9,(query,'reduced motion shifted the door tint',reduced)
+            resized_reduced=sample_paint(lambda:page.set_viewport_size({'width':844,'height':390}))
+            assert abs(resized_reduced-.38)<1e-9,(query,'resize animated the reduced-motion door',resized_reduced)
+            restored=sample_paint(lambda:page.emulate_media(reduced_motion='no-preference'))
+            assert abs(restored-phase)<1e-9,(query,'returning to standard motion lost the paused phase',phase,restored)
+            assert page.locator('#pause-overlay').is_visible()
+            assert int(canvas.get_attribute('data-physics-tick'))==tick
+            sample_paint(lambda:page.emulate_media(reduced_motion='reduce'))
+            page.locator('#resume-btn').click()
+            page.wait_for_function("tick=>+document.querySelector('canvas').dataset.physicsTick>tick",arg=tick)
+            assert abs(page.evaluate('window.auditDoorPulse.opacity')-.38)<1e-9
+        finally:
+            context.close()
+    print(f'{engine}: resize and system motion changes repainted both paused modes without shifting the saved animation phase.',flush=True)
+
+
 def check_keyboard_dialogs(browser, base):
     for query in ('?seed=first-descent','?mode=first-soul'):
         context=browser.new_context(viewport={'width':667,'height':375})
@@ -1658,6 +1710,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 raise SystemExit(0)
             check_grip_boundaries(browser,base)
             check_keyboard_dialogs(browser,base)
+            check_motion_preference(browser,base)
             check_first_soul_defeat_keyboard(browser,base)
             check_first_soul_return(browser,base)
             check_adjusted_grips(browser,base)

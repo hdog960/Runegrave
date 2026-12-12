@@ -523,7 +523,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     canvas.width=next.pixelWidth;canvas.height=next.pixelHeight;
     setCanvasData('cameraWidth',next.cameraWidth.toFixed(2));setCanvasData('cameraHeight',next.cameraHeight.toFixed(2));
     // Authored chambers keep their collision and combat state when the display is resized.
-    if(floorRoom?.geometry&&world){render(lastTime);return;}
+    if(floorRoom?.geometry&&world){render();return;}
     world=makeRootvaultWorld(next.cameraWidth,next.cameraHeight);
     if(!initialized){actor=safeSpawn(world);initialized=true;}
     else if(!isPositionFree(world,actor))actor=safeSpawn(world,actor);
@@ -548,9 +548,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       pendingRestore=undefined;
       if(!restoreRun(saved))seeds?.onRestoreFailure?.();
     }
-    emitState();render(lastTime);
+    emitState();render();
   }
-  function render(time:number){
+  function render(){
+    const time=reduced.matches?0:lastTime/1000;
     const forest=forestSite();
     if(!metrics||!world)return;
     const W=world.width,H=world.height;
@@ -1339,7 +1340,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     lastFrameMs=ms;
     const steps=clock.advance(delta,update);
     if(steps>0&&!dead&&!complete)emitState();
-    if(ms-lastTime>=1000/45){lastTime=ms;render(reduced.matches?0:ms/1000);}
+    if(ms-lastTime>=1000/45){lastTime=ms;render();}
     syncFrameSchedule();
   }
   function saveRun():RunSnapshot|undefined {
@@ -1416,14 +1417,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     chamberSeconds=snapshot.chamberSeconds;chamberContacts=snapshot.chamberContacts;
     frost=snapshot.frost??0;
     rooted=snapshot.rooted??0;
-    if(snapshot.outcome==='complete'){finishTrial();render(lastTime);return;}
+    if(snapshot.outcome==='complete'){finishTrial();render();return;}
     if(snapshot.outcome==='dead'){
       dead=true;
       if(deathOverlay)deathOverlay.hidden=false;
       updateText(deathCount,`${health.state.hits} WOUNDS · ${encounter?.snapshot.kills??0} HOSTILES FELLED`);
       onDeath();
     }
-    emitState();render(lastTime);
+    emitState();render();
   }
   function restoreRun(snapshot:RunSnapshot):boolean {
     if(!floor||snapshot.challenge!==challengeId||snapshot.realm!==realmId)return false;
@@ -1455,11 +1456,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(availableExits.length===before.length&&availableExits.every((door,index)=>door===before[index]))return;
     exitTrail=[];routeRefresh=0;
     emitState();
-    if(!document.hidden)render(reduced.matches?0:lastTime/1000);
+    if(!document.hidden)render();
   };
   window.addEventListener('orientationchange',onOrientation,{passive:true});
   window.addEventListener('runegrave:progress-refreshed',onProgress);
   document.addEventListener('visibilitychange',onVisibility);
+  reduced.addEventListener('change',render);
   return {
     resize,getMetrics:()=>metrics,
     getRoute:()=>[...route],
@@ -1514,13 +1516,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       trial=createTrial(world);
       if(deathOverlay)deathOverlay.hidden=true;
       if(completeOverlay)completeOverlay.hidden=true;
-      emitState();render(lastTime);checkpoint();
+      emitState();render();checkpoint();
       syncFrameSchedule();
       return true;
     },
     setPaused:(value:boolean)=>{if(dead||complete)return;paused=value;walking=ZERO;firing=false;resetFrameClock();syncFrameSchedule();},
     stop:()=>{stopped=true;observer.disconnect();window.removeEventListener('orientationchange',onOrientation);document.removeEventListener('visibilitychange',onVisibility);
       window.removeEventListener('runegrave:progress-refreshed',onProgress);
+      reduced.removeEventListener('change',render);
       chartPanel?.removeEventListener('toggle',refreshChart);cancelFrame();}
   };
 }

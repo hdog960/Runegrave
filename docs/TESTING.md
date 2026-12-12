@@ -1,3 +1,9 @@
+## v0.40.56 — Preserve Reduce Motion through viewport redraws
+
+- Chromium reproduced a paused resize changing the door lighting. With the fix, Chromium and WebKit 26.5 kept the same tint when resizing, switched to static lighting immediately when the system preference changed, and restored the prior paused phase when switched back. Both engines checked the campaign and First Soul. Simulation stayed paused during the redraws and resumed with Reduce Motion still enabled.
+- All 474 Node tests passed. Both browser engines preserved two descents through the approved offline update from v0.40.55 and saved Eira’s next Helheim checkpoint.
+- With Reduce Motion enabled, Chromium cleared Niflheim and Frost Crossing through Helheim, restored the branch, and verified its Codex mark. WebKit cleared all three Ember Watch waves and the guardian and verified the saved relic reward.
+
 ## v0.40.55 — Keep keyboard focus in victory and defeat
 
 - Chromium reproduced a campaign defeat that left focus outside the result. Chromium and WebKit 26.5 verified that both campaign results focused their dialogs at 600 × 320, kept Tab and Shift+Tab inside, exported a backup with Enter, and recovered the same result after reload. The R shortcut reopened the playfield with focus.

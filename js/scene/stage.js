@@ -586,7 +586,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('cameraHeight', next.cameraHeight.toFixed(2));
         // Authored chambers keep their collision and combat state when the display is resized.
         if (floorRoom?.geometry && world) {
-            render(lastTime);
+            render();
             return;
         }
         world = makeRootvaultWorld(next.cameraWidth, next.cameraHeight);
@@ -629,9 +629,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 seeds?.onRestoreFailure?.();
         }
         emitState();
-        render(lastTime);
+        render();
     }
-    function render(time) {
+    function render() {
+        const time = reduced.matches ? 0 : lastTime / 1000;
         const forest = forestSite();
         if (!metrics || !world)
             return;
@@ -1703,7 +1704,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             emitState();
         if (ms - lastTime >= 1000 / 45) {
             lastTime = ms;
-            render(reduced.matches ? 0 : ms / 1000);
+            render();
         }
         syncFrameSchedule();
     }
@@ -1802,7 +1803,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         rooted = snapshot.rooted ?? 0;
         if (snapshot.outcome === 'complete') {
             finishTrial();
-            render(lastTime);
+            render();
             return;
         }
         if (snapshot.outcome === 'dead') {
@@ -1813,7 +1814,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             onDeath();
         }
         emitState();
-        render(lastTime);
+        render();
     }
     function restoreRun(snapshot) {
         if (!floor || snapshot.challenge !== challengeId || snapshot.realm !== realmId)
@@ -1865,11 +1866,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         routeRefresh = 0;
         emitState();
         if (!document.hidden)
-            render(reduced.matches ? 0 : lastTime / 1000);
+            render();
     };
     window.addEventListener('orientationchange', onOrientation, { passive: true });
     window.addEventListener('runegrave:progress-refreshed', onProgress);
     document.addEventListener('visibilitychange', onVisibility);
+    reduced.addEventListener('change', render);
     return {
         resize, getMetrics: () => metrics,
         getRoute: () => [...route],
@@ -1965,7 +1967,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             if (completeOverlay)
                 completeOverlay.hidden = true;
             emitState();
-            render(lastTime);
+            render();
             checkpoint();
             syncFrameSchedule();
             return true;
@@ -1978,6 +1980,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             window.removeEventListener('orientationchange', onOrientation);
             document.removeEventListener('visibilitychange', onVisibility);
             window.removeEventListener('runegrave:progress-refreshed', onProgress);
+            reduced.removeEventListener('change', render);
             chartPanel?.removeEventListener('toggle', refreshChart);
             cancelFrame();
         }
