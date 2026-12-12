@@ -1,3 +1,4 @@
+import { UNWRITTEN_BOSSES } from './unwrittenGuardians.js';
 import { FATEBOUND_BOSSES } from './fateboundBosses.js';
 import { THREAD_BOSSES } from './threadGuardians.js';
 import { CROWN_BOSSES } from './crownGuardians.js';
@@ -28,6 +29,7 @@ export const BOSS_CATALOG = {
   ...CROWN_BOSSES,
   ...THREAD_BOSSES,
   ...FATEBOUND_BOSSES,
+  ...UNWRITTEN_BOSSES,
   ...CHECKPOINT_BOSSES,
   ...DEEP_REALM_BOSSES,
   ...ELITE_BOSSES,

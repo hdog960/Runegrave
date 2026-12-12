@@ -1,3 +1,4 @@
+import { UNWRITTEN_BOSS_INK } from '../scene/unwrittenArt.js';
 import { CROWN_BOSS_INK } from '../scene/crownArt.js';
 import { BOSS_CATALOG, bossVolley, type BossId } from '../content/bossCatalog.js';
 import { ELITE_BOSS_ART } from './eliteBossArt.js';
@@ -223,7 +224,8 @@ export function paintAlternateBoss(g:CanvasRenderingContext2D,e:Enemy,time:numbe
   const data=BOSS_CATALOG[e.bossId];
   const cinder=e.bossId==='cinder-jarl';
   const vowguard=e.bossId==='ash-vowguard';
-  const form=NEW_BOSSES[e.bossId]??CROWN_BOSS_INK[e.bossId as keyof typeof CROWN_BOSS_INK];
+  const form=NEW_BOSSES[e.bossId]??CROWN_BOSS_INK[e.bossId as keyof typeof CROWN_BOSS_INK]??
+    UNWRITTEN_BOSS_INK[e.bossId as keyof typeof UNWRITTEN_BOSS_INK];
   const stone=form?.stone??(vowguard?'#2a242d':cinder?'#322122':'#202d36');
   const fill=form?.body??(vowguard?(e.phase===2?'#8a6272':'#5f546a'):cinder?(e.phase===2?'#a75841':'#6b4538'):(e.phase===3?'#637390':'#536277'));
   const glow=form?.glow??(vowguard?(e.phase===2?'#ffd8a4':'#dcb5ce'):cinder?(e.phase===2?'#ffdb8d':'#ea9369'):(e.phase===3?'#f2d7ff':'#adcae1'));

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.79.0 — The Unwritten Chambers
+
+The mature roster, routes, trials, transformations and combat configurations passed local qualification. Gate C awaits owner visual and control review. Physical iPhone Safari, installed Home Screen and physical gamepad checks are open. The next technical milestone is the full talisman catalog.
+
 ## v0.78.0 — Fatebound and completion records
 
 Fatebound and its independent hero records are locally verified. The next milestone expands the roster’s loot, enemies, guardians, rooms, forms and trials to the Gate C targets. Owner device and visual reviews remain open.

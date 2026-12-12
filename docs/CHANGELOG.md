@@ -1,3 +1,9 @@
+## v0.79.0 — The Unwritten Chambers
+
+- New descents can find 88 more relics, six optional champions and 20 enemies across ten biomes.
+- Thorncrown poisons nearby foes after a wound, Ironchorus adds piercing and ricochet, and Dawnward grants Charm and Spirit protection. Seven new trials have their own waves and trophies.
+- Fatebound only assigns a rank when the final wave contains a foe that supports it.
+
 ## v0.78.0 — Fatebound and completion records
 
 - The Crown ending unlocks Fatebound, a harder campaign with four alternate guardians and a separate checkpoint for each hero and seed.

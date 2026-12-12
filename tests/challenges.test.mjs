@@ -16,9 +16,9 @@ import { runSlot } from '../dist/js/platform/runSaves.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 import { EINHERJAR_CHALLENGE } from '../dist/js/run/einherjar.js';
 
-test('twenty-four wave challenges spawn and clear three distinct waves into their guardian doors',()=>{
+test('thirty-one wave challenges spawn and clear three distinct waves into their guardian doors',()=>{
   const trials=CHALLENGE_IDS.filter(id=>id!==EINHERJAR_CHALLENGE);
-  assert.equal(trials.length,24);
+  assert.equal(trials.length,31);
   const signatures=new Set();
   for(const id of trials){
     const {seed,boss,starterRelic,arenaRelic}=challengeDefinition(id);
@@ -45,7 +45,7 @@ test('twenty-four wave challenges spawn and clear three distinct waves into thei
     assert.ok(walkableRoute(world,west.arrival,east.point).length>1);
     signatures.add(JSON.stringify(arena.encounter.waves));
   }
-  assert.equal(signatures.size,24);
+  assert.equal(signatures.size,31);
 });
 
 test('each reward is eligible only after its own challenge completion',()=>{
@@ -59,7 +59,7 @@ test('each reward is eligible only after its own challenge completion',()=>{
     assert.equal(unlocks.length,1);
     assert.equal(unlocks[0].name,challengeDefinition(id).reward);
   }
-  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,challengeDefinition(id).hero??'wayfarer',id))).size,25);
+  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,challengeDefinition(id).hero??'wayfarer',id))).size,32);
   assert.notEqual(runSlot('trial-ember-watch'),runSlot('trial-ember-watch','wayfarer','ember-watch'));
 });
 

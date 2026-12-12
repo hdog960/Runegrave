@@ -105,6 +105,23 @@ export function paintTransformation(g:CanvasRenderingContext2D,at:Vec2,forms:rea
       g.lineTo(side*24,13+offset);g.stroke();
     }
   }
+  if(forms.includes('thorncrown')){
+    g.strokeStyle='#b6cb79';g.lineWidth=1.4;
+    g.beginPath();g.moveTo(-16,-14);g.lineTo(-10,-22);g.lineTo(-7,-16);g.lineTo(0,-26);
+    g.lineTo(7,-16);g.lineTo(11,-22);g.lineTo(16,-14);g.stroke();
+    g.fillStyle='#796d50';g.fillRect(-17,1,3,8);g.fillRect(13,1,3,8);
+  }
+  if(forms.includes('ironchorus')){
+    g.strokeStyle='#bfced0';g.lineWidth=1.4;
+    for(const side of [-1,1]){
+      g.beginPath();g.moveTo(side*13,-5);g.lineTo(side*23,-12);g.lineTo(side*19,6);g.closePath();g.stroke();
+      g.fillStyle='#e0ba8d';g.fillRect(side*19,-5,2,4);
+    }
+  }
+  if(forms.includes('dawnward')){
+    g.strokeStyle='#f7d391';g.lineWidth=1.5;g.beginPath();g.arc(0,-10,16,Math.PI*1.12,Math.PI*1.88);g.stroke();
+    g.fillStyle='#ffedab';g.fillRect(-2,-29,4,4);
+  }
   if(forms.includes('threadbearer')){
     g.strokeStyle='#e4c1c1';g.lineWidth=1.4;
     g.beginPath();g.moveTo(-14,-13);g.bezierCurveTo(22,-14,-20,12,16,12);

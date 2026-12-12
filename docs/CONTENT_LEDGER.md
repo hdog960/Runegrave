@@ -1,3 +1,8 @@
+## v0.79.0 — The Unwritten Chambers
+
+- 625 relics, 34 heroes, 220 regular enemies, 85 guardians, 5,507 validated combat and gauntlet configurations within the sampled routes, 17 forms, 32 curated trials and six endings. The count uses geometry, ordered enemy waves and strength and excludes alternate art and seed duplicates.
+- Gate C is awaiting owner review of the full roster, realm art, complex effects, exterior HUD and the four-seat layout.
+
 ## v0.78.0 — Fatebound and completion records
 
 - Fatebound adds four alternate guardians. The catalog has 537 relics, 200 regular foes, 79 guardians, 34 heroes, 14 forms, 25 curated challenges and six endings.

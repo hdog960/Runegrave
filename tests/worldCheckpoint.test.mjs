@@ -1,3 +1,4 @@
+import { UNWRITTEN_ENEMIES } from '../dist/js/content/unwrittenGuardians.js';
 import { ELITE_ENEMIES } from '../dist/js/content/eliteEnemies.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,21 +17,22 @@ import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { isPositionFree } from '../dist/js/physics/world.js';
 import { encounterPlan } from '../dist/js/run/firstSoul.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
-import { createFloorGraph } from '../dist/js/run/floorGraph.js';
+import { createFloorGraph,FLOOR_GENERATION } from '../dist/js/run/floorGraph.js';
+import { campaignPath } from '../dist/js/run/routeGraph.js';
 import { DEEP_REALM_ENEMIES } from '../dist/js/content/deepRealmEnemies.js';
 import { CHECKPOINT_ENEMIES } from '../dist/js/content/checkpointEnemies.js';
 import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,537);
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,625);
   assert.equal(Object.keys(CHARACTER_CATALOG).filter(id=>!id.startsWith('fractured-')).length,17);
-  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,200);
-  assert.equal(BOSS_IDS.length,79);
-  assert.equal(TRANSFORMATION_IDS.length,14);
-  assert.equal(CHALLENGE_IDS.length,25);
+  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,220);
+  assert.equal(BOSS_IDS.length,85);
+  assert.equal(TRANSFORMATION_IDS.length,17);
+  assert.equal(CHALLENGE_IDS.length,32);
   const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);
-  assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,8);
+  assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,9);
   const hired=arenas.flatMap(challenge=>challenge.waves.flat());
   assert.ok(ARENA_ENEMY_IDS.every(foe=>hired.includes(foe)));
   for(const id of CHALLENGE_IDS){
@@ -42,11 +44,19 @@ test('world content counts include the Lower Ferry and arena foes appear in play
   }
 });
 
-test('at least 3,500 actual encounter and layout combinations spawn, clear, and have reachable exits',()=>{
+test('at least 4,300 actual encounter and layout combinations spawn, clear, and have reachable exits',t=>{
   const configurations=new Map();
   const foes=new Set();
-  const locations=[[1],[2],[3],[2,undefined,'frost-crossing'],[3,undefined,'asgard'],[4,undefined,'asgard'],[4,undefined,'gjoll-below'],[3,undefined,'serpents-coil'],[4,undefined,'serpents-coil'],
-    ...Object.keys(PLAYABLE_SIDE_REALMS).map(realm=>[1,realm])];
+  const locations=Object.keys(PLAYABLE_SIDE_REALMS).map(realm=>[1,realm]);
+  const routeSteps=new Set();
+  for(const branch of [undefined,'frost-crossing','asgard','gjoll-below','serpents-coil','crown','first-thread']){
+    for(const [index,step] of campaignPath(FLOOR_GENERATION,branch).entries()){
+      const key=`${index+1}/${step.branch}`;
+      if(routeSteps.has(key))continue;
+      routeSteps.add(key);
+      locations.push([index+1,undefined,step.branch]);
+    }
+  }
   for(let index=0;index<400;index++)for(const [number,realm,branch] of locations){
     const floor=createFloorGraph(`configuration-ledger-${index}`,number,realm,undefined,branch);
     for(const room of Object.values(floor.rooms)){
@@ -56,12 +66,21 @@ test('at least 3,500 actual encounter and layout combinations spawn, clear, and 
       if(!configurations.has(key))configurations.set(key,room);
     }
   }
-  assert.ok(configurations.size>=3500,`${configurations.size} distinct playable rooms`);
-  assert.ok([...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES)].every(enemy=>foes.has(enemy)));
+  assert.ok(configurations.size>=4300,`${configurations.size} distinct playable rooms`);
+  const missing=[...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES),...Object.keys(UNWRITTEN_ENEMIES)]
+    .filter(enemy=>!foes.has(enemy));
+  assert.deepEqual(missing,[]);
+  t.diagnostic(`${configurations.size} distinct encounter and geometry combinations`);
+  const checkedDoors=new Set();
   for(const room of configurations.values()){
     const world=makeChamberWorld(room.geometry),doors=placeFloorDoors(world,Object.keys(room.doors));
     const [entrance]=doors;
-    for(const door of doors)assert.ok(walkableRoute(world,entrance.arrival,door.point).length>1);
+    for(const door of doors){
+      const key=`${room.geometry}/${entrance.direction}/${door.direction}`;
+      if(checkedDoors.has(key))continue;
+      assert.ok(walkableRoute(world,entrance.arrival,door.point).length>1,key);
+      checkedDoors.add(key);
+    }
     const battle=new HostileEncounter(world,'crypt',entrance.arrival,encounterPlan(room.encounter,room.rank),entrance.direction);
     const health=new MortalHearts(12);
     for(let frame=0;frame<24&&battle.snapshot.phase==='locked';frame++){

@@ -159,6 +159,8 @@ export class FirstSoulInventory {
             health.grantProtection('golden', 1);
         if (forms.includes('oathkeeper'))
             health.grantProtection('oath', 1);
+        if (forms.includes('dawnward'))
+            health.grantProtection('spirit', 1);
     }
     profile() { return relicCombatProfile(this.relics, this.baseProfile); }
     infusions() {
@@ -170,12 +172,17 @@ export class FirstSoulInventory {
             elements.push({ element: 'spectral', stacks: 1 });
         if (forms.includes('stormstride'))
             elements.push({ element: 'lightning', stacks: 1 });
+        if (forms.includes('dawnward'))
+            elements.push({ element: 'charm', stacks: 1 });
         return elements;
     }
     projectileRules(extra = []) {
         const runes = [...extra, ...this.relics.flatMap(relic => relic.projectiles ?? []), ...this.synergies().flatMap(pair => pair.projectiles ?? [])];
-        if (this.transformations().includes('allseeing'))
+        const forms = this.transformations();
+        if (forms.includes('allseeing'))
             runes.push({ kind: 'homing', amount: 1 });
+        if (forms.includes('ironchorus'))
+            runes.push({ kind: 'pierce', amount: 1 }, { kind: 'bounce', amount: 1 });
         return compileProjectileRules(runes);
     }
     synergies() { return activeRelicSynergies(this.owned); }

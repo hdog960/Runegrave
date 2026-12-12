@@ -151,6 +151,50 @@ export const CHALLENGES = {
         waves: [['gut-piper', 'venom-weir'], ['jaw-turbine', 'gut-piper'], ['silt-serpent', 'jaw-turbine', 'venom-weir']],
         boss: 'jaws-warden', art: 'fs-25', starterRelic: 'ferry-signet', arenaRelic: 'passage-knot', reward: 'Coil Canticle Ring',
         bombs: 2, rank: 'ironclad'
+    },
+    'twin-censers': {
+        name: 'Twin Censers', risk: 'Pale circles echo twice. Begin with two Mortal Hearts and a Violet Brew.',
+        seed: 'trial-twin-censers', geometry: 'drowned-archive', condition: 'hollow-choir', theme: 'helheim', hearts: 2,
+        waves: [['keel-scribe', 'wake-moth'], ['afterlight-wight', 'hollow-skald'], ['wake-brazier', 'afterlight-wight', 'keel-scribe']],
+        boss: 'cinder-ferrier', art: 'fs-25', starterRelic: 'deadwoven-sash', arenaRelic: 'quiet-dredge', reward: 'Paired Censer',
+        bombs: 2, gear: [{ slot: 'consumable', id: 'violet-brew' }]
+    },
+    'thunder-road': {
+        name: 'Thunder Road', risk: 'Watch for rockfall and the Quickened Guardian. The shrine starts closed.',
+        seed: 'trial-thunder-road', geometry: 'giants-hall', condition: 'rockfall', theme: 'jotunheim', rank: 'quickened', shrineLocked: true,
+        waves: [['cairn-flutist', 'scree-hound'], ['scree-guardian', 'stone-hunter'], ['scree-courser', 'scree-guardian', 'cairn-flutist']],
+        boss: 'ridge-father', art: 'fs-08', starterRelic: 'basalt-pommel', arenaRelic: 'bell-iron', reward: 'Scored Lightning', bombs: 3
+    },
+    'silt-and-snow': {
+        name: 'Silt and Snow', risk: 'Pale lights rise between piles of cold stone. The last foe wears Ironclad protection.',
+        seed: 'trial-silt-and-snow', geometry: 'echoing-crypt', condition: 'gjoll-lights', theme: 'helheim', rank: 'ironclad',
+        waves: [['frozen-scrapper', 'river-wight'], ['pale-glass-witch', 'keel-scribe'], ['shore-crusher', 'frozen-scrapper', 'river-wight']],
+        boss: 'harbor-bishop', art: 'fs-23', starterRelic: 'rime-compass', arenaRelic: 'buried-compass', reward: 'Salt Ferrule', bombs: 2
+    },
+    'ash-provision': {
+        name: 'Ash Provision', risk: 'Lava builds heat. Start with three bombs and no landing shrine.',
+        seed: 'trial-ash-provision', geometry: 'furnace-crossing', condition: 'furnace-heat', theme: 'muspelheim', shrineLocked: true,
+        waves: [['lava-reefer', 'ember-spitter'], ['scorch-rider', 'coal-galloper'], ['grate-confessor', 'lava-reefer', 'scorch-rider']],
+        boss: 'brazen-jailer', art: 'fs-05', starterRelic: 'ember-torque', arenaRelic: 'heat-hinge', reward: 'Ashen Tin', bombs: 3
+    },
+    'banked-sun': {
+        name: 'Banked Sun', risk: 'Alfheim mends half a Heart after each fight. Begin with one Mortal Heart and Spirit protection.',
+        seed: 'trial-banked-sun', geometry: 'glass-meridian', condition: 'dawn-mending', theme: 'alfheim', hearts: 1,
+        waves: [['golden-gull', 'sun-moth'], ['sun-spindle-foe', 'daybreak-elk'], ['light-thief', 'golden-gull', 'sun-spindle-foe']],
+        boss: 'prism-duchess', art: 'fs-17', starterRelic: 'sunrise-basin', arenaRelic: 'light-gauge', reward: 'Sun Spindle', bombs: 2
+    },
+    'crown-round': {
+        name: 'Crown Round', risk: 'Watch both strikes of the sky seals. Begin with a full Ward Knot.',
+        seed: 'trial-crown-round', geometry: 'glass-meridian', condition: 'sky-seals', theme: 'asgard', hearts: 4,
+        waves: [['white-banners', 'sky-fetch'], ['spire-steward', 'gilt-javelin'], ['vault-mirror', 'white-banners', 'spire-steward']],
+        boss: 'spear-of-the-gate', art: 'fs-12', starterRelic: 'sunward-skein', arenaRelic: 'morning-net', reward: 'Circle of Ash', bombs: 2,
+        gear: [{ slot: 'active', id: 'ward-knot' }]
+    },
+    'first-winter': {
+        name: 'First Winter', risk: 'Whiteout covers the chamber. The landing shrine stays closed.',
+        seed: 'trial-first-winter', geometry: 'winter-barrows', condition: 'whiteout', theme: 'niflheim', shrineLocked: true,
+        waves: [['pale-glass-witch', 'rime-moth'], ['frozen-scrapper', 'rime-surveyor'], ['rime-rider', 'pale-glass-witch', 'frozen-scrapper']],
+        boss: 'white-cairn-mother', art: 'fs-16', starterRelic: 'seam-shears', arenaRelic: 'chill-rivet', reward: 'Winter Receipt', bombs: 2
     }
 };
 export const CHALLENGE_IDS = Object.keys(CHALLENGES).filter(id => !isHoardTrial(id));

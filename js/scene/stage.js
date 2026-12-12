@@ -2585,6 +2585,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const sourcePad = trial?.pads.find(p => p.id === hurtSource) ?? chamberEmbers.find(p => p.id === hurtSource) ?? (hurtSource === 'rune-bomb' ? bomb?.position : undefined);
             const lost = previousHealthUnits - health.totalUnits;
             tactics.wounded();
+            if (forms.includes('thorncrown') && !health.state.dead) {
+                encounter?.rotBurst(threatened, 1);
+                magicPulse = { origin: { ...threatened }, remaining: .24, radius: 85, color: '#a7c56b' };
+            }
             feedback.add(threatened, 'hurt', lost);
             woundInk.record(threatened, hurtSource, sourceEnemy || sourcePad, lost);
         }

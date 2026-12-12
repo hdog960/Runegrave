@@ -26,7 +26,13 @@ export const TRANSFORMATIONS={
   oathkeeper:{name:'Oathkeeper',short:'OATHKEEPER FORM',required:3,
     description:'Gain half an Oath Heart after every combat clear.'},
   stormstride:{name:'Stormstride',short:'STORMSTRIDE FORM',required:3,
-    description:'Move 14% faster. Soulbolts carry Lightning.'}
+    description:'Move 14% faster. Soulbolts carry Lightning.'},
+  thorncrown:{name:'Thorncrown',short:'THORNCROWN FORM',required:3,
+    description:'A wound releases Poison into the enemies around you.'},
+  ironchorus:{name:'Iron Chorus',short:'IRON CHORUS FORM',required:3,
+    description:'Soulbolts gain one piercing hit and one ricochet.'},
+  dawnward:{name:'Dawnward',short:'DAWNWARD FORM',required:3,
+    description:'Gain half a Spirit Heart after every combat clear. Soulbolts apply Charm.'}
 } as const;
 export type TransformationId=keyof typeof TRANSFORMATIONS;
 export const TRANSFORMATION_IDS=Object.keys(TRANSFORMATIONS) as TransformationId[];

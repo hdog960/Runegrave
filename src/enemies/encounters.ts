@@ -165,7 +165,7 @@ export class HostileEncounter {
   spawn:Vec2;
   constructor(private world:CollisionWorld,room:EncounterRoom,hero?:Vec2,private readonly plan?:EncounterPlan,exitDirection:ExitDirection='east',bossId:BossId=DEFAULT_BOSS){
     if(plan&&(room!=='crypt'||!plan.id||plan.waves.length<1||plan.waves.length>3||plan.waves.some(w=>w.length<1||w.length>3)||!Number.isSafeInteger(plan.strength)||plan.strength<1||plan.strength>4))throw new RangeError('Invalid authored encounter plan');
-    if(plan?.rank!==undefined&&(!isEnemyRank(plan.rank)||!isDepthEnemy(plan.waves.at(-1)?.[0])))throw new RangeError('Invalid encounter rank');
+    if(plan?.rank!==undefined&&(!isEnemyRank(plan.rank)||!plan.waves.at(-1)?.some(isDepthEnemy)))throw new RangeError('Invalid encounter rank');
     this.room=room;this.exitDirection=exitDirection;
     this.authoredScenery=world.solids.some(solid=>solid.id.startsWith('chamber-stone:'));
     this.spawn=hero?{...hero}:safeSpawn(world,{x:world.width*.27,y:world.minY+24});
@@ -226,7 +226,8 @@ export class HostileEncounter {
     const kinds=this.plan?.waves[wave-1] ?? (wave===1?(['draugr','wisp','archer'] as const):(['charger','sentinel','shade'] as const));
     const fractions=[.36,.61,.79];
     const rank=wave===this.plan?.waves.length?this.plan.rank:undefined;
-    const rankedIndex=Math.max(0,kinds.findIndex(id=>isDepthEnemy(id)&&DEPTH_ENEMIES[id].family!=='sentinel'));
+    const mobileRankIndex=kinds.findIndex(id=>isDepthEnemy(id)&&DEPTH_ENEMIES[id].family!=='sentinel');
+    const rankedIndex=mobileRankIndex>=0?mobileRankIndex:kinds.findIndex(isDepthEnemy);
     for(const [i,id] of kinds.entries()){
       const variant=isDepthEnemy(id)?id:undefined;
       const definition=variant?DEPTH_ENEMIES[variant]:undefined;

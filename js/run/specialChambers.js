@@ -1,3 +1,4 @@
+import { UNWRITTEN_CHAMBERS, UNWRITTEN_CHAMPIONS, UNWRITTEN_GENERATION } from './unwrittenChambers.js';
 import { rngStream } from '../core/rng.js';
 import { SPECIAL_GEOMETRY_IDS } from './roomGeometry.js';
 import { CAMPAIGN_CHAPTERS } from './routeGraph.js';
@@ -39,6 +40,17 @@ const CHECKPOINT_WAVES = {
     'nastrond-shore': [['dead-censer', 'river-wight'], ['shore-crusher', 'mire-reclaimer'], ['dead-censer', 'shore-crusher']]
 };
 export function drawSpecialChambers(seed, chapter, generation = 4) {
+    const unwritten = UNWRITTEN_CHAMPIONS[chapter];
+    if (unwritten && generation >= UNWRITTEN_GENERATION) {
+        const rng = rngStream(seed, 'unwritten:champion');
+        if (rng.int(3) === 0) {
+            const { biome } = CAMPAIGN_CHAPTERS[chapter];
+            const geometries = DEEP_REALM_GEOMETRY[biome];
+            const index = rng.int(2);
+            return { guardian: { boss: unwritten, geometry: geometries[index] },
+                gauntlet: { encounter: UNWRITTEN_CHAMBERS[biome][index], geometry: geometries[1 - index] } };
+        }
+    }
     const bosses = ELITE_CHAMPIONS[chapter];
     if (generation >= ELITE_GENERATION && bosses) {
         const rng = rngStream(seed, 'elite-champions');

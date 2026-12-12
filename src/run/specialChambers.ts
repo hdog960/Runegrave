@@ -1,3 +1,4 @@
+import { UNWRITTEN_CHAMBERS, UNWRITTEN_CHAMPIONS, UNWRITTEN_GENERATION } from './unwrittenChambers.js';
 import type { BossId } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import type { FirstRoom } from './firstSoul.js';
@@ -48,6 +49,17 @@ const CHECKPOINT_WAVES:Readonly<Partial<Record<CampaignChapter,FirstRoom['waves'
 };
 
 export function drawSpecialChambers(seed:string,chapter:CampaignChapter,generation=4):SpecialDraw|undefined {
+  const unwritten=UNWRITTEN_CHAMPIONS[chapter];
+  if(unwritten&&generation>=UNWRITTEN_GENERATION){
+    const rng=rngStream(seed,'unwritten:champion');
+    if(rng.int(3)===0){
+      const {biome}=CAMPAIGN_CHAPTERS[chapter];
+      const geometries=DEEP_REALM_GEOMETRY[biome];
+      const index=rng.int(2);
+      return {guardian:{boss:unwritten,geometry:geometries[index]!},
+        gauntlet:{encounter:UNWRITTEN_CHAMBERS[biome][index]!,geometry:geometries[1-index]!}};
+    }
+  }
   const bosses=ELITE_CHAMPIONS[chapter];
   if(generation>=ELITE_GENERATION&&bosses){
     const rng=rngStream(seed,'elite-champions');

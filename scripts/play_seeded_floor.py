@@ -34,8 +34,10 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-unwritten-forms',action='store_true',help='Exercise Thorncrown, Ironchorus and Dawnward through game input.')
 arguments.add_argument('--require-broken-fates-forms',action='store_true',help='Exercise the Ferryman, Oathkeeper and Stormstride through game input.')
 arguments.add_argument('--require-deep-forms',action='store_true',help='Exercise three new forms from a prepared campaign checkpoint.')
+arguments.add_argument('--optional-guardian',help='Find, clear, and leave the specified optional Rootvault guardian.')
 arguments.add_argument('--require-elite-hunt',action='store_true',help='Restore a two-charge warning and clear the new optional guardian.')
 arguments.add_argument('--deep-guardian',help='Clear the specified Rootvault or side-realm guardian and save progress.')
 arguments.add_argument('--require-reality',action='store_true',help='Recast, reflect, and rewrite a battle in a real seeded descent.')
@@ -1680,7 +1682,12 @@ def verify_elite_hunt(page,seed):
     page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=room)
     install_floor_tools(page,seed,None)
     assert rider()['state']=='warning' and rider()['variantUses']==1
-    champion=next(room for room in rooms.values() if room.get('boss')=='flint-marshal')
+    clear_optional_guardian(page,rooms,'flint-marshal')
+    print('The Barrow Rider telegraphed a new charge direction, restored it, and the Flint Marshal fell in the optional arena.',flush=True)
+
+
+def clear_optional_guardian(page,rooms,boss):
+    champion=next(room for room in rooms.values() if room.get('boss')==boss)
     host=next(iter(champion['doors'].values()))
     for _ in range(8):
         room=rooms[state(page)['id']]
@@ -1691,13 +1698,13 @@ def verify_elite_hunt(page,seed):
             door(page,next(direction for direction,target in room['doors'].items() if target==champion['id']))
             break
         door(page,room['forward'])
-    assert state(page)['encounter']['bossId']=='flint-marshal'
+    assert state(page)['encounter']['bossId']==boss
     fight(page)
     assert state(page)['encounter']['bossDefeated']
     loot(page,'relic')
     door(page,next(iter(champion['doors'])))
     assert state(page)['id']==host
-    print('The Barrow Rider telegraphed a new charge direction, restored it, and the Flint Marshal fell in the optional arena.',flush=True)
+
 
 
 def verify_deep_forms(page,base):
@@ -1750,6 +1757,65 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_unwritten_forms(page,base):
+    seed='ash-rite-38'
+    page.goto(base+'/__forms_checkpoint')
+    page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const floor=createFloorGraph(seed);
+      const relics=['briar-thimble','hedgerow-flint','nettle-cup','bell-iron','ringing-yoke','iron-songbook',
+        'dawnwicks-seal','morning-net','milk-glass-pin'];
+      const run=parseRunSnapshot({attempt:seed,seed,floorNumber:1,generation:FLOOR_GENERATION,room:floor.start,
+        outcome:'running',actor:{x:130,y:116},world:{x:420,y:235},health:new MortalHearts(6).exportSave(),
+        inventory:{silver:0,heartsRestored:0,relics},supplies:{keys:0,bombs:0},loadout:{},
+        revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0});
+      if(!run)throw new Error('Invalid Unwritten form checkpoint');
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed),0,run);}finally{db.close();}
+    }''',seed)
+    page.goto(f'{base}/?seed={seed}')
+    page.wait_for_function("seed=>document.querySelector('canvas').dataset.floorSeed===seed",arg=seed)
+    install_floor_tools(page,seed,None)
+    forms={'thorncrown','ironchorus','dawnward'}
+    assert forms<=set(state(page)['transformations'])
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,rooms[state(page)['id']]['forward'])
+    before=state(page)
+    assert before['protection']['spirit']==0
+    for _ in range(150):
+        step(page,move=approach_archer(page,52),ms=45)
+        current=state(page)
+        if current['health']['units']<before['health']['units']:
+            assert any((enemy.get('elements') or {}).get('effects',{}).get('poison',{}).get('stacks')==2
+                       for enemy in current['encounter']['enemies']),current
+            break
+    else:
+        raise AssertionError('No close-range wound before attacking.')
+    step(page,ms=17)
+    fight(page)
+    current=state(page)
+    assert {'pierce','bounce'}<=projectile_seen,projectile_seen
+    assert current['protection']['spirit']==1
+    room=current['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'all three Unwritten forms','''async ([seed,room])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {run}=await readRun(db,runSlot(seed));return run?.current?.room===room&&run.current.health.protection.spirit===1;}
+      finally{db.close();}
+    }''',[seed,room])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert forms<=set(state(page)['transformations'])
+    assert state(page)['protection']['spirit']==1
+    print('A wound poisoned a nearby foe before any Soulbolt fired. Combat showed piercing and ricochet, and the clear granted Spirit protection that survived reload with all three forms.',flush=True)
 
 
 def verify_broken_fates_forms(page,base):
@@ -3543,6 +3609,11 @@ try:
             assert not errors,errors
             browser.close()
             raise SystemExit(0)
+        if options.require_unwritten_forms:
+            verify_unwritten_forms(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.require_broken_fates_forms:
             verify_broken_fates_forms(page,base)
             assert not errors,errors
@@ -3564,6 +3635,15 @@ try:
             raise SystemExit(0)
         if options.require_hoard_trials:
             verify_hoard_trials(page)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.optional_guardian:
+            install_floor_tools(page,SEED,None)
+            rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+            door(page,rooms[state(page)['id']]['forward'])
+            clear_optional_guardian(page,rooms,options.optional_guardian)
+            print(f'Defeated {options.optional_guardian}, took the prize and returned through the same door.',flush=True)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

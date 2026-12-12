@@ -1,3 +1,9 @@
+## v0.79.0 — The Unwritten Chambers
+
+- All 587 Node tests passed. The world sweep spawned and cleared 5,507 distinct encounter and geometry combinations and checked reachable exits. All 63,985 earlier sampled floor graphs and both generation-36 Hoards matched v0.78.
+- Both browsers verified all three new forms from prepared inventories. A wound triggered poison before the first shot, the fire pattern showed piercing and ricochet, and Spirit protection persisted after reload. Chromium completed Ash Provision and defeated the optional Lintel Regent. WebKit completed Crown Round.
+- Both browser suites and both four-seat simulated gamepad runs passed. Both approved two-tab updates installed 250 modules before activation and resumed Frost Crossing offline. Physical phone, installed Home Screen and gamepad checks remain open.
+
 ## v0.78.0 — Fatebound and completion records
 
 - All 584 Node tests passed. All 61,465 earlier floor graphs and both generation-35 Hoard layouts matched v0.77.

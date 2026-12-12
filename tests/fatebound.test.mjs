@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { isDepthEnemy } from '../dist/js/content/deepEnemies.js';
+import { HostileEncounter } from '../dist/js/enemies/encounters.js';
+import { encounterPlan } from '../dist/js/run/firstSoul.js';
+import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { decodeRunBackup } from '../dist/js/platform/saveController.js';
 import { runSlot } from '../dist/js/platform/runSaves.js';
@@ -21,6 +25,38 @@ test('Fatebound ranks the same seeded chambers and replaces only its own guardia
   }
   assert.throws(()=>createFloorGraph(seed,1,undefined,35,undefined,FATEBOUND),/Fatebound/);
   assert.throws(()=>createFloorGraph(seed,1,'niflheim',undefined,undefined,FATEBOUND),/Fatebound/);
+});
+
+test('Fatebound only ranks final waves that can spawn a ranked foe in current and previous saved runs',()=>{
+  let ranked=0,unranked=0;
+  for(const generation of [36,FLOOR_GENERATION]){
+    for(let index=0;index<32;index++){
+      const floor=createFloorGraph(`fatebound-ranks-${index}`,1,undefined,generation,undefined,FATEBOUND);
+      for(const room of Object.values(floor.rooms)){
+        if(room.kind!=='combat'||room.depth<3)continue;
+        const rankable=room.encounter.waves.at(-1).some(isDepthEnemy);
+        assert.equal(!!room.rank,rankable);
+        if(rankable)ranked++;else unranked++;
+        const world=makeChamberWorld(room.geometry);
+        const battle=new HostileEncounter(world,'crypt',undefined,encounterPlan(room.encounter,room.rank));
+        const health=new MortalHearts();
+        let sawRanked=false;
+        for(let frame=0;frame<24&&battle.snapshot.phase==='locked';frame++){
+          for(const enemy of battle.enemies.filter(enemy=>enemy.alive)){
+            if(enemy.rank===room.rank&&room.rank){
+              assert.ok(isDepthEnemy(enemy.variant));
+              sawRanked=true;
+            }
+            battle.hitAt(enemy,1,100,{x:0,y:0});
+          }
+          battle.step(1/120,battle.spawn,health);
+        }
+        assert.equal(sawRanked,rankable,room.encounter.id);
+        assert.equal(battle.snapshot.phase,'gate');
+      }
+    }
+  }
+  assert.ok(ranked>0&&unranked>0);
 });
 
 function snapshot(difficulty,number=1){

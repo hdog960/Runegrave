@@ -1,8 +1,10 @@
 import { FATEBOUND, FATEBOUND_GENERATION, fateboundGuardian } from './fatebound.js';
+import { UNWRITTEN_CHAMBERS, UNWRITTEN_GENERATION } from './unwrittenChambers.js';
 import { FIRST_LIGHT_CHAMBERS, FIRST_THREAD_GENERATION, UNSPUN_CHAMBERS, threadObjectIn } from './firstThread.js';
 import { CROWN_ASH, CROWN_HALLS, CROWN_ROOT, isCrownChapter } from './crownChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter } from './routeGraph.js';
 import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES } from '../content/bossCatalog.js';
+import { isDepthEnemy } from '../content/deepEnemies.js';
 import { rngStream } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
@@ -152,6 +154,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     }
     if (generation >= ELITE_GENERATION && !returning && !thread)
         encounters.push(...ELITE_CHAMBERS[biome]);
+    if (generation >= UNWRITTEN_GENERATION && !returning && !thread)
+        encounters.push(...UNWRITTEN_CHAMBERS[biome]);
     if (expandedHel) {
         encounters.push(...HEL_ECHO_CHAMBERS);
         geometries.push(...HEL_ECHO_GEOMETRY_IDS);
@@ -366,7 +370,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
         }
         const configuration = chapter === 'ashen-vault' && room.kind === 'combat' && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
-        const rank = room.kind === 'gauntlet' ? 'quickened' : difficulty && room.kind === 'combat' && room.depth >= 3 ? rankOrder[room.depth % 2] :
+        const canRank = (configuration?.encounter ?? encounter)?.waves.at(-1)?.some(isDepthEnemy);
+        const rank = room.kind === 'gauntlet' ? 'quickened' : difficulty && room.kind === 'combat' && room.depth >= 3 && canRank ? rankOrder[room.depth % 2] :
             configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
         const relicSource = rare?.source ?? (room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind]);
         const offerPool = rare?.pool ?? (room.kind === 'oath-arena' ? 'altar-oath-prize' : relicSource ? (realmFloor?.offerPools?.[relicSource] ?? relicSource) : undefined);
