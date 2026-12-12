@@ -1,3 +1,8 @@
+## v0.40.43 — Return from First Soul to the original campaign
+
+- Chromium and WebKit 26.5 entered First Soul from Eira's seeded replay and her regular campaign. Both opened the original practice room and returned to Eira's saved combat room with the corresponding seed. The regular campaign reopened its existing save slot, and opening First Soul directly still offered the default Midgard entry.
+- All 474 Node tests passed. Both browsers preserved two saved runs through the approved offline update from v0.40.42 and saved Eira's next Helheim checkpoint.
+
 ## v0.40.42 — Return to the campaign with an exported side result
 
 - Chromium and WebKit 26.5 interrupted the result write after a Niflheim victory and defeat at 600 × 320. Return to Campaign kept the result open until it was exported. With writes still blocked, the second tap restored Eira's original hero, replay seed, and room. The Saga Codex and realm progression only recorded the result after the file was imported and saved. The imported victory unlocked Frost Crossing.

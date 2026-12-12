@@ -23,17 +23,25 @@ const realmId=!firstSoul&&!challengeId&&isPlayableRealm(chosenRealm)?chosenRealm
 const realm=realmId?PLAYABLE_SIDE_REALMS[realmId]:undefined;
 const explicitSeed=challenge?.seed??readFloorSeed(parameters);
 const sideRun=Boolean(challengeId||realmId);
-const returnSeed=sideRun?readFloorSeed(parameters,'return-seed'):explicitSeed;
+const returnSeed=firstSoul||sideRun?readFloorSeed(parameters,'return-seed'):explicitSeed;
+const originHero=parameters.get('return-character');
 const selected=parameters.get('character');
 const requested=isCharacter(selected)?selected:'wayfarer';
 const newSeed=()=>explicitSeed??crypto.getRandomValues(new Uint32Array(2)).join('-');
+function campaignHref(seed:string|undefined,character:CharacterId):string {
+  const params=new URLSearchParams();
+  if(seed)params.set('seed',seed);
+  if(character!=='wayfarer')params.set('character',character);
+  return params.size?`?${params}`:'./';
+}
 const version=document.querySelector<HTMLElement>('[data-release]');
 if(version)version.textContent=`${APP_VERSION} · ${firstSoul?'FIRST SOUL':challenge?'CHALLENGE':realm?realm.name.toUpperCase():'SEEDED FLOOR'}`;
 if(!firstSoul)document.documentElement.dataset.descent='seeded';
 const modeLink=document.querySelector<HTMLAnchorElement>('#run-mode-link');
 if(modeLink){
-  modeLink.href=firstSoul||challenge||realm?'./':'?mode=first-soul';
-  modeLink.textContent=firstSoul||challenge||realm?'PLAY MIDGARD':'PLAY FIRST SOUL';
+  if(firstSoul)modeLink.href=campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer');
+  else modeLink.href=sideRun?'./':'?mode=first-soul';
+  modeLink.textContent=firstSoul||sideRun?'PLAY MIDGARD':'PLAY FIRST SOUL';
 }
 const modeText:Record<string,string>={
   '#guide-intro':'Defeat the guardians of Rootvault and the Ashen Vault. Find out what waits below the final stair.',
@@ -121,7 +129,6 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     }
     const chooser=document.querySelector<HTMLElement>('#character-choices');
     if(chooser)chooser.hidden=false;
-    const originHero=parameters.get('return-character');
     const returnCharacter=sideRun&&isCharacter(originHero)?originHero:session.character;
     const retainCampaignOrigin=(params:URLSearchParams)=>{
       if(returnSeed)params.set('return-seed',returnSeed);
@@ -172,10 +179,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       actions.querySelector('button')?.addEventListener('click',session.exportBackup);
     });
     if(sideRun){
-      const params=new URLSearchParams();
-      if(returnSeed)params.set('seed',returnSeed);
-      if(returnCharacter!=='wayfarer')params.set('character',returnCharacter);
-      const href=params.size?`?${params}`:'./';
+      const href=campaignHref(returnSeed,returnCharacter);
       if(modeLink)modeLink.href=href;
       document.querySelectorAll<HTMLElement>('[data-campaign-defeat-text]').forEach(text=>{text.hidden=true;});
       document.querySelectorAll<HTMLAnchorElement>('[data-campaign-return]').forEach(returnLink=>{
@@ -184,7 +188,14 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
         preserveRun(returnLink,true);
       });
     }
-    if(modeLink)preserveRun(modeLink);
+    if(modeLink){
+      if(!sideRun){
+        const params=new URLSearchParams({mode:'first-soul'});
+        retainCampaignOrigin(params);
+        modeLink.href=`?${params}`;
+      }
+      preserveRun(modeLink);
+    }
     document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>preserveRun(option));
     document.querySelectorAll<HTMLAnchorElement>('[data-realm-link]').forEach(realmLink=>{
       const id=realmLink.dataset.realmLink;

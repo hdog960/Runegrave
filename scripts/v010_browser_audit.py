@@ -262,6 +262,8 @@ def check_keyboard_dialogs(browser, base):
             page.goto(base+query)
             start=page.locator('#guide-start-btn')
             start.wait_for(state='visible')
+            if query=='?mode=first-soul':
+                assert page.locator('#run-mode-link').get_attribute('href')=='./'
             assert page.locator('[data-guide-move-grip]').inner_text()=='LEFT'
             assert page.locator('[data-guide-aim-grip]').inner_text()=='RIGHT'
             for key in ('Tab','Shift+Tab','Escape'):
@@ -302,6 +304,34 @@ def check_keyboard_dialogs(browser, base):
             context.close()
     print(f'{engine}: guide, relic notice, and Pause contained keyboard focus, '
           'and both modes returned keyboard movement to the playfield.',flush=True)
+
+
+def check_first_soul_return(browser, base):
+    for query in ('?seed=first-descent&character=eira','?character=eira'):
+        context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
+        try:
+            page=context.new_page()
+            page.goto(base+query)
+            canvas=page.locator('#gameplay-canvas')
+            page.wait_for_function("document.querySelector('canvas')?.dataset.floorSeed")
+            seed=canvas.get_attribute('data-floor-seed')
+            check_floor(page,seed)
+            enter_first_room(page)
+            page.locator('#pause-btn').tap()
+            page.locator('#run-mode-link').tap()
+            page.wait_for_function("""new URL(location.href).searchParams.get('mode')==='first-soul'&&
+                document.querySelector('canvas')?.dataset.room==='practice'""")
+            assert canvas.get_attribute('data-floor-seed') is None
+            dismiss_guide(page)
+            page.locator('#pause-btn').tap()
+            page.locator('#run-mode-link').tap()
+            page.wait_for_url(base+query)
+            check_floor(page,seed,'1,0')
+            assert canvas.get_attribute('data-character')=='eira'
+        finally:
+            context.close()
+    print(f'{engine}: returned from First Soul to Eira\'s original replay and unseeded campaign checkpoints.',
+          flush=True)
 
 
 def check_grip_boundaries(browser, base):
@@ -1149,6 +1179,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 raise SystemExit(0)
             check_grip_boundaries(browser,base)
             check_keyboard_dialogs(browser,base)
+            check_first_soul_return(browser,base)
             check_adjusted_grips(browser,base)
             check_campaign_terminal_backup(browser,base,fallen=True)
             check_campaign_terminal_backup(browser,base,fallen=False)
