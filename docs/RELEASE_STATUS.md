@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.32 — Keep fallen descents through an interrupted save
+
+If a defeat save is interrupted and you reweave, Runegrave keeps the fallen result and saves it with the next descent. A backup exported before the retry includes both. Backups with a queued defeat use format 3, and the game still reads earlier run backups.
+
 ## v0.40.31 — Save defeats when they happen
 
 The defeat screen triggers a checkpoint immediately. When the write completes, the game can reopen at the defeat screen and the Saga Codex records the fallen descent.

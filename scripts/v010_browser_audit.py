@@ -576,7 +576,64 @@ def check_guardian_gate_labels(browser, base):
         context.close()
 
 
-def check_campaign_return(browser, base, mode, course, fallen=False):
+def check_reweave_preserves_defeat(browser, base, page):
+    page.wait_for_function('window.abortedSideWrites>0')
+    page.locator('#restart-btn').click()
+    page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+    seed=page.locator('canvas').get_attribute('data-floor-seed')
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    with page.expect_download() as event:
+        page.locator('#export-run-btn').click()
+    backup=Path(event.value.path()).read_bytes()
+    payload=json.loads(backup)
+    successor=payload['run']['attempt']
+    assert payload['run']['seed']==seed and payload['run']['outcome']=='running'
+
+    def wait_for_both_runs(tab):
+        assert tab.evaluate('''async successor=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const slot=runSlot(undefined,'wayfarer',undefined,'niflheim'),deadline=performance.now()+3_000;
+            while(performance.now()<deadline){
+              const {run,progress}=await readRun(db,slot);
+              const fallen=progress.codex?.history.filter(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead');
+              if(run?.current?.attempt===successor&&run.current.outcome==='running'&&
+                run.previous?.attempt==='return-audit'&&run.previous.outcome==='dead'&&
+                fallen?.length===1&&!progress.realmVictories?.niflheim)return true;
+              await new Promise(resolve=>setTimeout(resolve,50));
+            }
+            return false;
+          }finally{db.close();}
+        }''',arg=successor),'Reweaving lost the fallen checkpoint or the new descent.'
+
+    page.evaluate('window.blockSideOutcome=false')
+    page.locator('#save-run-btn').click()
+    wait_for_both_runs(page)
+    assert payload['schema']==3
+    assert [(run['attempt'],run['outcome']) for run in payload['results']]==[('return-audit','dead')]
+    restored=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        tab=restored.new_page()
+        tab.goto(base+'?realm=niflheim')
+        tab.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+        dismiss_guide(tab)
+        tab.locator('#pause-btn').click()
+        tab.locator('#run-save-panel > summary').click()
+        tab.locator('#import-run-file').set_input_files({
+            'name':'fallen-backup.json','mimeType':'application/json','buffer':backup,
+        })
+        tab.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent.startsWith('Run imported.')")
+        wait_for_both_runs(tab)
+        tab.reload()
+        check_floor(tab,seed)
+    finally:
+        restored.close()
+    print(f'{engine}: saved the interrupted defeat and new descent together, and recovered both from a backup in a new profile.',flush=True)
+
+
+def check_campaign_return(browser, base, mode, course, fallen=False, reweave=False):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
         check_defeat_checkpoint=fallen and mode=='challenge'
@@ -642,6 +699,7 @@ def check_campaign_return(browser, base, mode, course, fallen=False):
         if mode=='realm':
             page.evaluate('''fallen=>{
               window.blockSideOutcome=true;
+              window.abortedSideWrites=0;
               const put=IDBObjectStore.prototype.put;
               IDBObjectStore.prototype.put=function(...args){
                 const request=put.apply(this,args);
@@ -650,7 +708,7 @@ def check_campaign_return(browser, base, mode, course, fallen=False):
                   const terminalWrite=fallen
                     ?profile.codex?.history?.some(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead')
                     :profile.realmVictories?.niflheim==='return-audit';
-                  if(terminalWrite)this.transaction.abort();
+                  if(terminalWrite){window.abortedSideWrites++;this.transaction.abort();}
                 }
                 return request;
               };
@@ -681,6 +739,10 @@ def check_campaign_return(browser, base, mode, course, fallen=False):
                 print(f'{engine}: saved the Ember Watch defeat without periodic saving and reopened the defeat screen after reload.',flush=True)
         else:
             walk_to_exit(page,checkpoint['room'])
+        if reweave:
+            check_reweave_preserves_defeat(browser,base,page)
+            assert not errors,errors
+            return
         overlay='#death-overlay' if fallen else '#trial-clear-overlay'
         restart_selector='#restart-btn' if fallen else '#trial-new-run-btn'
         return_selector='#return-after-defeat' if fallen else '#return-to-campaign'
@@ -777,6 +839,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_campaign_return(browser,base,'challenge','ember-watch')
             check_campaign_return(browser,base,'realm','niflheim',fallen=True)
             check_campaign_return(browser,base,'challenge','ember-watch',fallen=True)
+            check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave=True)
             for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)

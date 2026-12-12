@@ -1,3 +1,9 @@
+## v0.40.32 — Keep fallen descents through an interrupted save
+
+- All 474 Node tests passed. Format 3 backs up waiting victories and defeats in order. Tests covered mixed outcomes, duplicate attempts, a different character, and older victory-only backups.
+- Chromium and WebKit 26.5 interrupted a Niflheim defeat write and started another descent. Once storage recovered, both saved the new run with the fallen checkpoint and a single Codex entry. A backup exported while saving was interrupted restored both in a fresh profile and survived reload.
+- The victory recovery audits, First Soul comparison, and the approved two-tab offline update from v0.40.31 passed in both browsers.
+
 ## v0.40.31 — Save defeats when they happen
 
 - All 473 Node tests passed. Chromium and WebKit 26.5 recorded the Ember Watch defeat and one Codex entry before navigation with periodic saves disabled. Both reopened at the same defeat screen and returned to the original seeded campaign.

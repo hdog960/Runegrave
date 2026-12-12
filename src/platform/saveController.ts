@@ -6,7 +6,8 @@ import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.j
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
 
 type RunControls = Readonly<{snapshot:()=>RunSnapshot|undefined;restore:(snapshot:RunSnapshot)=>boolean}>;
-type RunBackup=Readonly<{run:RunSnapshot;victories:readonly RunSnapshot[]}>;
+type RunBackup=Readonly<{run:RunSnapshot;results:readonly RunSnapshot[]}>;
+const RESULTS_BACKUP_SCHEMA=3;
 const MAX_EXPORT_BYTES=1_000_000;
 const unlockedFrom=(progress:PermanentProgress)=>availableCharacters(progress.victories??{},progress.victoryCharacters,
   Object.keys(progress.ashenClears??{}).filter(isCharacter),{
@@ -19,21 +20,23 @@ const saveText=(text:string)=>{
 };
 
 export function decodeRunBackup(value:unknown):RunBackup|undefined {
-  if(!record(value)||value.schema!==RUN_SAVE_SCHEMA||
-    value.victories!==undefined&&!Array.isArray(value.victories))return;
+  if(!record(value)||value.schema!==RUN_SAVE_SCHEMA&&value.schema!==RESULTS_BACKUP_SCHEMA)return;
+  const legacy=value.schema===RUN_SAVE_SCHEMA;
+  const storedResults=legacy?(value.victories===undefined?[]:value.victories):value.results;
+  if(!Array.isArray(storedResults))return;
   const run=parseRunSnapshot(value.run);
   if(!run)return;
-  const victories:RunSnapshot[]=[];
-  const attempts=new Set(run.outcome==='complete'?[run.attempt]:[]);
-  for(const stored of value.victories??[]){
-    const victory=parseRunSnapshot(stored);
-    if(!victory||victory.outcome!=='complete'||attempts.has(victory.attempt)||
-      (victory.character??'wayfarer')!==(run.character??'wayfarer')||
-      victory.challenge!==run.challenge||victory.realm!==run.realm)return;
-    attempts.add(victory.attempt);
-    victories.push(victory);
+  const results:RunSnapshot[]=[];
+  const attempts=new Set(run.outcome==='running'?[]:[run.attempt]);
+  for(const stored of storedResults){
+    const result=parseRunSnapshot(stored);
+    if(!result||result.outcome==='running'||legacy&&result.outcome!=='complete'||attempts.has(result.attempt)||
+      (result.character??'wayfarer')!==(run.character??'wayfarer')||
+      result.challenge!==run.challenge||result.realm!==run.realm)return;
+    attempts.add(result.attempt);
+    results.push(result);
   }
-  return {run,victories};
+  return {run,results};
 }
 
 export async function startRunSaves(seed:string|undefined,requested:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId){
@@ -92,7 +95,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
 
   let controls:RunControls|undefined;
   let writeTail=Promise.resolve(true);
-  const pendingVictories=new Map<string,RunSnapshot>();
+  const pendingResults=new Map<string,RunSnapshot>();
   let fingerprint=restore&&!needsRecovery?JSON.stringify(restore):'';
   let exported:RunBackup|undefined;
   const progressUpdates=db&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('runegrave-progress'):undefined;
@@ -116,18 +119,18 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     }catch{ /* Use the last readable record if storage shuts down. */ }
   }
 
-  async function commit(snapshot:RunSnapshot,explicit:boolean,priorVictories:readonly RunSnapshot[]):Promise<boolean>{
+  async function commit(snapshot:RunSnapshot,explicit:boolean,priorResults:readonly RunSnapshot[]):Promise<boolean>{
     if(!db||preserveRecord)return false;
     const signature=JSON.stringify(snapshot);
-    if(!priorVictories.length&&signature===fingerprint){
+    if(!priorResults.length&&signature===fingerprint){
       if(explicit)saveText('Run saved on this device.');
       return true;
     }
     try{
-      const saved=await writeRun(db,slot,revision,snapshot,needsRecovery,priorVictories);
+      const saved=await writeRun(db,slot,revision,snapshot,needsRecovery,priorResults);
       revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
       saveText('Run saved on this device.');
-      if(priorVictories.length||snapshot.outcome==='complete'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
+      if(priorResults.length||snapshot.outcome!=='running'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
         progressUpdates?.postMessage('refresh');
         void refreshProgress();
       }
@@ -144,18 +147,18 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   function save(explicit=false):Promise<boolean>{
     const snapshot=controls?.snapshot();
     if(!snapshot)return Promise.resolve(false);
-    // Capture the victory synchronously so an export can include it during a failed write.
-    if(snapshot.outcome==='complete'&&!pendingVictories.has(snapshot.attempt)&&JSON.stringify(snapshot)!==fingerprint){
-      pendingVictories.set(snapshot.attempt,snapshot);
+    // A new descent can start before a result commits. Keep the result for retry and export.
+    if(snapshot.outcome!=='running'&&!pendingResults.has(snapshot.attempt)&&JSON.stringify(snapshot)!==fingerprint){
+      pendingResults.set(snapshot.attempt,snapshot);
     }
     if(!db||preserveRecord)return Promise.resolve(false);
-    const queued=[...pendingVictories.values()];
+    const queued=[...pendingResults.values()];
     writeTail=writeTail.then(async()=>{
-      // Earlier writes can already have saved some of the victories captured with this checkpoint.
-      const unsaved=queued.filter(victory=>pendingVictories.get(victory.attempt)===victory);
-      const priorVictories=unsaved.filter(victory=>snapshot.outcome!=='complete'||victory.attempt!==snapshot.attempt);
-      if(!await commit(snapshot,explicit,priorVictories))return false;
-      for(const victory of unsaved)pendingVictories.delete(victory.attempt);
+      // Earlier writes can already have saved some results captured with this checkpoint.
+      const unsaved=queued.filter(result=>pendingResults.get(result.attempt)===result);
+      const priorResults=unsaved.filter(result=>snapshot.outcome==='running'||result.attempt!==snapshot.attempt);
+      if(!await commit(snapshot,explicit,priorResults))return false;
+      for(const result of unsaved)pendingResults.delete(result.attempt);
       return true;
     });
     return writeTail;
@@ -163,14 +166,16 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   function backupContents():RunBackup|undefined {
     const run=controls?.snapshot();
     if(!run)return;
-    const victories=[...pendingVictories.values()].filter(victory=>run.outcome!=='complete'||victory.attempt!==run.attempt);
-    return {run,victories};
+    const results=[...pendingResults.values()].filter(result=>run.outcome==='running'||result.attempt!==run.attempt);
+    return {run,results};
   }
   function exportBackup():void {
     const backup=backupContents();
     if(!backup)return;
-    const {run,victories}=backup;
-    const data={schema:RUN_SAVE_SCHEMA,run,...(victories.length?{victories}:{})};
+    const {run,results}=backup;
+    // Older builds can still import checkpoints and victory-only backups in their original format.
+    const data=results.some(result=>result.outcome==='dead')?{schema:RESULTS_BACKUP_SCHEMA,run,results}:
+      {schema:RUN_SAVE_SCHEMA,run,...(results.length?{victories:results}:{})};
     const file=new Blob([JSON.stringify(data)],{type:'application/json'});
     if(file.size>MAX_EXPORT_BYTES){saveText('The run backup is too large to import.');return;}
     const link=document.createElement('a');
@@ -178,7 +183,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     link.href=url;link.download='runegrave-save.json';link.click();
     window.setTimeout(()=>URL.revokeObjectURL(url),5_000);
     exported=backup;
-    saveText(victories.length?'Run and queued victories exported.':'Run exported.');
+    saveText(results.length?'Run and queued results exported.':'Run exported.');
   }
   function bind(stage:RunControls):void {
     controls=stage;
@@ -193,14 +198,14 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         if(file.size>MAX_EXPORT_BYTES)throw new Error('File is too large');
         const backup=decodeRunBackup(JSON.parse(await file.text()));
         if(!backup)throw new Error('Invalid run backup');
-        const {run,victories}=backup;
-        if(!matchesSlot(run)||seed&&victories.some(victory=>victory.seed!==seed)){
+        const {run,results}=backup;
+        if(!matchesSlot(run)||seed&&results.some(result=>result.seed!==seed)){
           throw new Error('Backup does not match this run slot');
         }
         await save();
         if(!controls?.restore(run))throw new Error('The snapshot does not match play state');
-        for(const victory of victories){
-          if(!pendingVictories.has(victory.attempt))pendingVictories.set(victory.attempt,victory);
+        for(const result of results){
+          if(!pendingResults.has(result.attempt))pendingResults.set(result.attempt,result);
         }
         // A validated import can replace a damaged checkpoint in the current format.
         // Let normal saves retry if the first repair write is interrupted.
@@ -236,8 +241,8 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       if(await save())return true;
       const current=backupContents();
       if(exported&&current&&JSON.stringify(current.run)===JSON.stringify(exported.run)){
-        const backedUpVictories=new Set(exported.victories.map(victory=>JSON.stringify(victory)));
-        if(current.victories.every(victory=>backedUpVictories.has(JSON.stringify(victory))))return true;
+        const backedUpResults=new Set(exported.results.map(result=>JSON.stringify(result)));
+        if(current.results.every(result=>backedUpResults.has(JSON.stringify(result))))return true;
       }
       saveText('Export this run before applying the update.');
       return false;

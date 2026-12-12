@@ -32,8 +32,8 @@ const setup=()=>{
 
 test('versioned run backups preserve position, combat, health, relics, supplies, and active charge',()=>{
   const {snapshot,world,hero,room}=setup();
-  const {run:restored,victories}=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:snapshot})));
-  assert.deepEqual(victories,[]);
+  const {run:restored,results}=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:snapshot})));
+  assert.deepEqual(results,[]);
   assert.deepEqual(restored.actor,hero);
   assert.deepEqual(restored.health,snapshot.health);
   assert.deepEqual(restored.inventory,snapshot.inventory);
@@ -57,14 +57,35 @@ test('a run backup can carry a validated, distinct victory for the same hero and
   const backup={schema:RUN_SAVE_SCHEMA,run,victories:[victory]};
   const restored=decodeRunBackup(JSON.parse(JSON.stringify(backup)));
   assert.equal(restored.run.attempt,run.attempt);
-  assert.equal(restored.victories[0].attempt,victory.attempt);
-  assert.equal(restored.victories[0].branch,branch);
+  assert.equal(restored.results[0].attempt,victory.attempt);
+  assert.equal(restored.results[0].branch,branch);
   assert.equal(decodeRunBackup({...backup,run:victory}),undefined);
   for(const victories of [
     null,{},[victory,victory],[run],[{...victory,character:'eira'}],[{...victory,room:floor.start}]
   ]){
     assert.equal(decodeRunBackup({...backup,victories}),undefined);
   }
+});
+
+test('a result backup preserves fallen and victorious descents in order',()=>{
+  const {snapshot:run}=setup();
+  const health=new MortalHearts();
+  health.hurt(health.state.units,'audit-wound');
+  const defeat={...run,attempt:'earlier-defeat',outcome:'dead',health:health.exportSave()};
+  const floor=createFloorGraph(run.seed,3,undefined,5,'frost-crossing');
+  const guardian=floor.rooms[floor.boss];
+  const victory={...run,attempt:'later-victory',branch:'frost-crossing',generation:5,floorNumber:3,
+    room:guardian.id,boss:guardian.boss,outcome:'complete',encounter:undefined,cleared:[[guardian.id,[]]]};
+  const backup={schema:3,run,results:[defeat,victory]};
+  const restored=decodeRunBackup(JSON.parse(JSON.stringify(backup)));
+  assert.deepEqual(restored.results.map(result=>[result.attempt,result.outcome]),[
+    ['earlier-defeat','dead'],['later-victory','complete'],
+  ]);
+  assert.equal(decodeRunBackup({schema:RUN_SAVE_SCHEMA,run,victories:[defeat]}),undefined);
+  for(const results of [null,[run],[defeat,defeat],[{...defeat,character:'eira'}]]){
+    assert.equal(decodeRunBackup({...backup,results}),undefined);
+  }
+  assert.equal(decodeRunBackup({...backup,run:defeat}),undefined);
 });
 
 test('backups from every shipped campaign generation retain their recorded layout',()=>{
