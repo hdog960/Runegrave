@@ -6,6 +6,10 @@ import type { CampaignChapter } from './routeGraph.js';
 import { CAMPAIGN_CHAPTERS } from './routeGraph.js';
 import { CHECKPOINT_GENERATION, checkpointGeometry } from './checkpointChambers.js';
 
+import { ELITE_CHAMPIONS } from '../content/eliteBosses.js';
+import { ELITE_CHAMBERS, ELITE_GENERATION } from './eliteChambers.js';
+import { DEEP_REALM_GEOMETRY } from './deepRealmChambers.js';
+
 export const SPECIAL_GUARDIANS=['tithe-keeper','hearth-pursuer','grave-bailiff','runebound-jarless'] as const satisfies readonly BossId[];
 const GAUNTLET_WAVES:readonly FirstRoom['waves'][]=[
   [['sentinel','wisp'],['charger','archer'],['ash-hound','draugr','wisp']],
@@ -44,6 +48,17 @@ const CHECKPOINT_WAVES:Readonly<Partial<Record<CampaignChapter,FirstRoom['waves'
 };
 
 export function drawSpecialChambers(seed:string,chapter:CampaignChapter,generation=4):SpecialDraw|undefined {
+  if(generation>=ELITE_GENERATION){
+    const rng=rngStream(seed,'elite-champions');
+    if(rng.int(4)!==0||chapter==='serpent-gullet'||chapter==='serpent-heart'){
+      const biome=CAMPAIGN_CHAPTERS[chapter].biome;
+      const bosses=ELITE_CHAMPIONS[chapter],encounters=ELITE_CHAMBERS[biome],geometries=DEEP_REALM_GEOMETRY[biome];
+      const index=rng.int(2);
+      const encounter=encounters[rng.int(encounters.length)]!;
+      return {guardian:{boss:bosses[index]!,geometry:geometries[index]!},
+        gauntlet:{encounter:{...encounter,id:`elite-${encounter.id}`,strength:2},geometry:geometries[1-index]!}};
+    }
+  }
   const config=CHAPTER_SPECIALS[chapter];
   if(generation>=CHECKPOINT_GENERATION){
     const boss=CHECKPOINT_GUARDIANS[chapter];

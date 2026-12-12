@@ -1,3 +1,4 @@
+import { ELITE_BOSSES } from './eliteBosses.js';
 import { DEEP_REALM_BOSSES } from './deepRealmBosses.js';
 import { CHECKPOINT_BOSSES } from './checkpointBosses.js';
 import { SERPENT_BOSSES } from './serpentBosses.js';
@@ -10,6 +11,7 @@ const wardenOffsets = [-.36, -.18, 0, .18, .36];
 export const BOSS_CATALOG = {
     ...CHECKPOINT_BOSSES,
     ...DEEP_REALM_BOSSES,
+    ...ELITE_BOSSES,
     ...MUSPEL_BOSS_DEFINITIONS,
     ...JOTUN_BOSSES,
     ...CELESTIAL_BOSSES,

@@ -33,6 +33,7 @@ arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive 
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
 arguments.add_argument('--require-deep-forms',action='store_true',help='Exercise three new forms from a prepared campaign checkpoint.')
+arguments.add_argument('--require-elite-hunt',action='store_true',help='Restore a two-charge warning and clear the new optional guardian.')
 arguments.add_argument('--deep-guardian',help='Clear the specified Rootvault or side-realm guardian and save progress.')
 arguments.add_argument('--require-reality',action='store_true',help='Recast, reflect, and rewrite a battle in a real seeded descent.')
 arguments.add_argument('--require-oath-heart',action='store_true',help='Trade for Oath Hearts, set off retaliation, and restore the spent protection.')
@@ -1157,6 +1158,65 @@ def verify_fractured_rewards(page,base):
         page.wait_for_function("id=>document.querySelector('canvas').dataset.character===id",arg=hero)
         assert state(page)['inventory']['relics']==[expected]
     print('Both Fractured Codex clears awarded their own starter relic in a new seeded run.',flush=True)
+
+
+def verify_elite_hunt(page,seed):
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,rooms[state(page)['id']]['forward'])
+    room=state(page)['id']
+    def rider():
+        return next(enemy for enemy in state(page)['encounter']['enemies'] if enemy.get('variant')=='barrow-rider')
+    for _ in range(120):
+        enemy=rider()
+        if enemy['state']=='warning':
+            break
+        current=state(page)
+        step(page,move=(enemy['x']-current['x'],enemy['y']-current['y']),ms=70)
+    assert rider()['state']=='warning'
+    heading=(rider()['dx'],rider()['dy'])
+    for _ in range(55):
+        enemy=rider()
+        if enemy['state']=='warning' and enemy.get('variantUses')==1:
+            break
+        step(page,move=(-heading[1],heading[0]),ms=65)
+    second=rider()
+    assert second['state']=='warning' and second['variantUses']==1
+    assert (second['dx']-heading[0])**2+(second['dy']-heading[1])**2>.06
+    assert state(page)['encounter']['shots']==0
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the retargeted second warning','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed));
+        return run?.current?.encounter?.enemies.some(foe=>foe.variant==='barrow-rider'&&foe.state==='warning'&&foe.variantUses===1);
+      }finally{db.close();}
+    }''',seed)
+    page.reload()
+    page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=room)
+    install_floor_tools(page,seed,None)
+    assert rider()['state']=='warning' and rider()['variantUses']==1
+    champion=next(room for room in rooms.values() if room.get('boss')=='flint-marshal')
+    host=next(iter(champion['doors'].values()))
+    for _ in range(8):
+        room=rooms[state(page)['id']]
+        fight(page)
+        for kind in ('relic','silver','heart','spirit','bone','cursed'):
+            loot(page,kind)
+        if room['id']==host:
+            door(page,next(direction for direction,target in room['doors'].items() if target==champion['id']))
+            break
+        door(page,room['forward'])
+    assert state(page)['encounter']['bossId']=='flint-marshal'
+    fight(page)
+    assert state(page)['encounter']['bossDefeated']
+    loot(page,'relic')
+    door(page,next(iter(champion['doors'])))
+    assert state(page)['id']==host
+    print('The Barrow Rider telegraphed a new charge direction, restored it, and the Flint Marshal fell in the optional arena.',flush=True)
 
 
 def verify_deep_forms(page,base):
@@ -2686,6 +2746,11 @@ try:
             raise SystemExit(0)
         if options.require_deep_forms:
             verify_deep_forms(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_elite_hunt:
+            verify_elite_hunt(page,SEED)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

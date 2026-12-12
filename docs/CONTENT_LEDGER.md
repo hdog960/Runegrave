@@ -1,3 +1,7 @@
+## v0.66.0 — Elite Encounters
+
+- 180 regular foes and 68 guardians. There are 27 playable heroes, 418 relics, 11 transformations, 20 curated challenges and four story endings.
+
 ## v0.65.0 — Fractured Brokkr and Mimir
 
 - The first ten Fractured counterparts bring the roster to 27 heroes. Three crafted parts and two awarded starter relics bring the catalog to 418.

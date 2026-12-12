@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.66.0 — Elite Encounters
+
+Watch for hunters that warn again before their second charge. Optional arenas offer 18 new champions with distinct attack patterns across the main campaign and its branches.
+
 ## v0.65.0 — Fractured Brokkr and Mimir
 
 Fractured Brokkr turns ordinary relics into scrap and forges stronger bolts. Fractured Mimir sends his consciousness into the chamber while his body remains in danger. The game saves each kit in its own character slot.

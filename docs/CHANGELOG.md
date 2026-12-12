@@ -1,3 +1,8 @@
+## v0.66.0 — Elite Encounters
+
+- The realms gain 40 opponent identities, 18 optional champions and new battle lineups. New hunters telegraph both charges and choose the second direction after the first dash.
+- The two new champion groups in the Serpent’s Coil and the additional champions across older routes appear in descents begun with this release.
+
 ## v0.65.0 — Fractured Brokkr and Mimir
 
 - Fractured Brokkr dismantles ordinary relics and trial starters into rune scrap. He can forge three lasting parts when combat is quiet.

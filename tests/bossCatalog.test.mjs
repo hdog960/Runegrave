@@ -69,7 +69,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   }
   for(const id of CHALLENGE_IDS)seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,50);
+  assert.equal(seen.size,68);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {

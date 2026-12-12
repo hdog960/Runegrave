@@ -1,4 +1,5 @@
 import { BOSS_CATALOG, bossVolley, type BossId } from '../content/bossCatalog.js';
+import { ELITE_BOSS_ART } from './eliteBossArt.js';
 import { DEEP_REALM_BOSS_ART } from './deepRealmBossArt.js';
 import { CHECKPOINT_BOSS_ART } from './checkpointBossArt.js';
 import type { Enemy } from './encounters.js';
@@ -57,6 +58,7 @@ const VOWGUARD=[
 const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[];stone:string;body:string;glow:string}>>>>={
   ...CHECKPOINT_BOSS_ART,
   ...DEEP_REALM_BOSS_ART,
+  ...ELITE_BOSS_ART,
   'jaws-warden':{stone:'#33423b',body:'#6f8165',glow:'#d7e4ae',rows:[
     'ss...........ss','scs...sss...scs','.sccsscscssccs.','..sscfcccfcss..','...sccfcfccs...',
     '..scccfccfccs..','.sccsccfccsccs.','sccsctcctcscscc','ss.scccccccs.ss','...sccs.sccs...',

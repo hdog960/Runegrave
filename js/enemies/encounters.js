@@ -497,6 +497,8 @@ export class HostileEncounter {
                 enemy.windup = definition.windup;
                 enemy.dx = aim.x;
                 enemy.dy = aim.y;
+                if (definition.repeatDash)
+                    enemy.variantUses = 0;
             }
         }
         else if (enemy.state === 'warning') {
@@ -508,9 +510,19 @@ export class HostileEncounter {
             this.move(enemy, { x: enemy.dx, y: enemy.dy }, (definition.dashSpeed ?? ASH_DASH.speed) * (rank?.moveSpeed ?? 1), dt);
             enemy.windup -= dt;
             if (enemy.windup <= 0) {
-                this.depthVolley(enemy, definition);
-                enemy.state = 'recover';
-                enemy.windup = .31;
+                if (definition.repeatDash && !enemy.variantUses) {
+                    const attack = this.aim(enemy, hero);
+                    enemy.dx = attack.x;
+                    enemy.dy = attack.y;
+                    enemy.state = 'warning';
+                    enemy.windup = .58;
+                    enemy.variantUses = 1;
+                }
+                else {
+                    this.depthVolley(enemy, definition);
+                    enemy.state = 'recover';
+                    enemy.windup = .31;
+                }
             }
         }
         else if (enemy.state === 'recover') {

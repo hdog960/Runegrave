@@ -23,6 +23,7 @@ import { ARTIFACT_GENERATION } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
 import { DEEP_REALM_GUARDIANS } from '../content/deepRealmBosses.js';
+import { ELITE_CHAMBERS, ELITE_GENERATION } from './eliteChambers.js';
 import { DEEP_REALM_CHAMBERS, DEEP_REALM_GENERATION, DEEP_REALM_GEOMETRY } from './deepRealmChambers.js';
 import { REALITY_GENERATION } from './realityLoom.js';
 import { DEEPER_OATHS_GENERATION, LAST_FEATHER } from './deeperOaths.js';
@@ -129,6 +130,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         encounters.push(...DEEP_REALM_CHAMBERS[biome]);
         geometries.push(...DEEP_REALM_GEOMETRY[biome]);
     }
+    if (generation >= ELITE_GENERATION)
+        encounters.push(...ELITE_CHAMBERS[biome]);
     if (expandedHel) {
         encounters.push(...HEL_ECHO_CHAMBERS);
         geometries.push(...HEL_ECHO_GEOMETRY_IDS);

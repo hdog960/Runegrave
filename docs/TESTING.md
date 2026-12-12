@@ -1,3 +1,8 @@
+## v0.66.0 — Elite Encounters
+
+- All 554 Node tests passed, including every new boss’s attack cycle, the second charge across restoration, compact boss spawning, and sampled playable battles containing every new regular enemy. All 41,300 sampled earlier floor graphs matched v0.65.
+- Both browsers passed the exact full browser audit and First Soul. Chromium and WebKit also fought a Barrow Rider with a second warning, restored it at Save Now and defeated the optional Flint Marshal. Both engines installed all modules before update approval and carried two saves into offline Frost Crossing play.
+
 ## v0.65.0 — Fractured Brokkr and Mimir
 
 - All 552 Node tests passed. All 39,380 sampled earlier floor graphs matched v0.64.

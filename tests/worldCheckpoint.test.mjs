@@ -1,3 +1,4 @@
+import { ELITE_ENEMIES } from '../dist/js/content/eliteEnemies.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOSS_IDS } from '../dist/js/content/bossCatalog.js';
@@ -24,8 +25,8 @@ import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
   assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,418);
   assert.equal(Object.keys(CHARACTER_CATALOG).filter(id=>!id.startsWith('fractured-')).length,17);
-  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,140);
-  assert.equal(BOSS_IDS.length,50);
+  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,180);
+  assert.equal(BOSS_IDS.length,68);
   assert.equal(TRANSFORMATION_IDS.length,11);
   assert.equal(CHALLENGE_IDS.length,20);
   const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);
@@ -56,7 +57,7 @@ test('at least 2,700 actual encounter and layout combinations spawn, clear, and 
     }
   }
   assert.ok(configurations.size>=2700,`${configurations.size} distinct playable rooms`);
-  assert.ok([...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES)].every(enemy=>foes.has(enemy)));
+  assert.ok([...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES)].every(enemy=>foes.has(enemy)));
   for(const room of configurations.values()){
     const world=makeChamberWorld(room.geometry),doors=placeFloorDoors(world,Object.keys(room.doors));
     const [entrance]=doors;
