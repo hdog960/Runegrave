@@ -8,6 +8,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from time import monotonic
 from urllib.parse import urlencode
 
 from playwright.sync_api import sync_playwright
@@ -43,6 +44,16 @@ root_snare_seen=False
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
+
+
+def wait_for_saved_state(page, description, read_and_check, arg):
+    # Await each IndexedDB read. Playwright treats an async predicate's Promise as truthy when polling.
+    deadline=monotonic()+6
+    while monotonic()<deadline:
+        if page.evaluate(read_and_check,arg):
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError(f'Timed out waiting for {description} in IndexedDB.')
 
 
 def state(page):
@@ -368,14 +379,14 @@ def finish_campaign_route(page,seed,paused):
     landing=state(page)
     assert landing['chapter']==branch and landing['realm']=='niflheim' and landing['midgardSite']==''
     assert page.locator('#campaign-route-hint').get_attribute('hidden') is not None
-    page.wait_for_function('''([seed,branch]) => (async () => {
+    wait_for_saved_state(page,'the Frost Crossing checkpoint','''async ([seed,branch]) => {
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
       try {
         const {run,progress}=await readRun(db,runSlot(seed));
         return run?.current?.floorNumber===2&&run.current.branch===branch&&!progress.ashenClears;
       } finally {db.close();}
-    })()''',arg=[seed,branch])
+    }''',arg=[seed,branch])
     page.reload()
     page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='frost-crossing'")
     assert page.locator('#campaign-route-hint').get_attribute('hidden') is not None
@@ -385,16 +396,18 @@ def finish_campaign_route(page,seed,paused):
         if chapter==branch:assert guardian['boss'] in ('rime-thegn','mist-idol')
         door(page,'south' if 'north' in guardian['doors'] else 'north')
     assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
-    page.wait_for_function('''([seed,branch]) => (async () => {
+    wait_for_saved_state(page,'the Frost Crossing ending and Codex mark','''async ([seed,branch]) => {
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
       try {
         const {run,progress}=await readRun(db,runSlot(seed));
         return run?.current?.outcome==='complete'&&run.current.branch===branch
           &&progress.routeVictories?.[branch]===run.current.attempt&&!progress.ashenClears
-          &&progress.codex?.marks?.wayfarer?.includes('route:frost-crossing');
+          &&progress.endingVictories?.['hels-dominion']===run.current.attempt
+          &&progress.codex?.marks?.wayfarer?.includes('route:frost-crossing')
+          &&progress.codex?.history.some(entry=>entry.attempt===run.current.attempt&&entry.ending==='hels-dominion');
       } finally {db.close();}
-    })()''',arg=[seed,branch])
+    }''',arg=[seed,branch])
     print('Completed the Frost Crossing route through Helheim, restored the chosen branch, and earned its Codex mark.',flush=True)
 
 
@@ -481,7 +494,7 @@ def check_treasure_route(page, graph):
             after=state(page)
             assert after['supplies']['keys']==keys and not after['loadout'].get('consumable')
             assert next(drop for drop in after['drops'] if drop['id']==chest['id'])['collected']
-            page.wait_for_function("""async seed => {
+            wait_for_saved_state(page,'the identified brew and opened Iron Chest',"""async seed => {
               const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
               const database=await openRunDatabase();
               try {
@@ -587,7 +600,7 @@ try:
                 assert forest_event, 'The realm playthrough missed its unique shrine'
                 if options.realm=='vanaheim':
                     assert root_snare_seen, 'The realm playthrough never encountered a root snare'
-            page.wait_for_function('''([seed,realm]) => (async () => {
+            wait_for_saved_state(page,f'the {options.realm} victory','''async ([seed,realm]) => {
               const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
               const db=await openRunDatabase();
               try{
@@ -596,7 +609,7 @@ try:
                 return run?.current?.outcome==='complete'&&progress.realmVictories?.[realm]===run.current.attempt
                   &&!Object.keys(progress.victories).length&&campaign.run?.current?.realm===undefined;
               }finally{db.close();}
-            })()''',arg=[SEED,options.realm])
+            }''',arg=[SEED,options.realm])
             guardian=room['boss']
             if options.require_roster and options.realm=='niflheim':
                 page.locator('#trial-new-run-btn').click()
@@ -658,7 +671,7 @@ try:
             door(page,'south' if 'north' in room['doors'] else 'north')
             assert page.locator('#trial-clear-overlay').is_visible()
             assert 'Unlocked' in page.locator('#clear-summary').inner_text()
-            page.wait_for_function('''([seed,challenge]) => (async () => {
+            wait_for_saved_state(page,f'the {options.challenge} victory','''async ([seed,challenge]) => {
               const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
               const db=await openRunDatabase();
               try{
@@ -667,7 +680,7 @@ try:
                 return run?.current?.outcome==='complete'&&progress.challengeVictories?.[challenge]===run.current.attempt
                   &&!Object.keys(progress.victories).length&&!campaign.run;
               }finally{db.close();}
-            })()''',arg=[SEED,options.challenge])
+            }''',arg=[SEED,options.challenge])
             if options.require_roster and options.challenge=='ember-watch':
                 page.locator('#trial-new-run-btn').click()
                 choose_character(page,'ulf')
@@ -900,7 +913,7 @@ try:
         landing=state(page)
         assert landing['floorNumber']==3 and landing['mode']=='practice'
         assert landing['realm']=='helheim' and landing['midgardSite']==''
-        page.wait_for_function('''async seed => {
+        wait_for_saved_state(page,'the Ashen Vault clear and Helheim checkpoint','''async seed => {
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try {
@@ -932,7 +945,7 @@ try:
         assert 'abandoned loom' in page.locator('#clear-summary').inner_text()
         assert 'THE LOOSE THREAD' in page.locator('#ending-reward').inner_text()
         expected_rooms=26 if options.require_special else 24
-        page.wait_for_function('''async ([seed,expectedRooms,special]) => {
+        wait_for_saved_state(page,'the Helheim ending and Codex record','''async ([seed,expectedRooms,special]) => {
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try{
@@ -945,7 +958,7 @@ try:
               &&(!special||progress.codex?.marks?.wayfarer?.includes('guardian:runebound-jarless'))
               &&progress.codex?.history?.[0]?.seconds>0;
           }finally{db.close();}
-        }''',arg=[SEED,expected_rooms,options.require_special]);
+        }''',arg=[SEED,expected_rooms,options.require_special])
         if options.require_special:
             assert len(set(special_relics))==4
             print('Cleared both gauntlets, Tithe Keeper, and the elite Runebound Jarless, and claimed all four prizes.',flush=True)
@@ -955,6 +968,16 @@ try:
         assert state(page)['protection']=={'spirit':2,'cursed':0,'bone':[]}
         assert not any(state(page)['loadout'].values())
         assert state(page)['floorNumber']==1
+        wait_for_saved_state(page,'The Loose Thread in the new descent','''async seed=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run,progress}=await readRun(db,runSlot(seed));
+            const victory=progress.endingVictories?.['hels-dominion'];
+            return victory&&run?.current?.attempt!==victory&&run?.current?.outcome==='running'&&
+              run.current.floorNumber===1&&run.current.inventory.relics.includes('hel-thread');
+          }finally{db.close();}
+        }''',arg=SEED)
         page.locator('#pause-btn').click()
         page.locator('#saga-codex-panel > summary').click()
         page.locator('#codex-category').select_option('history')

@@ -2,6 +2,8 @@
 
 - All 474 Node tests passed. At 600 × 320, Chromium and WebKit 26.5 interrupted writes for a campaign defeat and the Helheim ending. Both showed the save failure and exported the correct run directly from the result screen. Saving recovered, and reload reopened the same result.
 - Both engines passed side-descent returns, First Soul comparison, and the approved two-tab offline update from v0.40.32. First Soul kept the campaign result controls hidden.
+- The seeded playthrough audit awaits each IndexedDB read before testing its result. A disposable build that rejected the Ember Watch victory write demonstrated the check. The updated audit reported the failed write, and the earlier audit reported a clear in the same build.
+- Chromium verified the committed Helheim ending, its Codex mark, and The Loose Thread in the next descent. Chromium also verified the Frost Crossing ending and the saved treasure route. WebKit verified the Ember Watch victory against the working build.
 
 ## v0.40.32 — Keep fallen descents through an interrupted save
 
