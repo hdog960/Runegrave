@@ -78,6 +78,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.36 Keep keyboard focus in paused panels | Locally verified on the route branch | Chromium and WebKit verified Tab navigation in the guide, relic notice, and Pause menu, plus keyboard movement after resuming the campaign and First Soul. 474 Node tests passed. |
 | v0.40.37 Match the guide to the selected grips | Locally verified on the route branch | Chromium and WebKit verified the standard and mirrored guide directions against actual movement and firing in the campaign and First Soul. 474 Node tests passed. |
 | v0.40.38 Keep Pause within short landscape grips | Locally verified on the route branch | Chromium and WebKit opened Pause from its bottom edge at compact sizes and with simulated safe-area padding. The title, door hint, and thumb controls stayed in the grips. |
+| v0.40.39 Pause when the landscape view is too shallow | Locally verified on the route branch | Chromium and WebKit showed the size warning at startup and interrupted active play when the measured canvas could no longer fit the camera. No attack or movement carried through Resume. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -90,6 +91,6 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, realm, guardians, gate labels, offering pools, and ending reward. v0.41 still needs the divine halls, guardian fights, authored treasure and shrine rewards, and a playable ending for the story of Odin's absence.
 
-The v0.39.0 playtest build remains separate from this branch. The route branch includes the grip fit, paused keyboard navigation, and mirrored guide fixes while the Gate B review is pending. The next display fix is the landscape size warning when the measured canvas is too shallow for the camera. Chromium reproduced held sticks and advancing combat after resizing a live run to 1194 × 270 and 600 × 170.
+The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, keyboard navigation in pause panels, guide directions for mirrored input, and viewport interruption fixes while the Gate B review is pending.
 
 Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.

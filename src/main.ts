@@ -242,7 +242,7 @@ document.querySelector<HTMLButtonElement>('#restart-btn')?.addEventListener('cli
   if(stage?.restart())controls.setDead(false);
 });
 window.addEventListener('keydown',event=>{
-  if(!canvas.getClientRects().length)return;
+  if(document.documentElement.hasAttribute('data-camera-limited')||!canvas.getClientRects().length)return;
   const key=event.key.toLowerCase();
   if(!event.repeat&&!(event.target as HTMLElement)?.matches('input,select,textarea')&&!firstSoul){
     if(key==='b')stage?.plantBomb();

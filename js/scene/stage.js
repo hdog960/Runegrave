@@ -80,6 +80,7 @@ import { paintChamberSagaStones } from './ageStoneArt.js';
 import { paintSagaStandards } from './sagaArtwork.js';
 import { paintEarnedSoulboltArt, paintBoundRuneHalo } from '../run/relicBattleArt.js';
 const WIDTH = 420;
+const MIN_CAMERA_HEIGHT = 148;
 /** The camera never renders behind either controller rail or any persistent HUD. */
 export function stageMetrics(cssWidth, cssHeight, devicePixelRatio = 1) {
     if (!(cssWidth > 0 && cssHeight > 0) || !Number.isFinite(cssWidth + cssHeight))
@@ -558,7 +559,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function resize() {
         const bounds = parent.getBoundingClientRect();
-        if (bounds.width < 1 || bounds.height < 1) {
+        const next = bounds.width >= 1 && bounds.height >= 1
+            ? stageMetrics(bounds.width, bounds.height, window.devicePixelRatio || 1)
+            : undefined;
+        const cameraLimited = bounds.width >= 1 && (!next || next.cameraHeight < MIN_CAMERA_HEIGHT);
+        document.documentElement.toggleAttribute('data-camera-limited', cameraLimited);
+        if (!next || cameraLimited) {
             if (hasViewport) {
                 hasViewport = false;
                 resetFrameClock();
@@ -567,10 +573,6 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             }
             return;
         }
-        const next = stageMetrics(bounds.width, bounds.height, window.devicePixelRatio || 1);
-        // CSS can briefly report implausible dimensions during orientation changes. Avoid spawning into clipped geometry.
-        if (next.cameraHeight < 148)
-            return;
         const previousMetrics = metrics;
         metrics = next;
         hasViewport = true;

@@ -127,12 +127,14 @@ def check_two_thumb_controls(page):
 def check_hidden_display_interruption(page):
     canvas=page.locator('#gameplay-canvas')
     landscape=page.viewport_size
-    for width,height,warning in ((390,844,'.rotate-message'),(568,320,'.size-warning')):
+    for width,height,warning in ((390,844,'.rotate-message'),(568,320,'.size-warning'),
+                                 (1194,270,'.size-warning'),(600,170,'.size-warning')):
         press_two_thumbs(page)
         assert page.locator('#move-rune-disc').get_attribute('data-held')=='true'
         assert page.locator('#aim-rune-disc').get_attribute('data-held')=='true'
         page.set_viewport_size({'width':width,'height':height})
         page.locator(warning).wait_for(state='visible')
+        assert not canvas.is_visible(),(width,height)
         page.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
         tick=canvas.get_attribute('data-physics-tick')
         frames=page.evaluate('window.stageFrameRequests')
@@ -145,13 +147,15 @@ def check_hidden_display_interruption(page):
         assert page.locator('#move-rune-disc').get_attribute('data-held')=='false'
         assert page.locator('#aim-rune-disc').get_attribute('data-held')=='false'
         page.set_viewport_size(landscape)
+        page.locator(warning).wait_for(state='hidden')
         page.locator('#pause-overlay').wait_for(state='visible')
         assert canvas.get_attribute('data-physics-tick')==tick
         page.locator('#resume-btn').click()
         page.wait_for_function("tick=>+document.querySelector('canvas').dataset.physicsTick>+tick+12",arg=tick)
         assert position==[canvas.get_attribute(f'data-actor-{axis}') for axis in ('x','y')]
         assert canvas.get_attribute('data-shots')==shots
-    print(f'{engine}: portrait and narrow landscape released both thumbs and stopped combat until Resume.',flush=True)
+    print(f'{engine}: portrait, narrow landscape, and a shallow camera released both thumbs '
+          'and stopped combat until Resume.',flush=True)
 
 
 def check_adjusted_grips(browser, base):
@@ -301,10 +305,14 @@ def check_keyboard_dialogs(browser, base):
 
 
 def check_grip_boundaries(browser, base):
-    context=browser.new_context(viewport={'width':667,'height':375},is_mobile=True,has_touch=True)
+    context=browser.new_context(viewport={'width':1194,'height':270},is_mobile=True,has_touch=True)
     try:
         page=context.new_page()
         page.goto(base+'?seed=first-descent')
+        page.locator('.size-warning').wait_for(state='visible')
+        assert not page.locator('#gameplay-canvas').is_visible()
+        page.set_viewport_size({'width':667,'height':375})
+        page.locator('.size-warning').wait_for(state='hidden')
         check_floor(page)
         cases=[(591,320,0,0),(600,210,0,0),(667,375,47,47),(780,360,47,5),(780,360,5,47)]
         for width,height,left,right in cases:

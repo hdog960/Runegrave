@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.39 — Pause when the landscape view is too shallow
+
+If the measured combat area is too shallow for the camera, the game shows the size warning and releases both thumbsticks. When the view fits again, Resume continues the active descent.
+
 ## v0.40.38 — Keep Pause within short landscape grips
 
 The grip reserves the full Pause button height at compact landscape sizes. Grip titles and door hints wrap when space is tight. The compact relic readout scrolls within the grip if its text exceeds the available space.

@@ -1,3 +1,8 @@
+## v0.40.39 — Pause when the landscape view is too shallow
+
+- Chromium and WebKit 26.5 opened at 1194 × 270 and showed the size warning until the viewport could fit the stage. Both also shrank an active descent to 1194 × 270 and 600 × 170 while both sticks were held. The warning replaced the playfield, both sticks released, and physics and frame requests stayed stopped. Returning to a valid landscape size required Resume and kept the hero and shot count unchanged until play continued.
+- All 474 Node tests passed. Chromium opened First Soul after the size warning and cleared Niflheim and Frost Crossing through Helheim. Both engines preserved two saved runs and the next Helheim checkpoint through the offline update from v0.40.38.
+
 ## v0.40.38 — Keep Pause within short landscape grips
 
 - Chromium and WebKit 26.5 checked five compact landscape layouts, including 591 × 320, 600 × 210, and simulated safe-area padding on either side. Heading text, door hints, utility buttons, and Pause fit within the grips. Both engines opened Pause with a tap two pixels from its bottom edge.

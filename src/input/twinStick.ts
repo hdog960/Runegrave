@@ -117,7 +117,7 @@ export class TwinStickControls {
   }
   private keydown(event:KeyboardEvent){
     const key=event.key.toLowerCase();
-    if(this.dead||!this.pauseButton.getClientRects().length)return;
+    if(this.dead||document.documentElement.hasAttribute('data-camera-limited')||!this.pauseButton.getClientRects().length)return;
     if(key==='escape'||key==='p'){if(event.repeat)return;event.preventDefault();this.setPaused(!this.paused);return;}
     if(this.paused){
       if(key==='tab')this.keepDialogFocus(event);

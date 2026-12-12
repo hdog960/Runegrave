@@ -13,7 +13,13 @@
 .rotate-message,.size-warning{display:none}.pwa-update{position:fixed;z-index:10;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid #a98d5e;background:#1c2626;color:#f5dfaa;font-size:11px;font-weight:bold;box-shadow:0 4px 15px #000c}.pwa-update[hidden]{display:none}.pwa-update button{border:1px solid #e3c591;background:#343d35;color:#ffedbd;padding:6px 12px;font-weight:bold;touch-action:manipulation}
 @media(orientation:portrait){.handheld,.size-warning{display:none}.rotate-message{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;min-height:100dvh;padding:48px;background:radial-gradient(circle at 50% 38%,#2c3e3b,#0a1418 70%)}.rotate-mark{font-size:85px;font-family:Georgia,serif;color:#d1b47b;text-shadow:0 0 30px #d2a95455}.rotate-message h1{font:800 clamp(24px,8vw,44px) Georgia,serif;letter-spacing:.1em;margin:0}.rotate-message p{max-width:22em;color:#b8b5a0;line-height:1.6}}
 @media (orientation:landscape) and (max-height:320px){.grip{grid-template-rows:minmax(20px,auto) minmax(0,1fr) auto auto auto;padding-top:3px;padding-bottom:3px}.rune-socket{width:min(75%,clamp(50px,9vw,100px))}.grip-inset{min-height:32px}.rune-key{max-width:34px}.grip:after{display:none}.central-screen{grid-template-rows:23px minmax(0,1fr) 21px}}
-@media (orientation:landscape) and (max-width:590px){.handheld{display:none}.size-warning{display:flex;align-items:center;justify-content:center;max-width:30em;text-align:center;min-height:100dvh;padding:25px;margin:auto;color:#e0c794}}
+.size-warning{position:fixed;inset:0;align-items:center;justify-content:center;max-width:30em;text-align:center;padding:25px;margin:auto;color:#e0c794}
+@media (orientation:landscape) and (max-width:590px){.handheld{display:none}.size-warning{display:flex}}
+@media (orientation:landscape){
+  /* Keep the hidden frame measurable so resizing can restore play. */
+  html[data-camera-limited] .handheld{visibility:hidden}
+  html[data-camera-limited] .size-warning{display:flex}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 /* Keep the translated, scaled socket and its label within the grip's available row. */
