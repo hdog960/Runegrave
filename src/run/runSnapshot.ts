@@ -29,6 +29,7 @@ import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './economy.js';
 import { isPatronOath, type PatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep, type ArtifactStep } from './artifactQuest.js';
+import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
 export type RunSnapshot = Readonly<{
@@ -41,6 +42,7 @@ export type RunSnapshot = Readonly<{
   veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
+  einherjarTicks?:number;
   generation?:FloorGeneration;
   realm?:PlayableRealmId; branch?:CampaignBranch; frost?:number; rooted?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave; familiars?:FamiliarSave;
 }>;
@@ -133,6 +135,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       !whole(value.chamberContacts)||typeof value.hoardUnlocked!=='boolean')return;
     if(value.character!==undefined&&!isCharacter(value.character))return;
     if(value.challenge!==undefined&&!isChallenge(value.challenge))return;
+    if(value.challenge===EINHERJAR_CHALLENGE?!validEinherjarTicks(value.einherjarTicks):value.einherjarTicks!==undefined)return;
     if(value.realm!==undefined&&(!isPlayableRealm(value.realm)||value.challenge!==undefined))return;
     if(value.branch!==undefined&&(!isCampaignBranch(value.branch)||value.realm||value.challenge))return;
     if(value.familiars!==undefined&&!validFamiliarSave(value.familiars))return;
@@ -201,6 +204,10 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       const drops=parseDrops(entry[1],clearedRoom);
       if(!drops)return;
       keys.add(entry[0]);cleared.push([entry[0],drops]);
+    }
+    if(value.challenge===EINHERJAR_CHALLENGE){
+      const previous=Object.values(floor.rooms).filter(area=>area.boss&&area.depth<room.depth);
+      if(previous.some(area=>!keys.has(area.id))||value.outcome==='complete'&&!value.einherjarTicks)return;
     }
     const currentDrops=parseDrops(value.currentDrops,room);
     if(!currentDrops)return;

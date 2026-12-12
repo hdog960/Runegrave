@@ -30,6 +30,7 @@ arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn th
 arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swear and fulfill a patron promise in a fresh campaign.')
 arguments.add_argument('--require-altar',choices=['portal','silver'],help='Pay all three sacrifice costs in a fresh campaign.')
 arguments.add_argument('--require-artifacts',action='store_true',help='Assemble the artifacts and open the Gjöll Archive from a fresh profile.')
+arguments.add_argument('--require-gauntlet',action='store_true',help='Earn entry to the Einherjar Gauntlet and clear it from a fresh profile.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -47,6 +48,8 @@ if options.require_altar and (options.realm or options.challenge or options.requ
     arguments.error('--require-altar needs a fresh main campaign.')
 if options.require_artifacts and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar):
     arguments.error('--require-artifacts needs a fresh main campaign.')
+if options.require_gauntlet and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar or options.require_artifacts):
+    arguments.error('--require-gauntlet runs the Ember Watch and Einherjar sequence.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -756,6 +759,99 @@ def play_artifacts(page,seed):
     print('Opened the Gjöll Archive, restored the loom and prize, and continued through Hel’s Dominion.',flush=True)
 
 
+def play_einherjar(page,url):
+    ember='ember-watch'
+    gauntlet='einherjar-gauntlet'
+    page.wait_for_function("document.querySelector('canvas').dataset.challenge==='ember-watch'")
+    assert 'unlock=einherjar-gauntlet' in page.url
+    install_floor_tools(page,'trial-ember-watch',ember)
+    door(page,'east')
+    fight(page)
+    loot(page,'relic')
+    door(page,'east')
+    fight(page)
+    door(page,'north')
+    wait_for_saved_state(page,'the earned Ember Watch clear','''async challenge => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {progress}=await readRun(db,runSlot(undefined));return Boolean(progress.challengeVictories?.[challenge]);}
+      finally{db.close();}
+    }''',arg=ember)
+    page.goto(url)
+    page.wait_for_function("document.querySelector('canvas').dataset.challenge==='einherjar-gauntlet'")
+    install_floor_tools(page,'trial-einherjar-gauntlet',gauntlet)
+    score=page.locator('[data-combat-score]')
+    assert score.inner_text()=='TIME 0:00'
+    step(page,ms=1300)
+    assert score.inner_text()=='TIME 0:00'
+    door(page,'east')
+    assert state(page)['encounter']['bossId']=='tithe-keeper'
+    step(page,ms=1200)
+    page.locator('#pause-btn').click()
+    before=score.inner_text()
+    assert before!='TIME 0:00'
+    step(page,ms=1750)
+    assert score.inner_text()==before
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    page.wait_for_function("document.querySelector('[data-save-status]').textContent==='Run saved on this device.'",polling=100)
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='1,0'")
+    install_floor_tools(page,'trial-einherjar-gauntlet',gauntlet)
+    assert score.inner_text()==before
+    for boss,spoils in [('tithe-keeper','trial-brace'),('rime-thegn','hel-glass'),('runebound-jarless',None)]:
+        assert state(page)['encounter']['bossId']==boss
+        fight(page)
+        assert state(page)['encounter']['bossDefeated'] and not any(drop['kind']=='silver' for drop in state(page)['drops'])
+        if spoils:
+            loot(page,'relic')
+            assert spoils in state(page)['inventory']['relics']
+            door(page,'east')
+    result=score.inner_text()
+    step(page,ms=1300)
+    assert score.inner_text()==result
+    door(page,'north')
+    assert page.locator('#clear-heading').inner_text()=='EINHERJAR GAUNTLET CLEARED'
+    assert result.split()[-1] in page.locator('#clear-summary').inner_text()
+    wait_for_saved_state(page,'the Gauntlet time, challenge mark, and unlocked Brooch','''async challenge => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const {eligibleRelics}=await import('./js/run/relicPools.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(undefined,'wayfarer',challenge));
+        return run?.current?.outcome==='complete'&&run.current.einherjarTicks>0
+          &&progress.einherjarBest?.wayfarer===run.current.einherjarTicks
+          &&progress.challengeVictories?.[challenge]===run.current.attempt&&!Object.keys(progress.victories).length
+          &&progress.codex.marks.wayfarer.includes(`challenge:${challenge}`)
+          &&progress.codex.history.some(entry=>entry.attempt===run.current.attempt&&entry.rooms===3
+            &&entry.seconds===Math.floor(run.current.einherjarTicks/120))
+          &&eligibleRelics('specialty',{floor:2,character:'wayfarer',veteran:false,owned:[],
+            challenges:Object.keys(progress.challengeVictories)}).some(relic=>relic.id==='einherjar-brooch');
+      }finally{db.close();}
+    }''',arg=gauntlet)
+    page.locator('#trial-new-run-btn').click()
+    assert score.inner_text()=='TIME 0:00'
+    door(page,'east')
+    for index in range(3):
+        fight(page)
+        if index==0:
+            step(page,ms=18000)
+        if index<2:
+            loot(page,'relic')
+            door(page,'east')
+    door(page,'north')
+    wait_for_saved_state(page,'the original best time after a slower replay','''async challenge => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(undefined,'wayfarer',challenge));
+        return run?.current?.outcome==='complete'&&progress.einherjarBest.wayfarer<run.current.einherjarTicks
+          &&progress.challengeVictories[challenge]!==run.current.attempt;
+      }finally{db.close();}
+    }''',arg=gauntlet)
+    print(f'Earned entry, restored the paused timer, defeated three guardians, and unlocked the Einherjar Brooch in {result.split()[-1]}.',flush=True)
+
+
 def prepare_campaign_route(page,seed):
     page.bring_to_front()
     start=page.locator('#guide-start-btn')
@@ -943,7 +1039,7 @@ try:
             campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Clear Niflheim')")
             paused_campaign=prepare_campaign_route(campaign,'first-descent')
         page=opened_page()
-        route_params={'challenge':options.challenge} if options.challenge else {'seed':SEED}
+        route_params={'challenge':'einherjar-gauntlet'} if options.require_gauntlet else {'challenge':options.challenge} if options.challenge else {'seed':SEED}
         if options.realm:
             route_params['realm']=options.realm
         url=f'{base}/?{urlencode(route_params)}'
@@ -974,6 +1070,11 @@ try:
             raise SystemExit(0)
         if options.require_artifacts:
             play_artifacts(page,SEED)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_gauntlet:
+            play_einherjar(page,url)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

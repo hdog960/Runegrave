@@ -384,6 +384,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     return false;
   }
   return {restore,bind,exportBackup,character,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
+    einherjarBest:()=>lastProgress.einherjarBest?.[character],
     hasEndingVictory:(id:CampaignEndingId)=>!!lastProgress.endingVictories?.[id],completedChallenges:()=>challenges,
     beforeSwitch,
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},

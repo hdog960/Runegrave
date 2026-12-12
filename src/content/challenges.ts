@@ -4,6 +4,7 @@ import type { FirstRoom } from '../run/firstSoul.js';
 import type { RoomGeometryId } from '../run/roomGeometry.js';
 import type { FloorConditionId } from '../run/floorConditions.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
+import { EINHERJAR_ARENAS, EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
 
 type ChallengeDefinition=Readonly<{
   name:string;risk:string;seed:string;geometry:RoomGeometryId;condition:FloorConditionId;
@@ -55,6 +56,12 @@ export const CHALLENGES={
     seed:'trial-last-lantern',geometry:'chain-crossing',condition:'gjoll-lights',theme:'helheim',
     waves:[['gjoll-reaver','river-wight'],['ash-midwife','mourning-shade'],['oath-collector','gjoll-reaver','ash-midwife']],boss:'garmr',
     art:'fs-25',starterRelic:'grave-leash',arenaRelic:'seam-shears',reward:'Garmr’s Chain',bombs:3
+  },
+  [EINHERJAR_CHALLENGE]:{
+    name:'Einherjar Gauntlet',risk:`Clear Ember Watch to enter. Face three guardians against the clock and aim for ${einherjarTime(EINHERJAR_PAR)}.`,
+    seed:'trial-einherjar-gauntlet',geometry:EINHERJAR_ARENAS[0].geometry,condition:'calm',waves:[],
+    boss:EINHERJAR_ARENAS[2].boss,art:'fs-12',starterRelic:'wyrd-fang',arenaRelic:EINHERJAR_ARENAS[0].relic,
+    reward:'Einherjar Brooch',bombs:2,hearts:5,shrineLocked:true
   }
 } as const satisfies Record<string,ChallengeDefinition>;
 export type ChallengeId=keyof typeof CHALLENGES;

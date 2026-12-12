@@ -32,7 +32,10 @@ const CHALLENGE_REWARDS = [
     { challenge: 'last-lantern', id: 'garmrs-chain', name: 'Garmr’s Chain', rune: 'ᛞ', form: 'brooch', color: '#c6aacb',
         description: 'Take a Cursed Heart when bound. Your bolts split and leave Spectral marks and Bleed.',
         infusions: [{ element: 'spectral', stacks: 1 }, { element: 'bleed', stacks: 1 }], projectiles: [{ kind: 'split', amount: 1 }],
-        hooks: [{ event: 'acquire', effect: 'cursed', amount: 2 }], modifiers: [] }
+        hooks: [{ event: 'acquire', effect: 'cursed', amount: 2 }], modifiers: [] },
+    { challenge: 'einherjar-gauntlet', id: 'einherjar-brooch', name: 'Einherjar Brooch', rune: 'ᛏ', form: 'brooch', color: '#e6c28f',
+        description: 'Bolt damage rises by 2. Gain half a Spirit Heart after clearing a chamber.',
+        hooks: [{ event: 'room-clear', effect: 'spirit', amount: 1 }], modifiers: [{ stat: 'damage', operation: 'add', value: 2 }] }
 ];
 export const CHALLENGE_RELICS = CHALLENGE_REWARDS.map(({ challenge, form, color, ...relic }) => ({
     ...relic, quality: 3, rarity: 'uncommon', pools: ['specialty'], visuals: { crest: 'wyrd-fang', pedestal: relic.description, custom: { form, color } },

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.46.0 — Einherjar Gauntlet
+
+Clearing Ember Watch opens a separate timed trial against the Tithe Keeper, Rime Thegn, and Runebound Jarless. The active clock and arenas save with the trial. Completing it earns the Einherjar Brooch for future descents, a Saga Codex mark, and a personal best for that hero. The main campaign and First Soul keep their own progress.
+
 ## v0.45.0 — The Gjöll Archive
 
 New campaigns can trace an artifact hunt from the Rootvault cache to the Ashen Vault wardstone and the Gjöll Archive beyond Hel. The imprint, spindle, and completed loom are saved with the descent. The Archive grants Gjöll Weave and returns the hero to the original ending doors. First Soul and all earlier floor generations remain playable.

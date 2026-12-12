@@ -1,3 +1,7 @@
+## v0.46.0 development candidate — Einherjar Gauntlet
+
+Clear **Ember Watch** to open the **Einherjar Gauntlet** in Challenges. Three guardians defend consecutive arenas. The timer starts on entering the first arena and stops when the final guardian falls. Aim for **0:45**. Defeating all three unlocks the Einherjar Brooch for future descents and saves your best time for the hero you used.
+
 ## v0.45.0 development candidate — The Gjöll Archive
 
 Search a Rootvault cache for the **Root Imprint**. The clue in Pause leads through the Ashen Vault to a second artifact. Carry both pieces into the Halls of Hel and defeat Hel to open the **Gjöll Archive**. Completing the loom grants the **Gjöll Weave**. The descent keeps these clues and artifacts when you save.

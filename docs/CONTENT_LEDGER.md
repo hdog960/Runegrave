@@ -1,3 +1,7 @@
+## v0.46.0 — Einherjar Gauntlet
+
+Einherjar Gauntlet adds one playable challenge with three consecutive arenas and an exclusive permanent relic unlock. The catalog reaches 232 functional relics, seven heroes, 66 regular enemies, 24 bosses, five transformations, 11 challenges, and three story endings.
+
 ## v0.45.0 — The Gjöll Archive
 
 Rootvault and the Ashen Vault each gain a quest artifact in an existing cache. The Gjöll Archive is a new room beyond Hel with a restored loom and one exclusive relic. The catalog reaches 231 functional relics across seven heroes, 66 regular enemies, 24 bosses, five transformations, ten challenges, and three story endings.

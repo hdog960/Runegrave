@@ -35,7 +35,10 @@ const CHALLENGE_REWARDS=[
   {challenge:'last-lantern',id:'garmrs-chain',name:'Garmr’s Chain',rune:'ᛞ',form:'brooch',color:'#c6aacb',
     description:'Take a Cursed Heart when bound. Your bolts split and leave Spectral marks and Bleed.',
     infusions:[{element:'spectral',stacks:1},{element:'bleed',stacks:1}],projectiles:[{kind:'split',amount:1}],
-    hooks:[{event:'acquire',effect:'cursed',amount:2}],modifiers:[]}
+    hooks:[{event:'acquire',effect:'cursed',amount:2}],modifiers:[]},
+  {challenge:'einherjar-gauntlet',id:'einherjar-brooch',name:'Einherjar Brooch',rune:'ᛏ',form:'brooch',color:'#e6c28f',
+    description:'Bolt damage rises by 2. Gain half a Spirit Heart after clearing a chamber.',
+    hooks:[{event:'room-clear',effect:'spirit',amount:1}],modifiers:[{stat:'damage',operation:'add',value:2}]}
 ] as const satisfies readonly (Pick<RelicDefinition,'id'|'name'|'rune'|'description'|'hooks'|'modifiers'|'infusions'|'projectiles'>&
   {challenge:ChallengeId;form:NonNullable<RelicDefinition['visuals']['custom']>['form'];color:string})[];
 

@@ -5,6 +5,7 @@ import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, readableCodex, type CodexProfile } from '../run/codex.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
+import { EINHERJAR_CHALLENGE, validEinherjarTicks } from '../run/einherjar.js';
 
 export const RUN_SAVE_SCHEMA=2;
 const DATABASE='runegrave-progress';
@@ -15,6 +16,7 @@ const PROFILE_KEY='local';
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
   codex?:CodexProfile;
+  einherjarBest?:Readonly<Partial<Record<CharacterId,number>>>;
   ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>}> & RouteProgress;
 export const EMPTY_PROGRESS:PermanentProgress={victories:{}};
@@ -69,15 +71,22 @@ function recordProgress(previous:PermanentProgress,snapshot:RunSnapshot,savedAt:
   const completed=snapshot.outcome==='complete'&&!!boss;
   const codex=mergeCodex(previous.codex,snapshot,savedAt);
   const profile=codex===(previous.codex??EMPTY_CODEX)?previous:{...previous,codex};
+  const character=snapshot.character??'wayfarer';
   if(realm){
     return completed&&!profile.realmVictories?.[realm]?{...profile,
       realmVictories:{...profile.realmVictories,[realm]:attempt}}:profile;
   }
   if(challenge){
-    return completed&&!profile.challengeVictories?.[challenge]?{...profile,
-      challengeVictories:{...profile.challengeVictories,[challenge]:attempt}}:profile;
+    if(!completed)return profile;
+    const challengeVictories=profile.challengeVictories?.[challenge]?profile.challengeVictories:
+      {...profile.challengeVictories,[challenge]:attempt};
+    const best=profile.einherjarBest?.[character];
+    const ticks=snapshot.einherjarTicks;
+    if(challenge===EINHERJAR_CHALLENGE&&validEinherjarTicks(ticks)&&ticks>0&&(!validEinherjarTicks(best)||!best||ticks<best)){
+      return {...profile,challengeVictories,einherjarBest:{...profile.einherjarBest,[character]:ticks}};
+    }
+    return challengeVictories===profile.challengeVictories?profile:{...profile,challengeVictories};
   }
-  const character=snapshot.character??'wayfarer';
   const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
   const newVictory=completed&&!Object.hasOwn(victories,attempt);
   const newAshen=!profile.ashenClears?.[character]&&clearedAshenVault(snapshot);

@@ -14,11 +14,13 @@ import { EmberTrial } from '../dist/js/health/emberTrial.js';
 import { eligibleRelics } from '../dist/js/run/relicPools.js';
 import { runSlot } from '../dist/js/platform/runSaves.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
+import { EINHERJAR_CHALLENGE } from '../dist/js/run/einherjar.js';
 
 test('ten curated challenges spawn and clear three distinct waves into their guardian doors',()=>{
-  assert.equal(CHALLENGE_IDS.length,10);
+  const trials=CHALLENGE_IDS.filter(id=>id!==EINHERJAR_CHALLENGE);
+  assert.equal(trials.length,10);
   const signatures=new Set();
-  for(const id of CHALLENGE_IDS){
+  for(const id of trials){
     const {seed,boss,starterRelic,arenaRelic}=challengeDefinition(id);
     const floor=createFloorGraph(seed,1,id);
     assert.equal(floor.challenge,id);
@@ -56,7 +58,7 @@ test('each reward is eligible only after its own challenge completion',()=>{
     assert.equal(unlocks.length,1);
     assert.equal(unlocks[0].name,challengeDefinition(id).reward);
   }
-  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,'wayfarer',id))).size,10);
+  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,'wayfarer',id))).size,11);
   assert.notEqual(runSlot('trial-ember-watch'),runSlot('trial-ember-watch','wayfarer','ember-watch'));
 });
 
@@ -82,7 +84,7 @@ test('progress identifies the arena preset and preserves the correct scoped back
 
 test('the challenge definitions, floors, and rewards are available offline',()=>{
   const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-  for(const path of ['content/challenges','content/challengeRelics','run/challengeFloor']){
+  for(const path of ['content/challenges','content/challengeRelics','run/challengeFloor','run/einherjar']){
     assert.equal(read(`../dist/js/${path}.js`),read(`../js/${path}.js`));
     assert.ok(read('../dist/sw.js').includes(`./js/${path}.js`));
   }

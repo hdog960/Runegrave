@@ -12,6 +12,7 @@ import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignPath, campaignRouteGates 
 import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter } from './content/characters.js';
 import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
+import { EINHERJAR_CHALLENGE, EINHERJAR_PREREQUISITE, einherjarTime, validEinherjarTicks } from './run/einherjar.js';
 import { isPlayableRealm, PLANNED_REALMS, PLAYABLE_SIDE_REALMS } from './content/realmCatalog.js';
 const parameters = new URLSearchParams(window.location.search);
 const firstSoul = parameters.get('mode') === 'first-soul';
@@ -63,10 +64,11 @@ if (!firstSoul)
     for (const [selector, content] of Object.entries(modeText)) {
         const element = document.querySelector(selector);
         if (element)
-            element.textContent = challenge && selector === '#guide-intro' ? `${challenge.name} · ${challenge.risk}` :
+            element.textContent = challenge && selector === '#guide-intro' ? `${challenge.name} · ${challenge.risk}${challengeId === EINHERJAR_PREREQUISITE && parameters.get('unlock') === EINHERJAR_CHALLENGE ? ' Clear it to open the Einherjar Gauntlet.' : ''}` :
                 challenge && selector === '#clear-heading' ? 'CHALLENGE CLEARED' :
-                    realm && selector === '#guide-intro' ? realm.description :
-                        realm && selector === '#clear-heading' ? `${realm.name.toUpperCase()} CLEARED` : content;
+                    challengeId === EINHERJAR_CHALLENGE && selector === '#run-mode-label' ? 'EINHERJAR' :
+                        realm && selector === '#guide-intro' ? realm.description :
+                            realm && selector === '#clear-heading' ? `${realm.name.toUpperCase()} CLEARED` : content;
     }
 const canvas = document.querySelector('#gameplay-canvas');
 if (!canvas)
@@ -83,6 +85,13 @@ function routeRequirementText({ kind, id }) {
     return `reach ${CAMPAIGN_ENDINGS[id].name}`;
 }
 function begin(session) {
+    if (challengeId === EINHERJAR_CHALLENGE && !session?.restore && !session?.completedChallenges().includes(EINHERJAR_PREREQUISITE)) {
+        const entry = new URLSearchParams(parameters);
+        entry.set('challenge', EINHERJAR_PREREQUISITE);
+        entry.set('unlock', EINHERJAR_CHALLENGE);
+        window.location.replace(`?${entry}`);
+        return;
+    }
     stage = mountStage(canvas, () => controls.snapshot, () => controls.setDead(true), firstSoul ? undefined : {
         initial: session?.restore?.seed ?? newSeed(), next: newSeed, character: session?.character, saved: session?.restore,
         onRestoreFailure: session?.restoreFailure, hasCampaignVictory: session?.hasCampaignVictory, challenge: challengeId, realm: realmId,
@@ -262,29 +271,36 @@ function begin(session) {
         const challengeList = document.querySelector('#challenge-entries');
         if (challengePanel && challengeList) {
             challengePanel.hidden = false;
+            let lastChallenges = '';
             const renderChallenges = () => {
                 const completed = new Set(session.completedChallenges());
+                const best = session.einherjarBest();
+                const summary = JSON.stringify([[...completed], best]);
+                if (summary === lastChallenges)
+                    return;
+                lastChallenges = summary;
                 challengeList.replaceChildren(...CHALLENGE_IDS.map(id => {
                     const trial = challengeDefinition(id);
                     const entry = document.createElement('li'), option = document.createElement('a');
+                    const locked = id === EINHERJAR_CHALLENGE && !completed.has(EINHERJAR_PREREQUISITE);
                     const params = new URLSearchParams({ challenge: id });
                     if (session.character !== 'wayfarer')
                         params.set('character', session.character);
                     retainCampaignOrigin(params);
                     option.href = `?${params}`;
                     option.className = 'character-link';
-                    option.textContent = `${trial.name}${completed.has(id) ? ' · CLEARED' : ''}`;
+                    option.textContent = `${trial.name}${completed.has(id) ? ' · CLEARED' : locked ? ' · LOCKED' : ''}`;
                     if (id === challengeId)
                         option.setAttribute('aria-current', 'true');
                     const details = document.createElement('p');
-                    details.textContent = `${trial.risk} Clearing unlocks ${trial.reward}.`;
+                    details.textContent = `${trial.risk} Clearing unlocks ${trial.reward}.${id === EINHERJAR_CHALLENGE && validEinherjarTicks(best) && best > 0 ? ` Best time with this hero ${einherjarTime(best)}.` : ''}`;
                     preserveRun(option);
                     entry.append(option, details);
                     return entry;
                 }));
             };
             renderChallenges();
-            window.addEventListener('runegrave:challenges-completed', renderChallenges);
+            window.addEventListener('runegrave:progress-refreshed', renderChallenges);
         }
     }
     session?.bind({ snapshot: running.saveRun, restore: snapshot => {

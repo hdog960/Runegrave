@@ -1,3 +1,9 @@
+## v0.46.0 — Einherjar Gauntlet
+
+- All 499 Node tests passed, including seeded Gauntlet geometry, battle order, time formatting and save validation. The ten earlier trials still spawn and clear all three waves. The 9,670 sampled older campaign, side descent, and challenge graphs matched v0.45.
+- Chromium and WebKit ran `python scripts/play_seeded_floor.py --require-gauntlet` from fresh profiles. Both earned the Ember Watch clear, saved and restored the paused timer during the first guardian, cleared all three battles, verified the reward pool and Codex mark, and retained the best time after a slower replay.
+- Both engines passed the full browser audit and an approved two-tab update from v0.45. Eira continued her earlier Frost Crossing route and saved offline.
+
 ## v0.45.0 — The Gjöll Archive
 
 - All 497 Node tests passed. The artifact tests cover the prerequisite chain, 900 quest rooms with reciprocal doors, map concealment, and validation of the wardstone and loom in saved runs. All 8,580 older floor graphs matched v0.44.

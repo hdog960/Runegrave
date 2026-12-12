@@ -31,6 +31,7 @@ import { shopPrice, quoteStation, roomStations, STATION_TERMS } from '../run/eco
 import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, quotePatron } from '../run/patrons.js';
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep } from '../run/artifactQuest.js';
+import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS } from '../content/transformations.js';
@@ -109,6 +110,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const challengeId = seeds?.challenge;
     const realmId = seeds?.realm;
     const challenge = challengeId ? challengeDefinition(challengeId) : undefined;
+    const einherjar = challengeId === EINHERJAR_CHALLENGE;
+    let einherjarTicks = 0;
     const biome = () => floor?.biome ?? 'midgard';
     const inNiflheim = () => biome() === 'niflheim';
     const inSvartalfheim = () => biome() === 'svartalfheim';
@@ -349,7 +352,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('hits', String(state?.hits || 0));
         setCanvasData('shattered', String(state?.shattered || 0));
         setCanvasData('liveTargets', String(state?.liveTargets || 0));
-        const scoreText = `ᛉ ${state?.shattered || 0} SHATTERED`;
+        const scoreText = einherjar ? `TIME ${einherjarTime(einherjarTicks)}` : `ᛉ ${state?.shattered || 0} SHATTERED`;
         if (lastScore !== scoreText) {
             lastScore = scoreText;
             updateText(score, scoreText);
@@ -1055,7 +1058,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const { width, minY, maxY } = world;
         const middleY = (minY + maxY) / 2;
         if (isBattleRoom(room)) {
-            if (!room.boss)
+            if (!room.boss || einherjar)
                 discoveries.rooms++;
             const rules = floorRules();
             inventory.roomCleared(health);
@@ -1087,10 +1090,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         appendStations();
         const bossReward = room.boss ? BOSS_CATALOG[room.boss].reward : undefined;
-        if (isBattleRoom(room))
+        if (isBattleRoom(room) && !einherjar)
             drops.push({ id: `${room.id}:silver`, kind: 'silver', x: width * .61, y: middleY,
                 amount: bossReward?.silver ?? (room.kind === 'gauntlet' ? 12 : room.depth === 6 ? 7 : 2 + room.depth % 3) + (room.rank ? 3 : 0), collected: false });
-        if (bossReward?.extra)
+        if (bossReward?.extra && !einherjar)
             drops.push({ id: `${room.id}:boss-reward`, kind: bossReward.extra, x: width * .42, y: middleY + 12,
                 amount: bossReward.extra === 'spirit' ? 2 : 1, collected: false });
         if (room.kind === 'combat' && room.depth % 3 === 2)
@@ -1191,6 +1194,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
         if (challenge)
             updateText(document.querySelector('#clear-summary'), `${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
+        if (einherjar) {
+            const pace = einherjarTicks <= EINHERJAR_PAR ? ' · PAR MET' : '';
+            updateText(document.querySelector('#clear-heading'), 'EINHERJAR GAUNTLET CLEARED');
+            updateText(document.querySelector('#clear-summary'), `${einherjarTime(einherjarTicks)}${pace}. Einherjar Brooch joins future descents.`);
+        }
         if (realmId && floorRoom?.boss)
             updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. ${REALM_NAMES[realmId]} is cleared.`);
         const endingId = campaignEndingFor({ outcome: 'complete', floorNumber: floor?.number, generation, boss: floorRoom?.boss, branch, realm: realmId, challenge: challengeId });
@@ -1697,6 +1705,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const input = readInput();
         if (input.paused)
             return;
+        if (einherjar && floor && floorRoom && (floorRoom.kind !== 'start' || einherjarTicks > 0) && !clearedRooms.has(floor.boss))
+            einherjarTicks++;
         if (floor && discoveries.seconds < 999_999)
             discoveries.seconds += dt;
         walking = input.move;
@@ -1922,12 +1932,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
+            einherjarTicks: einherjar ? einherjarTicks : undefined,
             challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
     function applyRun(snapshot) {
         generation = snapshot.generation ?? 1;
         branch = snapshot.branch;
         artifactProgress = snapshot.artifactProgress;
+        einherjarTicks = snapshot.einherjarTicks ?? 0;
         floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, scenario, generation, branch);
         const room = floor.rooms[snapshot.room];
         attempt = snapshot.attempt;
@@ -2131,6 +2143,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             patronOath = undefined;
             oathDebt = false;
             artifactProgress = undefined;
+            einherjarTicks = 0;
             frost = 0;
             rooted = 0;
             revealedSecrets.clear();

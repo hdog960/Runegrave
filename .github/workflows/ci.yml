@@ -47,6 +47,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-altar portal --seed oath-153
       - run: python scripts/play_seeded_floor.py --require-altar silver --seed altar-silver-24
       - run: python scripts/play_seeded_floor.py --require-artifacts
+      - run: python scripts/play_seeded_floor.py --require-gauntlet
       - uses: actions/upload-artifact@v4
         if: always()
         with:

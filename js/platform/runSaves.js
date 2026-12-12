@@ -1,5 +1,6 @@
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, readableCodex } from '../run/codex.js';
+import { EINHERJAR_CHALLENGE, validEinherjarTicks } from '../run/einherjar.js';
 export const RUN_SAVE_SCHEMA = 2;
 const DATABASE = 'runegrave-progress';
 const RUNS = 'runs';
@@ -60,15 +61,23 @@ function recordProgress(previous, snapshot, savedAt) {
     const completed = snapshot.outcome === 'complete' && !!boss;
     const codex = mergeCodex(previous.codex, snapshot, savedAt);
     const profile = codex === (previous.codex ?? EMPTY_CODEX) ? previous : { ...previous, codex };
+    const character = snapshot.character ?? 'wayfarer';
     if (realm) {
         return completed && !profile.realmVictories?.[realm] ? { ...profile,
             realmVictories: { ...profile.realmVictories, [realm]: attempt } } : profile;
     }
     if (challenge) {
-        return completed && !profile.challengeVictories?.[challenge] ? { ...profile,
-            challengeVictories: { ...profile.challengeVictories, [challenge]: attempt } } : profile;
+        if (!completed)
+            return profile;
+        const challengeVictories = profile.challengeVictories?.[challenge] ? profile.challengeVictories :
+            { ...profile.challengeVictories, [challenge]: attempt };
+        const best = profile.einherjarBest?.[character];
+        const ticks = snapshot.einherjarTicks;
+        if (challenge === EINHERJAR_CHALLENGE && validEinherjarTicks(ticks) && ticks > 0 && (!validEinherjarTicks(best) || !best || ticks < best)) {
+            return { ...profile, challengeVictories, einherjarBest: { ...profile.einherjarBest, [character]: ticks } };
+        }
+        return challengeVictories === profile.challengeVictories ? profile : { ...profile, challengeVictories };
     }
-    const character = snapshot.character ?? 'wayfarer';
     const victories = profile.victories && typeof profile.victories === 'object' ? profile.victories : {};
     const newVictory = completed && !Object.hasOwn(victories, attempt);
     const newAshen = !profile.ashenClears?.[character] && clearedAshenVault(snapshot);

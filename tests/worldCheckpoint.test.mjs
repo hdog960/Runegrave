@@ -17,12 +17,12 @@ import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,231);
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,232);
   assert.equal(Object.keys(CHARACTER_CATALOG).length,7);
   assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,66);
   assert.equal(BOSS_IDS.length,24);
   assert.equal(TRANSFORMATION_IDS.length,5);
-  assert.equal(CHALLENGE_IDS.length,10);
+  assert.equal(CHALLENGE_IDS.length,11);
   const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);
   assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,5);
   const hired=arenas.flatMap(challenge=>challenge.waves.flat());

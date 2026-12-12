@@ -4,6 +4,7 @@ import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { campaignEndingFor } from './campaign.js';
 import { CONSUMABLES } from './consumables.js';
 import { TALISMANS } from './loadout.js';
+import { EINHERJAR_TICKS_PER_SECOND } from './einherjar.js';
 export const ORIGINAL_FOES = {
     draugr: { name: 'Draugr', description: 'Closes the distance to strike with its claws.' },
     wisp: { name: 'Wisp', description: 'Circles the hero and fires pale spirit bolts.' },
@@ -126,8 +127,9 @@ export function mergeCodex(previous, run, date) {
     const marks = earned === earlierMarks ? codex.marks : { ...codex.marks, [character]: earned };
     let history = codex.history;
     if (run.outcome !== 'running' && !history.some(row => row.attempt === run.attempt)) {
+        const seconds = run.einherjarTicks === undefined ? discoveries?.seconds ?? 0 : run.einherjarTicks / EINHERJAR_TICKS_PER_SECOND;
         const entry = { attempt: run.attempt, date, character, outcome: run.outcome, floor: run.floorNumber ?? 1,
-            rooms: discoveries?.rooms ?? 0, seconds: Math.floor(discoveries?.seconds ?? 0), wounds: run.health.mortal.hits,
+            rooms: discoveries?.rooms ?? 0, seconds: Math.floor(seconds), wounds: run.health.mortal.hits,
             realm: run.realm, challenge: run.challenge, branch: run.branch, ending };
         history = [entry, ...history].slice(0, CODEX_HISTORY_LIMIT);
     }
