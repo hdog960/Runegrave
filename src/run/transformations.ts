@@ -1,4 +1,4 @@
-import { TRANSFORMATION_IDS, TRANSFORMATIONS, type TransformationId } from '../content/transformations.js';
+import { FINAL_FORMS, FINAL_FORM_GENERATION, TRANSFORMATION_IDS, TRANSFORMATIONS, type TransformationId } from '../content/transformations.js';
 import type { CollisionWorld, Vec2 } from '../physics/world.js';
 
 export function countTransformations(items:readonly Readonly<{id:string;forms?:readonly TransformationId[]}>[]):
@@ -12,9 +12,11 @@ export function countTransformations(items:readonly Readonly<{id:string;forms?:r
   return counts;
 }
 
-export function activeTransformations(items:readonly Readonly<{id:string;forms?:readonly TransformationId[]}>[]):TransformationId[] {
+export function activeTransformations(items:readonly Readonly<{id:string;forms?:readonly TransformationId[]}>[],
+  generation=Infinity):TransformationId[] {
   const counts=countTransformations(items);
-  return TRANSFORMATION_IDS.filter(id=>counts[id]>=TRANSFORMATIONS[id].required);
+  return TRANSFORMATION_IDS.filter(id=>counts[id]>=TRANSFORMATIONS[id].required&&
+    (generation>=FINAL_FORM_GENERATION||!FINAL_FORMS.includes(id)));
 }
 
 const flightWorlds=new WeakMap<CollisionWorld,CollisionWorld>();

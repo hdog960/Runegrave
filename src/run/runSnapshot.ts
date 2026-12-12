@@ -34,7 +34,7 @@ import { createHeroSystems, SPECTRAL_STEP_PERIOD, type HeroBodiesSave } from './
 import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { parseDiscoveries, type DiscoverySave } from './codex.js';
-import { isBrew, type BrewId } from './consumables.js';
+import { BREWS, consumableGeneration, isBrew, type BrewId } from './consumables.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
 import { matchesRoomOffer } from './relicPools.js';
@@ -101,7 +101,8 @@ function parseDrops(value:unknown,room:FloorRoom,hero:CharacterId|undefined,gene
         sample.equip(entry.equipment as RoomDrop['equipment']&{});
         const equipment=sample.state.active??sample.state.talisman??sample.state.consumable;
         if(!equipment||equipment.slot==='talisman'&&TALISMANS[equipment.id]!.minGeneration>generation||
-          equipment.slot==='active'&&(RELIC_REGISTRY.requireActive(equipment.id).minGeneration??1)>generation)return;
+          equipment.slot==='active'&&(RELIC_REGISTRY.requireActive(equipment.id).minGeneration??1)>generation||
+          equipment.slot==='consumable'&&consumableGeneration(equipment.id)>generation)return;
         drops.push({...common,kind,equipment});
       }else drops.push({...common,kind});
     }else if(kind==='chest'){
@@ -179,7 +180,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const discoveries=parseDiscoveries(value.discoveries);
     if(value.discoveries!==undefined&&!discoveries)return;
     const knownBrews=value.knownBrews;
-    if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>3||
+    if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>BREWS.length||
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
     if(!isFloorGeneration(generation)||isFracturedHero(value.character)&&generation<FRACTURED_HEROES[value.character].minGeneration)return;
@@ -297,6 +298,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     loadout.restore(value.loadout as LoadoutSave);
     if(loadout.state.talisman&&TALISMANS[loadout.state.talisman.id]!.minGeneration>generation)return;
     if(loadout.state.active&&(RELIC_REGISTRY.requireActive(loadout.state.active.id).minGeneration??1)>generation)return;
+    if(loadout.state.consumable&&consumableGeneration(loadout.state.consumable.id)>generation)return;
+    if((knownBrews as readonly BrewId[]|undefined)?.some(brew=>consumableGeneration(brew)>generation))return;
     if(!Array.isArray(value.revealed)||value.revealed.length>Object.keys(floor.rooms).length||new Set(value.revealed).size!==value.revealed.length||
       value.revealed.some(id=>typeof id!=='string'||!requiresReveal(floor.rooms[id])))return;
     if(requiresReveal(room)&&!value.revealed.includes(room.id))return;

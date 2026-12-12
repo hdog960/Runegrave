@@ -1,3 +1,7 @@
+## v0.87.0 — Three New Forms
+
+- 20 transformations and 20 consumables. Runs from earlier generations retain the original brew identities and form eligibility.
+
 ## v0.86.0 — Forty Trials
 
 - 40 challenges, including 39 curated wave trials and the timed Einherjar Gauntlet. Hoard Trials and Forsaken Hoard open independently.

@@ -1,3 +1,4 @@
+export const FINAL_FORM_GENERATION=45;
 export const TRANSFORMATIONS={
   muspel:{name:'Child of Muspelheim',short:'MUSPEL FORM',required:3,
     description:'Moving through combat lays an ember wake that burns enemies.'},
@@ -32,8 +33,15 @@ export const TRANSFORMATIONS={
   ironchorus:{name:'Iron Chorus',short:'IRON CHORUS FORM',required:3,
     description:'Soulbolts gain one piercing hit and one ricochet.'},
   dawnward:{name:'Dawnward',short:'DAWNWARD FORM',required:3,
-    description:'Gain half a Spirit Heart after every combat clear. Soulbolts apply Charm.'}
+    description:'Gain half a Spirit Heart after every combat clear. Soulbolts apply Charm.'},
+  hoardwright:{name:'Hoardwright',short:'HOARDWRIGHT FORM',required:3,
+    description:'Paid relics cost two less silver. Open a chest to gain half a Golden Heart.'},
+  moonstep:{name:'Moonstep',short:'MOONSTEP FORM',required:3,
+    description:'Move 10% faster. Your Soulbolts seek foes after curving.'},
+  furnaceheart:{name:'Furnace Heart',short:'FURNACE HEART FORM',required:3,
+    description:'Soulbolts burst and carry Fire. Breaking scenery grants half a Spirit Heart.'}
 } as const;
+export const FINAL_FORMS:readonly string[]=['hoardwright','moonstep','furnaceheart'];
 export type TransformationId=keyof typeof TRANSFORMATIONS;
 export const TRANSFORMATION_IDS=Object.keys(TRANSFORMATIONS) as TransformationId[];
 export const isTransformation=(value:unknown):value is TransformationId=>
@@ -53,5 +61,11 @@ export const FORM_TAGS:Readonly<Record<string,readonly TransformationId[]>>={
   'brokkr-temper':['runic'],'bellows-nail':['runic'],'salt-buckle':['runic'],'iron-oathwheel':['runic'],
   'iron-ekke':['runic'],'iron-bees':['runic'],
   'mimirs-sight':['allseeing'],'oracle-stave':['allseeing'],'whisper-stone':['allseeing'],'fox-ferrule':['allseeing'],
-  'prism-stem':['allseeing'],'wraith-hook':['allseeing']
+  'prism-stem':['allseeing'],'wraith-hook':['allseeing'],
+  'markets-double-eye':['hoardwright'],'blind-reeve-tally':['hoardwright'],'lost-mark-of-auction':['hoardwright'],
+  'hearts-in-the-till':['hoardwright'],
+  'wound-around-a-star':['moonstep'],'suns-turned-bridle':['moonstep'],'owl-eyes-around-yew':['moonstep'],
+  'ring-of-stirring-ashes':['moonstep'],
+  'clapper-of-red-rain':['furnaceheart'],'scorched-snowshoe':['furnaceheart'],'hanged-thorn-globe':['furnaceheart'],
+  'returning-ember-seal':['furnaceheart']
 };

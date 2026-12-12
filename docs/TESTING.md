@@ -1,3 +1,8 @@
+## v0.87.0 — Three New Forms
+
+- All 608 Node tests passed. All 84,160 earlier floor graphs, earlier trials, and both generation-44 Hoards matched.
+- Chromium and WebKit used three forms together, chilled a foe with a Rime Rune, opened a real chest for Golden protection, and restored the result. Both full browser suites and two-tab offline update tests passed. The worker precached 266 modules.
+
 ## v0.86.0 — Forty Trials
 
 - All 606 Node tests passed. All 81,632 earlier floor graphs, earlier trials, and both generation-43 Hoards matched.

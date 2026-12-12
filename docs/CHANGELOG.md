@@ -1,3 +1,7 @@
+## v0.87.0 — Three New Forms
+
+- Hoardwright adds Golden protection to opened chests and reduces silver prices. Moonstep moves faster and adds seeking orbit bolts. Furnaceheart bursts and burns foes, and breaking scenery restores Spirit protection. Ten new consumables bring the total to 20.
+
 ## v0.86.0 — Forty Trials
 
 - Eight new curated trials each require an earlier victory. Trial rules include sealed bombs, active relics, or consumables. The eight trophies unlock in later relic offers after their trials are won.

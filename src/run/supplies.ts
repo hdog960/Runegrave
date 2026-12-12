@@ -1,4 +1,4 @@
-import { drawConsumable, type ConsumableId } from './consumables.js';
+import { CONSUMABLE_GENERATION, drawConsumable, type ConsumableId } from './consumables.js';
 import type { FloorRoom } from './floorGraph.js';
 
 export type Supply = 'key' | 'bomb';
@@ -73,7 +73,14 @@ export function treasureChest(kind:Parameters<typeof chamberSupplies>[0],depth:n
   if(kind==='combat'&&[3,6].includes(depth))return 'apothecary';
 }
 
-export function chestConsumable(kind:ChestKind,seed:string,chestId:string):ConsumableId|undefined {
+const LATE_CHEST_ITEMS:Readonly<Partial<Record<ChestKind,readonly ConsumableId[]>>>={
+  rune:['rime-rune','clinker-rune','bone-rune','pledge-rune'],
+  apothecary:['vermilion-brew','moss-brew','pearl-brew'],
+  saga:['rime-rune','pledge-rune','breach-scroll','tithes-scroll','still-air-scroll']
+};
+export function chestConsumable(kind:ChestKind,seed:string,chestId:string,generation=0):ConsumableId|undefined {
   const pool=CHESTS[kind].items;
-  return pool?drawConsumable(seed,chestId,pool):undefined;
+  if(!pool)return;
+  const extra=generation>=CONSUMABLE_GENERATION?LATE_CHEST_ITEMS[kind]:undefined;
+  return drawConsumable(seed,chestId,extra?[...pool,...extra]:pool);
 }

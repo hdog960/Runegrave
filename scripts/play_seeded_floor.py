@@ -34,6 +34,7 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-last-forms',action='store_true',help='Use new forms together and exercise a new rune and chest reward.')
 arguments.add_argument('--require-final-trial',choices=['anvil-quittance','weirkeeper','sealed-kindling'],help='Exercise a locked curated trial through its trophy.')
 arguments.add_argument('--require-final-enemies',action='store_true',help='Exercise the watchful counter, sweeping volley, warning cue and bounty.')
 arguments.add_argument('--require-last-relics',action='store_true',help='Verify bursting Soulbolts and the recorded difference between unwounded and wounded clears.')
@@ -1763,6 +1764,68 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_last_forms(page,base):
+    seed='unstruck-12'
+    page.goto(base+'/__last_forms_checkpoint')
+    page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const floor=createFloorGraph(seed);
+      const relics=['markets-double-eye','lost-mark-of-auction','hearts-in-the-till','wound-around-a-star',
+        'owl-eyes-around-yew','ring-of-stirring-ashes','clapper-of-red-rain','scorched-snowshoe','hanged-thorn-globe',
+        'milk-glass-pin'];
+      const run=parseRunSnapshot({attempt:seed,seed,floorNumber:1,generation:FLOOR_GENERATION,room:floor.start,
+        outcome:'running',actor:{x:130,y:116},world:{x:420,y:235},health:new MortalHearts(8).exportSave(),
+        inventory:{silver:0,heartsRestored:0,relics},supplies:{keys:0,bombs:0},
+        loadout:{consumable:{slot:'consumable',id:'rime-rune'}},
+        revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0});
+      if(!run)throw new Error('Invalid last forms checkpoint');
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed),0,run);}finally{db.close();}
+    }''',seed)
+    page.goto(f'{base}/?seed={seed}')
+    page.wait_for_function("seed=>document.querySelector('canvas').dataset.floorSeed===seed",arg=seed)
+    install_floor_tools(page,seed,None)
+    forms={'hoardwright','moonstep','furnaceheart'}
+    assert forms<=set(state(page)['transformations'])
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,rooms[state(page)['id']]['forward'])
+    for _ in range(90):
+        movement=approach_archer(page,57)
+        if not movement:break
+        step(page,move=movement,ms=45)
+    step(page,ms=17)
+    page.keyboard.press('f')
+    current=state(page)
+    assert current['loadout'].get('consumable') is None
+    assert any((enemy.get('elements') or {}).get('effects',{}).get('ice',{}).get('stacks')==2
+               for enemy in current['encounter']['enemies'])
+    fight(page)
+    chest=next(drop for drop in state(page)['drops'] if drop.get('chest')=='rune')
+    navigate(page,chest,'offer')
+    before=state(page)['protection'].get('golden',0)
+    page.locator('#use-supply-btn').click()
+    assert state(page)['protection'].get('golden',0)==before+1
+    room=state(page)['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the forms and the opened chest','''async ([seed,room])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const current=(await readRun(db,runSlot(seed))).run?.current;return current?.room===room&&
+        current.health.protection.golden===1&&current.currentDrops.some(drop=>drop.chest==='rune'&&drop.collected);}
+      finally{db.close();}
+    }''',[seed,room])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert forms<=set(state(page)['transformations'])
+    assert state(page)['protection'].get('golden',0)==1
+    print('All three forms were active together. The Rime Rune chilled a foe and Hoardwright granted Golden protection for a real chest. The earned protection and forms persisted after reload.',flush=True)
 
 
 def verify_final_trial(page,base,trial):
@@ -4002,6 +4065,11 @@ try:
             raise SystemExit(0)
         if options.fractured_hero:
             play_fractured_hero(page,base,SEED,options.fractured_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_last_forms:
+            verify_last_forms(page,base)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

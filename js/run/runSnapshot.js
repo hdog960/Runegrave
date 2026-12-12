@@ -30,7 +30,7 @@ import { createHeroSystems, SPECTRAL_STEP_PERIOD } from './heroSystems.js';
 import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { parseDiscoveries } from './codex.js';
-import { isBrew } from './consumables.js';
+import { BREWS, consumableGeneration, isBrew } from './consumables.js';
 import { RunLoadout } from './loadout.js';
 import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './economy.js';
@@ -83,7 +83,8 @@ function parseDrops(value, room, hero, generation) {
                 sample.equip(entry.equipment);
                 const equipment = sample.state.active ?? sample.state.talisman ?? sample.state.consumable;
                 if (!equipment || equipment.slot === 'talisman' && TALISMANS[equipment.id].minGeneration > generation ||
-                    equipment.slot === 'active' && (RELIC_REGISTRY.requireActive(equipment.id).minGeneration ?? 1) > generation)
+                    equipment.slot === 'active' && (RELIC_REGISTRY.requireActive(equipment.id).minGeneration ?? 1) > generation ||
+                    equipment.slot === 'consumable' && consumableGeneration(equipment.id) > generation)
                     return;
                 drops.push({ ...common, kind, equipment });
             }
@@ -192,7 +193,7 @@ export function parseRunSnapshot(value) {
         if (value.discoveries !== undefined && !discoveries)
             return;
         const knownBrews = value.knownBrews;
-        if (knownBrews !== undefined && (!Array.isArray(knownBrews) || knownBrews.length > 3 ||
+        if (knownBrews !== undefined && (!Array.isArray(knownBrews) || knownBrews.length > BREWS.length ||
             new Set(knownBrews).size !== knownBrews.length || knownBrews.some(brew => !isBrew(brew))))
             return;
         const generation = value.generation ?? 1;
@@ -359,6 +360,10 @@ export function parseRunSnapshot(value) {
         if (loadout.state.talisman && TALISMANS[loadout.state.talisman.id].minGeneration > generation)
             return;
         if (loadout.state.active && (RELIC_REGISTRY.requireActive(loadout.state.active.id).minGeneration ?? 1) > generation)
+            return;
+        if (loadout.state.consumable && consumableGeneration(loadout.state.consumable.id) > generation)
+            return;
+        if (knownBrews?.some(brew => consumableGeneration(brew) > generation))
             return;
         if (!Array.isArray(value.revealed) || value.revealed.length > Object.keys(floor.rooms).length || new Set(value.revealed).size !== value.revealed.length ||
             value.revealed.some(id => typeof id !== 'string' || !requiresReveal(floor.rooms[id])))

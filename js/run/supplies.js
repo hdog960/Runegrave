@@ -1,4 +1,4 @@
-import { drawConsumable } from './consumables.js';
+import { CONSUMABLE_GENERATION, drawConsumable } from './consumables.js';
 export const SUPPLY_CAPACITY = 99;
 export class RunSupplies {
     quantities = { key: 0, bomb: 0 };
@@ -65,7 +65,15 @@ export function treasureChest(kind, depth) {
     if (kind === 'combat' && [3, 6].includes(depth))
         return 'apothecary';
 }
-export function chestConsumable(kind, seed, chestId) {
+const LATE_CHEST_ITEMS = {
+    rune: ['rime-rune', 'clinker-rune', 'bone-rune', 'pledge-rune'],
+    apothecary: ['vermilion-brew', 'moss-brew', 'pearl-brew'],
+    saga: ['rime-rune', 'pledge-rune', 'breach-scroll', 'tithes-scroll', 'still-air-scroll']
+};
+export function chestConsumable(kind, seed, chestId, generation = 0) {
     const pool = CHESTS[kind].items;
-    return pool ? drawConsumable(seed, chestId, pool) : undefined;
+    if (!pool)
+        return;
+    const extra = generation >= CONSUMABLE_GENERATION ? LATE_CHEST_ITEMS[kind] : undefined;
+    return drawConsumable(seed, chestId, extra ? [...pool, ...extra] : pool);
 }

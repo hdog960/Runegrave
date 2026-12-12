@@ -122,6 +122,21 @@ export function paintTransformation(g:CanvasRenderingContext2D,at:Vec2,forms:rea
     g.strokeStyle='#f7d391';g.lineWidth=1.5;g.beginPath();g.arc(0,-10,16,Math.PI*1.12,Math.PI*1.88);g.stroke();
     g.fillStyle='#ffedab';g.fillRect(-2,-29,4,4);
   }
+  if(forms.includes('hoardwright')){
+    g.strokeStyle='#d6be82';g.lineWidth=2;
+    g.strokeRect(-15,-7,9,6);g.strokeRect(6,-7,9,6);
+    g.fillStyle='#f0cf91';g.fillRect(-11,-5,2,2);g.fillRect(10,-5,2,2);
+  }
+  if(forms.includes('moonstep')){
+    g.strokeStyle='#c4d0ef';g.lineWidth=1.4;g.beginPath();
+    g.arc(0,-18,12,Math.PI*.95,Math.PI*1.75);g.stroke();
+    g.beginPath();g.arc(0,7,16,Math.PI*.05,Math.PI*.85);g.stroke();
+  }
+  if(forms.includes('furnaceheart')){
+    g.fillStyle='#854847';g.fillRect(-8,1,16,7);
+    g.strokeStyle='#e8a273';g.lineWidth=1.4;g.beginPath();g.moveTo(-6,3);g.lineTo(-2,6);
+    g.lineTo(2,2);g.lineTo(6,4);g.stroke();
+  }
   if(forms.includes('threadbearer')){
     g.strokeStyle='#e4c1c1';g.lineWidth=1.4;
     g.beginPath();g.moveTo(-14,-13);g.bezierCurveTo(22,-14,-20,12,16,12);

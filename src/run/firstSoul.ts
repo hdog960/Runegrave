@@ -62,10 +62,13 @@ export class FirstSoulInventory {
   private silver=0;
   private reflection:RelicId|undefined;
   private healed=0;
+  private generation=Infinity;
   constructor(private readonly registry:RelicRegistry=RELIC_REGISTRY,private readonly baseProfile?:CombatProfile,
     private readonly capacity=registry.items.length){
     if(!Number.isSafeInteger(capacity)||capacity<0||capacity>registry.items.length)throw new RangeError('Invalid relic capacity');
   }
+
+  setGeneration(generation:number):void {this.generation=generation;}
 
   get state():RuneResource{return {silver:this.silver,heartsRestored:this.healed,relics:[...this.owned],...(this.reflection?{reflection:this.reflection}:{})};}
   has(id:RelicId){return this.owned.has(id);}
@@ -144,6 +147,9 @@ export class FirstSoulInventory {
   }
   rewardEvent(event:Exclude<RewardEvent,'acquire'|'room-clear'>,health:MortalHearts):void {
     const hooks=this.relics.flatMap(relic=>relic.hooks).filter((hook):hook is Extract<RelicHook,{event:RewardEvent}>=>hook.event===event);
+    const forms=this.transformations();
+    if(event==='chest-open'&&forms.includes('hoardwright'))hooks.push({event,effect:'golden',amount:1});
+    if(event==='prop-break'&&forms.includes('furnaceheart'))hooks.push({event,effect:'spirit',amount:1});
     const reward=applyRelicRewards([...hooks,...this.synergyRewards(event)],health);
     this.healed+=reward.healed;
     this.silver+=reward.silver;
@@ -170,6 +176,7 @@ export class FirstSoulInventory {
     if(forms.includes('ferryman'))elements.push({element:'spectral',stacks:1});
     if(forms.includes('stormstride'))elements.push({element:'lightning',stacks:1});
     if(forms.includes('dawnward'))elements.push({element:'charm',stacks:1});
+    if(forms.includes('furnaceheart'))elements.push({element:'fire',stacks:1});
     return elements;
   }
   projectileRules(extra:readonly ProjectileModifier[]=[]){
@@ -177,12 +184,15 @@ export class FirstSoulInventory {
     const forms=this.transformations();
     if(forms.includes('allseeing'))runes.push({kind:'homing',amount:1});
     if(forms.includes('ironchorus'))runes.push({kind:'pierce',amount:1},{kind:'bounce',amount:1});
+    if(forms.includes('moonstep'))runes.push({kind:'orbit',amount:1},{kind:'homing',amount:1});
+    if(forms.includes('furnaceheart'))runes.push({kind:'burst',amount:1});
     return compileProjectileRules(runes);
   }
   synergies(){return activeRelicSynergies(this.owned);}
-  transformations(){return activeTransformations(this.relics);}
+  transformations(){return activeTransformations(this.relics,this.generation);}
   economy(effect:'fortune'|'discount'):number {
-    return Math.min(8,this.relics.reduce((total,relic)=>total+(relic.economy?.[effect]??0),0));
+    const formDiscount=effect==='discount'&&this.transformations().includes('hoardwright')?2:0;
+    return Math.min(8,this.relics.reduce((total,relic)=>total+(relic.economy?.[effect]??0),formDiscount));
   }
   familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}
   restore({silver,heartsRestored,relics,reflection}:RuneResource):void {

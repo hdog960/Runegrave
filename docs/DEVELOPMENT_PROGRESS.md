@@ -152,6 +152,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.84 Guardian roster | Locally verified on the route branch | 100 encounters. Real browser clears verified Cedar Hinge and the White River Jarl. All 602 tests passed. |
 | v0.85 Room library | Locally verified on the route branch | 26 new layouts, two mechanically distinct rare rooms and 6,514 verified combinations. All 604 tests passed. |
 | v0.86 Forty trials | Locally verified on the route branch | 40 curated trials and two Hoards. Both browsers opened and cleared different new trials. All 606 tests passed. |
+| v0.87 Forms and consumables | Locally verified on the route branch | 20 transformations and 20 consumables. Both browsers used the three final forms together and saved their rewards. All 608 tests passed. |
 
 ## Open qualification
 
@@ -163,7 +164,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next technical milestone is v0.87, the final transformations and consumables. Gate C owner review of the mature visuals and controls is open. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next technical milestone is v0.88, the First Thread conclusion and seventh ending. Gate C owner review of the mature visuals and controls is open. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

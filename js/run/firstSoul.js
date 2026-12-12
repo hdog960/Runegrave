@@ -55,6 +55,7 @@ export class FirstSoulInventory {
     silver = 0;
     reflection;
     healed = 0;
+    generation = Infinity;
     constructor(registry = RELIC_REGISTRY, baseProfile, capacity = registry.items.length) {
         this.registry = registry;
         this.baseProfile = baseProfile;
@@ -62,6 +63,7 @@ export class FirstSoulInventory {
         if (!Number.isSafeInteger(capacity) || capacity < 0 || capacity > registry.items.length)
             throw new RangeError('Invalid relic capacity');
     }
+    setGeneration(generation) { this.generation = generation; }
     get state() { return { silver: this.silver, heartsRestored: this.healed, relics: [...this.owned], ...(this.reflection ? { reflection: this.reflection } : {}) }; }
     has(id) { return this.owned.has(id); }
     countsAgainstCapacity(id) {
@@ -150,6 +152,11 @@ export class FirstSoulInventory {
     }
     rewardEvent(event, health) {
         const hooks = this.relics.flatMap(relic => relic.hooks).filter((hook) => hook.event === event);
+        const forms = this.transformations();
+        if (event === 'chest-open' && forms.includes('hoardwright'))
+            hooks.push({ event, effect: 'golden', amount: 1 });
+        if (event === 'prop-break' && forms.includes('furnaceheart'))
+            hooks.push({ event, effect: 'spirit', amount: 1 });
         const reward = applyRelicRewards([...hooks, ...this.synergyRewards(event)], health);
         this.healed += reward.healed;
         this.silver += reward.silver;
@@ -185,6 +192,8 @@ export class FirstSoulInventory {
             elements.push({ element: 'lightning', stacks: 1 });
         if (forms.includes('dawnward'))
             elements.push({ element: 'charm', stacks: 1 });
+        if (forms.includes('furnaceheart'))
+            elements.push({ element: 'fire', stacks: 1 });
         return elements;
     }
     projectileRules(extra = []) {
@@ -194,12 +203,17 @@ export class FirstSoulInventory {
             runes.push({ kind: 'homing', amount: 1 });
         if (forms.includes('ironchorus'))
             runes.push({ kind: 'pierce', amount: 1 }, { kind: 'bounce', amount: 1 });
+        if (forms.includes('moonstep'))
+            runes.push({ kind: 'orbit', amount: 1 }, { kind: 'homing', amount: 1 });
+        if (forms.includes('furnaceheart'))
+            runes.push({ kind: 'burst', amount: 1 });
         return compileProjectileRules(runes);
     }
     synergies() { return activeRelicSynergies(this.owned); }
-    transformations() { return activeTransformations(this.relics); }
+    transformations() { return activeTransformations(this.relics, this.generation); }
     economy(effect) {
-        return Math.min(8, this.relics.reduce((total, relic) => total + (relic.economy?.[effect] ?? 0), 0));
+        const formDiscount = effect === 'discount' && this.transformations().includes('hoardwright') ? 2 : 0;
+        return Math.min(8, this.relics.reduce((total, relic) => total + (relic.economy?.[effect] ?? 0), formDiscount));
     }
     familiars() { return this.relics.flatMap(relic => relic.familiar ? [relic.familiar] : []); }
     restore({ silver, heartsRestored, relics, reflection }) {

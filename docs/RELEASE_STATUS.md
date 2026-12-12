@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.87.0 — Three New Forms
+
+The three final transformations and the consumable catalog are locally verified. The First Thread conclusion is next. Owner review and physical device checks remain open.
+
 ## v0.86.0 — Forty Trials
 
 The curated challenge catalog is locally verified through the trial rules, locks, and award records. The next milestone delivers the final transformations and consumable effects. Owner review and physical device checks remain open.

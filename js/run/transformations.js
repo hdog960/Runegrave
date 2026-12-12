@@ -1,4 +1,4 @@
-import { TRANSFORMATION_IDS, TRANSFORMATIONS } from '../content/transformations.js';
+import { FINAL_FORMS, FINAL_FORM_GENERATION, TRANSFORMATION_IDS, TRANSFORMATIONS } from '../content/transformations.js';
 export function countTransformations(items) {
     const counted = new Set(), counts = Object.fromEntries(TRANSFORMATION_IDS.map(id => [id, 0]));
     for (const item of items) {
@@ -10,9 +10,10 @@ export function countTransformations(items) {
     }
     return counts;
 }
-export function activeTransformations(items) {
+export function activeTransformations(items, generation = Infinity) {
     const counts = countTransformations(items);
-    return TRANSFORMATION_IDS.filter(id => counts[id] >= TRANSFORMATIONS[id].required);
+    return TRANSFORMATION_IDS.filter(id => counts[id] >= TRANSFORMATIONS[id].required &&
+        (generation >= FINAL_FORM_GENERATION || !FINAL_FORMS.includes(id)));
 }
 const flightWorlds = new WeakMap();
 export function airborneWorld(world) {

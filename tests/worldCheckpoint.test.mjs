@@ -30,7 +30,7 @@ test('world content counts include the Lower Ferry and arena foes appear in play
   assert.equal(Object.keys(CHARACTER_CATALOG).filter(id=>!id.startsWith('fractured-')).length,17);
   assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,250);
   assert.equal(BOSS_IDS.length,100);
-  assert.equal(TRANSFORMATION_IDS.length,17);
+  assert.equal(TRANSFORMATION_IDS.length,20);
   assert.equal(CHALLENGE_IDS.length,40);
   const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);
   assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,9);

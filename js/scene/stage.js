@@ -187,6 +187,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let chartSignature = '';
     let hero = createHeroSystems(character, !!seeds, challenge?.hearts);
     let { definition: archetype, health, tactics, inventory } = hero;
+    inventory.setGeneration(generation);
     let dead = false, complete = false, restarts = 0;
     let mode = 'practice';
     let forms = [];
@@ -2284,7 +2285,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const rewards = contents.contents.map((reward, index) => ({
             ...reward, id: `${chest.id}:${index}`, x: chest.x + (index - 1) * 24, y: chest.y, collected: false
         }));
-        const item = chestConsumable(kind, floor.seed, `${floor.number}:${chest.id}`);
+        const item = chestConsumable(kind, floor.seed, `${floor.number}:${chest.id}`, generation);
         if (item)
             rewards.push({ id: `${chest.id}:gear`, kind: 'gear', equipment: { slot: 'consumable', id: item },
                 amount: 1, x: chest.x, y: chest.y + 18, collected: false });
@@ -2357,13 +2358,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             case 'silver':
                 inventory.collectSilver(item.amount);
                 break;
-            case 'spirit':
-                if (!health.grantProtection('spirit', item.amount))
-                    return reject('SPIRIT PROTECTION FULL');
+            case 'spirit': {
+                const heart = 'heart' in item ? item.heart : 'spirit';
+                if (!health.grantProtection(heart, item.amount))
+                    return reject(`${heart.toUpperCase()} PROTECTION FULL`);
                 break;
+            }
             case 'blast': {
                 const radius = 76;
-                if (!encounter?.shockwave(actor, radius, item.amount))
+                const infusion = 'infusion' in item ? [item.infusion] : [];
+                if (!encounter?.shockwave(actor, radius, item.amount, infusion))
                     return reject('NO ENEMY IN RANGE');
                 magicPulse = { origin: { ...actor }, remaining: .24, radius, color: item.color };
                 break;
@@ -2381,8 +2385,24 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     supplies.collect('key', 1);
                     supplies.collect('bomb', 1);
                 }
-                if (brew.effect === 'poison' && health.hurt(1, 'nettle-venom') === 'hurt')
-                    tactics.wounded();
+                if (brew.effect === 'poison') {
+                    const lost = health.hurt(1, 'nettle-venom');
+                    if (lost === 'hurt' || lost === 'dead') {
+                        tactics.wounded();
+                        if (isBattleRoom(floorRoom) && !roomRewardPlaced)
+                            chamberWounded = true;
+                    }
+                }
+                if (brew.effect === 'golden')
+                    health.grantProtection('golden', 2);
+                if (brew.effect === 'pay') {
+                    inventory.awardSilver(4);
+                    supplies.collect('key', 1);
+                }
+                if (brew.effect === 'rime') {
+                    encounter?.shockwave(actor, 85, 2, [{ element: 'ice', stacks: 2 }]);
+                    magicPulse = { origin: { ...actor }, remaining: .24, radius: 85, color: '#bce8ee' };
+                }
                 text = `${brew.name.toUpperCase()} · ${brew.description.toUpperCase()}`;
                 break;
             }
@@ -2411,6 +2431,24 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     return reject('HEALTH AND ACTIVE CHARGE ALREADY FULL');
                 break;
             }
+            case 'breach':
+                if (!chamberProp || !bombChamberProp(world, chamberProp, actor))
+                    return reject('NO BREAKABLE SCENERY WITHIN REACH');
+                rewardProp(chamberProp);
+                break;
+            case 'charge-tithe':
+                if (!loadout.spendCharge())
+                    return reject('REQUIRES A READY ACTIVE RELIC');
+                inventory.awardSilver(item.amount);
+                health.grantProtection('golden', 1);
+                break;
+            case 'clear-air':
+                if (frost === 0 && rooted === 0 && heat === 0)
+                    return reject('NO FROST, ROOTS OR HEAT TO CLEAR');
+                frost = 0;
+                rooted = 0;
+                heat = 0;
+                break;
         }
         loadout.clearConsumable();
         updateText(pickupInfo, text);
@@ -2495,7 +2533,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         rooted = Math.max(0, rooted - dt);
         if (character === 'fractured-asta' && runeSpells.step(dt))
             bindCombatRunes();
-        const formSpeed = (forms.includes('stormstride') ? 1.14 : 1) * (mask?.stride ?? 1) * (duskAwake() ? 1.13 : 1);
+        const formSpeed = (forms.includes('moonstep') ? 1.10 : 1) * (forms.includes('stormstride') ? 1.14 : 1) * (mask?.stride ?? 1) * (duskAwake() ? 1.13 : 1);
         const speed = archetype.speed * formSpeed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted) * (hammer.braced ? .68 : 1);
         const previousKills = encounter?.snapshot.kills ?? 0;
         const tide = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current : ZERO;
@@ -2879,6 +2917,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         hero.movement.restorePulse(snapshot.spectralStep);
         salvage.restore(snapshot.salvageScrap);
         ({ definition: archetype, health, tactics, inventory } = hero);
+        inventory.setGeneration(generation);
         runeSpells.restore(snapshot.runeSpells);
         pack.restore(snapshot.wolfPack);
         covenant.restore(snapshot.ironCovenant);
@@ -3091,6 +3130,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             hammerFlash = undefined;
             mask = undefined;
             generation = FLOOR_GENERATION;
+            inventory.setGeneration(generation);
             grantStartingKit();
             donated = 0;
             hoardDelay = 0;
