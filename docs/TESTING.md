@@ -2,6 +2,7 @@
 
 - All 470 Node tests passed. The route notice checks the saved attempt and all gate requirements. Tests cover a missing record, a different attempt, an older campaign generation, and a gate on a parent route.
 - Chromium and WebKit 26.5 kept the Frost Pass notice hidden during an interrupted Niflheim save. The notice appeared after storage recovered and after reloading the completed run. Returning to the original Eira campaign showed its Frost Crossing hint open.
+- At 600 × 320 in touch contexts, both engines checked that restart, save status, Return to Campaign, and Export Backup were reachable on the Niflheim clear and defeat screens. Both downloaded the correct terminal run after an interrupted save and returned to the original seed and hero. The clear screen also kept the Frost Pass notice reachable alongside the backup controls after recovery.
 - The approved update from v0.40.21 preserved two active runs through an offline restart in both browsers.
 - Chromium completed Frost Crossing through Helheim. Chromium and WebKit passed controls, backup and save recovery, side-descent returns, and First Soul comparison.
 

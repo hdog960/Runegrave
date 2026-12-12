@@ -276,6 +276,22 @@ def check_victory_write_recovery(browser, base):
         context.close()
 
 
+def check_terminal_layout(page, overlay, selectors):
+    panel = page.locator(f'{overlay} .death-stone')
+    panel.wait_for(state='visible')
+    for selector in selectors:
+        element = panel.locator(selector)
+        element.scroll_into_view_if_needed()
+        assert element.evaluate('''element => {
+          const panel=element.closest('.death-stone');
+          const bounds=panel.getBoundingClientRect();
+          const rect=element.getBoundingClientRect();
+          const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+          return rect.top>=bounds.top-1&&rect.bottom<=bounds.bottom+1&&
+            rect.left>=bounds.left-1&&rect.right<=bounds.right+1&&element.contains(hit);
+        }'''), f'{selector} is clipped or covered at {page.viewport_size}'
+
+
 def check_campaign_return(browser, base, mode, course, fallen=False):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -330,41 +346,61 @@ def check_campaign_return(browser, base, mode, course, fallen=False):
         page.locator('#character-choices [data-choose-character="wayfarer"]').click()
         check_floor(page,checkpoint['seed'],checkpoint['room'])
         assert page.locator('canvas').get_attribute('data-character')=='wayfarer'
-        if mode=='realm' and not fallen:
-            page.evaluate('''()=>{
-              window.blockRealmVictory=true;
+        if mode=='realm':
+            page.evaluate('''fallen=>{
+              window.blockSideOutcome=true;
               const put=IDBObjectStore.prototype.put;
               IDBObjectStore.prototype.put=function(...args){
                 const request=put.apply(this,args);
-                if(window.blockRealmVictory&&this.name==='profiles'&&args[0].realmVictories?.niflheim==='return-audit')this.transaction.abort();
+                if(window.blockSideOutcome&&this.name==='profiles'){
+                  const profile=args[0];
+                  const terminalWrite=fallen
+                    ?profile.codex?.history?.some(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead')
+                    :profile.realmVictories?.niflheim==='return-audit';
+                  if(terminalWrite)this.transaction.abort();
+                }
                 return request;
               };
-            }''')
+            }''',arg=fallen)
         if fallen:
             if not page.locator('#death-overlay').is_visible():
                 page.keyboard.press('b')
             page.locator('#death-overlay').wait_for(state='visible')
         else:
             walk_to_exit(page,checkpoint['room'])
-        return_link=page.locator('#return-after-defeat' if fallen else '#return-to-campaign')
+        overlay='#death-overlay' if fallen else '#trial-clear-overlay'
+        restart_selector='#restart-btn' if fallen else '#trial-new-run-btn'
+        return_selector='#return-after-defeat' if fallen else '#return-to-campaign'
+        return_link=page.locator(return_selector)
         assert return_link.get_attribute('href')=='?seed=first-descent&character=eira'
-        if mode=='realm' and not fallen:
-            return_link.click()
-            page.locator('#campaign-return-save-status').wait_for(state='visible')
+        if mode=='realm':
+            status_selector='#defeat-return-save-status' if fallen else '#campaign-return-save-status'
+            export_selector='#export-defeat-backup' if fallen else '#export-clear-backup'
+            page.locator(overlay).wait_for(state='visible')
+            page.set_viewport_size({'width':600,'height':320})
+            check_terminal_layout(page,overlay,[restart_selector,return_selector])
+            return_link.tap()
+            page.locator(status_selector).wait_for(state='visible')
+            check_terminal_layout(page,overlay,[restart_selector,return_selector,status_selector,export_selector])
             notice=page.locator('#clear-route-unlocks')
             assert not notice.is_visible()
             assert 'realm=niflheim' in page.url
             with page.expect_download() as event:
-                page.locator('#export-clear-backup').click()
+                page.locator(export_selector).tap()
             exported=json.loads(Path(event.value.path()).read_bytes())
-            assert exported['run']['outcome']=='complete' and exported['run']['realm']=='niflheim'
-            page.evaluate('window.blockRealmVictory=false')
-            notice.wait_for(state='visible')
-            assert notice.text_content()=='Frost Crossing unlocked. Look for FROST PASS after the Rootvault guardian.'
-            page.reload()
-            notice.wait_for(state='visible')
-            assert 'FROST PASS' in notice.text_content()
-        return_link.click()
+            assert exported['run']['outcome']==('dead' if fallen else 'complete')
+            assert exported['run']['realm']=='niflheim'
+            page.evaluate('window.blockSideOutcome=false')
+            if not fallen:
+                notice.wait_for(state='visible')
+                assert notice.text_content()=='Frost Crossing unlocked. Look for FROST PASS after the Rootvault guardian.'
+                check_terminal_layout(page,overlay,['#clear-route-unlocks',restart_selector,return_selector,status_selector,export_selector])
+                page.reload()
+                notice.wait_for(state='visible')
+                assert 'FROST PASS' in notice.text_content()
+                check_terminal_layout(page,overlay,['#clear-route-unlocks',restart_selector,return_selector])
+            print(f'{engine}: verified the Niflheim {"defeat" if fallen else "clear"} dialog and backup at 600 × 320.',flush=True)
+        return_link.tap()
         check_floor(page,room='1,0')
         assert page.locator('canvas').get_attribute('data-character')=='eira'
         if mode=='realm' and not fallen:
