@@ -62,10 +62,14 @@ export class FirstSoulInventory {
   private silver=0;
   private reflection:RelicId|undefined;
   private healed=0;
-  constructor(private readonly registry:RelicRegistry=RELIC_REGISTRY,private readonly baseProfile?:CombatProfile){}
+  constructor(private readonly registry:RelicRegistry=RELIC_REGISTRY,private readonly baseProfile?:CombatProfile,
+    private readonly capacity=registry.items.length){
+    if(!Number.isSafeInteger(capacity)||capacity<0||capacity>registry.items.length)throw new RangeError('Invalid relic capacity');
+  }
 
   get state():RuneResource{return {silver:this.silver,heartsRestored:this.healed,relics:[...this.owned],...(this.reflection?{reflection:this.reflection}:{})};}
   has(id:RelicId){return this.owned.has(id);}
+  get hasRelicSpace():boolean{return this.owned.size<this.capacity;}
   private get relics(){
     const items=[...this.owned].map(id=>this.registry.require(id));
     if(this.reflection)items.push(this.registry.require(this.reflection));
@@ -86,7 +90,7 @@ export class FirstSoulInventory {
   }
   acquire(id:RelicId,health:MortalHearts):boolean{
     const item=this.registry.require(id);
-    if(this.owned.has(id))return false;
+    if(this.owned.has(id)||!this.hasRelicSpace)return false;
     this.owned.add(id);
     const reward=applyRelicRewards(item.hooks.filter(hook=>hook.event==='acquire'),health);
     this.healed+=reward.healed;
@@ -136,7 +140,7 @@ export class FirstSoulInventory {
   familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}
   restore({silver,heartsRestored,relics,reflection}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||
-      !Array.isArray(relics)||relics.length>this.registry.items.length||new Set(relics).size!==relics.length||
+      !Array.isArray(relics)||relics.length>this.capacity||new Set(relics).size!==relics.length||
       relics.some(id=>!this.registry.get(id))||reflection!==undefined&&(!relics.includes(reflection)||
         !isSimpleRelic(this.registry.require(reflection))))throw new RangeError('Invalid saved inventory');
     this.owned.clear();

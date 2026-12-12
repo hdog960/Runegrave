@@ -1,3 +1,9 @@
+## v0.60.0 — Fractured Character Systems
+
+- Character starts and restores now use the same inventory, health, movement and combat setup.
+- Character rules can cap relics, limit healing to rituals, time a shot release, switch between two collision-safe bodies and vary a one-use revival.
+- The standard kits keep their mechanics and First Soul uses its Vargr rules.
+
 ## v0.59.0 — Standard Roster Checkpoint
 
 - The nine realms and the Serpent route gain 12 enemy identities, seven guardians, 20 chamber layouts and 30 relics with distinct effects.

@@ -16,7 +16,7 @@ const fresh=()=>({focus:0,guardCooldown:0,counter:false,rage:0,rageTime:0,mirror
 
 export class CharacterTactics {
   private state=fresh();
-  constructor(private readonly ability?:CharacterAbility){}
+  constructor(private readonly ability?:CharacterAbility,private readonly revivalUnits=ability==='revenant'?2:0){}
 
   step(dt:number,moving:boolean):void {
     if(this.ability==='focus')this.state.focus=moving?0:Math.min(FOCUS_SECONDS,this.state.focus+dt);
@@ -75,7 +75,7 @@ export class CharacterTactics {
   }
   awakenStorm():void {if(this.ability==='stormcall')this.state.stormShots=STORM_SHOTS;}
   revive(health:MortalHearts):boolean {
-    if(this.ability!=='revenant'||this.state.revivalUsed||!health.revive(2))return false;
+    if(!this.revivalUnits||this.state.revivalUsed||!health.revive(this.revivalUnits))return false;
     this.state.revivalUsed=true;
     return true;
   }

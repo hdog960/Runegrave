@@ -30,7 +30,9 @@ test('v0.07 training stage and PWA retain independent scene and controller modul
   const stage=readFileSync(dist('js/scene/stage.js'),'utf8');
   assert.match(stage,/paintSanctuary/);
   assert.match(stage,/drawWayfarer/);
-  assert.match(stage,/stageMetrics/);assert.match(stage,/moveCircle/);
+  assert.match(stage,/stageMetrics/);
+  assert.match(stage,/hero\.movement\.step/);
+  assert.match(readFileSync(dist('js/run/heroSystems.js'),'utf8'),/moveCircle/);
   const sw=readFileSync(dist('sw.js'),'utf8');
   assert.match(sw,CACHE_TAG_PATTERN);
   assert.match(sw,/js\/scene\/sanctuaryArt\.js/);

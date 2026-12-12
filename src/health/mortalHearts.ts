@@ -17,6 +17,8 @@ export type HeartSave=Readonly<{mortal:HeartState;protection:ProtectionState}>;
 export function validateHalfHearts(value:number):void {
   if (!Number.isSafeInteger(value)||value<1||value>100) throw new RangeError('Health changes must be 1–100 positive half-hearts');
 }
+export type MortalRecovery='ordinary'|'ritual-only';
+
 export class MortalHearts {
   maxUnits:number;
   private readonly initialMaxUnits:number;
@@ -28,7 +30,7 @@ export class MortalHearts {
   private healed=0;
   private source:string|null=null;
   private readonly shield=new HeartProtection();
-  constructor(containers=STARTING_MORTAL_CONTAINERS){
+  constructor(containers=STARTING_MORTAL_CONTAINERS,private readonly recovery:MortalRecovery='ordinary'){
     if(!Number.isSafeInteger(containers)||containers<1||containers>12)throw new RangeError('Invalid mortal-heart capacity');
     this.maxUnits=containers*HALF_HEARTS_PER_CONTAINER;
     this.initialMaxUnits=this.maxUnits;
@@ -68,9 +70,9 @@ export class MortalHearts {
     this.grace=DAMAGE_GRACE_SECONDS;
     return true;
   }
-  heal(halfHearts:number):number {
+  heal(halfHearts:number,source:'ordinary'|'ritual'='ordinary'):number {
     validateHalfHearts(halfHearts);
-    if(this.dead)return 0; // a normal healing pickup is never a revival
+    if(this.dead||this.recovery==='ritual-only'&&source!=='ritual')return 0; // a normal healing pickup is never a revival
     const mortalHealed=Math.min(this.maxUnits-this.units,halfHearts);
     this.units+=mortalHealed;
     const restored=mortalHealed+this.shield.heal(halfHearts-mortalHealed);
@@ -79,7 +81,7 @@ export class MortalHearts {
   }
   get protection(){return this.shield.state;}
   get totalUnits():number {return this.units+this.shield.totalUnits;}
-  get canHeal():boolean {return !this.dead&&(this.units<this.maxUnits||this.shield.canHeal);}
+  get canHeal():boolean {return this.recovery==='ordinary'&&!this.dead&&(this.units<this.maxUnits||this.shield.canHeal);}
   canGrantProtection(kind:ProtectionKind):boolean{return !this.dead&&this.shield.canGrant(kind);}
   grantProtection(kind:ProtectionKind,units:number):number {
     validateHalfHearts(units);
@@ -87,7 +89,7 @@ export class MortalHearts {
   }
   healWithOverflow(halfHearts:number):Readonly<{healed:number;converted:number}> {
     const healed=this.heal(halfHearts);
-    const leftover=halfHearts-healed;
+    const leftover=this.recovery==='ordinary'?halfHearts-healed:0;
     return {healed,converted:leftover?this.grantProtection('spirit',leftover):0};
   }
   takeCurseRetaliation():number {return this.shield.takeRetaliation();}

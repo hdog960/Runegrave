@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.60.0 — Fractured Character Systems
+
+The game now has a shared rules framework for the Fractured roster. It controls relic capacity, ritual healing, precise releases, body switching and revival. The first playable Fractured counterparts arrive in v0.61.
+
 ## v0.59.0 — Standard Roster Checkpoint
 
 New descents can meet guardians across the six side realms and the Lintel Wight in Rootvault. The standard roster has 17 heroes. There are 400 relics, 20 challenges, 11 transformations and four story endings. Players can switch to First Soul from Pause.

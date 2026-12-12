@@ -9,9 +9,11 @@ const fresh = () => ({ focus: 0, guardCooldown: 0, counter: false, rage: 0, rage
     boneClears: 0, dusk: false, revivalUsed: false, stormShots: 0 });
 export class CharacterTactics {
     ability;
+    revivalUnits;
     state = fresh();
-    constructor(ability) {
+    constructor(ability, revivalUnits = ability === 'revenant' ? 2 : 0) {
         this.ability = ability;
+        this.revivalUnits = revivalUnits;
     }
     step(dt, moving) {
         if (this.ability === 'focus')
@@ -96,7 +98,7 @@ export class CharacterTactics {
     awakenStorm() { if (this.ability === 'stormcall')
         this.state.stormShots = STORM_SHOTS; }
     revive(health) {
-        if (this.ability !== 'revenant' || this.state.revivalUsed || !health.revive(2))
+        if (!this.revivalUnits || this.state.revivalUsed || !health.revive(this.revivalUnits))
             return false;
         this.state.revivalUsed = true;
         return true;

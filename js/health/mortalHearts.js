@@ -12,6 +12,7 @@ export function validateHalfHearts(value) {
         throw new RangeError('Health changes must be 1–100 positive half-hearts');
 }
 export class MortalHearts {
+    recovery;
     maxUnits;
     initialMaxUnits;
     units;
@@ -22,7 +23,8 @@ export class MortalHearts {
     healed = 0;
     source = null;
     shield = new HeartProtection();
-    constructor(containers = STARTING_MORTAL_CONTAINERS) {
+    constructor(containers = STARTING_MORTAL_CONTAINERS, recovery = 'ordinary') {
+        this.recovery = recovery;
         if (!Number.isSafeInteger(containers) || containers < 1 || containers > 12)
             throw new RangeError('Invalid mortal-heart capacity');
         this.maxUnits = containers * HALF_HEARTS_PER_CONTAINER;
@@ -77,9 +79,9 @@ export class MortalHearts {
         this.grace = DAMAGE_GRACE_SECONDS;
         return true;
     }
-    heal(halfHearts) {
+    heal(halfHearts, source = 'ordinary') {
         validateHalfHearts(halfHearts);
-        if (this.dead)
+        if (this.dead || this.recovery === 'ritual-only' && source !== 'ritual')
             return 0; // a normal healing pickup is never a revival
         const mortalHealed = Math.min(this.maxUnits - this.units, halfHearts);
         this.units += mortalHealed;
@@ -89,7 +91,7 @@ export class MortalHearts {
     }
     get protection() { return this.shield.state; }
     get totalUnits() { return this.units + this.shield.totalUnits; }
-    get canHeal() { return !this.dead && (this.units < this.maxUnits || this.shield.canHeal); }
+    get canHeal() { return this.recovery === 'ordinary' && !this.dead && (this.units < this.maxUnits || this.shield.canHeal); }
     canGrantProtection(kind) { return !this.dead && this.shield.canGrant(kind); }
     grantProtection(kind, units) {
         validateHalfHearts(units);
@@ -97,7 +99,7 @@ export class MortalHearts {
     }
     healWithOverflow(halfHearts) {
         const healed = this.heal(halfHearts);
-        const leftover = halfHearts - healed;
+        const leftover = this.recovery === 'ordinary' ? halfHearts - healed : 0;
         return { healed, converted: leftover ? this.grantProtection('spirit', leftover) : 0 };
     }
     takeCurseRetaliation() { return this.shield.takeRetaliation(); }

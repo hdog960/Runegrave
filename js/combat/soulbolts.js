@@ -35,7 +35,6 @@ export function makeTrainingTargets(world, hero) {
         return { id: def.id, kind: def.kind, x: found.x, y: found.y, radius: def.radius, hp: def.hp, maxHp: def.hp, alive: true, respawn: 0, flash: 0 };
     });
 }
-/** Fixed-capacity object pool: projectile slots are reused instead of allocated per shot. */
 export class SoulboltCombat {
     world;
     bolts = Array.from({ length: MAX_BOLTS }, () => ({ id: 0, active: false, x: 0, y: 0, dx: 0, dy: 0, travel: 0, damage: 0 }));
@@ -46,6 +45,7 @@ export class SoulboltCombat {
     infusions;
     rules;
     charge = 0;
+    releaseWindow;
     cooldown = 0;
     shots = 0;
     hits = 0;
@@ -71,6 +71,13 @@ export class SoulboltCombat {
         if (rules?.charge !== this.rules?.charge)
             this.charge = 0;
         this.rules = rules;
+    }
+    setReleaseWindow(window) {
+        if (window && (![window.opens, window.closes, window.multiplier].every(Number.isFinite) ||
+            window.opens <= 0 || window.closes <= window.opens || window.closes > 3 || window.multiplier <= 0 || window.multiplier > 4))
+            throw new RangeError('Invalid charge release window');
+        this.releaseWindow = window && { ...window };
+        this.charge = 0;
     }
     get charging() { return this.charge; }
     /** External hostile hit adapter. Damage still originates in this pooled Soulbolt pipeline. */
@@ -353,7 +360,18 @@ export class SoulboltCombat {
             if (trace.life <= 0)
                 this.beams.splice(i, 1);
         }
-        if (this.rules?.charge) {
+        const release = this.releaseWindow;
+        if (release) {
+            if (firing)
+                this.charge = Math.min(release.closes + 1, this.charge + dt);
+            else {
+                const released = this.charge;
+                this.charge = 0;
+                if (released + COMBAT_EPS >= release.opens && released <= release.closes + COMBAT_EPS)
+                    this.fire(origin, aim, damageMultiplier * release.multiplier);
+            }
+        }
+        else if (this.rules?.charge) {
             if (firing) {
                 this.charge = Math.min(CHARGE_FULL, this.charge + dt);
                 if (this.charge >= CHARGE_FULL && this.fire(origin, aim, damageMultiplier * 1.85))

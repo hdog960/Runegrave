@@ -8,24 +8,24 @@ import { rngStream } from '../core/rng.js';
 import { paintSanctuary, drawWayfarer } from './sanctuaryArt.js';
 import { ZERO } from '../input/vector.js';
 import { FixedStepClock } from '../physics/fixedStep.js';
-import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, HERO_RADIUS } from '../physics/world.js';
+import { makeRootvaultWorld, safeSpawn, isPositionFree, HERO_RADIUS } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
-import { CharacterTactics, REVENANT_SECONDS } from '../combat/characterTactics.js';
+import { createHeroSystems } from '../run/heroSystems.js';
 import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks } from '../combat/combatArt.js';
 import { CHARGE_MIN } from '../combat/projectileRules.js';
-import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
+import { heartSlots } from '../health/mortalHearts.js';
 import { MAX_OATH } from '../health/protection.js';
 import { HEART_PICKUP_NAMES, chamberHeart, isHeartPickup } from '../health/heartPickups.js';
 import { EmberTrial, emberPadFlags, touchesActiveEmber } from '../health/emberTrial.js';
 import { drawEmberPads, drawEmberTrial, paintHazardMarkers } from '../health/healthArt.js';
 import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
-import { CHARACTER_CATALOG, grantCharacterProtection } from '../content/characters.js';
+import { grantCharacterProtection } from '../content/characters.js';
 import { paintBrynja } from './brynjaArt.js';
 import { paintCharacter } from './characterArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory } from '../run/firstSoul.js';
+import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
 import { shopPrice, quoteStation, roomStations, STATION_TERMS } from '../run/economy.js';
@@ -160,15 +160,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let heat = 0;
     const visited = new Set();
     let chartSignature = '';
-    let archetype = CHARACTER_CATALOG[character];
-    let health = new MortalHearts(challenge?.hearts ?? archetype.hearts);
-    grantCharacterProtection(archetype, health);
-    let tactics = new CharacterTactics(seeds ? archetype.ability : undefined);
+    let hero = createHeroSystems(character, !!seeds, challenge?.hearts);
+    let { definition: archetype, health, tactics, inventory } = hero;
     let dead = false, complete = false, restarts = 0;
     let mode = 'practice';
-    let inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
     let forms = [];
-    const airborne = () => character === 'sigrun' || forms.includes('valkyrie');
+    const airborne = () => hero.movement.airborne || forms.includes('valkyrie');
     const shotInfusions = () => {
         const infusions = [...inventory.infusions()];
         if (character === 'sigrun' || spectralSeconds > 0)
@@ -322,6 +319,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function attachCombat(nextWorld) {
         syncFamiliars();
         combat = new SoulboltCombat(nextWorld, actor, mode === 'practice');
+        hero.configureCombat(combat);
         combat.setProfile(inventory.profile());
         combat.setInfusions(shotInfusions());
         combat.setProjectileRules(inventory.projectileRules());
@@ -1431,6 +1429,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 continue;
             if (floorRoom && drop.kind === 'heart' && !health.canHeal)
                 continue;
+            if (drop.kind === 'relic' && drop.relic && !inventory.hasRelicSpace && !inventory.has(drop.relic.id))
+                continue;
             drop.collected = true;
             if (drop.kind === 'relic' && drop.relic) {
                 bindRelic(drop);
@@ -1824,6 +1824,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 updateText(pickupInfo, 'THIS OFFERING CONFLICTS WITH YOUR RELICS');
                 return false;
             }
+            if (!inventory.hasRelicSpace) {
+                updateText(pickupInfo, 'RELIC SLOTS FULL');
+                return false;
+            }
             if (price > 0 && !inventory.spendSilver(price)) {
                 updateText(pickupInfo, `OFFERING REQUIRES ${price} SILVER`);
                 return false;
@@ -2046,7 +2050,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const speed = archetype.speed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted);
         const previousKills = encounter?.snapshot.kills ?? 0;
         const tide = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current : ZERO;
-        actor = moveCircle(flying ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * speed + tide.x, y: input.move.y * speed + tide.y }, dt, HERO_RADIUS);
+        actor = hero.movement.step(physicalWorld, actor, { x: input.move.x * speed + tide.x, y: input.move.y * speed + tide.y }, dt, flying);
         const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * speed * dt;
         tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
@@ -2274,7 +2278,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return false;
         }
         if (tactics.revive(health)) {
-            spectralSeconds = REVENANT_SECONDS;
+            spectralSeconds = hero.revivalSeconds;
             combat?.setInfusions(shotInfusions());
             feedback.add(actor, 'heal', health.state.units);
             updateText(pickupInfo, 'REVENANT REVIVAL · SPECTRAL SOULBOLTS');
@@ -2367,16 +2371,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (completeOverlay)
             completeOverlay.hidden = true;
         character = snapshot.character ?? 'wayfarer';
-        archetype = CHARACTER_CATALOG[character];
+        hero = createHeroSystems(character, true, challenge?.hearts);
+        hero.restore(snapshot);
+        ({ definition: archetype, health, tactics, inventory } = hero);
         veteran = snapshot.veteran ?? false;
         challengeUnlocks = snapshot.challengeUnlocks ?? [];
         donated = snapshot.donated ?? 0;
-        tactics = new CharacterTactics(archetype.ability);
-        tactics.restore(snapshot.tactics);
-        health = new MortalHearts(challenge?.hearts ?? archetype.hearts);
-        health.restore(snapshot.health);
-        inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
-        inventory.restore(snapshot.inventory);
         // The save already contains any protection granted on activation.
         forms = inventory.transformations();
         supplies.restore(snapshot.supplies);
@@ -2533,6 +2533,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health.reset();
             grantCharacterProtection(archetype, health);
             tactics.restore();
+            hero.movement.reset();
             feedback.reset();
             woundInk.reset();
             motionTrails.reset();

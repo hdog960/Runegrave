@@ -1,3 +1,7 @@
+## v0.60.0 — Fractured Character Systems
+
+- Validates the systems needed by the Fractured counterparts. All 17 standard heroes and the existing content catalog remain available.
+
 ## v0.59.0 — Standard Roster Checkpoint
 
 - 400 relics, 17 standard heroes, 140 regular enemies, 50 guardians, 11 transformations, 20 challenges, and four major endings.

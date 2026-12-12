@@ -1,3 +1,9 @@
+## v0.60.0 — Fractured Character Systems
+
+- All 541 Node tests passed. Four new tests cover bounded relics, restricted healing, valid and invalid charge releases, a restored body-switch cooldown, a restored one-use revival and First Soul isolation.
+- Both engines passed the full browser and First Soul audits. Checkpoints from all 17 standard heroes still fit the compact landscape health display. All 31,700 sampled floor graphs matched v0.59.
+- Both engines preserved two saves through the approved update from v0.59 and continued Frost Crossing offline. The waiting worker contained every compiled module before activation.
+
 ## v0.59.0 — Standard Roster Checkpoint
 
 - All 537 Node tests passed. The chamber audit spawned and cleared all 4,089 sampled combinations, and the guardian audit exercised attack cycles for all 50 bosses. All 29,780 sampled earlier floor graphs matched v0.58.
