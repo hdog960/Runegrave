@@ -97,6 +97,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let controls:RunControls|undefined;
   let writeTail=Promise.resolve(true);
   const pendingResults=new Map<string,RunSnapshot>();
+  let preImportCheckpoint:RunSnapshot|undefined;
   let fingerprint=restore&&!needsRecovery?JSON.stringify(restore):'';
   let portableBackup:RunBackup|undefined;
   const progressUpdates=db&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('runegrave-progress'):undefined;
@@ -120,7 +121,8 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     }catch{ /* Use the last readable record if storage shuts down. */ }
   }
 
-  async function commit(snapshot:RunSnapshot,explicit:boolean,priorResults:readonly RunSnapshot[]):Promise<boolean>{
+  async function commit(snapshot:RunSnapshot,explicit:boolean,priorResults:readonly RunSnapshot[],
+    previousCheckpoint?:RunSnapshot):Promise<boolean>{
     if(!db||preserveRecord)return false;
     const signature=JSON.stringify(snapshot);
     if(!priorResults.length&&signature===fingerprint){
@@ -128,7 +130,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       return true;
     }
     try{
-      const saved=await writeRun(db,slot,revision,snapshot,needsRecovery,priorResults);
+      const saved=await writeRun(db,slot,revision,snapshot,needsRecovery,priorResults,previousCheckpoint);
       revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
       saveText('Run saved on this device.');
       if(priorResults.length||snapshot.outcome!=='running'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
@@ -154,11 +156,15 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     }
     if(!db||preserveRecord)return Promise.resolve(false);
     const queued=[...pendingResults.values()];
+    const importCheckpoint=preImportCheckpoint;
     writeTail=writeTail.then(async()=>{
       // Earlier writes can already have saved some results captured with this checkpoint.
       const unsaved=queued.filter(result=>pendingResults.get(result.attempt)===result);
       const priorResults=unsaved.filter(result=>snapshot.outcome==='running'||result.attempt!==snapshot.attempt);
-      if(!await commit(snapshot,explicit,priorResults))return false;
+      // Earlier writes must not consume the import's recovery checkpoint.
+      const previousCheckpoint=importCheckpoint===preImportCheckpoint?importCheckpoint:undefined;
+      if(!await commit(snapshot,explicit,priorResults,previousCheckpoint))return false;
+      if(previousCheckpoint&&preImportCheckpoint===previousCheckpoint)preImportCheckpoint=undefined;
       for(const result of unsaved)pendingResults.delete(result.attempt);
       return true;
     });
@@ -230,7 +236,9 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
           return;
         }
         await save();
+        const previous=preserveRecord?undefined:preImportCheckpoint??controls?.snapshot();
         if(!controls?.restore(run))throw new Error('The snapshot does not match play state');
+        preImportCheckpoint=previous;
         portableBackup=backup;
         for(const result of results){
           if(!pendingResults.has(result.attempt))pendingResults.set(result.attempt,result);

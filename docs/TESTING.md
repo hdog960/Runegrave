@@ -1,3 +1,8 @@
+## v0.40.45 — Keep the checkpoint from before a backup import
+
+- Chromium and WebKit 26.5 imported a backup containing a queued Niflheim defeat into an existing descent and interrupted the first result write. The old checkpoint stayed current during the interruption. On retry, the imported descent became current, the player's pre-import room remained in the recovery checkpoint, and the queued defeat appeared once in the Saga Codex.
+- All 474 Node tests passed. Both browsers preserved two runs and Eira's next Helheim checkpoint through the approved offline update from v0.40.44. WebKit's first update audit stopped at an unexpected initial-install prompt. A fresh run passed.
+
 ## v0.40.44 — Explain which descent can import a backup
 
 - Chromium and WebKit 26.5 imported Eira's replay backup from the wrong hero, seed, and realm. The save panel named the matching hero and descent or replay, kept the game paused, and left each existing database record intact. Matching backups still repaired a damaged save.

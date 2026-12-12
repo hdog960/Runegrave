@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.45 — Keep the checkpoint from before a backup import
+
+Importing a backup preserves the player's pre-import checkpoint as the recovery copy. Queued results from the file are recorded with the imported run, including after a storage write is interrupted and retried.
+
 ## v0.40.44 — Explain which descent can import a backup
 
 When a valid backup belongs to another hero, realm, challenge, or replay seed, Save and Backup shows where to import it. The current run stays open.

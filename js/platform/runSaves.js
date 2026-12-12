@@ -80,7 +80,7 @@ function recordProgress(previous, snapshot, savedAt) {
             victoryCharacters: newVictory ? { ...profile.victoryCharacters, [attempt]: character } : profile.victoryCharacters };
     return profile;
 }
-export function writeRun(db, slot, expectedRevision, snapshot, recovered = false, priorResults = []) {
+export function writeRun(db, slot, expectedRevision, snapshot, recovered = false, priorResults = [], previousCheckpoint) {
     return new Promise((resolve, reject) => {
         const tx = db.transaction([RUNS, PROFILES], 'readwrite');
         const runs = tx.objectStore(RUNS);
@@ -99,7 +99,7 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
                 return;
             }
             const savedAt = Date.now();
-            const previous = priorResults.at(-1) ?? (recovered ? old?.previous : old?.current);
+            const previous = previousCheckpoint ?? priorResults.at(-1) ?? (recovered ? old?.previous : old?.current);
             saved = { schema: RUN_SAVE_SCHEMA, revision: expectedRevision + 1, savedAt, current: snapshot, previous };
             runs.put(saved, slot);
             const existing = profiles.get(PROFILE_KEY);

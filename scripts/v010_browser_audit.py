@@ -954,8 +954,8 @@ def check_reweave_preserves_defeat(browser, base, page, switch_with_backup=False
         print(f'{engine}: held the character switch until the interrupted defeat was included in a backup.',flush=True)
         return
 
-    def wait_for_both_runs(tab):
-        assert tab.evaluate('''async successor=>{
+    def wait_for_both_runs(tab, previous):
+        assert tab.evaluate('''async ([successor,previous])=>{
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try{
@@ -964,35 +964,66 @@ def check_reweave_preserves_defeat(browser, base, page, switch_with_backup=False
               const {run,progress}=await readRun(db,slot);
               const fallen=progress.codex?.history.filter(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead');
               if(run?.current?.attempt===successor&&run.current.outcome==='running'&&
-                run.previous?.attempt==='return-audit'&&run.previous.outcome==='dead'&&
+                Object.entries(previous).every(([key,value])=>run.previous?.[key]===value)&&
                 fallen?.length===1&&!progress.realmVictories?.niflheim)return true;
               await new Promise(resolve=>setTimeout(resolve,50));
             }
             return false;
           }finally{db.close();}
-        }''',arg=successor),'Reweaving lost the fallen checkpoint or the new descent.'
+        }''',arg=[successor,previous]),'The new descent, earlier checkpoint, and fallen record did not commit together.'
 
     page.evaluate('window.blockSideOutcome=false')
     page.locator('#save-run-btn').click()
-    wait_for_both_runs(page)
+    wait_for_both_runs(page,{'attempt':'return-audit','outcome':'dead'})
     restored=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
         tab=restored.new_page()
         tab.goto(base+'?realm=niflheim')
         tab.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
         dismiss_guide(tab)
+        enter_first_room(tab)
         tab.locator('#pause-btn').click()
         tab.locator('#run-save-panel > summary').click()
+        tab.locator('#save-run-btn').click()
+        tab.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent==='Run saved on this device.'")
+
+        def current_checkpoint():
+            return tab.evaluate('''async ()=>{
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{return (await readRun(db,runSlot(undefined,'wayfarer',undefined,'niflheim'))).run?.current;}
+              finally{db.close();}
+            }''')
+
+        before=current_checkpoint()
+        assert before and before['room']=='1,0' and before['attempt']!=successor
+        tab.evaluate('''()=>{
+          window.blockImportedOutcome=true;
+          window.importWriteAborted=false;
+          const put=IDBObjectStore.prototype.put;
+          IDBObjectStore.prototype.put=function(...args){
+            const request=put.apply(this,args);
+            if(window.blockImportedOutcome&&this.name==='profiles'&&
+              args[0].codex?.history?.some(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead')){
+              window.importWriteAborted=true;
+              this.transaction.abort();
+            }
+            return request;
+          };
+        }''')
         tab.locator('#import-run-file').set_input_files({
             'name':'fallen-backup.json','mimeType':'application/json','buffer':backup,
         })
-        tab.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent.startsWith('Run imported.')")
-        wait_for_both_runs(tab)
+        tab.wait_for_function('window.importWriteAborted')
+        assert current_checkpoint()==before
+        tab.evaluate('window.blockImportedOutcome=false')
+        wait_for_both_runs(tab,{key:before[key] for key in ('attempt','seed','room','outcome')})
         tab.reload()
         check_floor(tab,seed)
     finally:
         restored.close()
-    print(f'{engine}: saved the interrupted defeat and new descent together, and recovered both from a backup in a new profile.',flush=True)
+    print(f'{engine}: recorded the interrupted defeat and kept the local checkpoint from before importing the backup.',
+          flush=True)
 
 
 def stored_side_outcome(page, mode, course):

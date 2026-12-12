@@ -89,7 +89,7 @@ function recordProgress(previous:PermanentProgress,snapshot:RunSnapshot,savedAt:
 }
 
 export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snapshot:RunSnapshot,recovered=false,
-  priorResults:readonly RunSnapshot[]=[]):Promise<SavedRun> {
+  priorResults:readonly RunSnapshot[]=[],previousCheckpoint?:RunSnapshot):Promise<SavedRun> {
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([RUNS,PROFILES],'readwrite');
     const runs=tx.objectStore(RUNS);
@@ -104,7 +104,7 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
       const old=read.result as SavedRun|undefined;
       if((old?.revision??0)!==expectedRevision){conflict=true;tx.abort();return;}
       const savedAt=Date.now();
-      const previous=priorResults.at(-1)??(recovered?old?.previous:old?.current);
+      const previous=previousCheckpoint??priorResults.at(-1)??(recovered?old?.previous:old?.current);
       saved={schema:RUN_SAVE_SCHEMA,revision:expectedRevision+1,savedAt,current:snapshot,previous};
       runs.put(saved,slot);
       const existing=profiles.get(PROFILE_KEY);

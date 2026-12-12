@@ -97,6 +97,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let controls;
     let writeTail = Promise.resolve(true);
     const pendingResults = new Map();
+    let preImportCheckpoint;
     let fingerprint = restore && !needsRecovery ? JSON.stringify(restore) : '';
     let portableBackup;
     const progressUpdates = db && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('runegrave-progress') : undefined;
@@ -121,7 +122,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         }
         catch { /* Use the last readable record if storage shuts down. */ }
     }
-    async function commit(snapshot, explicit, priorResults) {
+    async function commit(snapshot, explicit, priorResults, previousCheckpoint) {
         if (!db || preserveRecord)
             return false;
         const signature = JSON.stringify(snapshot);
@@ -131,7 +132,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             return true;
         }
         try {
-            const saved = await writeRun(db, slot, revision, snapshot, needsRecovery, priorResults);
+            const saved = await writeRun(db, slot, revision, snapshot, needsRecovery, priorResults, previousCheckpoint);
             revision = saved.revision;
             needsRecovery = false;
             preserveRecord = false;
@@ -165,12 +166,17 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         if (!db || preserveRecord)
             return Promise.resolve(false);
         const queued = [...pendingResults.values()];
+        const importCheckpoint = preImportCheckpoint;
         writeTail = writeTail.then(async () => {
             // Earlier writes can already have saved some results captured with this checkpoint.
             const unsaved = queued.filter(result => pendingResults.get(result.attempt) === result);
             const priorResults = unsaved.filter(result => snapshot.outcome === 'running' || result.attempt !== snapshot.attempt);
-            if (!await commit(snapshot, explicit, priorResults))
+            // Earlier writes must not consume the import's recovery checkpoint.
+            const previousCheckpoint = importCheckpoint === preImportCheckpoint ? importCheckpoint : undefined;
+            if (!await commit(snapshot, explicit, priorResults, previousCheckpoint))
                 return false;
+            if (previousCheckpoint && preImportCheckpoint === previousCheckpoint)
+                preImportCheckpoint = undefined;
             for (const result of unsaved)
                 pendingResults.delete(result.attempt);
             return true;
@@ -254,8 +260,10 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                     return;
                 }
                 await save();
+                const previous = preserveRecord ? undefined : preImportCheckpoint ?? controls?.snapshot();
                 if (!controls?.restore(run))
                     throw new Error('The snapshot does not match play state');
+                preImportCheckpoint = previous;
                 portableBackup = backup;
                 for (const result of results) {
                     if (!pendingResults.has(result.attempt))
