@@ -40,6 +40,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.2 Campaign chapter progression | Locally verified on the route branch | The campaign graph now determines chapter order, save validation, and Ashen Vault credit. 455 Node tests passed, and 1,200 generated floors matched v0.40.1 across all five generations. |
 | v0.40.3 Campaign route unlocks | Locally verified on the route branch | Midgard picks up realm clears made in another tab. The Frost Crossing hint and guardian door use the same prerequisite. 455 Node tests passed. |
 | v0.40.4 Realm selection | Locally verified on the route branch | Campaign chapters, side descents, and challenges all declare the realm that drives their art, hazards, and save validation. 455 Node tests passed, and 2,860 floors matched the previous candidate's generated content. |
+| v0.40.5 PWA update approval | Locally verified on the route branch | A second tab now saves and reloads when its player approves an update that is already active. The two-tab browser audit preserves both saved runs through an offline restart. 455 Node tests passed. |
 
 ## Open qualification
 

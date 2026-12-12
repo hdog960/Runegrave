@@ -5,22 +5,31 @@ export async function preparePwa(prepareUpdate:()=>Promise<boolean>=async()=>tru
   if (!('serviceWorker' in navigator)) return;
   const banner = document.getElementById('pwa-update');
   const apply = document.querySelector<HTMLButtonElement>('#apply-update');
-  let refreshRequested=false;
+  let approvedWorker:ServiceWorker|undefined;
+  let reloading=false;
+  const reloadIfApproved=()=>{
+    if(reloading||!approvedWorker||navigator.serviceWorker.controller!==approvedWorker)return;
+    reloading=true;
+    window.location.reload();
+  };
   const offerUpdate = (worker: ServiceWorker | null) => {
     if (!worker || !banner || !apply) return;
     banner.hidden=false;
     apply.onclick=async()=>{
       apply.disabled=true;
       try{
-        if(!await prepareUpdate())return;
-        refreshRequested=true;
-        worker.postMessage({ type:'ACTIVATE_UPDATE' });
+        if(!await prepareUpdate()||worker.state==='redundant')return;
+        if(worker.state==='installed')worker.postMessage({ type:'ACTIVATE_UPDATE' });
+        approvedWorker=worker;
+        reloadIfApproved();
+      }catch(error){
+        console.warn('Runegrave could not apply the update:',error);
       }finally{
-        if(!refreshRequested)apply.disabled=false;
+        if(!approvedWorker)apply.disabled=false;
       }
     };
   };
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshRequested)window.location.reload();});
+  navigator.serviceWorker.addEventListener('controllerchange',reloadIfApproved);
   try {
     const registration = await navigator.serviceWorker.register('./sw.js', { scope:'./' });
     if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);

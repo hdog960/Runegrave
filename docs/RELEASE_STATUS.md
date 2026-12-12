@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.5 — PWA update approval
+
+Each open descent waits for the player's approval to reload. When another tab has already activated the offered update, the Update button saves the current descent and reloads into that active build. The service worker also keeps the activation request alive until it resolves.
+
 ## v0.40.4 — Realm selection
 
 Each floor declares its biome. The same value supplies the realm art, hazard timers, and save validation for campaigns, side descents, and challenges. The floor also clears Midgard scenery metadata on entry to another realm. This gives the next campaign branch a place to define its own encounters, condition, and treasure pools.

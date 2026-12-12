@@ -1,3 +1,9 @@
+## v0.40.5 — PWA update approval
+
+- 455 Node tests passed. Chromium reproduced the stalled second-tab Update button on v0.40.3. The two-tab audit passed in Chromium and Linux WebKit with v0.40.5 and a local follow-up fixture with a new cache and version label. The second tab stayed on its loaded build until its own approval, and both tabs restored the same attempts, health, generation, and room offline.
+- The ordinary single-tab upgrade from v0.40.4 to v0.40.5 passed in both engines with the HTTP origin shut down after activation.
+- Chromium passed the two-thumb input, JSON backup, offline save recovery, and First Soul comparison audit on v0.40.5.
+
 ## v0.40.4 — Realm selection
 
 - 455 Node tests passed. A compatibility check matched the layouts, conditions, encounters, rewards, and guardians across 2,860 floors from v0.40.3, including old campaign generations, side realms, and all ten challenges.
