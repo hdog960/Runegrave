@@ -3,7 +3,8 @@ import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS } from './ashRite.js';
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS } from './fracturedRunes.js';
 import { FATEBOUND, FATEBOUND_GENERATION } from './fatebound.js';
-import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
+import { BOSS_CATALOG } from '../content/bossCatalog.js';
+import { FIRST_THREAD_GENERATION, UNWRITTEN_LOOM_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
 import { TALISMANS } from '../content/talismans.js';
@@ -135,13 +136,14 @@ function parseEncounter(value, contract, boss) {
         return;
     if (contract === 'boss' && (value.enemies.length !== 1 || value.enemies[0]?.bossId !== boss || value.enemies[0]?.kind !== 'warden'))
         return;
+    const maxPhase = boss ? BOSS_CATALOG[boss].phases.length : 3;
     const ids = new Set();
     for (const enemy of value.enemies) {
         if (!record(enemy) || !text(enemy.id, 120) || ids.has(enemy.id) || !vector(enemy) || !finite(enemy.hp, 0, 1000) ||
             !finite(enemy.maxHp, 1, 1000) || enemy.hp > enemy.maxHp || !finite(enemy.radius, 1, 30) ||
             !finite(enemy.flash, 0, 1) || !finite(enemy.cooldown, 0, 20) || !finite(enemy.windup, -1, 20) ||
             !finite(enemy.dx, -2, 2) || !finite(enemy.dy, -2, 2) || !finite(enemy.time, 0, 100_000) ||
-            !whole(enemy.phase, 1, 3) || !whole(enemy.attackCount, 0, 1_000_000) || typeof enemy.alive !== 'boolean' ||
+            !whole(enemy.phase, 1, maxPhase) || !whole(enemy.attackCount, 0, 1_000_000) || typeof enemy.alive !== 'boolean' ||
             !['idle', 'warning', 'charge', 'hidden', 'recover'].includes(enemy.state))
             return;
         if ((enemy.hp > 0) !== enemy.alive)
@@ -321,8 +323,10 @@ export function parseRunSnapshot(value) {
             return;
         if (room.kind === 'artifact-archive' && !hasArtifact(artifactProgress, 'etched-spindle'))
             return;
-        if (value.outcome === 'complete' && generation >= 3 && !value.challenge && !value.realm &&
-            !campaignEndingFor({ outcome: 'complete', floorNumber, generation, boss: room.boss, branch: value.branch }))
+        const traversedFirstThread = generation < UNWRITTEN_LOOM_GENERATION && baseFloor.chapter === 'green-before-light' &&
+            room.boss === 'seed-without-shadow';
+        if (value.outcome === 'complete' && generation >= 3 && !value.challenge && !value.realm && !traversedFirstThread &&
+            !campaignEndingFor({ outcome: 'complete', floorNumber, generation, boss: room.boss, branch: value.branch, difficulty: value.difficulty }))
             return;
         const health = new MortalHearts();
         health.restore(value.health);

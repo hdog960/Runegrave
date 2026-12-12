@@ -3,7 +3,8 @@ import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS, type AshRiteSave } from '.
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY, type IronCovenantSave, type WolfPackSave } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS, type RuneSpellSave } from './fracturedRunes.js';
 import { FATEBOUND, FATEBOUND_GENERATION, type CampaignDifficulty } from './fatebound.js';
-import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
+import { BOSS_CATALOG, type BossId } from '../content/bossCatalog.js';
+import { FIRST_THREAD_GENERATION, UNWRITTEN_LOOM_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { TALISMANS } from '../content/talismans.js';
@@ -134,18 +135,19 @@ function parseDrops(value:unknown,room:FloorRoom,hero:CharacterId|undefined,gene
   return drops;
 }
 
-function parseEncounter(value:unknown,contract:'boss'|'combat',boss:unknown):EncounterSave|undefined {
+function parseEncounter(value:unknown,contract:'boss'|'combat',boss?:BossId):EncounterSave|undefined {
   if(!record(value)||!['locked','gate'].includes(value.phase as string)||!whole(value.wave,1,3)||!whole(value.kills,0,MAX_ENCOUNTER_ENEMIES)||
     !whole(value.cursor,0,1_000_000)||typeof value.bossDefeated!=='boolean'||!Array.isArray(value.enemies)||
     value.enemies.length<1||value.enemies.length>MAX_ENCOUNTER_ENEMIES)return;
   if(contract==='boss'&&(value.enemies.length!==1||value.enemies[0]?.bossId!==boss||value.enemies[0]?.kind!=='warden'))return;
+  const maxPhase=boss?BOSS_CATALOG[boss].phases.length:3;
   const ids=new Set<string>();
   for(const enemy of value.enemies){
     if(!record(enemy)||!text(enemy.id,120)||ids.has(enemy.id)||!vector(enemy)||!finite(enemy.hp,0,1000)||
       !finite(enemy.maxHp,1,1000)||enemy.hp>enemy.maxHp||!finite(enemy.radius,1,30)||
       !finite(enemy.flash,0,1)||!finite(enemy.cooldown,0,20)||!finite(enemy.windup,-1,20)||
       !finite(enemy.dx,-2,2)||!finite(enemy.dy,-2,2)||!finite(enemy.time,0,100_000)||
-      !whole(enemy.phase,1,3)||!whole(enemy.attackCount,0,1_000_000)||typeof enemy.alive!=='boolean'||
+      !whole(enemy.phase,1,maxPhase)||!whole(enemy.attackCount,0,1_000_000)||typeof enemy.alive!=='boolean'||
       !['idle','warning','charge','hidden','recover'].includes(enemy.state as string))return;
     if((enemy.hp>0)!==enemy.alive)return;
     if(contract==='combat'&&!ENEMY_KINDS.includes(enemy.kind as typeof ENEMY_KINDS[number]))return;
@@ -272,8 +274,10 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.hoardDelay!==undefined&&(!isHoardTrial(value.challenge)||!isBattleRoom(room)||value.outcome!=='running'||
       !finite(value.hoardDelay,Number.MIN_VALUE,HOARD_START_DELAY)))return;
     if(room.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle'))return;
-    if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&
-      !campaignEndingFor({outcome:'complete',floorNumber,generation,boss:room.boss,branch:value.branch}))return;
+    const traversedFirstThread=generation<UNWRITTEN_LOOM_GENERATION&&baseFloor.chapter==='green-before-light'&&
+      room.boss==='seed-without-shadow';
+    if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&!traversedFirstThread&&
+      !campaignEndingFor({outcome:'complete',floorNumber,generation,boss:room.boss,branch:value.branch,difficulty:value.difficulty}))return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);
     if(patronOath&&patronOath.entryHits>health.state.hits)return;
     if(health.state.dead!==(value.outcome==='dead'))return;

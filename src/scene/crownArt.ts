@@ -65,6 +65,11 @@ export const CROWN_BOSS_INK={
     '..stccctcccts..','.stcccctccccts.','sctccctctccctcs','.stctctctctcts.','..sstcctcts....',
     '...sctctcs.....','..ssctccss.....','.ss.sccs.ss....','s...s..s...s...','...ss..ss......'
   ]},
+  'unbound-weaver':{stone:'#362c4c',body:'#947c9c',glow:'#f5d5a3',rows:[
+    't......s......t','st.t..sss..t.ts','.stt.sfffs.tts.','..stscftfcs...t','...sccctcccstt.',
+    '...sctcfctcs.t.','..sccccfccctts.','.sttccctccctcs.','stccctctctcccts','.ssccctctcccss.',
+    '...sccctcccs...','..scct.s.tccs..','.sccs.tst.sccs.','sscs.ts.st.scss','s.ss.s...s.ss.s'
+  ]},
   'odin-unbound':{stone:'#2d363f',body:'#6e858f',glow:'#f0dfa2',rows:[
     '...s..s..s...t.','...ss.s.ss..tt.','....sssss...tt.','...sccfccs...t.','...sccfcfs...t.',
     '....sctcs....t.','...scccccst..t.','..ssctccccsstt.','.sctccctccss.t.','ssccctccccs..t.',
@@ -73,6 +78,16 @@ export const CROWN_BOSS_INK={
 } as const;
 
 export function paintCrownRoots(g:CanvasRenderingContext2D,world:CollisionWorld,chapter:CampaignChapter|undefined):void {
+  if(chapter==='unwritten-loom'){
+    const {width,height}=world;
+    g.save();g.globalAlpha=.36;g.strokeStyle='#e1bf94';g.lineWidth=1.5;
+    for(let index=0;index<7;index++){
+      const y=height*(.18+index*.11),rise=(index%3-1)*height*.14;
+      g.beginPath();g.moveTo(width*.08,y);g.bezierCurveTo(width*.37,y+rise,width*.59,y-rise,width*.91,y);
+      g.stroke();
+    }
+    g.restore();return;
+  }
   if(chapter==='unspun-forge'||chapter==='green-before-light'){
     const {width,height}=world;
     g.save();g.globalAlpha=.45;

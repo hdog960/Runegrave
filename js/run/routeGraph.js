@@ -1,4 +1,4 @@
-import { FIRST_THREAD_GENERATION, THREAD_OBJECT_IDS } from './firstThread.js';
+import { FIRST_THREAD_GENERATION, THREAD_OBJECT_IDS, UNWRITTEN_LOOM_GENERATION } from './firstThread.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 export const CAMPAIGN_CHAPTERS = {
     rootvault: { title: 'Rootvault', gate: 'ROOTVAULT', biome: 'midgard', seedSuffix: '' },
@@ -13,6 +13,7 @@ export const CAMPAIGN_CHAPTERS = {
     'fading-vault': { title: 'The Fading Vault', gate: 'ASHEN RETURN', biome: 'midgard', seedSuffix: 'crown-fading-vault' },
     'yggdrasil-crown': { title: 'The Crown of Yggdrasil', gate: 'CROWN GATE', biome: 'midgard', seedSuffix: 'crown-first-root' },
     'unspun-forge': { title: 'The Unspun Forge', gate: 'FIRST THREAD', biome: 'svartalfheim', seedSuffix: 'first-thread-forge' },
+    'unwritten-loom': { title: 'The Unwritten Loom', gate: 'LOOM DOOR', biome: 'asgard', seedSuffix: 'first-thread-unwritten-loom' },
     'green-before-light': { title: 'Green Before Light', gate: 'UNLIT GATE', biome: 'vanaheim', seedSuffix: 'first-thread-green' },
     'nastrond-shore': { title: 'The Shore of Náströnd', gate: 'LOWER FERRY', biome: 'helheim', seedSuffix: 'nastrond-shore' }
 };
@@ -39,7 +40,8 @@ export const CAMPAIGN_EDGES = {
     'yggdrasil-crown': [{ to: 'unspun-forge', branch: 'first-thread', minGeneration: FIRST_THREAD_GENERATION,
             requires: [{ kind: 'ending', id: 'crown-of-yggdrasil' }, ...THREAD_OBJECT_IDS.map(id => ({ kind: 'thread', id }))] }],
     'unspun-forge': [{ to: 'green-before-light', minGeneration: FIRST_THREAD_GENERATION }],
-    'green-before-light': [],
+    'green-before-light': [{ to: 'unwritten-loom', minGeneration: UNWRITTEN_LOOM_GENERATION }],
+    'unwritten-loom': [],
     'serpent-gullet': [{ to: 'serpent-heart', minGeneration: 16 }],
     'serpent-heart': [],
     'nastrond-shore': []

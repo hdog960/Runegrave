@@ -12,7 +12,9 @@ import { eligibleRelics,relicPoolWeight } from '../dist/js/run/relicPools.js';
 import { RELIC_SYNERGIES } from '../dist/js/run/relicSynergies.js';
 
 test('the 750-item catalog has working sources and the last 65 relics each have a recorded combination',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,750);
+  const atMilestone=[...RELIC_REGISTRY.items,...RELIC_REGISTRY.activeItems]
+    .filter(item=>(item.eligibility?.minGeneration??1)<=LAST_SAGA_GENERATION);
+  assert.equal(atMilestone.length,750);
   assert.equal(LAST_SAGA_RELICS.length,65);
   assert.equal(new Set(LAST_SAGA_RELICS.map(relic=>relic.visuals.custom.inlay)).size,65);
   assert.equal(RELIC_SYNERGIES.length,110);

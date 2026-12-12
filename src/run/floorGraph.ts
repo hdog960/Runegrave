@@ -4,7 +4,7 @@ import { FINAL_REALM_GUARDIANS } from './guardianSources.js';
 import { FINAL_CHAMBERS, FINAL_ENEMY_GENERATION } from './finalChambers.js';
 import { FATEBOUND, FATEBOUND_GENERATION, fateboundGuardian, type CampaignDifficulty } from './fatebound.js';
 import { UNWRITTEN_CHAMBERS, UNWRITTEN_GENERATION } from './unwrittenChambers.js';
-import { FIRST_LIGHT_CHAMBERS, FIRST_THREAD_GENERATION, UNSPUN_CHAMBERS, threadObjectIn } from './firstThread.js';
+import { FIRST_LIGHT_CHAMBERS, FIRST_THREAD_GENERATION, LOOM_CHAMBERS, UNSPUN_CHAMBERS, threadObjectIn } from './firstThread.js';
 import { CROWN_ASH, CROWN_HALLS, CROWN_ROOT, isCrownChapter } from './crownChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES,
@@ -87,6 +87,8 @@ const CHAPTER_FLOORS:Readonly<Partial<Record<CampaignChapter,RealmFloor>>>={
     geometries:[...NIFLHEIM_LAYOUTS,...ROOM_GEOMETRY_IDS.slice(0,8)]},
   'green-before-light':{...THREAD_FLOOR,encounters:FIRST_LIGHT_CHAMBERS,condition:()=>'dawn-mending',arena:'loam-hollows',
     geometries:[...ASGARD_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,7)]},
+  'unwritten-loom':{...THREAD_FLOOR,encounters:LOOM_CHAMBERS,condition:()=>'eir-mercy',arena:'ring-of-witnesses',
+    geometries:[...CELESTIAL_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,7)]},
   'serpent-heart':{...SERPENT_FLOOR,encounters:SERPENT_HEART_CHAMBERS,depthBonus:7,arena:'heart-lattice',
     chamberPool:'serpent-heart-chambers',hoardPool:'serpent-heart-hoard'},
   valaskjalf:{...ASGARD_FLOOR,encounters:THRONE_CHAMBERS,depthBonus:8,
@@ -405,7 +407,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     if(celestialSource)geometry=room.kind==='celestial-sanctuary'?celestialSource.sanctuary:celestialSource.arena;
     if(room.kind==='oath-arena')geometry='ring-of-witnesses';
     if(room.kind==='miniboss')geometry=specials!.guardian.geometry;
-    if(generation>=ROOM_LIBRARY_GENERATION&&(room.kind==='boss'||room.kind==='miniboss')){
+    if(generation>=ROOM_LIBRARY_GENERATION&&((room.kind==='boss'&&chapter!=='unwritten-loom')||room.kind==='miniboss')){
       const arena=rngStream(floorSeed,`library:arena:${room.id}`);
       if(arena.int(3)===0)geometry=LIBRARY_ARENAS[arena.int(LIBRARY_ARENAS.length)];
     }
@@ -425,6 +427,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     if(generation>=DEEPER_OATHS_GENERATION&&chapter==='valaskjalf'&&room.kind==='secret')relic=RELIC_REGISTRY.require(LAST_FEATHER);
     const threadObject=generation>=FIRST_THREAD_GENERATION&&room.kind==='secret'?threadObjectIn(chapter):undefined;
     if(threadObject)relic=RELIC_REGISTRY.require(threadObject);
+    if(chapter==='unwritten-loom'&&room.kind==='secret')relic=RELIC_REGISTRY.require('loom-witness');
     if (room === treasure) relic = hoard;
     else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];

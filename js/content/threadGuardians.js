@@ -12,6 +12,22 @@ export const THREAD_BOSSES = {
             { maxHealth: 1, speed: 14, attacks: [attack('closed-petals', 'CLOSED PETALS', 'room', 1.27, ring(7, 103, .2))] },
             { maxHealth: .7, speed: 21, attacks: [attack('seed-rain', 'SEED RAIN', 'lead', 1.12, fan(147, 1, -.91, -.47, 0, .47, .91), { delay: .43, shots: fan(176, 1, -.17, .17) })] },
             { maxHealth: .4, speed: 28, attacks: [attack('unlit-bloom', 'UNLIT BLOOM', 'room', 1.02, ring(10, 138, .31), { delay: .38, shots: ring(5, 164, .63) }), attack('first-shadow', 'FIRST SHADOW', 'player', 1, fan(172, 2, -.21, 0, .21))] }
+        ] },
+    'unbound-weaver': { name: 'The Unbound Weaver', short: 'UNBOUND WEAVER', hp: 112, radius: 22, reward: { silver: 51, extra: 'spirit' }, phases: [
+            { maxHealth: 1, speed: 19, movement: 'orbit', attacks: [
+                    attack('shuttle-flight', 'SHUTTLE FLIGHT', 'player', 1.31, fan(119, 1, -.57, -.29, .29, .57), { delay: .48, shots: fan(160, 1, 0), reaim: true })
+                ] },
+            { maxHealth: .76, speed: 25, movement: 'retreat', attacks: [
+                    attack('woven-ring', 'WOVEN RING', 'room', 1.16, ring(8, 127, .21), { delay: .4, shots: ring(8, 148, .6) })
+                ] },
+            { maxHealth: .51, speed: 30, movement: 'orbit', attacks: [
+                    attack('snare-the-line', 'SNARE THE LINE', 'lead', 1.1, fan(149, 1, -.78, -.38, .38, .78), { delay: .44, shots: fan(179, 2, -.12, .12), reaim: true }),
+                    attack('knot-in-the-warp', 'KNOT IN THE WARP', 'room', 1.06, ring(10, 133, .16))
+                ] },
+            { maxHealth: .24, speed: 33, attacks: [
+                    attack('loose-ends', 'LOOSE ENDS', 'room', 1.13, ring(5, 152, .34), { delay: .43, shots: ring(10, 134, .65) }),
+                    attack('release-the-weft', 'RELEASE THE WEFT', 'player', .98, fan(173, 1, -.83, -.41, 0, .41, .83), { delay: .49, shots: fan(181, 2, 0), reaim: true })
+                ] }
         ] }
 };
 const spirit = (label, family, movement, action, hp, speed, ink, body, traits = {}) => ({ label, family, movement, action, hp, radius: 10, speed, cost: 4, windup: 1.03, cooldown: 1.7, shotSpeed: 137,

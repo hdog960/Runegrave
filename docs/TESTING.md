@@ -1,3 +1,8 @@
+## v0.88.0 — The Unwritten Loom
+
+- All 610 Node tests passed, including restorations for an active fourth guardian phase, an older First Thread result, and a Fatebound ending. The world sweep spawned and cleared 6,659 distinct room and encounter combinations. All 86,680 sampled earlier floors, earlier trials, and both generation-45 Hoards matched.
+- Both browsers reached the Loom, found its hidden relic, cleared all encounters and defeated the Weaver with real input. Both verified the seventh ending in the Codex and restored its earned relic on a new run. Chromium also cleared the generation-45 First Thread route and restored its route mark. The full Chromium and WebKit recovery and controls suites passed, along with both offline updates and 266 precached modules.
+
 ## v0.87.0 — Three New Forms
 
 - All 608 Node tests passed. All 84,160 earlier floor graphs, earlier trials, and both generation-44 Hoards matched.

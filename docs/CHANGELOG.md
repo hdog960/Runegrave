@@ -1,3 +1,8 @@
+## v0.88.0 — The Unwritten Loom
+
+- The First Thread continues through the Unwritten Loom. Its Weaver uses four distinct phases and can aim a fresh volley at your new position. Find the hidden Loom Witness and defeat the Weaver to earn Thread Unbroken for future descents.
+- Checkpoints on a guardian’s fourth phase, older finished First Thread routes, and Fatebound endings restore correctly.
+
 ## v0.87.0 — Three New Forms
 
 - Hoardwright adds Golden protection to opened chests and reduces silver prices. Moonstep moves faster and adds seeking orbit bolts. Furnaceheart bursts and burns foes, and breaking scenery restores Spirit protection. Ten new consumables bring the total to 20.

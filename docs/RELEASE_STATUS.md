@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.88.0 — The Unwritten Loom
+
+The three final forms and the seventh ending are ready for local owner playtesting. Balance, performance and save qualification follow on this build. Physical iPhone, installed Home Screen and controller checks remain open.
+
 ## v0.87.0 — Three New Forms
 
 The three final transformations and the consumable catalog are locally verified. The First Thread conclusion is next. Owner review and physical device checks remain open.

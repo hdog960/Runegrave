@@ -1,3 +1,4 @@
+import { UNWRITTEN_LOOM_GENERATION } from '../run/firstThread.js';
 import type { RelicDefinition } from './relicRegistry.js';
 import { add, clear, gain, imbue, relic, rune, scale } from './sagaRelics.js';
 
@@ -34,5 +35,13 @@ export const THREAD_RELICS:readonly RelicDefinition[]=[
   treasure('green-clock','Green Clock','treasure','Gain a Mortal container. Fast split bolts apply Lightning.',
     {hooks:[gain('add-container',1)],projectiles:[rune('split')],infusions:[imbue('lightning')],modifiers:[scale('speed',1.15)]},4),
   treasure('tongs-of-rime','Tongs of Rime','treasure','A piercing beam applies Ice and pushes farther.',
-    {projectiles:[rune('beam'),rune('pierce')],infusions:[imbue('ice',2)],modifiers:[scale('knockback',1.18)]},4)
+    {projectiles:[rune('beam'),rune('pierce')],infusions:[imbue('ice',2)],modifiers:[scale('knockback',1.18)]},4),
+  {...relic('loom-witness','Loom Witness','secret','A returning bolt applies Spectral. An unwounded clear grants half a Spirit Heart.',
+    {projectiles:[rune('return')],infusions:[imbue('spectral')],
+      hooks:[{event:'clean-clear',effect:'spirit',amount:1}]},4),
+    pools:['thread-artifact'],eligibility:{minGeneration:UNWRITTEN_LOOM_GENERATION}},
+  {...relic('thread-unbroken','Thread Unbroken','divine','Returning Soulbolts carry Ice and Spectral. Open a chest to gain half an Eternal Heart.',
+    {projectiles:[rune('return')],infusions:[imbue('ice'),imbue('spectral')],
+      hooks:[{event:'chest-open',effect:'eternal',amount:1}]},4),
+    pools:['ending'],eligibility:{minGeneration:UNWRITTEN_LOOM_GENERATION}}
 ];

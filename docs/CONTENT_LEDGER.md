@@ -1,3 +1,7 @@
+## v0.88.0 — The Unwritten Loom
+
+- Seven endings, 101 guardian encounters, 752 relics, 150 talismans, 34 heroes, 250 enemies, 20 forms, 40 wave and timed challenges, and two Hoards. The new Loom contains eight encounters, a unique secret, and a fourth-phase guardian.
+
 ## v0.87.0 — Three New Forms
 
 - 20 transformations and 20 consumables. Runs from earlier generations retain the original brew identities and form eligibility.

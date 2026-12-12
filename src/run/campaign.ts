@@ -1,4 +1,5 @@
 import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES, type BossId } from '../content/bossCatalog.js';
+import { UNWRITTEN_LOOM_GENERATION } from './firstThread.js';
 import { baseGuardian } from './fatebound.js';
 import { FORSAKEN_HOARD } from '../content/challenges.js';
 import { rngStream } from '../core/rng.js';
@@ -7,7 +8,7 @@ import { DEEP_REALM_GENERATION } from './deepRealmChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45] as const;
+const FLOOR_GENERATIONS=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46] as const;
 export type FloorGeneration=typeof FLOOR_GENERATIONS[number];
 export const FLOOR_GENERATION=FLOOR_GENERATIONS.at(-1)!;
 export const isFloorGeneration=(value:unknown):value is FloorGeneration=>
@@ -61,6 +62,13 @@ export const CAMPAIGN_ENDINGS={
     arrival:'You hear a bell beneath the gold. Fáfnir waits between you and the bell rope.',
     revelation:'Under Fáfnir’s hoard you find a bell cast from the silver once paid to free the dead. He had swallowed its clapper, and every oath made over the hoard tightened around his heart.',
     epilogue:'You ring the bell with its lost clapper. The last oath breaks, and the dead who paid into the hoard hear their names again.'
+  },
+  'first-thread-unbound':{
+    chapter:'unwritten-loom',minGeneration:UNWRITTEN_LOOM_GENERATION,boss:'unbound-weaver',
+    name:'The First Thread Unbound',reward:'thread-unbroken',
+    arrival:'Threads from the living worlds gather here. Follow the one that slips through the frame.',
+    revelation:'The Weaver was the first person the Norns ever saved. She kept weaving the moment of her rescue so it could never be taken from her.',
+    epilogue:'You sit with the Weaver while she cuts her own strand loose. The loom falls quiet. Beyond it, you hear the living call to each other by names they chose.'
   }
 } as const satisfies Readonly<Record<string,EndingDefinition>>;
 export const HELS_DOMINION=CAMPAIGN_ENDINGS['hels-dominion'];
@@ -96,7 +104,8 @@ const CHAPTER_GUARDIANS:Readonly<Record<CampaignChapter,(floorSeed:string,genera
   'fading-vault':()=>'furnace-of-memory',
   'yggdrasil-crown':()=>CAMPAIGN_ENDINGS['crown-of-yggdrasil'].boss,
   'unspun-forge':()=>'keeper-of-the-first-anvil',
-  'green-before-light':()=>'seed-without-shadow'
+  'green-before-light':()=>'seed-without-shadow',
+  'unwritten-loom':()=>CAMPAIGN_ENDINGS['first-thread-unbound'].boss
 };
 
 export function campaignGuardian(chapter:CampaignChapter,floorSeed:string,generation:FloorGeneration):BossId {

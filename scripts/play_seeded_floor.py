@@ -53,6 +53,7 @@ arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','i
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
 arguments.add_argument('--require-fatebound',action='store_true',help='Unlock Fatebound, restore its own checkpoint, and clear Hel Unveiled.')
+arguments.add_argument('--require-loom',action='store_true',help='Traverse the Loom and unlock the seventh ending.')
 arguments.add_argument('--require-first-thread',action='store_true',help='Find the three hidden objects and clear their route.')
 arguments.add_argument('--require-crown',action='store_true',help='Take the Crown gate and complete all three reversed chapters.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
@@ -374,33 +375,34 @@ def equip_consumable(page, identity):
     assert after['loadout']['consumable']['id']==identity
 
 
-def install_floor_tools(page, seed, scenario, branch=None, difficulty=None):
-    page.evaluate('''async ([seed,scenario,branch,difficulty]) => {
+def install_floor_tools(page, seed, scenario, branch=None, difficulty=None, generation=None):
+    page.evaluate('''async ([seed,scenario,branch,difficulty,savedGeneration]) => {
           const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign,lava,rockfall,hel]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js',
             './js/run/routeGraph.js','./js/run/campaign.js','./js/health/muspelHeat.js','./js/health/jotunHazards.js','./js/health/helHazards.js'
           ].map(path=>import(path)));
-          const steps=scenario?[]:routes.campaignPath(graph.FLOOR_GENERATION,branch||undefined);
-          const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario)]:
-            [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,graph.FLOOR_GENERATION,step.branch,difficulty||undefined))];
+          const generation=savedGeneration??graph.FLOOR_GENERATION;
+          const steps=scenario?[]:routes.campaignPath(generation,branch||undefined);
+          const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario,generation)]:
+            [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,generation,step.branch,difficulty||undefined))];
           const placedDoors=new Map();
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,...rockfall,...hel,
             rooms(state){return floors[state.floorNumber].rooms;},
             campaignExits(state){
               const floor=floors[state.floorNumber],room=floor.rooms[state.id];
               const branch=steps[state.floorNumber-1]?.branch;
-              return routes.campaignExitDoors(room.doors,routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION,branch),
-                Boolean(campaign.campaignEndingIn(floor.chapter,graph.FLOOR_GENERATION,branch)));
+              return routes.campaignExitDoors(room.doors,routes.campaignEdges(floor.chapter,generation,branch),
+                Boolean(campaign.campaignEndingIn(floor.chapter,generation,branch)));
             },
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
               if(placedDoors.has(key))return placedDoors.get(key);
               const floor=floors[state.floorNumber], room=floor.rooms[state.id];
               const currentBranch=steps[state.floorNumber-1]?.branch;
-              const edges=floor.chapter?routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION,currentBranch):[];
-              const ending=campaign.campaignEndingIn(floor.chapter,graph.FLOOR_GENERATION,currentBranch);
+              const edges=floor.chapter?routes.campaignEdges(floor.chapter,generation,currentBranch):[];
+              const ending=campaign.campaignEndingIn(floor.chapter,generation,currentBranch);
               const exits=room.kind==='boss'?routes.campaignExitDoors(room.doors,edges,Boolean(ending)):[];
               const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||exits.some(door=>door.direction===d));
               const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
@@ -418,7 +420,7 @@ def install_floor_tools(page, seed, scenario, branch=None, difficulty=None):
               const base=window.floorTools.baseWorld(state);
               return state.transformations?.includes('valkyrie')?forms.airborneWorld(base):base;
             }};
-        }''',[seed,scenario,branch,difficulty])
+        }''',[seed,scenario,branch,difficulty,generation])
 
 def clear_campaign_chapter(page,chapter,realm,rewards=None,on_clear=None):
     landing=state(page)
@@ -2526,7 +2528,7 @@ def play_fatebound(page,base):
 
 def play_first_thread(page,base):
     checkpoints=page.evaluate('''async ()=>{
-      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {createFloorGraph}=await import('./js/run/floorGraph.js');
       const {MortalHearts}=await import('./js/health/mortalHearts.js');
       const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
       const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
@@ -2540,11 +2542,11 @@ def play_first_thread(page,base):
           ['thread-hel-object',3,undefined,'running'],['thread-coil-object',4,'serpents-coil','running'],
           ['thread-crown-object',7,'crown','running']
         ]){
-          const floor=createFloorGraph(seed,depth,undefined,FLOOR_GENERATION,branch);
+          const floor=createFloorGraph(seed,depth,undefined,45,branch);
           const secret=Object.values(floor.rooms).find(room=>room.kind==='secret');
           const collect=seed.endsWith('-object');
           const room=collect?Object.values(secret.doors)[0]:floor.boss;
-          const snapshot=parseRunSnapshot({attempt:seed,seed,branch,floorNumber:depth,generation:FLOOR_GENERATION,
+          const snapshot=parseRunSnapshot({attempt:seed,seed,branch,floorNumber:depth,generation:45,
             room,boss:floor.rooms[room].boss,outcome,actor:{x:170,y:125},world:{x:420,y:235},health:health.exportSave(),
             inventory:{silver:10,heartsRestored:0,relics:['wyrd-fang','ash-anchor','hugin-lens','eir-thread','shieldroot','raven-hoard']},
             supplies:{keys:1,bombs:3},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[room,[]]],currentDrops:[],
@@ -2563,7 +2565,7 @@ def play_first_thread(page,base):
     for found in checkpoints:
         page.goto(f"{base}/?seed={found['seed']}")
         page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=found['room'])
-        install_floor_tools(page,found['seed'],None,found.get('branch'))
+        install_floor_tools(page,found['seed'],None,found.get('branch'),generation=45)
         rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
         opening=next(direction for direction,destination in rooms[found['room']]['doors'].items()
                      if destination==found['secret'])
@@ -2588,7 +2590,7 @@ def play_first_thread(page,base):
         print(f"Opened the cracked wall and recorded {found['object']}.",flush=True)
     page.goto(f'{base}/?seed={entry_seed}')
     page.wait_for_function("document.querySelector('canvas').dataset.chapter==='yggdrasil-crown'")
-    install_floor_tools(page,entry_seed,None,'first-thread')
+    install_floor_tools(page,entry_seed,None,'first-thread',generation=45)
     [entry]=state(page)['alternateGates']
     door(page,entry)
     for chapter,realm,boss in (('unspun-forge','svartalfheim','keeper-of-the-first-anvil'),
@@ -2611,6 +2613,86 @@ def play_first_thread(page,base):
       }finally{db.close();}
     }''',entry_seed)
     print('The First Thread required all three objects and recorded the cleared route.',flush=True)
+
+
+def play_unwritten_loom(page,base):
+    seed='the-loom-qualification'
+    page.goto(base+'/__loom_checkpoint')
+    guardian=page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const branch='first-thread',floorNumber=9;
+      const floor=createFloorGraph(seed,floorNumber,undefined,FLOOR_GENERATION,branch);
+      const health=new MortalHearts(11);
+      health.grantProtection('spirit',12);
+      const room=floor.rooms[floor.boss];
+      const checkpoint=parseRunSnapshot({attempt:seed,seed,branch,floorNumber,generation:FLOOR_GENERATION,
+        room:room.id,boss:room.boss,outcome:'running',actor:{x:170,y:125},world:{x:420,y:235},
+        health:health.exportSave(),inventory:{silver:15,heartsRestored:0,
+          relics:['wyrd-fang','ash-anchor','hugin-lens','eir-thread','shieldroot','raven-hoard','quenched-rivet']},
+        supplies:{keys:2,bombs:3},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[room.id,[]]],currentDrops:[],
+        propHp:[],chamberSeconds:0,chamberContacts:0});
+      if(!checkpoint)throw new Error('Invalid Loom entry checkpoint');
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed),0,checkpoint);}finally{db.close();}
+      return room;
+    }''',seed)
+    page.goto(f'{base}/?seed={seed}')
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='green-before-light'")
+    install_floor_tools(page,seed,None,'first-thread')
+    door(page,'south' if 'north' in guardian['doors'] else 'north')
+    assert state(page)['chapter']=='unwritten-loom'
+    page.locator('#pause-btn').click()
+    assert 'first shuttle empty' in page.locator('[data-crown-memory]').inner_text()
+    page.locator('#resume-btn').click()
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    secret=next(room for room in rooms.values() if room['kind']=='secret')
+    found=False
+
+    def find_witness(room,_):
+        nonlocal found
+        opening=next((direction for direction,neighbor in room['doors'].items() if neighbor==secret['id']),None)
+        if opening is None:
+            return
+        door(page,opening,'near')
+        assert not state(page)['secretRevealed']
+        page.keyboard.press('b')
+        step(page,ms=1050)
+        if state(page)['id']!=secret['id']:
+            door(page,opening)
+        assert state(page)['id']==secret['id']
+        loot(page,'relic')
+        assert 'loom-witness' in state(page)['inventory']['relics']
+        door(page,next(iter(secret['doors'])))
+        found=True
+
+    defeated=clear_campaign_chapter(page,'unwritten-loom','asgard',on_clear=find_witness)
+    assert found and defeated['boss']=='unbound-weaver'
+    door(page,'south' if 'north' in defeated['doors'] else 'north')
+    assert page.locator('#clear-heading').inner_text()=='The First Thread Unbound'
+    assert 'names they chose' in page.locator('#ending-epilogue').inner_text()
+    assert 'THREAD UNBROKEN' in page.locator('#ending-reward').inner_text()
+    wait_for_saved_state(page,'the seventh ending, Codex mark and hidden relic','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed));
+        const attempt=run?.current?.attempt;
+        return run?.current?.outcome==='complete'&&run.current.inventory.relics.includes('loom-witness')&&
+          progress.endingVictories?.['first-thread-unbound']===attempt&&
+          progress.codex.marks?.wayfarer?.includes('ending:first-thread-unbound')&&
+          progress.codex.history?.some(result=>result.attempt===attempt&&result.ending==='first-thread-unbound');
+      }finally{db.close();}
+    }''',seed)
+    page.goto(f'{base}/?seed=loom-reward-fresh')
+    page.wait_for_function("document.querySelector('canvas').dataset.floorSeed==='loom-reward-fresh'")
+    assert 'thread-unbroken' in state(page)['inventory']['relics']
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.floorSeed==='loom-reward-fresh'")
+    assert 'thread-unbroken' in state(page)['inventory']['relics']
+    print('Found the Loom Witness, defeated the Weaver, recorded the seventh ending and kept Thread Unbroken after reload.',flush=True)
 
 
 def play_crown(page,base):
@@ -4191,6 +4273,11 @@ try:
             raise SystemExit(0)
         if options.require_fatebound:
             play_fatebound(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_loom:
+            play_unwritten_loom(page,base)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)
