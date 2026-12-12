@@ -1,3 +1,10 @@
+## v0.40.54 — Keep saving when part of the Saga Codex is damaged
+
+- A local fixture injected malformed collections and a history row with an invalid date. Chromium reproduced the previous save failure. With the fix, Chromium and WebKit 26.5 displayed the intact history, preserved the Niflheim clear and readable discoveries and marks, and reopened the next combat room after saving and reloading.
+- All 474 Node tests passed. Both browsers preserved two descents through the approved offline update from v0.40.53 and Eira saved the next Helheim checkpoint.
+- Both engines also reopened a saved campaign below the local `/Runegrave/` Pages-style path with the origin shut down. A visit to First Soul returned to the same saved combat room while offline.
+- Chromium cleared Niflheim, opened Frost Pass from the paused Rootvault guardian room, and completed Frost Crossing through Helheim. Reload restored the chosen branch, and the Saga Codex recorded its route mark.
+
 ## v0.40.53 — Fetch fresh assets before offering an offline update
 
 - A local server set `Cache-Control: max-age=600` on app assets. Chromium reproduced an earlier worker putting v0.40.52 JavaScript into the v0.40.53 offline cache.

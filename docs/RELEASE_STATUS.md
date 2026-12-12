@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.54 — Keep saving when part of the Saga Codex is damaged
+
+The Saga Codex opens with its readable discoveries, marks, and history when some stored entries are malformed. The next checkpoint also saves the repaired Codex and preserves existing realm clears.
+
 ## v0.40.53 — Fetch fresh assets before offering an offline update
 
 The waiting offline worker fetches the candidate’s application assets even when the browser still has fresh copies from the previous release. Each open tab still applies the update after the player approves it.

@@ -1,11 +1,15 @@
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
-import { EMPTY_CODEX, mergeCodex } from '../run/codex.js';
+import { EMPTY_CODEX, mergeCodex, readableCodex } from '../run/codex.js';
 export const RUN_SAVE_SCHEMA = 2;
 const DATABASE = 'runegrave-progress';
 const RUNS = 'runs';
 const PROFILES = 'profiles';
 const PROFILE_KEY = 'local';
 export const EMPTY_PROGRESS = { victories: {} };
+function withReadableCodex(profile) {
+    const codex = readableCodex(profile.codex);
+    return codex === profile.codex ? profile : { ...profile, codex };
+}
 export class SaveConflictError extends Error {
     constructor() { super('Another tab updated this run'); this.name = 'SaveConflictError'; }
 }
@@ -46,7 +50,7 @@ export function readRun(db, slot) {
         const tx = db.transaction([RUNS, PROFILES]);
         const run = tx.objectStore(RUNS).get(slot);
         const profile = tx.objectStore(PROFILES).get(PROFILE_KEY);
-        tx.oncomplete = () => resolve({ run: run.result, progress: profile.result ?? EMPTY_PROGRESS });
+        tx.oncomplete = () => resolve({ run: run.result, progress: withReadableCodex(profile.result ?? EMPTY_PROGRESS) });
         tx.onabort = () => reject(tx.error ?? new Error('Save read was interrupted'));
         tx.onerror = () => reject(tx.error ?? new Error('Save read failed'));
     });
@@ -104,10 +108,11 @@ export function writeRun(db, slot, expectedRevision, snapshot, recovered = false
             runs.put(saved, slot);
             const existing = profiles.get(PROFILE_KEY);
             existing.onsuccess = () => {
-                const previous = existing.result ?? EMPTY_PROGRESS;
+                const stored = existing.result ?? EMPTY_PROGRESS;
+                const previous = withReadableCodex(stored);
                 const withResults = priorResults.reduce((profile, result) => recordProgress(profile, result, savedAt), previous);
                 const profile = recordProgress(withResults, snapshot, savedAt);
-                if (profile !== previous)
+                if (profile !== stored)
                     profiles.put(profile, PROFILE_KEY);
             };
         };

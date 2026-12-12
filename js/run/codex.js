@@ -17,6 +17,39 @@ const itemIds = new Set([...RELIC_REGISTRY.items.map(item => item.id), ...RELIC_
 const foeIds = new Set([...Object.keys(ORIGINAL_FOES), ...Object.keys(DEPTH_ENEMIES), ...Object.keys(BOSS_CATALOG)]);
 export const EMPTY_CODEX = { items: [], seen: [], defeated: [], marks: {}, history: [] };
 export const CODEX_HISTORY_LIMIT = 40;
+function readableEntries(value, isEntry) {
+    if (!Array.isArray(value))
+        return [];
+    return value.every(isEntry) ? value : value.filter(isEntry);
+}
+function isStoredCodexRun(value) {
+    if (!value || typeof value !== 'object')
+        return false;
+    const { attempt, date, character, outcome, floor, rooms, seconds, wounds } = value;
+    return typeof attempt === 'string' && attempt.length > 0 && typeof character === 'string' && character.length > 0 &&
+        (outcome === 'dead' || outcome === 'complete') && typeof date === 'number' && Number.isFinite(new Date(date).valueOf()) &&
+        [floor, rooms, seconds, wounds].every(number => typeof number === 'number' && Number.isSafeInteger(number) && number >= 0);
+}
+export function readableCodex(value) {
+    if (value === undefined)
+        return;
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+        return EMPTY_CODEX;
+    const isId = (entry) => typeof entry === 'string' && entry.length > 0;
+    const isMark = (entry) => typeof entry === 'string' && /^[^:]+:[^:]+$/.test(entry);
+    const items = readableEntries(value.items, isId);
+    const seen = readableEntries(value.seen, isId);
+    const defeated = readableEntries(value.defeated, isId);
+    const history = readableEntries(value.history, isStoredCodexRun);
+    const marks = value.marks && typeof value.marks === 'object' && !Array.isArray(value.marks) ? value.marks : EMPTY_CODEX.marks;
+    const entries = Object.entries(marks);
+    const lists = entries.map(([character, list]) => [character, readableEntries(list, isMark)]);
+    const readableMarks = lists.every(([, list], index) => list === entries[index]?.[1]) ? marks : Object.fromEntries(lists);
+    if (items === value.items && seen === value.seen && defeated === value.defeated && readableMarks === value.marks && history === value.history) {
+        return value;
+    }
+    return { ...value, items, seen, defeated, marks: readableMarks, history };
+}
 export function parseDiscoveries(value) {
     if (!value || typeof value !== 'object')
         return;

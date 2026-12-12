@@ -110,7 +110,7 @@ export function codexSection(category:string,progress:PermanentProgress):Section
         .map(([id,item])=>{const marks=characterMarks(progress,id);return {name:item.name,note:marks.join(' · ')||'No marks earned.',state:String(marks.length)};})};
     default:
       return {hint:`${codex.history.length} recent descents`,entries:codex.history.map(run=>({
-        name:`${CHARACTER_CATALOG[run.character].short} · ${runName(run)}`,state:run.outcome==='dead'?'Fallen':'Cleared',
+        name:`${Object.hasOwn(CHARACTER_CATALOG,run.character)?CHARACTER_CATALOG[run.character].short:run.character} · ${runName(run)}`,state:run.outcome==='dead'?'Fallen':'Cleared',
         note:`${dates(run)} · Floor ${run.floor} · ${run.rooms} chambers · ${run.wounds} wounds · ${duration(run.seconds)}`
       }))};
   }

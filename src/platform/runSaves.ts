@@ -3,7 +3,7 @@ import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
-import { EMPTY_CODEX, mergeCodex, type CodexProfile } from '../run/codex.js';
+import { EMPTY_CODEX, mergeCodex, readableCodex, type CodexProfile } from '../run/codex.js';
 import type { RunSnapshot } from '../run/runSnapshot.js';
 
 export const RUN_SAVE_SCHEMA=2;
@@ -18,6 +18,11 @@ export type PermanentProgress = Readonly<{victories:Readonly<Record<string,strin
   ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>}> & RouteProgress;
 export const EMPTY_PROGRESS:PermanentProgress={victories:{}};
+function withReadableCodex(profile:PermanentProgress):PermanentProgress {
+  const codex=readableCodex(profile.codex);
+  return codex===profile.codex?profile:{...profile,codex};
+}
+
 export class SaveConflictError extends Error {
   constructor(){super('Another tab updated this run');this.name='SaveConflictError';}
 }
@@ -53,7 +58,7 @@ export function readRun(db:IDBDatabase,slot:string):Promise<{run:SavedRun|undefi
     const tx=db.transaction([RUNS,PROFILES]);
     const run=tx.objectStore(RUNS).get(slot);
     const profile=tx.objectStore(PROFILES).get(PROFILE_KEY);
-    tx.oncomplete=()=>resolve({run:run.result,progress:profile.result??EMPTY_PROGRESS});
+    tx.oncomplete=()=>resolve({run:run.result,progress:withReadableCodex(profile.result??EMPTY_PROGRESS)});
     tx.onabort=()=>reject(tx.error??new Error('Save read was interrupted'));
     tx.onerror=()=>reject(tx.error??new Error('Save read failed'));
   });
@@ -109,10 +114,11 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
       runs.put(saved,slot);
       const existing=profiles.get(PROFILE_KEY);
       existing.onsuccess=()=>{
-        const previous:PermanentProgress=existing.result??EMPTY_PROGRESS;
+        const stored:PermanentProgress=existing.result??EMPTY_PROGRESS;
+        const previous=withReadableCodex(stored);
         const withResults=priorResults.reduce((profile,result)=>recordProgress(profile,result,savedAt),previous);
         const profile=recordProgress(withResults,snapshot,savedAt);
-        if(profile!==previous)profiles.put(profile,PROFILE_KEY);
+        if(profile!==stored)profiles.put(profile,PROFILE_KEY);
       };
     };
   });

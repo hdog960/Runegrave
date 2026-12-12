@@ -93,6 +93,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.51 Retry storage during backup import and update | Locally verified on the route branch | Chromium and WebKit reconnected for an import and saved Eira's changed position before an approved update. Both kept the export path when storage remained blocked. 474 Node tests passed. |
 | v0.40.52 Include the unsaved recovery checkpoint in exports | Locally verified on the route branch | Chromium and WebKit exported a blocked import with both checkpoints, kept the unsaved room through a First Soul visit, and restored it from the file. 474 Node tests passed. |
 | v0.40.53 Fetch fresh assets for offline updates | Locally verified on the route branch | Chromium reproduced a worker caching the previous release with the same HTTP freshness used by Pages. Chromium and WebKit verified the corrected waiting cache, two independent approvals, and Eira’s offline transition to Helheim. 474 Node tests passed. |
+| v0.40.54 Save through a damaged Codex record | Locally verified on the route branch | Chromium and WebKit read the intact history, saved the next room with the repaired Codex, and reopened it after reload. The existing Niflheim clear, item discovery, enemy discovery, and guardian mark were still present. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -112,6 +113,8 @@ A Chromium fixture withheld the waiting and controller-change handlers and repro
 Chromium reproduced Save Now failing after the live IndexedDB connection closed. v0.40.50 reopens the connection and checks the stored revision before writing, and v0.40.51 applies the same retry to update and import. v0.40.52 makes the pre-import recovery room portable when storage remains unavailable.
 
 The v0.40.53 update audit uses the `--cache-http-assets` option to check the waiting cache while the prior release’s HTTP assets are still fresh. The worker now bypasses those browser-cached copies during installation.
+
+The v0.40.54 save audit reproduces a damaged Saga Codex that prevented a valid checkpoint from saving. Profile reads omit malformed Codex entries, and the next checkpoint stores the readable profile and run in the same transaction.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

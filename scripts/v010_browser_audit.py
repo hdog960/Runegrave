@@ -1065,6 +1065,82 @@ def check_backup_repair(browser, base):
         context.close()
 
 
+def check_damaged_codex(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        seed='first-descent'
+        url=base+'?seed='+seed
+        page.goto(url)
+        check_floor(page,seed)
+        page.locator('#pause-btn').click()
+        page.locator('#run-save-panel > summary').click()
+        page.locator('#save-run-btn').click()
+        status=page.locator('#run-save-panel [data-save-status]')
+        assert status.text_content()=='Run saved on this device.'
+        page.evaluate("""async () => {
+          const {openRunDatabase}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const prior={attempt:'recorded-descent',date:Date.now(),character:'wayfarer',
+              outcome:'complete',floor:1,rooms:8,seconds:80,wounds:1};
+            const profile={victories:{},realmVictories:{niflheim:'niflheim-clear'},codex:{
+              items:['eir-thread',17],seen:['wisp'],defeated:null,
+              marks:{wayfarer:['guardian:rootbound-warden',17],eira:null},
+              history:[prior,{...prior,attempt:'damaged',date:'invalid'}],
+            }};
+            await new Promise((resolve,reject)=>{
+              const tx=db.transaction('profiles','readwrite');
+              tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+              tx.objectStore('profiles').put(profile,'local');
+            });
+          }finally{db.close();}
+        }""")
+        page.reload()
+        check_floor(page,seed)
+        page.locator('#pause-btn').click()
+        codex=page.locator('#saga-codex-panel')
+        codex.locator('summary').click()
+        codex.locator('#codex-category').select_option('history')
+        codex.get_by_text('Vargr · Campaign',exact=True).wait_for()
+        page.locator('#resume-btn').click()
+        enter_first_room(page)
+        page.locator('#pause-btn').click()
+        page.locator('#run-save-panel > summary').click()
+        page.locator('#save-run-btn').click()
+        page.wait_for_function("!document.querySelector('#save-run-btn').disabled")
+        assert status.text_content()=='Run saved on this device.',(status.text_content(),errors)
+        record=page.evaluate("""async seed => {
+          const {openRunDatabase,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const tx=db.transaction(['runs','profiles']);
+            const run=tx.objectStore('runs').get(runSlot(seed));
+            const profile=tx.objectStore('profiles').get('local');
+            return await new Promise(resolve=>tx.oncomplete=()=>resolve({run:run.result.current,profile:profile.result}));
+          }finally{db.close();}
+        }""",arg=seed)
+        assert record['run']['room']=='1,0'
+        profile=record['profile']
+        assert profile['realmVictories']=={'niflheim':'niflheim-clear'}
+        assert profile['codex']['items']==['eir-thread']
+        assert 'wisp' in profile['codex']['seen']
+        assert profile['codex']['marks']['wayfarer']==['guardian:rootbound-warden']
+        assert [row['attempt'] for row in profile['codex']['history']]==['recorded-descent']
+        page.reload()
+        check_floor(page,seed,'1,0')
+        page.locator('#pause-btn').click()
+        codex.locator('summary').click()
+        codex.locator('#codex-category').select_option('history')
+        codex.get_by_text('Vargr · Campaign',exact=True).wait_for()
+        assert not errors,errors
+    finally:
+        context.close()
+    print(f'{engine}: a damaged Codex record retained readable progress and saved the next room through reload.',flush=True)
+
+
 def check_replay_save_seeds(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -1537,6 +1613,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_campaign_terminal_backup(browser,base,fallen=False)
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
+            check_damaged_codex(browser,base)
             check_backup_slot_guidance(browser,base)
             check_portable_recovery(browser,base)
             check_save_after_storage_returns(browser,base)
