@@ -1,3 +1,7 @@
+## v0.76.0 — Crown of Yggdrasil
+
+- Three chapters, 12 new foes, three new guardians, 18 relics and a sixth ending. There are 34 heroes, 525 relics, 192 regular enemies and 73 guardians.
+
 ## v0.75.0 — Four-Seat Local Co-op
 
 - Local Co-op supports a selectable two-to-four-seat party, four standard hero kits, scaled enemies and boss, shared healing and revival, and nearby relic gifting.

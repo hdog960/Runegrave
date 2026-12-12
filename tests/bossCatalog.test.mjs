@@ -1,3 +1,4 @@
+import { CROWN_BOSSES } from '../dist/js/content/crownGuardians.js';
 import { CHALLENGE_IDS, HOARD_TRIAL, FORSAKEN_HOARD, challengeDefinition } from '../dist/js/content/challenges.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,7 +44,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   const seen=new Set();
   for(let i=0;i<300;i++){
     const seed=`boss-${i}`;
-    for(const [number,branch] of [[1],[2],[3],[2,'frost-crossing'],[3,'asgard'],[4,'asgard'],[4,'gjoll-below'],[3,'serpents-coil'],[4,'serpents-coil']]){
+    for(const [number,branch] of [[1],[2],[3],[2,'frost-crossing'],[3,'asgard'],[4,'asgard'],[4,'gjoll-below'],[3,'serpents-coil'],[4,'serpents-coil'],[5,'crown'],[6,'crown'],[7,'crown']]){
       const first=createFloorGraph(seed,number,undefined,undefined,branch);
       const second=createFloorGraph(seed,number,undefined,undefined,branch);
       const room=first.rooms[first.boss];
@@ -69,7 +70,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   }
   for(const id of [...CHALLENGE_IDS,HOARD_TRIAL,FORSAKEN_HOARD])seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,70);
+  assert.equal(seen.size,73);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {
@@ -101,9 +102,13 @@ test('bosses spawn legally in compact rooms, transition on real damage, and unlo
     // Jötunn guardians always use Giant’s Hall. Its world geometry stays fixed when
     // the camera shrinks, so probe its real arrival as well as the legacy arena.
     const giant=Object.hasOwn(JOTUN_BOSSES,id);
-    const world=giant?makeChamberWorld('giants-hall'):makeRootvaultWorld(420,148);
-    const entry=giant?'west':'north';
-    const start=giant?placeFloorDoors(world,[entry,'east'])[0].arrival:{x:207,y:95};
+    const crownIndex=Object.keys(CROWN_BOSSES).indexOf(id);
+    const crownFloor=crownIndex>=0?createFloorGraph('boss-camera',crownIndex+5,undefined,undefined,'crown'):undefined;
+    const crownRoom=crownFloor?.rooms[crownFloor.boss];
+    const geometry=crownRoom?.geometry??(giant?'giants-hall':undefined);
+    const world=geometry?makeChamberWorld(geometry):makeRootvaultWorld(420,148);
+    const entry=crownRoom?Object.keys(crownRoom.doors)[0]:giant?'west':'north';
+    const start=geometry?placeFloorDoors(world,[entry])[0].arrival:{x:207,y:95};
     const battle=new HostileEncounter(world,'warden',start,undefined,entry,id);
     const enemy=battle.enemies[0];
     const definition=BOSS_CATALOG[id];

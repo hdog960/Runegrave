@@ -4,7 +4,7 @@ import { rngStream } from '../core/rng.js';
 import { DEEP_REALM_GENERATION } from './deepRealmChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33];
+const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34];
 export const FLOOR_GENERATION = FLOOR_GENERATIONS.at(-1);
 export const isFloorGeneration = (value) => FLOOR_GENERATIONS.some(generation => generation === value);
 export const CAMPAIGN_ENDINGS = {
@@ -39,6 +39,13 @@ export const CAMPAIGN_ENDINGS = {
         revelation: 'The Oath-Eater bound the unpaid fares to the dead themselves. Each crossing drew their souls back to the shore.',
         epilogue: 'You break the tally stone. The ferryman carries his last passengers across without asking what they owe.'
     },
+    'crown-of-yggdrasil': {
+        chapter: 'yggdrasil-crown', minGeneration: 34, boss: 'odin-unbound',
+        name: 'Crown of Yggdrasil', reward: 'rootkeepers-clasp',
+        arrival: 'Follow the root out of the old vault. The sky is closer than it appears.',
+        revelation: 'Odin has held the split beneath Yggdrasil since he left his throne. He asks you to take his place and keep the first root bound.',
+        epilogue: 'You draw him out and graft the living ends together. The root twists toward the places it has yet to grow.'
+    },
     'dragons-reckoning': {
         challenge: FORSAKEN_HOARD, minGeneration: 29, boss: 'forsaken-fafnir',
         name: 'Dragon’s Reckoning', reward: 'dragons-heirloom',
@@ -72,7 +79,10 @@ const CHAPTER_GUARDIANS = {
     valaskjalf: () => CAMPAIGN_ENDINGS['throne-of-asgard'].boss,
     'nastrond-shore': () => CAMPAIGN_ENDINGS['debt-of-gjoll'].boss,
     'serpent-gullet': () => 'jaws-warden',
-    'serpent-heart': () => CAMPAIGN_ENDINGS['serpents-coil'].boss
+    'serpent-heart': () => CAMPAIGN_ENDINGS['serpents-coil'].boss,
+    'unwoven-halls': () => 'root-of-gjoll',
+    'fading-vault': () => 'furnace-of-memory',
+    'yggdrasil-crown': () => CAMPAIGN_ENDINGS['crown-of-yggdrasil'].boss
 };
 export function campaignGuardian(chapter, floorSeed, generation) {
     return CHAPTER_GUARDIANS[chapter](floorSeed, generation);

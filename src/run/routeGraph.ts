@@ -12,6 +12,9 @@ export const CAMPAIGN_CHAPTERS={
   'valaskjalf':{title:'Valaskjálf',gate:'THRONE GATE',biome:'asgard',seedSuffix:'asgard-throne'},
   'serpent-gullet':{title:'The Serpent’s Gullet',gate:'WORLD SERPENT MAW',biome:'serpent',seedSuffix:'serpent-gullet'},
   'serpent-heart':{title:'The Heart Coil',gate:'HEART COIL',biome:'serpent',seedSuffix:'serpent-heart'},
+  'unwoven-halls':{title:'The Unwoven Halls',gate:'ROOT STAIR',biome:'helheim',seedSuffix:'crown-unwoven-halls'},
+  'fading-vault':{title:'The Fading Vault',gate:'ASHEN RETURN',biome:'midgard',seedSuffix:'crown-fading-vault'},
+  'yggdrasil-crown':{title:'The Crown of Yggdrasil',gate:'CROWN GATE',biome:'midgard',seedSuffix:'crown-first-root'},
   'nastrond-shore':{title:'The Shore of Náströnd',gate:'LOWER FERRY',biome:'helheim',seedSuffix:'nastrond-shore'}
 } as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
@@ -19,7 +22,8 @@ const branches={
   'frost-crossing':{name:'Frost Crossing'},
   asgard:{name:'Asgard Ascent'},
   'gjoll-below':{name:'Beyond Gjöll'},
-  'serpents-coil':{name:'The Serpent’s Coil'}
+  'serpents-coil':{name:'The Serpent’s Coil'},
+  crown:{name:'Crown of Yggdrasil',parent:'asgard'}
 } as const;
 export type CampaignBranch=keyof typeof branches;
 export const CAMPAIGN_BRANCHES:Readonly<Record<CampaignBranch,Readonly<{name:string;parent?:CampaignBranch}>>>=branches;
@@ -47,7 +51,10 @@ export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]
   'frost-crossing':[{to:'halls-of-hel',minGeneration:5}],
   'halls-of-hel':[{to:'nastrond-shore',branch:'gjoll-below',requires:[{kind:'ending',id:'hels-dominion'}],minGeneration:7}],
   'shattered-causeway':[{to:'valaskjalf',minGeneration:6}],
-  valaskjalf:[],
+  valaskjalf:[{to:'unwoven-halls',branch:'crown',requires:[{kind:'ending',id:'throne-of-asgard'},{kind:'ending',id:'serpents-coil'}],minGeneration:34}],
+  'unwoven-halls':[{to:'fading-vault',minGeneration:34}],
+  'fading-vault':[{to:'yggdrasil-crown',minGeneration:34}],
+  'yggdrasil-crown':[],
   'serpent-gullet':[{to:'serpent-heart',minGeneration:16}],
   'serpent-heart':[],
   'nastrond-shore':[]

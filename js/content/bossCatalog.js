@@ -1,3 +1,4 @@
+import { CROWN_BOSSES } from './crownGuardians.js';
 import { FAFNIR, FORSAKEN_FAFNIR } from './hoardBosses.js';
 import { ELITE_BOSSES } from './eliteBosses.js';
 import { DEEP_REALM_BOSSES } from './deepRealmBosses.js';
@@ -10,6 +11,7 @@ const volley = (offsets, speed, damage = 1) => offsets.map(offset => ({ offset, 
 const ring = (count, offset, speed, damage = 1) => volley(Array.from({ length: count }, (_, i) => offset + i * 2 * Math.PI / count), speed, damage);
 const wardenOffsets = [-.36, -.18, 0, .18, .36];
 export const BOSS_CATALOG = {
+    ...CROWN_BOSSES,
     ...CHECKPOINT_BOSSES,
     ...DEEP_REALM_BOSSES,
     ...ELITE_BOSSES,

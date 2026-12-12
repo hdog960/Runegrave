@@ -13,6 +13,8 @@ import { SoulboltCombat } from '../combat/soulbolts.js';
 import { RuneSalvage, canSalvage } from '../run/runeSalvage.js';
 import { applyForetelling, drawForetelling, nextForetellingRoom } from '../run/foretelling.js';
 import { createHeroSystems } from '../run/heroSystems.js';
+import { paintCrownRoots } from './crownArt.js';
+import { crownMemory } from '../run/crownChambers.js';
 import { GiantHammer, sweepHammer } from '../run/giantHammer.js';
 import { ASH_RITE_SECONDS, AshRite } from '../run/ashRite.js';
 import { IronCovenant, WolfPack } from '../run/fracturedCovenants.js';
@@ -413,8 +415,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         chartSignature = signature;
         paintFloorChart(chart, floorChartNodes(floor, floorRoom.id, visited, revealedSecrets, foresight, archiveOpen));
     }
+    const memoryPanel = document.querySelector('[data-crown-memory]');
     function emitState() {
         const forest = forestSite();
+        const memory = crownMemory(floor?.chapter, character);
+        if (memoryPanel) {
+            memoryPanel.hidden = !memory;
+            updateText(memoryPanel, memory ?? '');
+        }
         setCanvasData('character', character);
         updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
         const charge = combat?.charging ?? 0;
@@ -994,6 +1002,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     drawRuneDoor(g, door.point, door.direction, open && !needsHoardKey(door.direction), time, floorDoorLabel(door.direction));
             }
         }
+        paintCrownRoots(g, world, floor?.chapter);
         if (encounter)
             drawEncounter(g, encounter, time, !drops.some(d => d.kind === 'relic' && !d.collected), reduced.matches, actor, !floorRoom);
         drawRoomDrops(g, drops, time, actor, reduced.matches, quotedOfferPrice, rules.hideRelics, describeConsumable);
@@ -1460,7 +1469,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             ashRite.restore();
             spectralSeconds = 0;
         }
-        enterFloorRoom(floor.rooms[floor.start], 'east');
+        const opening = floor.rooms[floor.start];
+        enterFloorRoom(opening, opening.forward);
         const landing = combat?.getMovementWorld() ?? world;
         actor = safeSpawn(landing);
         trial = createTrial(world);

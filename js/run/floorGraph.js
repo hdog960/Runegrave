@@ -1,3 +1,4 @@
+import { CROWN_ASH, CROWN_HALLS, CROWN_ROOT, isCrownChapter } from './crownChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter } from './routeGraph.js';
 import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
@@ -46,7 +47,14 @@ const ASGARD_FLOOR = { condition: () => 'sky-seals', shrine: 'divine', depthBonu
     offerPools: { divine: 'asgard-shrine' } };
 const SERPENT_FLOOR = { condition: () => 'serpent-current', depthBonus: 6, arena: 'jaw-hinge', shrine: 'covenant',
     chamberPool: 'serpent-chambers', hoardPool: 'serpent-hoard', geometries: [...SERPENT_GEOMETRY_IDS, ...ROOM_GEOMETRY_IDS.slice(0, 5)] };
+const CROWN_FLOOR = { depthBonus: 7, hoardPool: 'crown-hoard', chamberPool: 'crown-chambers' };
 const CHAPTER_FLOORS = {
+    'unwoven-halls': { ...CROWN_FLOOR, encounters: CROWN_HALLS, condition: () => 'hollow-choir', arena: 'drowned-archive',
+        geometries: [...NASTROND_GEOMETRY_IDS, ...ROOM_GEOMETRY_IDS.slice(0, 7)] },
+    'fading-vault': { ...CROWN_FLOOR, encounters: CROWN_ASH, condition: () => 'restless-embers', arena: 'great-hearth',
+        geometries: [...MUSPEL_GEOMETRY_IDS, ...ROOM_GEOMETRY_IDS.slice(0, 6)] },
+    'yggdrasil-crown': { ...CROWN_FLOOR, encounters: CROWN_ROOT, condition: () => 'eir-mercy', arena: 'ring-of-witnesses',
+        geometries: [...ASGARD_GEOMETRY_IDS, ...ROOM_GEOMETRY_IDS.slice(0, 7)] },
     'serpent-heart': { ...SERPENT_FLOOR, encounters: SERPENT_HEART_CHAMBERS, depthBonus: 7, arena: 'heart-lattice',
         chamberPool: 'serpent-heart-chambers', hoardPool: 'serpent-heart-hoard' },
     valaskjalf: { ...ASGARD_FLOOR, encounters: THRONE_CHAMBERS, depthBonus: 8,
@@ -114,6 +122,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const expandedHel = generation >= HEL_EXPANSION_GENERATION && (chapter === 'halls-of-hel' || chapter === 'nastrond-shore');
     const celestial = generation < CELESTIAL_GENERATION ? undefined : chapter === 'shattered-causeway' ? 'meridian-sanctuary' :
         chapter === 'valaskjalf' ? 'vault-sanctuary' : undefined;
+    const returning = isCrownChapter(chapter);
     const rootvault = chapter === 'rootvault';
     const entryRewards = rootvault || realm !== undefined;
     const encounters = [...(realmFloor?.encounters ?? (rootvault ? FIRST_SOUL_ROOMS :
@@ -130,7 +139,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         encounters.push(...DEEP_REALM_CHAMBERS[biome]);
         geometries.push(...DEEP_REALM_GEOMETRY[biome]);
     }
-    if (generation >= ELITE_GENERATION)
+    if (generation >= ELITE_GENERATION && !returning)
         encounters.push(...ELITE_CHAMBERS[biome]);
     if (expandedHel) {
         encounters.push(...HEL_ECHO_CHAMBERS);
@@ -169,7 +178,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const trunk = [];
     let previous = start;
     for (let depth = 1; depth <= COMBAT_ROOMS + 1; depth++) {
-        const choices = depth === 1 ? ['east'] : ['north', 'south', 'east'].filter(d => available(previous, d));
+        const forward = returning ? 'west' : 'east';
+        const choices = depth === 1 ? [forward] : ['north', 'south', forward].filter(d => available(previous, d));
         const next = choices[layout.int(choices.length)];
         previous.forward = next;
         previous = addRoom(previous, next, depth <= COMBAT_ROOMS ? 'combat' : 'boss', depth);

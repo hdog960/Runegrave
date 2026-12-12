@@ -77,6 +77,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-elite-hunt --seed hunter-13
       - run: python scripts/play_seeded_floor.py --require-hoard-trials
       - run: python scripts/play_seeded_floor.py --require-forsaken-hoard
+      - run: python scripts/play_seeded_floor.py --require-crown
       - run: python scripts/play_seeded_floor.py --fractured-combat hroth
       - run: python scripts/local_coop_browser_audit.py
       - run: python scripts/four_player_browser_audit.py

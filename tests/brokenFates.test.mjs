@@ -62,7 +62,7 @@ test('Broken Fates relics enter their own sources and three distinct pieces bind
 });
 
 test('Dragon’s Reckoning is an earned story ending in new Forsaken runs',()=>{
-  assert.equal(CAMPAIGN_ENDING_IDS.length,5);
+  assert.equal(CAMPAIGN_ENDING_IDS.length,6);
   const ending=CAMPAIGN_ENDINGS['dragons-reckoning'];
   assert.equal(RELIC_REGISTRY.require(ending.reward).name,'Dragon’s Heirloom');
   const run={outcome:'complete',floorNumber:1,generation:FLOOR_GENERATION,boss:ending.boss,challenge:ending.challenge};

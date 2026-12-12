@@ -78,7 +78,7 @@ export const ELITE_BOSSES={
     phase(.29,34,strike('COIL BURST','room',.96,heavy(ring(8,148)),{delay:.41,shots:ring(8,111,.39)})))
 } as const;
 
-export const ELITE_CHAMPIONS={
+export const ELITE_CHAMPIONS:Readonly<Partial<Record<CampaignChapter,readonly (keyof typeof ELITE_BOSSES)[]>>>={
   rootvault:['flint-marshal','mound-mother'],
   'ashen-vault':['forge-acolyte','chimney-crown'],
   'frost-crossing':['ice-vesper','north-lantern'],
@@ -88,4 +88,4 @@ export const ELITE_CHAMPIONS={
   'nastrond-shore':['harbor-bishop','drowned-bailiff'],
   'serpent-gullet':['gullet-matron','venom-bailiff'],
   'serpent-heart':['heart-surgeon','coiled-margrave']
-} as const satisfies Record<CampaignChapter,readonly (keyof typeof ELITE_BOSSES)[]>;
+} as const;

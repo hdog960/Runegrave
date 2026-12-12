@@ -44,6 +44,7 @@ arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwa
 arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','ivar','dagr','runa','hroth'],help='Earn a newly added standard hero and exercise the starting ability.')
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
+arguments.add_argument('--require-crown',action='store_true',help='Take the Crown gate and complete all three reversed chapters.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
 arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swear and fulfill a patron promise in a fresh campaign.')
@@ -1941,6 +1942,82 @@ def play_serpents_coil(page,base,seed,hero):
     print(f'{hero} saved The Serpent’s Coil and carried the Broken Coil into a new descent.',flush=True)
 
 
+def play_crown(page,base):
+    seed='crown-qualification'
+    page.goto(base+'/__crown_checkpoint')
+    guardian=page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const health=new MortalHearts(8);
+      health.grantProtection('spirit',6);
+      const db=await openRunDatabase();
+      try{
+        for(const [name,branch,outcome] of [
+          ['throne-prerequisite','asgard','complete'],['coil-prerequisite','serpents-coil','complete'],[seed,'asgard','running']
+        ]){
+          const floor=createFloorGraph(name,4,undefined,FLOOR_GENERATION,branch),room=floor.boss;
+          const snapshot=parseRunSnapshot({attempt:name,seed:name,branch,floorNumber:4,generation:FLOOR_GENERATION,
+            room,boss:floor.rooms[room].boss,outcome,actor:{x:190,y:125},world:{x:420,y:235},health:health.exportSave(),
+            inventory:{silver:10,heartsRestored:0,relics:['wyrd-fang','ash-anchor','hugin-lens','eir-thread','shieldroot','raven-hoard']},
+            supplies:{keys:1,bombs:2},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[room,[]]],currentDrops:[],
+            propHp:[],chamberSeconds:0,chamberContacts:0});
+          if(!snapshot)throw new Error('Invalid Crown entry checkpoint');
+          await writeRun(db,runSlot(name),0,snapshot);
+        }
+        return createFloorGraph(seed,4,undefined,FLOOR_GENERATION,'asgard').boss;
+      }finally{db.close();}
+    }''',seed)
+    page.goto(f'{base}/?seed={seed}')
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=guardian)
+    install_floor_tools(page,seed,None,'crown')
+    [entry]=state(page)['alternateGates']
+    door(page,entry)
+    assert state(page)['chapter']=='unwoven-halls'
+    wait_for_saved_state(page,'the reverse route entry','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed));
+        return run?.current?.branch==='crown'&&run.current.floorNumber===5;
+      }finally{db.close();}
+    }''',seed)
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='unwoven-halls'")
+    install_floor_tools(page,seed,None,'crown')
+    for chapter,realm,boss in (('unwoven-halls','helheim','root-of-gjoll'),('fading-vault','midgard','furnace-of-memory'),
+                               ('yggdrasil-crown','midgard','odin-unbound')):
+        landed=state(page)
+        rooms=page.evaluate('state=>window.floorTools.rooms(state)',landed)
+        assert rooms[landed['id']]['forward']=='west'
+        page.locator('#pause-btn').click()
+        memory=page.locator('[data-crown-memory]')
+        assert memory.is_visible() and memory.inner_text()
+        if chapter=='fading-vault':
+            assert 'Vargr' in memory.inner_text()
+        page.locator('#resume-btn').click()
+        defeated=clear_campaign_chapter(page,chapter,realm)
+        assert defeated['boss']==boss
+        door(page,'south' if 'north' in defeated['doors'] else 'north')
+        print(f'Reversed through {chapter} and defeated {boss}.',flush=True)
+    assert page.locator('#clear-heading').inner_text()=='Crown of Yggdrasil'
+    assert 'living ends' in page.locator('#ending-epilogue').inner_text()
+    wait_for_saved_state(page,'the Crown ending and route marks','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed));
+        return run?.current?.outcome==='complete'&&progress.endingVictories?.['crown-of-yggdrasil']===run.current.attempt&&
+          progress.routeVictories?.crown===run.current.attempt&&progress.codex?.marks?.wayfarer?.includes('ending:crown-of-yggdrasil');
+      }finally{db.close();}
+    }''',seed)
+    page.goto(f'{base}/?seed=crown-reward-new')
+    page.wait_for_function("document.querySelector('canvas').dataset.floorSeed==='crown-reward-new'")
+    assert 'rootkeepers-clasp' in state(page)['inventory']['relics']
+    print('Crown of Yggdrasil recorded both completion marks and granted the Rootkeeper’s Clasp in a new descent.',flush=True)
+
+
 def play_asgard(page,seed,celestial=False):
     earn_hel_ending(page,seed,'SKY STAIR')
 
@@ -3367,6 +3444,11 @@ try:
             raise SystemExit(0)
         if options.require_serpent:
             play_serpents_coil(page,base,SEED,options.require_serpent)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_crown:
+            play_crown(page,base)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.76.0 — Crown of Yggdrasil
+
+The Throne of Asgard and Serpent’s Coil endings open the Crown route. Travel back through three changed realms and challenge Odin Unbound. The next milestone is the hidden First Thread route. Owner device and visual reviews remain open.
+
 ## v0.75.0 — Four-Seat Local Co-op
 
 Local Co-op supports two to four inputs in desktop browsers. Shared silver buys revival between fights, and players can give relics to nearby allies. Physical gamepad and mobile reviews remain open. The next milestone is the Crown of Yggdrasil route.

@@ -1,3 +1,8 @@
+## v0.76.0 — Crown of Yggdrasil
+
+- Earn the Throne of Asgard and Serpent’s Coil endings to open the Root Stair in Valaskjálf. Its three chapters return through Hel’s drowned roots, the fading Ashen Vault and the oldest part of Rootvault.
+- The reversed march includes character memories, 12 new foes and three guardians. Defeating Odin Unbound grants the Crown ending and the Rootkeeper’s Clasp.
+
 ## v0.75.0 — Four-Seat Local Co-op
 
 - Choose two to four local seats. One keyboard and up to three gamepads work together. A full gamepad party also works. Disconnect pauses the party while its seat reconnects.

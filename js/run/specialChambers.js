@@ -39,11 +39,12 @@ const CHECKPOINT_WAVES = {
     'nastrond-shore': [['dead-censer', 'river-wight'], ['shore-crusher', 'mire-reclaimer'], ['dead-censer', 'shore-crusher']]
 };
 export function drawSpecialChambers(seed, chapter, generation = 4) {
-    if (generation >= ELITE_GENERATION) {
+    const bosses = ELITE_CHAMPIONS[chapter];
+    if (generation >= ELITE_GENERATION && bosses) {
         const rng = rngStream(seed, 'elite-champions');
         if (rng.int(4) !== 0 || chapter === 'serpent-gullet' || chapter === 'serpent-heart') {
             const biome = CAMPAIGN_CHAPTERS[chapter].biome;
-            const bosses = ELITE_CHAMPIONS[chapter], encounters = ELITE_CHAMBERS[biome], geometries = DEEP_REALM_GEOMETRY[biome];
+            const encounters = ELITE_CHAMBERS[biome], geometries = DEEP_REALM_GEOMETRY[biome];
             const index = rng.int(2);
             const encounter = encounters[rng.int(encounters.length)];
             return { guardian: { boss: bosses[index], geometry: geometries[index] },

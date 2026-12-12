@@ -18,6 +18,7 @@ import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
 import { HOARD_RELICS } from './hoardRelics.js';
+import { CROWN_RELICS } from './crownRelics.js';
 import { BROKEN_FATES_RELICS } from './brokenFatesRelics.js';
 import { FRACTURED_RELICS } from './fracturedRelics.js';
 import { DEEP_REALM_RELICS } from './deepRealmRelics.js';
@@ -37,7 +38,7 @@ export const RELIC_POOLS = [...FIRST_FLOOR_POOLS, 'deep-rootvault', 'deep-hoard'
     'causeway-chambers', 'throne-chambers', 'asgard-hoard', 'asgard-throne-hoard', 'asgard-shrine',
     'nastrond-chambers', 'nastrond-hoard', 'nastrond-covenant', 'divine-favor', 'jotunn-covenant', 'altar-offering', 'altar-oath-prize',
     'artifact-archive', 'wyrd-stock', 'reversed-runes', 'buried-spoils', 'veiled-stock', 'hero-gear',
-    'muspel-chambers', 'muspel-hoard', 'muspel-shrine', 'jotun-chambers', 'jotun-hoard', 'jotun-shrine', 'jotun-gate', 'celestial-quest', 'serpent-chambers', 'serpent-hoard', 'serpent-heart-chambers', 'serpent-heart-hoard', 'deeper-oath-cache', 'reality-reward', 'fractured-craft', 'hoard-trade', 'hoard-prize', 'ending', ...RELIC_SOURCES];
+    'muspel-chambers', 'muspel-hoard', 'muspel-shrine', 'jotun-chambers', 'jotun-hoard', 'jotun-shrine', 'jotun-gate', 'celestial-quest', 'serpent-chambers', 'serpent-hoard', 'serpent-heart-chambers', 'serpent-heart-hoard', 'deeper-oath-cache', 'reality-reward', 'fractured-craft', 'hoard-trade', 'hoard-prize', 'crown-chambers', 'crown-hoard', 'ending', ...RELIC_SOURCES];
 const RELIC_FORMS = ['torque', 'compass', 'knife', 'skein', 'spur', 'lantern', 'pendant', 'spindle', 'pin', 'brooch', 'crown', 'bell'];
 export const RARITY_WEIGHTS = { common: 8, uncommon: 4, rare: 2 };
 export const COMBAT_STATS = ['damage', 'cooldown', 'speed', 'range', 'knockback'];
@@ -178,6 +179,7 @@ const PASSIVE_RELICS = [
     ...FRACTURED_RELICS,
     ...HOARD_RELICS,
     ...BROKEN_FATES_RELICS,
+    ...CROWN_RELICS,
     ...SPECIAL_RELICS,
     ...SAGA_RELICS,
     { id: 'dwarf-forged-edge', name: 'Dwarf-Forged Edge', rune: 'ᛏ', description: 'Temper your Soulbolts for higher damage and one extra pierce.',

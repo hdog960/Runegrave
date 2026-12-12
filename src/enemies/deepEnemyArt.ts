@@ -1,3 +1,4 @@
+import { CROWN_MASKS } from '../scene/crownArt.js';
 import { DEPTH_ENEMIES, depthShotOffsets, type DepthEnemy, type DepthEnemyId } from '../content/deepEnemies.js';
 import type { Enemy } from './encounters.js';
 import { ENEMY_RANKS } from './enemyRanks.js';
@@ -11,6 +12,7 @@ const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   ...CHECKPOINT_ENEMY_ART,
   ...DEEP_REALM_ENEMY_ART,
   ...ELITE_ENEMY_ART,
+  ...CROWN_MASKS,
   'brine-scale':['...s.s...','..sftfs..','.sctctcs.','sccfcfccs','.sccfcss.','..sctcs..','...sccs..','....ss...'],
   'venom-tongue':['...ssss..','..scfcfs.','.scccccts','sctccttss','.sccctcs.','..scccs..','..sc.cs..','.sss.sss.'],
   'scale-keeper':['..sssss..','.stcctcs.','stcfffcts','sccctcccs','sctctctcs','ssctctcss','..scscs..','.sss.sss.'],

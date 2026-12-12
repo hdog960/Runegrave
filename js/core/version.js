@@ -1,6 +1,6 @@
 /** Version means tested source, not a claim of playable combat or live Pages deployment. */
-export const ROADMAP_VERSION = 'v0.75';
-export const APP_VERSION = '0.75.0';
+export const ROADMAP_VERSION = 'v0.76';
+export const APP_VERSION = '0.76.0';
 /** Legacy settings schema. IndexedDB run snapshots carry their own version. */
 export const SAVE_SCHEMA_VERSION = 1;
 export const PLAYER_APPROVAL_GATES = ['v0.09', 'v0.39', 'v0.79', 'v0.99'];

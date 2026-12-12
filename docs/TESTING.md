@@ -1,3 +1,9 @@
+## v0.76.0 — Crown of Yggdrasil
+
+- All 578 Node tests passed, including the seeded reverse layouts, all Crown enemies, the three guardian schedules and their real arena geometry. All 56,665 earlier floor graphs and both generation-33 Hoard layouts matched v0.75.
+- Chromium and WebKit entered the new fork from a prepared earned Valaskjálf checkpoint, restored the entrance, read the memories and cleared all 24 battles and three guardians through normal input. Both saved the route and ending marks and received the Clasp in a new campaign.
+- Both full browser audits passed, including First Soul. Both approved two-tab updates installed 241 modules and resumed Frost Crossing offline.
+
 ## v0.75.0 — Four-Seat Local Co-op
 
 - All 576 Node tests passed. The two-seat and four-seat fixtures checked independent movement, separate health, shared silver, revival, relic transfer, group exits and the scaled boss. All 56,665 sampled solo graphs and both preceding Hoard layouts matched v0.74.
