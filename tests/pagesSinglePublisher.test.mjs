@@ -8,6 +8,8 @@ test('one Pages publisher: validate source but never create duplicate deployment
  assert.match(pageWorkflow,/name: Validate Runegrave Pages source/);
  assert.match(pageWorkflow,/branches: \[main\]/);
  assert.match(pageWorkflow,/npm test/,'the branch-root publication remains test-verified');
+ assert.match(pageWorkflow,/npm run check:pages/,'the Pages workflow checks deployed asset bytes');
+ assert.match(ciWorkflow,/npm run check:pages/,'pull request checks catch stale Pages assets before merge');
  assert.doesNotMatch(pageWorkflow,/actions\/deploy-pages@/,'no second Pages deployment may fight GitHub branch publisher');
  assert.doesNotMatch(pageWorkflow,/actions\/upload-pages-artifact@/,'no duplicate Pages artifact may shadow the branch publisher');
  assert.match(ciWorkflow,/v00947_browser_audit\.py/,'real Chromium and mobile tests must remain mandatory');

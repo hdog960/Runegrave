@@ -22,10 +22,4 @@ jobs:
       # Strict TS, all Node regressions, root JS syntax, PWA cache and saved state.
       # Real 4-size Chromium + two-thumb QA also runs in independent ci.yml.
       - run: npm test
-      - name: Confirm public branch-root shell has every required entrypoint
-        run: |
-          test -f index.html
-          test -f styles.css
-          test -f js/main.js
-          test -f sw.js
-          test -f manifest.webmanifest
+      - run: npm run check:pages

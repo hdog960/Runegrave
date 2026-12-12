@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.66 — Verify the GitHub Pages files against the build
+
+Regenerated the branch-root assets from the TypeScript build. The previously checked-in recovery renderer could throw after a charger, shade, or Warden finished its attack. Both GitHub Actions workflows now compare the Pages files with the tested build and report any missing or stale copy.
+
 ## v0.40.65 — Offer fewer combat particles
 
 Enable **Fewer Combat Particles** in Pause to hide ambient embers, impact sparks, footprints, and defeated-enemy ash. Soulbolts, damage text, and trap warnings stay visible. The preference is saved on the device.

@@ -1,3 +1,9 @@
+## v0.40.66 — Verify the GitHub Pages files against the build
+
+- The new `npm run check:pages` command flagged 39 stale generated scripts before export. A separate negative check removed an icon and restored the old recovery module. The verifier reported both paths and passed after export.
+- The prior branch-root recovery module threw a `ReferenceError` for a recovering charger. The regenerated module produced all nine recovery poses for the charger, shade, and Warden. All 475 Node tests passed and the checked-in Pages files matched the tested build.
+- Chromium and WebKit 26.5 passed the full browser audit against the exact branch-root files. Both engines also upgraded two descents from v0.40.65 with fresh HTTP cache entries, reopened them offline, and saved Eira’s next Helheim checkpoint.
+
 ## v0.40.65 — Offer fewer combat particles
 
 - Chromium and WebKit 26.5 observed original ambient embers and a real practice-target impact. With fewer particles selected, both modes kept firing and recording hits, retained trap markers, and omitted ember and impact painting. Reload preserved the setting, and turning it off restored ambient drawing.

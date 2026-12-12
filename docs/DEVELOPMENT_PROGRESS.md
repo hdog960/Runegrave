@@ -105,6 +105,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.63 High-contrast HUD | Locally verified on the route branch | Chromium and WebKit measured at least 7:1 contrast for the sampled status, supply, health, and control labels. First Soul verified distinguishable half and empty hearts. Both accessibility preferences persisted offline. 474 Node tests passed. |
 | v0.40.64 Optional floor hazard markers | Locally verified on the route branch | Chromium and WebKit observed distinct opt-in markers during live trap cycles in First Soul and Niflheim. Both passed an approved two-tab update using release-specific module URLs. 475 Node tests passed. |
 | v0.40.65 Optional fewer combat particles | Locally verified on the route branch | Chromium and WebKit observed continued Soulbolt hits and active hazard markers with decorative particle drawing disabled in the campaign and First Soul. Chromium cleared Frost Crossing through Helheim with both options enabled. 475 Node tests passed. |
+| v0.40.66 GitHub Pages build parity | Locally verified on the route branch | Regenerated 39 stale modules and added a CI byte comparison for the branch-root assets. Both browsers updated to those exact files, restored two saves offline, and saved the next Helheim checkpoint. 475 Node tests passed. |
 
 ## Open qualification
 
@@ -155,3 +156,5 @@ The v0.40.65 particle fixture measures live Canvas drawing before and after enab
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 
 Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.
+
+Run `npm run export:pages` after runtime changes to regenerate the branch-root assets. Run `npm run check:pages` after building to compare those assets with `dist/`. Pull request and Pages validation both run the check.

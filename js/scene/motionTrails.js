@@ -78,13 +78,13 @@ export class MotionTrails {
         }
         g.restore();
     }
-    /** Seven true defeat sculptures; fixed-step and under living enemies. */
+    /** Actual living-to-dead ONLY. Seven species-specific chiseled soul-ash
+     * silhouettes replace every shared circle. Painted behind living combat. */
     paintDissolves(g, W, H, reduced = false) {
-        if (reduced) return;
-        for (const b of this.dissolves) {
+        if (reduced)
+            return;
+        for (const b of this.dissolves)
             if (b.x >= 0 && b.x <= W && b.y >= 0 && b.y <= H)
                 paintDeathRite(g, b, W, H);
-        }
     }
-
 }

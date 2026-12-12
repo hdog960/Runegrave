@@ -15,6 +15,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run check:pages
 
   gate-a-browser:
     # Playwright 1.56 supports this pinned image; never bypass real Chromium.

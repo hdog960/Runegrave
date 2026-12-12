@@ -93,31 +93,35 @@ function floor(g, W, H, time, family) {
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
     // v0.09.32: larger hand-laid Norse flagstones replace busy 30px grids.
- // Each room still uses its existing five real material palettes, while
- // central mortar is intentionally subdued to prioritize moving silhouettes.
- const stoneW=48,stoneH=36;
- for(let row=0;row<Math.ceil(H/stoneH)+1;row++){
-  for(let col=-1;col<Math.ceil(W/stoneW)+1;col++){
-   const x=col*stoneW+((row&1)?stoneW/2:0),y=row*stoneH;
-   const n=floorHash(col,row)%17;
-   box(g,x+1,y+1,stoneW-3,stoneH-3,n<3?p.mortar:n<12?p.slab:p.wall);
-   // A broad chisel-shaded edge, not many glittering dots under combat.
-   box(g,x+4,y+3,stoneW-10,1,p.wallLit);
-   box(g,x+4,y+stoneH-5,stoneW-10,1,p.mortar);
-   if(n===3||n===11){
-    stroke(g,[[x+12,y+24],[x+22,y+17],[x+29,y+19],[x+35,y+12]],p.accent,1);
-   }else if(n===8){
-    box(g,x+16,y+11,6,2,p.wallLit);box(g,x+20,y+13,2,6,p.mortar);
-   }
-  }
- }
- // Architectural light falls onto the edges, leaving the playable middle
- // darker and calmer. This is FLOOR PAINT drawn before every real combatant.
- const focus=g.createRadialGradient(W*.5,H*.54,H*.15,W*.5,H*.54,H*.75);
- focus.addColorStop(0,'#07191c5b');focus.addColorStop(.6,'#07151a26');
- focus.addColorStop(1,'#07111600');
- g.fillStyle=focus;g.fillRect(0,50,W,Math.max(0,H-65));
- // Soot and floor-side shadows don't enter any separate HUD area.
+    // Each room still uses its existing five real material palettes, while
+    // central mortar is intentionally subdued to prioritize moving silhouettes.
+    const stoneW = 48, stoneH = 36;
+    for (let row = 0; row < Math.ceil(H / stoneH) + 1; row++) {
+        for (let col = -1; col < Math.ceil(W / stoneW) + 1; col++) {
+            const x = col * stoneW + ((row & 1) ? stoneW / 2 : 0), y = row * stoneH;
+            const n = floorHash(col, row) % 17;
+            box(g, x + 1, y + 1, stoneW - 3, stoneH - 3, n < 3 ? p.mortar : n < 12 ? p.slab : p.wall);
+            // A broad chisel-shaded edge, not many glittering dots under combat.
+            box(g, x + 4, y + 3, stoneW - 10, 1, p.wallLit);
+            box(g, x + 4, y + stoneH - 5, stoneW - 10, 1, p.mortar);
+            if (n === 3 || n === 11) {
+                stroke(g, [[x + 12, y + 24], [x + 22, y + 17], [x + 29, y + 19], [x + 35, y + 12]], p.accent, 1);
+            }
+            else if (n === 8) {
+                box(g, x + 16, y + 11, 6, 2, p.wallLit);
+                box(g, x + 20, y + 13, 2, 6, p.mortar);
+            }
+        }
+    }
+    // Architectural light falls onto the edges, leaving the playable middle
+    // darker and calmer. This is FLOOR PAINT drawn before every real combatant.
+    const focus = g.createRadialGradient(W * .5, H * .54, H * .15, W * .5, H * .54, H * .75);
+    focus.addColorStop(0, '#07191c5b');
+    focus.addColorStop(.6, '#07151a26');
+    focus.addColorStop(1, '#07111600');
+    g.fillStyle = focus;
+    g.fillRect(0, 50, W, Math.max(0, H - 65));
+    // Soot and floor-side shadows don't enter any separate HUD area.
     const shade = g.createLinearGradient(0, 0, 0, H);
     shade.addColorStop(0, '#050e1199');
     shade.addColorStop(.45, '#111c1a00');
@@ -259,14 +263,15 @@ export function paintSanctuary(g, W, H, t, family = 'ROOT', variant = 0) {
  * Legacy individual art painters remain available for regression coverage, but
  * do not muddy the actual hero's silhouette. The staff uses real aim/recoil.
  */
-export function drawWayfarer(g, x, y, t, dx, dy, aimX, aimY, firing, reducedMotion = false, damageGrace = 0){
- const pose=wayfarerPose(t,dx,dy,aimX,aimY,firing);
- g.save();g.translate(Math.round(x),Math.round(y));
- // Anchored ground shadow, never an airborne floating-body effect.
- ellipse(g,0,23,16,4,'#020b0bd0');
- ellipse(g,0,21,11,2,'#3d575044');
- paintHeroAtlas(g,pose,t,reducedMotion,damageGrace);
- // One coherent hand-carved eight-direction Norse staff from the REAL aim pose.
- paintWayfarerOathstaff(g,pose,firing);
- g.restore();
+export function drawWayfarer(g, x, y, t, dx, dy, aimX, aimY, firing, reducedMotion = false, damageGrace = 0) {
+    const pose = wayfarerPose(t, dx, dy, aimX, aimY, firing);
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    // Anchored ground shadow, never an airborne floating-body effect.
+    ellipse(g, 0, 23, 16, 4, '#020b0bd0');
+    ellipse(g, 0, 21, 11, 2, '#3d575044');
+    paintHeroAtlas(g, pose, t, reducedMotion, damageGrace);
+    // One coherent hand-carved eight-direction Norse staff from the REAL aim pose.
+    paintWayfarerOathstaff(g, pose, firing);
+    g.restore();
 }
