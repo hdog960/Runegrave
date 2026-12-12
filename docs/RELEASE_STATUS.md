@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.57 — Play with a standard gamepad
+
+The campaign and First Soul accept a standard-mapped browser gamepad for single-player movement, aim, and fire. Menu pauses and resumes. The D-pad and bottom face button navigate and activate visible actions. The campaign also binds its four utility actions to the face buttons. Disconnecting pauses an active run so the player can resume with the keyboard, touch grips, or a reconnected controller.
+
 ## v0.40.56 — Preserve Reduce Motion through viewport redraws
 
 Resizing a paused game keeps the last displayed lighting phase. Changing the system’s Reduce Motion setting repaints the scene immediately, including while the game is paused.

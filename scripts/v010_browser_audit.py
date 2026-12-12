@@ -254,6 +254,108 @@ def check_adjusted_grips(browser, base):
           'Campaign and First Soul retained mirrored input and showed matching guide directions after reload.',flush=True)
 
 
+def check_standard_gamepad(browser, base):
+    neutral=[0,0,0,0]
+    engaged=[.85,0,0,-.9]
+    for query in ('?seed=first-descent','?mode=first-soul'):
+        context=browser.new_context(viewport={'width':844,'height':390},service_workers='block')
+        try:
+            page=context.new_page()
+            page.add_init_script("""(() => {
+              window.auditPad=null;
+              window.auditPadReads=0;
+              Object.defineProperty(navigator,'getGamepads',{value:()=>{
+                window.auditPadReads++;
+                return [window.auditPad];
+              }});
+            })()""")
+            page.goto(base+query)
+            canvas=page.locator('#gameplay-canvas')
+            guide=page.locator('#guide-start-btn')
+            guide.wait_for(state='visible')
+            assert page.locator('#guide-overlay [data-gamepad-guide]').is_hidden()
+            page.evaluate("""() => {
+              window.auditPad={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],
+                buttons:Array.from({length:17},(_,index)=>({pressed:index===0}))};
+              window.dispatchEvent(new Event('gamepadconnected'));
+            }""")
+            page.locator('#guide-overlay [data-gamepad-guide]').wait_for(state='visible')
+            assert guide.is_visible(),'The button held during connection skipped the guide.'
+
+            def feed(axes=neutral,buttons=()):
+                previous=page.evaluate("""([axes,buttons])=>{
+                  window.auditPad.axes=axes;
+                  window.auditPad.buttons=Array.from({length:17},(_,index)=>({pressed:buttons.includes(index)}));
+                  return window.auditPadReads;
+                }""",arg=[axes,list(buttons)])
+                page.wait_for_function('previous=>window.auditPadReads>previous',arg=previous)
+
+            def position():
+                return [float(canvas.get_attribute('data-actor-x')),int(canvas.get_attribute('data-shots'))]
+
+            def advance_frames():
+                tick=int(canvas.get_attribute('data-physics-tick'))
+                page.wait_for_function("tick=>+document.querySelector('canvas').dataset.physicsTick>=tick+8",arg=tick)
+
+            feed()
+            feed(buttons=(0,))
+            guide.wait_for(state='hidden')
+            feed()
+            if query=='?seed=first-descent':
+                feed(buttons=(0,))
+                assert page.locator('[data-pickup-info]').text_content()=='MOVE NEAR A CHEST, LOCK, OR OFFERING'
+                feed()
+            start=position()
+            feed(axes=[.1,0,0,.1])
+            advance_frames()
+            assert position()==start,'Stick drift below the configured dead zone reached combat.'
+            feed(axes=engaged)
+            page.wait_for_function("""([x,shots])=>{
+              const data=document.querySelector('canvas').dataset;
+              return +data.actorX>x+1&&+data.shots>shots;
+            }""",arg=start)
+            feed(axes=engaged,buttons=(9,))
+            page.locator('#pause-overlay').wait_for(state='visible')
+            assert page.locator('#gamepad-pause-guide').is_visible()
+            stopped=position()
+            feed(axes=engaged)
+            feed(axes=engaged,buttons=(13,))
+            assert page.locator(':focus').get_attribute('id')=='run-mode-link'
+            feed(axes=engaged)
+            feed(axes=engaged,buttons=(12,))
+            assert page.locator(':focus').get_attribute('id')=='resume-btn'
+            feed(axes=engaged)
+            feed(axes=engaged,buttons=(0,))
+            page.locator('#pause-overlay').wait_for(state='hidden')
+            advance_frames()
+            assert position()==stopped,'Held sticks reactivated when the menu closed.'
+            feed()
+            feed(axes=[-.8,0,0,.9])
+            page.wait_for_function("""([x,shots])=>{
+              const data=document.querySelector('canvas').dataset;
+              return +data.actorX<x-1&&+data.shots>shots;
+            }""",arg=stopped)
+
+            page.evaluate("""() => {
+              window.auditPad=null;
+              window.dispatchEvent(new Event('gamepaddisconnected'));
+            }""")
+            page.locator('#pause-overlay').wait_for(state='visible')
+            assert page.locator('#gamepad-pause-guide').is_hidden()
+            fallback=position()
+            page.locator('#resume-btn').click()
+            advance_frames()
+            assert position()==fallback,'The disconnected stick still affected combat.'
+            page.keyboard.down('a')
+            try:
+                page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX<x-1",arg=fallback[0])
+            finally:
+                page.keyboard.up('a')
+        finally:
+            context.close()
+    print(f'{engine}: standard gamepad started both modes, moved and fired, navigated Pause, and released safely on disconnect.',flush=True)
+
+
 def check_motion_preference(browser, base):
     for query in ('?seed=first-descent','?mode=first-soul'):
         context=browser.new_context(viewport={'width':844,'height':390},reduced_motion='no-preference',service_workers='block')
@@ -1710,6 +1812,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 raise SystemExit(0)
             check_grip_boundaries(browser,base)
             check_keyboard_dialogs(browser,base)
+            check_standard_gamepad(browser,base)
             check_motion_preference(browser,base)
             check_first_soul_defeat_keyboard(browser,base)
             check_first_soul_return(browser,base)

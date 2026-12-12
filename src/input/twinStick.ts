@@ -3,6 +3,7 @@ import { ZERO, normalizeStick, combineDirections, clampVector, stickDirectionGly
 export type StickRole='move'|'aim';
 export type InputSnapshot=Readonly<{move:Vector2; aim:Vector2; firing:boolean; paused:boolean}>;
 export type ControlPreferences={leftHanded:boolean;padScale:number;padOffset:number;deadZone:number};
+export type GamepadMenuAction='pause'|'accept'|'back'|'previous'|'next';
 export const SETTINGS_KEY='runegrave:input:v1';
 const DEFAULTS:ControlPreferences={leftHanded:false,padScale:100,padOffset:0,deadZone:0.15};
 export function sanitizeSettings(value:unknown):ControlPreferences {
@@ -19,6 +20,8 @@ export class TwinStickControls {
   private held=new Set<string>();
   private pointers=new Map<number,{side:'left'|'right';role:StickRole}>();
   private vectors:{move:Vector2;aim:Vector2}={move:ZERO,aim:ZERO};
+  private gamepad={move:ZERO,aim:ZERO};
+  private gamepadSticksReady=false;
   private paused=false;
   private dead=false;
   private startAt=performance.now();
@@ -131,11 +134,14 @@ export class TwinStickControls {
   private activeDialog(){
     return document.querySelector<HTMLElement>('.pause-overlay[role="dialog"]:not([hidden])');
   }
+  private dialogTargets(dialog:HTMLElement){
+    return Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]'))
+      .filter(element=>element.tabIndex>=0&&!element.matches(':disabled, input[type="hidden"]')&&element.getClientRects().length);
+  }
   private keepDialogFocus(event:KeyboardEvent){
     const dialog=this.activeDialog();
     if(!dialog)return;
-    const controls=Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]'))
-      .filter(element=>element.tabIndex>=0&&!element.matches(':disabled, input[type="hidden"]')&&element.getClientRects().length);
+    const controls=this.dialogTargets(dialog);
     const first=controls[0],last=controls.at(-1),focused=document.activeElement;
     if(!first||!last)return;
     const next=event.shiftKey?last:first;
@@ -147,18 +153,61 @@ export class TwinStickControls {
   private keyup(event:KeyboardEvent){const key=event.key.toLowerCase();if(this.held.delete(key))this.refreshStatus();}
   private clearTransient(){
     this.held.clear();this.pointers.clear();this.vectors={move:ZERO,aim:ZERO};
+    this.setGamepadAxes();
     for(const pad of Object.values(this.pads)){
       pad.dataset.held='false';pad.style.setProperty('--stick-x','0%');pad.style.setProperty('--stick-y','0%');
       pad.dataset.directionGlyph='·';pad.style.setProperty('--stick-strength','0');
     }
     this.refreshStatus();
   }
+  get gamepadAvailable():boolean {
+    return !this.destroyed&&!document.hidden&&document.hasFocus()&&
+      !document.documentElement.hasAttribute('data-camera-limited')&&!!this.pauseButton.getClientRects().length;
+  }
+  setGamepadAxes(axes?:readonly number[]){
+    if(!axes){
+      this.gamepad={move:ZERO,aim:ZERO};
+      this.gamepadSticksReady=false;
+      return;
+    }
+    if(this.paused||this.dead)return;
+    const move=normalizeStick(axes[0]??0,axes[1]??0,1,this.deadZone);
+    const aim=normalizeStick(axes[2]??0,axes[3]??0,1,this.deadZone);
+    // Release the sticks after pausing or connecting before accepting motion again.
+    if(!this.gamepadSticksReady){this.gamepadSticksReady=move===ZERO&&aim===ZERO;return;}
+    this.gamepad={move,aim};
+  }
+  gamepadMenu(action:GamepadMenuAction):boolean {
+    const dialog=this.activeDialog();
+    if(action==='pause'){
+      if(!dialog||dialog===this.overlay)this.setPaused(!this.paused);
+      return true;
+    }
+    if(!dialog)return false;
+    if(action==='back'){
+      if(dialog===this.overlay)this.setPaused(false);
+      return true;
+    }
+    const targets=this.dialogTargets(dialog);
+    const active=document.activeElement;
+    const current=targets.findIndex(target=>target===active);
+    if(action==='accept'){
+      const target=targets[current]??dialog.querySelector<HTMLButtonElement>('button.resume-btn');
+      target?.click();
+      return true;
+    }
+    const backwards=action==='previous';
+    const next=current<0?(backwards?targets.at(-1):targets[0]):
+      targets[(current+targets.length+(backwards?-1:1))%targets.length];
+    next?.focus();
+    return true;
+  }
   get snapshot():InputSnapshot {
     if(this.paused||this.dead)return {move:ZERO,aim:ZERO,firing:false,paused:true};
     const keyMove=combineDirections(this.held,['w','arrowup'],['s','arrowdown'],['a','arrowleft'],['d','arrowright']);
     const keyAim=combineDirections(this.held,['i'],['k'],['j'],['l']);
-    const move=clampVector(this.vectors.move.x+keyMove.x,this.vectors.move.y+keyMove.y);
-    const aim=clampVector(this.vectors.aim.x+keyAim.x,this.vectors.aim.y+keyAim.y);
+    const move=clampVector(this.vectors.move.x+keyMove.x+this.gamepad.move.x,this.vectors.move.y+keyMove.y+this.gamepad.move.y);
+    const aim=clampVector(this.vectors.aim.x+keyAim.x+this.gamepad.aim.x,this.vectors.aim.y+keyAim.y+this.gamepad.aim.y);
     const firing=Math.hypot(aim.x,aim.y)>.04||this.held.has(' ');
     return {move,aim,firing,paused:false};
   }

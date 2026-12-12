@@ -2,6 +2,7 @@ import { installSagaCodex } from './platform/sagaCodex.js';
 import { APP_VERSION } from './core/version.js';
 import { mountStage } from './scene/stage.js';
 import { TwinStickControls } from './input/twinStick.js';
+import { installStandardGamepad } from './input/standardGamepad.js';
 import { preparePwa } from './platform/pwa.js';
 import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
@@ -53,6 +54,7 @@ const modeText = {
     '#guide-advance': 'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
     '#pause-route': 'USE equips gear and opens chests. Active relics recharge after combat. Soulbolts shatter crates. A bomb can break reinforced stones or reveal a passage behind cracked masonry.',
     '#keyboard-guide': 'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F ITEM · ESC PAUSE',
+    '#gamepad-pause-guide': 'GAMEPAD · D-PAD BROWSE · BOTTOM SELECT / USE · LEFT BOMB · TOP RELIC · RIGHT BACK / ITEM · MENU PAUSE / RESUME',
     '#clear-heading': 'ROOTVAULT DESCENT CLEARED',
     '#clear-summary': 'The guardian has fallen and you reached the exit.',
     '#run-mode-label': 'SEEDED FLOOR'
@@ -89,6 +91,24 @@ function begin(session) {
     installFirstRunGuide(controls, !session?.restore);
     installRelicDiscovery(controls);
     const running = stage;
+    installStandardGamepad(controls, action => {
+        if (firstSoul)
+            return;
+        switch (action) {
+            case 'use':
+                running.useNearbySupply();
+                break;
+            case 'item':
+                running.consumeHeld();
+                break;
+            case 'bomb':
+                running.plantBomb();
+                break;
+            case 'relic':
+                running.activateRelic();
+                break;
+        }
+    });
     if (session) {
         installSagaCodex(session.codexProgress);
         const clearRoutes = document.querySelector('#clear-route-unlocks');

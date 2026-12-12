@@ -1,3 +1,9 @@
+## v0.40.57 — Play with a standard gamepad
+
+- Chromium and WebKit 26.5 injected one standard-mapped controller. In the campaign and First Soul, the initial held button kept the guide visible, a fresh press started play, small stick drift stayed within the dead zone, and larger movement and aim inputs drove the hero and fired Soulbolts together.
+- Both engines opened Pause with Menu, navigated with the D-pad, and resumed with the bottom face button. A stick held through Resume had to return to neutral. Disconnecting during combat paused the run and allowed keyboard play after Resume. The campaign also verified that the bottom button invoked the Use action.
+- Chromium completed all three Ember Watch waves and its guardian with simulated standard gamepad stick input and verified the permanent challenge reward. All 474 Node tests passed. Both engines preserved two descents through the approved offline update from v0.40.56 and saved Eira’s next Helheim checkpoint.
+
 ## v0.40.56 — Preserve Reduce Motion through viewport redraws
 
 - Chromium reproduced a paused resize changing the door lighting. With the fix, Chromium and WebKit 26.5 kept the same tint when resizing, switched to static lighting immediately when the system preference changed, and restored the prior paused phase when switched back. Both engines checked the campaign and First Soul. Simulation stayed paused during the redraws and resumed with Reduce Motion still enabled.
