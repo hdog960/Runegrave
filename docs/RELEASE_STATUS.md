@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.24 — Named campaign doors
+
+The guardian room signs and footer use the same destination names. When both routes are open in Rootvault, Ashen Stair and Frost Pass are labeled with their directions. The plaques widen for longer names, and the footer gives route choices larger text.
+
 ## v0.40.23 — Campaign hints after restore
 
 The pause menu bases route hints on the campaign you are playing. Once you pass the Rootvault guardian through Frost Pass, the menu stops pointing you back to that gate. A backup restored from an older layout tells you that newer routes require a new descent.

@@ -459,6 +459,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 held ? `HELD ${held.name}` : ''].filter(Boolean).join(' · ') || 'NO EQUIPMENT');
         }
         setRootData('doorReady', String(Boolean(exitOpen)));
+        setRootData('routeChoice', String(exitOpen && floorRoom?.kind === 'boss' && availableExits.length > 1));
         setCanvasData('roomPhase', encounter?.snapshot.phase || (complete ? 'finished' : 'gate'));
         setCanvasData('roomWave', String(encounter?.snapshot.wave || 0));
         setCanvasData('hostilesAlive', String(encounter?.snapshot.enemies.filter(e => e.alive).length || 0));
@@ -766,7 +767,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (!target) {
             const edge = exitDoors.find(door => door.direction === direction)?.edge;
             if (edge)
-                return edge.branch ? CAMPAIGN_CHAPTERS[edge.to].gate : 'STAIR';
+                return CAMPAIGN_CHAPTERS[edge.to].gate;
             return exitDoors.length > 1 ? 'ENDING' : 'EXIT';
         }
         const destination = floor.rooms[target];

@@ -1,3 +1,9 @@
+## v0.40.24 — Named campaign doors
+
+- All 470 Node tests passed. Chromium and WebKit 26.5 verified that Ashen Stair and Frost Pass appeared beside the correct direction arrows at 600 × 320, 667 × 375, and 844 × 390. Both names fit their canvas plaques at the intended font width.
+- Chromium followed Frost Pass through Helheim and earned its route mark. Both browsers passed the controls, backup recovery, and First Soul comparison audits.
+- A player-approved update from v0.40.23 preserved both open runs in Chromium and WebKit. Eira resumed Frost Crossing in a fresh tab and saved her next chapter in Helheim with the origin offline.
+
 ## v0.40.23 — Campaign hints after restore
 
 - All 470 Node tests passed. Chromium and WebKit 26.5 imported and reloaded an older campaign, a Frost Crossing checkpoint in a profile without a Niflheim victory, and the original Rootvault descent. The pause hint matched each restored route.

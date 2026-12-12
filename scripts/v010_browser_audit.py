@@ -336,6 +336,63 @@ def check_imported_route_hints(browser, base):
         context.close()
 
 
+def check_guardian_gate_labels(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        context.add_init_script('''(()=>{
+          window.campaignPlaques={};
+          const paint=CanvasRenderingContext2D.prototype.fillText;
+          CanvasRenderingContext2D.prototype.fillText=function(text,x,y,maxWidth){
+            if(this.canvas.id==='gameplay-canvas'&&(text==='ASHEN STAIR'||text==='FROST PASS')){
+              window.campaignPlaques[text]=this.measureText(text).width<=maxWidth;
+            }
+            return paint.apply(this,arguments);
+          };
+        })()''')
+        page=context.new_page()
+        seed='guardian-gate-signs'
+        page.goto(base+'__gate_signs_probe__')
+        guardian=page.evaluate('''async seed=>{
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {makeRootvaultWorld,safeSpawn}=await import('./js/physics/world.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const world=makeRootvaultWorld(420,235);
+          const clearedGuardian=realm=>{
+            const floor=createFloorGraph(seed,1,realm);
+            return {attempt:realm?'gate-audit-niflheim':'gate-audit-rootvault',seed,realm,generation:FLOOR_GENERATION,
+              floorNumber:1,room:floor.boss,boss:floor.rooms[floor.boss].boss,outcome:realm?'complete':'running',
+              actor:safeSpawn(world),world:{x:world.width,y:world.height},health:new MortalHearts().exportSave(),
+              inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},revealed:[],
+              hoardUnlocked:false,cleared:[[floor.boss,[]]],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+          };
+          const campaign=clearedGuardian(undefined),niflheim=clearedGuardian('niflheim');
+          const db=await openRunDatabase();
+          try{
+            await writeRun(db,runSlot(undefined,'wayfarer',undefined,'niflheim'),0,niflheim);
+            await writeRun(db,runSlot(seed),0,campaign);
+          }finally{db.close();}
+          return campaign.room;
+        }''',arg=seed)
+        page.goto(base+'?seed='+seed)
+        check_floor(page,seed,guardian)
+        status=page.locator('[data-run-status]')
+        canvas=page.locator('#gameplay-canvas')
+        arrows={'north':'↑','east':'→','south':'↓','west':'←'}
+        ashen=arrows[canvas.get_attribute('data-exit-direction')]
+        frost=arrows[canvas.get_attribute('data-alternate-gates')]
+        for width,height in ((600,320),(667,375),(844,390)):
+            page.set_viewport_size({'width':width,'height':height})
+            check_floor(page,seed,guardian)
+            labels=status.text_content()
+            assert f'{ashen} ASHEN STAIR' in labels and f'{frost} FROST PASS' in labels,(width,height,labels)
+            assert status.evaluate('''element=>element.scrollWidth<=element.clientWidth&&element.scrollHeight<=element.clientHeight'''),(width,height,labels)
+        assert page.evaluate("window.campaignPlaques['ASHEN STAIR']===true&&window.campaignPlaques['FROST PASS']===true")
+        print(f'{engine}: Ashen Stair and Frost Pass remained visible together at 600 × 320, 667 × 375, and 844 × 390.',flush=True)
+    finally:
+        context.close()
+
+
 def check_campaign_return(browser, base, mode, course, fallen=False):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -499,6 +556,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_guardian_gate_labels(browser,base)
             check_imported_route_hints(browser,base)
             check_victory_write_recovery(browser,base)
             check_campaign_return(browser,base,'realm','niflheim')

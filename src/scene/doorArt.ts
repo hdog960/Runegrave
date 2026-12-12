@@ -63,7 +63,12 @@ export function drawRuneDoor(g:CanvasRenderingContext2D,pos:Vec2,direction:ExitD
  const tf=g.getTransform();
  const viewW=tf.a>0?(g.canvas.width-2*(tf.e||0))/tf.a:420;
  const artX=Math.min(viewW-44,Math.max(44,pos.x));
- g.save();g.translate(Math.round(artX),Math.round(pos.y));
+ const caption=open?label:'LOCKED';
+ const plaqueFont='bold 9px system-ui,sans-serif';
+ g.save();
+ g.font=plaqueFont;
+ const plaqueWidth=caption.length>7?Math.min(86,Math.max(48,Math.ceil(g.measureText(caption).width)+4)):48;
+ g.translate(Math.round(artX),Math.round(pos.y));
  // Three staggered stone stairs lead INTO the actual exit, not to a fake icon.
  // They deliberately use a different broad silhouette than loose silver/relics.
  for(let i=0;i<3;i++){
@@ -129,11 +134,11 @@ export function drawRuneDoor(g:CanvasRenderingContext2D,pos:Vec2,direction:ExitD
  // double-line floating compass caption over the live battlefield. The
  // compass is already engraved into the four unique arch silhouettes, on
  // the floor approach and in the separate outside-canvas grip status.
- px(-24,-41,48,13,'#101d1d');
+ px(-plaqueWidth/2,-41,plaqueWidth,13,'#101d1d');
  g.strokeStyle=open?'#ccebb7':'#dfb18c';g.lineWidth=1;
- g.strokeRect(-24,-41,48,13);
- g.font='bold 9px system-ui,sans-serif';g.textAlign='center';
- g.fillStyle=c;g.fillText(open?label:'LOCKED',0,-31,44);
+ g.strokeRect(-plaqueWidth/2,-41,plaqueWidth,13);
+ g.font=plaqueFont;g.textAlign='center';
+ g.fillStyle=c;g.fillText(caption,0,-31,plaqueWidth-4);
  g.font='bold 11px system-ui,sans-serif';g.fillStyle=open?'#eaffdb':'#f2c6ac';
  g.fillText(open?'✓':'×',0,-1);
  g.restore();
