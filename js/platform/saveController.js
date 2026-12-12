@@ -87,7 +87,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     catch {
         db?.close();
         db = undefined;
-        saveText('Storage unavailable. You can export this run from the pause menu.');
+        saveText('Storage unavailable. Export a backup to keep this run.');
     }
     const wins = document.querySelector('[data-save-wins]');
     if (wins)

@@ -88,7 +88,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     saveText(preserveRecord?unavailable:needsRecovery?'Recovered the previous save.':restore?'Run restored.':'This run saves automatically.');
   }catch{
     db?.close();db=undefined;
-    saveText('Storage unavailable. You can export this run from the pause menu.');
+    saveText('Storage unavailable. Export a backup to keep this run.');
   }
   const wins=document.querySelector<HTMLElement>('[data-save-wins]');
   if(wins)wins.textContent=`${progressCount} CAMPAIGN CLEARS RECORDED`;

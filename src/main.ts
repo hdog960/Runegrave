@@ -154,7 +154,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     };
     updateCharacters(session.unlocked);
     window.addEventListener('runegrave:characters-unlocked',event=>updateCharacters((event as CustomEvent<CharacterId[]>).detail));
-    const preserveRun=(option:HTMLAnchorElement,onFailure?:()=>void)=>{
+    const preserveRun=(option:HTMLAnchorElement,requireSave=false)=>{
       let switching=false;
       option.addEventListener('click',event=>{
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -162,11 +162,15 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
         if(switching)return;
         switching=true;
         void session.saveBeforeSwitch().then(saved=>{
-          if(saved||!onFailure)window.location.assign(option.href);
-          else{switching=false;onFailure();}
+          if(saved||!requireSave)window.location.assign(option.href);
+          else switching=false;
         });
       });
     };
+    document.querySelectorAll<HTMLElement>('[data-result-actions]').forEach(actions=>{
+      actions.hidden=false;
+      actions.querySelector('button')?.addEventListener('click',session.exportBackup);
+    });
     if(sideRun){
       const params=new URLSearchParams();
       if(returnSeed)params.set('seed',returnSeed);
@@ -174,18 +178,10 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       const href=params.size?`?${params}`:'./';
       if(modeLink){modeLink.href=href;preserveRun(modeLink);}
       document.querySelectorAll<HTMLElement>('[data-campaign-defeat-text]').forEach(text=>{text.hidden=true;});
-      document.querySelectorAll<HTMLElement>('[data-campaign-return]').forEach(actions=>{
-        const returnLink=actions.querySelector<HTMLAnchorElement>('a');
-        const saveStatus=actions.querySelector<HTMLElement>('[data-save-status]');
-        const exportButton=actions.querySelector<HTMLButtonElement>('button');
-        if(!returnLink||!saveStatus||!exportButton)return;
+      document.querySelectorAll<HTMLAnchorElement>('[data-campaign-return]').forEach(returnLink=>{
         returnLink.href=href;
-        actions.hidden=false;
-        preserveRun(returnLink,()=>{saveStatus.hidden=false;exportButton.hidden=false;});
-        exportButton.addEventListener('click',session.exportBackup);
-        window.addEventListener('runegrave:checkpoint',()=>{
-          if(!running.isComplete()&&!running.getHealth().dead){saveStatus.hidden=true;exportButton.hidden=true;}
-        });
+        returnLink.hidden=false;
+        preserveRun(returnLink,true);
       });
     }
     document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>preserveRun(option));

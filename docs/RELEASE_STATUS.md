@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.33 — Export backups from campaign results
+
+Campaign victories and defeats show their save status and an Export Backup button on the result screen. If storage is unavailable, the backup can keep the result before you start another descent. Side descents also offer Return to Campaign.
+
 ## v0.40.32 — Keep fallen descents through an interrupted save
 
 If a defeat save is interrupted and you reweave, Runegrave keeps the fallen result and saves it with the next descent. A backup exported before the retry includes both. Backups with a queued defeat use format 3, and the game still reads earlier run backups.

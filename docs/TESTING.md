@@ -1,3 +1,8 @@
+## v0.40.33 — Export backups from campaign results
+
+- All 474 Node tests passed. At 600 × 320, Chromium and WebKit 26.5 interrupted writes for a campaign defeat and the Helheim ending. Both showed the save failure and exported the correct run directly from the result screen. Saving recovered, and reload reopened the same result.
+- Both engines passed side-descent returns, First Soul comparison, and the approved two-tab offline update from v0.40.32. First Soul kept the campaign result controls hidden.
+
 ## v0.40.32 — Keep fallen descents through an interrupted save
 
 - All 474 Node tests passed. Format 3 backs up waiting victories and defeats in order. Tests covered mixed outcomes, duplicate attempts, a different character, and older victory-only backups.

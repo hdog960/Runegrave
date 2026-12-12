@@ -331,6 +331,82 @@ def check_terminal_layout(page, overlay, selectors):
         }'''), f'{selector} is clipped or covered at {page.viewport_size}'
 
 
+def check_campaign_terminal_backup(browser, base, fallen):
+    context=browser.new_context(viewport={'width':600,'height':320},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        seed='campaign-defeat-backup' if fallen else 'campaign-ending-backup'
+        outcome='dead' if fallen else 'complete'
+        page.goto(base+'__terminal_backup_probe__')
+        room=page.evaluate('''async ([seed,fallen])=>{
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {HostileEncounter}=await import('./js/enemies/encounters.js');
+          const {makeRootvaultWorld}=await import('./js/physics/world.js');
+          const {placeFloorDoors}=await import('./js/run/floorDoors.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const branch='frost-crossing',floor=createFloorGraph(seed,3,undefined,FLOOR_GENERATION,branch);
+          const guardian=floor.rooms[floor.boss];
+          const world=makeRootvaultWorld(420,235);
+          const [door]=placeFloorDoors(world,[guardian.doors.north?'south':'north']);
+          const health=new MortalHearts();
+          if(fallen){
+            health.hurt(health.state.units-1,'audit-wound');
+            for(let tick=0;tick<30;tick++)health.step(1/30);
+          }
+          const encounter=fallen?new HostileEncounter(world,'warden',door.arrival,undefined,door.direction,guardian.boss).exportSave():undefined;
+          const checkpoint={attempt:seed,seed,branch,generation:FLOOR_GENERATION,floorNumber:3,room:guardian.id,boss:guardian.boss,
+            outcome:'running',actor:door.arrival,world:{x:world.width,y:world.height},health:health.exportSave(),
+            inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:fallen?1:0},loadout:{},revealed:[],
+            hoardUnlocked:false,cleared:fallen?[]:[[guardian.id,[]]],encounter,currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+          const db=await openRunDatabase();
+          try{await writeRun(db,runSlot(seed),0,checkpoint);}
+          finally{db.close();}
+          return guardian.id;
+        }''',arg=[seed,fallen])
+        page.add_init_script('''(()=>{
+          window.blockTerminalSave=true;
+          const put=IDBObjectStore.prototype.put;
+          IDBObjectStore.prototype.put=function(...args){
+            const request=put.apply(this,args);
+            if(window.blockTerminalSave&&this.name==='profiles'&&args[0].codex?.history.some(entry=>
+              entry.attempt===new URL(location.href).searchParams.get('seed'))){
+              window.terminalSaveFailed=true;
+              this.transaction.abort();
+            }
+            return request;
+          };
+        })()''')
+        page.goto(base+'?seed='+seed)
+        check_floor(page,seed,room)
+        overlay='#death-overlay' if fallen else '#trial-clear-overlay'
+        if fallen:
+            if not page.locator(overlay).is_visible():
+                page.keyboard.press('b')
+        else:
+            walk_to_exit(page,room)
+        page.locator(overlay).wait_for(state='visible')
+        page.wait_for_function('window.terminalSaveFailed===true')
+        status='#defeat-return-save-status' if fallen else '#campaign-return-save-status'
+        export='#export-defeat-backup' if fallen else '#export-clear-backup'
+        assert page.locator(export).is_visible()
+        check_terminal_layout(page,overlay,[status,export])
+        page.wait_for_function("selector=>document.querySelector(selector).textContent.startsWith('Save unavailable.')",arg=status)
+        with page.expect_download() as event:
+            page.locator(export).tap()
+        run=json.loads(Path(event.value.path()).read_bytes())['run']
+        assert run['attempt']==seed and run['outcome']==outcome and run['branch']=='frost-crossing'
+        assert not page.locator('#return-after-defeat' if fallen else '#return-to-campaign').is_visible()
+        page.evaluate('window.blockTerminalSave=false')
+        page.wait_for_function("selector=>document.querySelector(selector).textContent==='Run saved on this device.'",arg=status)
+        page.reload()
+        check_floor(page,seed,room)
+        page.locator(overlay).wait_for(state='visible')
+        print(f'{engine}: exported the campaign {"defeat" if fallen else "ending"} from its 600 × 320 result screen and reopened it after storage recovered.',flush=True)
+    finally:
+        context.close()
+
+
 def check_imported_route_hints(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -830,6 +906,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_campaign_terminal_backup(browser,base,fallen=True)
+            check_campaign_terminal_backup(browser,base,fallen=False)
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
             check_guardian_gate_labels(browser,base)
@@ -992,6 +1070,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             page.set_viewport_size({'width':844,'height':390})
             page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.room === 'practice'")
             assert page.locator('#gameplay-canvas').get_attribute('data-floor-seed') is None
+            assert page.locator('[data-result-actions][hidden]').count()==2
             page.wait_for_function("Number(document.querySelector('#gameplay-canvas').dataset.physicsTick)>0")
             assert not errors, errors
             browser.close()
