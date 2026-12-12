@@ -280,6 +280,7 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 .equipped-items:empty{display:none}
 
 #run-save-panel[hidden]{display:none}
+#run-save-panel [data-save-status]{overflow-wrap:anywhere}
 .save-actions{display:flex;gap:6px;margin-block:4px}
 .save-import{display:grid;gap:3px;font-size:8px;color:#f1e0b4;font-weight:800}
 .save-import input{max-width:100%;font-size:9px;color:#d6d9c8}

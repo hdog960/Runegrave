@@ -1,6 +1,7 @@
-import { availableCharacters, isCharacter } from '../content/characters.js';
+import { availableCharacters, CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
 import { clearedAshenVault } from '../run/campaign.js';
-import { isChallenge } from '../content/challenges.js';
+import { challengeDefinition, isChallenge } from '../content/challenges.js';
+import { PLAYABLE_SIDE_REALMS } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun } from './runSaves.js';
 const RESULTS_BACKUP_SCHEMA = 3;
@@ -43,8 +44,9 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let unlocked = availableCharacters({});
     let challenges = [];
     let character = unlocked.includes(requested) ? requested : 'wayfarer';
-    const matchesSlot = (snapshot) => (!seed || snapshot.seed === seed) && (snapshot.character ?? 'wayfarer') === character &&
+    const matchesDescent = (snapshot) => (snapshot.character ?? 'wayfarer') === character &&
         snapshot.challenge === challenge && snapshot.realm === realm;
+    const matchesSlot = (snapshot) => matchesDescent(snapshot) && (!seed || snapshot.seed === seed);
     let slot = runSlot(seed);
     let db;
     let revision = 0;
@@ -236,8 +238,20 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 if (!backup)
                     throw new Error('Invalid run backup');
                 const { run, results } = backup;
-                if (!matchesSlot(run) || seed && results.some(result => result.seed !== seed)) {
-                    throw new Error('Backup does not match this run slot');
+                if (!matchesDescent(run)) {
+                    const hero = CHARACTER_CATALOG[run.character ?? 'wayfarer'].short;
+                    const realmName = run.realm ? PLAYABLE_SIDE_REALMS[run.realm].name : 'Midgard';
+                    const descent = run.challenge ? challengeDefinition(run.challenge).name : realmName;
+                    saveText(`Open ${descent} with ${hero} to import this backup.`);
+                    return;
+                }
+                if (seed && results.some(result => result.seed !== run.seed)) {
+                    saveText('Open the regular descent to import this backup. It contains runs from more than one seed.');
+                    return;
+                }
+                if (!matchesSlot(run)) {
+                    saveText(`Open the replay with seed “${run.seed}” to import this backup.`);
+                    return;
                 }
                 await save();
                 if (!controls?.restore(run))

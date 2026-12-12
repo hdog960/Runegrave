@@ -671,6 +671,58 @@ def check_imported_route_hints(browser, base):
         context.close()
 
 
+def check_backup_slot_guidance(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        page.goto(base+'?seed=first-descent&character=eira')
+        check_floor(page)
+        page.locator('#pause-btn').click()
+        page.locator('#run-save-panel > summary').click()
+        with page.expect_download() as event:
+            page.locator('#export-run-btn').click()
+        backup=Path(event.value.path()).read_bytes()
+        cases=[
+            ('?seed=first-descent','first-descent','wayfarer',None,
+             'Open Midgard with Eira to import this backup.'),
+            ('?seed=ice-2&character=eira','ice-2','eira',None,
+             'Open the replay with seed “first-descent” to import this backup.'),
+            ('?seed=first-descent&character=eira&realm=niflheim','first-descent','eira','niflheim',
+             'Open Midgard with Eira to import this backup.'),
+        ]
+        for query,seed,hero,realm,message in cases:
+            page.goto(base+query)
+            check_floor(page,seed)
+            page.locator('#pause-btn').click()
+            panel=page.locator('#run-save-panel')
+            panel.locator('summary').click()
+            panel.locator('#save-run-btn').click()
+            page.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent==='Run saved on this device.'")
+            def saved_record():
+                return page.evaluate('''async ([seed,hero,realm])=>{
+                  const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+                  const db=await openRunDatabase();
+                  try{return (await readRun(db,runSlot(seed,hero,undefined,realm??undefined))).run;}
+                  finally{db.close();}
+                }''',arg=[seed,hero,realm])
+            before=saved_record()
+            assert before and before['current']['seed']==seed
+            panel.locator('#import-run-file').set_input_files(
+                {'name':'eira-backup.json','mimeType':'application/json','buffer':backup})
+            page.wait_for_function("""expected => {
+              const message=document.querySelector('#run-save-panel [data-save-status]').textContent;
+              return message===expected||message.includes('could not be imported');
+            }""",arg=message)
+            actual=panel.locator('[data-save-status]').text_content()
+            assert actual==message,(query,actual)
+            assert saved_record()==before
+            assert page.locator('#pause-overlay').is_visible()
+        print(f'{engine}: wrong hero, replay, and realm imports identified the right descent and preserved each active save.',
+              flush=True)
+    finally:
+        context.close()
+
+
 def check_backup_repair(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -1185,6 +1237,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_campaign_terminal_backup(browser,base,fallen=False)
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
+            check_backup_slot_guidance(browser,base)
             check_guardian_gate_labels(browser,base)
             check_imported_route_hints(browser,base)
             check_victory_write_recovery(browser,base)

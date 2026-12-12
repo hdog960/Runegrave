@@ -1,7 +1,7 @@
-import { availableCharacters, isCharacter, type CharacterId } from '../content/characters.js';
+import { availableCharacters, CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { clearedAshenVault, type CampaignEndingId } from '../run/campaign.js';
-import { isChallenge, type ChallengeId } from '../content/challenges.js';
-import type { PlayableRealmId } from '../content/realmCatalog.js';
+import { challengeDefinition, isChallenge, type ChallengeId } from '../content/challenges.js';
+import { PLAYABLE_SIDE_REALMS, type PlayableRealmId } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
 
@@ -45,9 +45,10 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let unlocked=availableCharacters({});
   let challenges:ChallengeId[]=[];
   let character:CharacterId=unlocked.includes(requested)?requested:'wayfarer';
-  const matchesSlot=(snapshot:RunSnapshot)=>
-    (!seed||snapshot.seed===seed)&&(snapshot.character??'wayfarer')===character&&
+  const matchesDescent=(snapshot:RunSnapshot)=>
+    (snapshot.character??'wayfarer')===character&&
     snapshot.challenge===challenge&&snapshot.realm===realm;
+  const matchesSlot=(snapshot:RunSnapshot)=>matchesDescent(snapshot)&&(!seed||snapshot.seed===seed);
   let slot=runSlot(seed);
   let db:IDBDatabase|undefined;
   let revision=0;
@@ -213,8 +214,20 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         const backup=decodeRunBackup(JSON.parse(await file.text()));
         if(!backup)throw new Error('Invalid run backup');
         const {run,results}=backup;
-        if(!matchesSlot(run)||seed&&results.some(result=>result.seed!==seed)){
-          throw new Error('Backup does not match this run slot');
+        if(!matchesDescent(run)){
+          const hero=CHARACTER_CATALOG[run.character??'wayfarer'].short;
+          const realmName=run.realm?PLAYABLE_SIDE_REALMS[run.realm].name:'Midgard';
+          const descent=run.challenge?challengeDefinition(run.challenge).name:realmName;
+          saveText(`Open ${descent} with ${hero} to import this backup.`);
+          return;
+        }
+        if(seed&&results.some(result=>result.seed!==run.seed)){
+          saveText('Open the regular descent to import this backup. It contains runs from more than one seed.');
+          return;
+        }
+        if(!matchesSlot(run)){
+          saveText(`Open the replay with seed “${run.seed}” to import this backup.`);
+          return;
         }
         await save();
         if(!controls?.restore(run))throw new Error('The snapshot does not match play state');

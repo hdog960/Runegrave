@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.44 — Explain which descent can import a backup
+
+When a valid backup belongs to another hero, realm, challenge, or replay seed, Save and Backup shows where to import it. The current run stays open.
+
 ## v0.40.43 — Return from First Soul to the original campaign
 
 When a player visits First Soul from the campaign, Play Midgard returns to the saved hero and campaign slot. A replay keeps its seed, and a regular campaign reopens its existing run.

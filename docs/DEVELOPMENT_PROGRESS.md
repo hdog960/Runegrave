@@ -83,6 +83,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.41 Open the backup panel when an update cannot save | Locally verified on the route branch | Chromium and WebKit exposed Export after a failed update save. Both imported the exported Frost Crossing checkpoint after updating and restored Eira's new position. 474 Node tests passed. |
 | v0.40.42 Return to the campaign with an exported side result | Locally verified on the route branch | Chromium and WebKit returned to Eira's original checkpoint after exporting a blocked Niflheim victory or defeat. The Codex record and victory reward appeared after import. 474 Node tests passed. |
 | v0.40.43 Return from First Soul to the original campaign | Locally verified on the route branch | Chromium and WebKit opened the practice hall and returned to Eira's saved room in both a seeded replay and the regular campaign. 474 Node tests passed. |
+| v0.40.44 Explain which descent can import a backup | Locally verified on the route branch | Chromium and WebKit identified the correct hero, realm, or replay when a valid backup was opened in the wrong place. The live run and saved record stayed intact. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -94,6 +95,8 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 ## Resume development
 
 The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, realm, guardians, gate labels, offering pools, and ending reward. v0.41 still needs the divine halls, guardian fights, authored treasure and shrine rewards, and a playable ending for the story of Odin's absence.
+
+The next save fix is to preserve the checkpoint from before an import. Chromium reproduced an imported queued defeat replacing that checkpoint in the recovery slot.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

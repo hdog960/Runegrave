@@ -1,3 +1,8 @@
+## v0.40.44 — Explain which descent can import a backup
+
+- Chromium and WebKit 26.5 imported Eira's replay backup from the wrong hero, seed, and realm. The save panel named the matching hero and descent or replay, kept the game paused, and left each existing database record intact. Matching backups still repaired a damaged save.
+- All 474 Node tests passed. Both browsers kept their saved runs through the approved offline update from v0.40.43 and saved Eira's next Helheim checkpoint.
+
 ## v0.40.43 — Return from First Soul to the original campaign
 
 - Chromium and WebKit 26.5 entered First Soul from Eira's seeded replay and her regular campaign. Both opened the original practice room and returned to Eira's saved combat room with the corresponding seed. The regular campaign reopened its existing save slot, and opening First Soul directly still offered the default Midgard entry.
