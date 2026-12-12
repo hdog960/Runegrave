@@ -231,6 +231,11 @@ def check_adjusted_grips(browser, base):
             assert page.locator('#aim-rune-disc').get_attribute('data-role')=='move'
             assert page.locator('#pad-scale').input_value()=='110'
             assert page.locator('#pad-offset').input_value()=='-9'
+            page.locator('#pause-btn').click()
+            page.locator('#guide-replay-btn').click()
+            assert page.locator('[data-guide-move-grip]').inner_text()=='RIGHT'
+            assert page.locator('[data-guide-aim-grip]').inner_text()=='LEFT'
+            dismiss_guide(page)
             canvas=page.locator('#gameplay-canvas')
             starting=[canvas.get_attribute('data-actor-x'),canvas.get_attribute('data-shots')]
             press_two_thumbs(page)
@@ -242,7 +247,7 @@ def check_adjusted_grips(browser, base):
     finally:
         context.close()
     print(f'{engine}: maximum-size mirrored grips fit six landscape sizes at both height extremes. '
-          'Campaign and First Soul retained working mirrored input after reload.',flush=True)
+          'Campaign and First Soul retained mirrored input and showed matching guide directions after reload.',flush=True)
 
 
 def check_keyboard_dialogs(browser, base):
@@ -253,6 +258,8 @@ def check_keyboard_dialogs(browser, base):
             page.goto(base+query)
             start=page.locator('#guide-start-btn')
             start.wait_for(state='visible')
+            assert page.locator('[data-guide-move-grip]').inner_text()=='LEFT'
+            assert page.locator('[data-guide-aim-grip]').inner_text()=='RIGHT'
             for key in ('Tab','Shift+Tab','Escape'):
                 page.keyboard.press(key)
                 assert page.locator(':focus').get_attribute('id')=='guide-start-btn'

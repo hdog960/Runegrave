@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.37 — Match the guide to the selected grips
+
+The guide names the active movement and aim grips. After swapping grips, it shows movement on the right and aim and fire on the left in the campaign and First Soul.
+
 ## v0.40.36 — Keep keyboard focus in paused panels
 
 The startup guide, relic notice, and Pause menu keep Tab navigation inside the current panel. Space operates the focused menu control. Closing the panel returns keyboard control to the combat view, including in First Soul.

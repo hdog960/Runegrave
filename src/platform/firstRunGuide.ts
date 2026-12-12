@@ -27,9 +27,14 @@ export function installFirstRunGuide(controls:Pick<TwinStickControls,'setPaused'
   const start=document.querySelector<HTMLButtonElement>('#guide-start-btn');
   const replay=document.querySelector<HTMLButtonElement>('#guide-replay-btn');
   const pauseButton=document.querySelector<HTMLButtonElement>('#pause-btn');
-  if(!guide||!pause||!start||!replay||!pauseButton)throw new Error('Missing Gate A guided-start UI');
+  const moveGrip=guide?.querySelector('[data-guide-move-grip]');
+  const aimGrip=guide?.querySelector('[data-guide-aim-grip]');
+  if(!guide||!pause||!start||!replay||!pauseButton||!moveGrip||!aimGrip)throw new Error('Missing Gate A guided-start UI');
   let open=false;
   const show=()=>{
+    const mirrored=document.documentElement.dataset.handed==='left';
+    moveGrip.textContent=mirrored?'RIGHT':'LEFT';
+    aimGrip.textContent=mirrored?'LEFT':'RIGHT';
     controls.setPaused(true); // clear all pointer/keyboard state before changing panels
     pause.hidden=true;guide.hidden=false;open=true;pauseButton.disabled=true;pauseButton.textContent='ᛟ GUIDE';
     document.documentElement.dataset.guide='open';

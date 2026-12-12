@@ -1,3 +1,8 @@
+## v0.40.37 — Match the guide to the selected grips
+
+- Chromium and WebKit 26.5 verified the default directions on startup and the mirrored directions when replaying the guide after reload. In both the campaign and First Soul, the right grip moved the hero and the left grip fired Soulbolts with the mirrored setting.
+- All 474 Node tests passed. Both engines updated two saved runs from v0.40.36, reopened them offline, and kept Eira's next Helheim checkpoint.
+
 ## v0.40.36 — Keep keyboard focus in paused panels
 
 - All 474 Node tests passed. In Chromium and WebKit 26.5, Tab and Shift+Tab stayed in the startup guide and relic notice. Escape left both panels open. Pause received focus, tabbing wrapped within the menu, and Space expanded and collapsed the relic ledger. Closing the panels returned focus to the combat view. Keyboard movement resumed in the campaign and First Soul.
