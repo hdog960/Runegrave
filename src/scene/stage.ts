@@ -45,6 +45,8 @@ import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../he
 import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
 import { forgeContact, forgeHazardFlags, isPress, placeForgeHazards } from '../health/forgeHazards.js';
 import { paintForgeHazards, paintSvartalfheim } from './svartalfheimArt.js';
+import { paintLavaVents, paintMuspelheim } from './muspelheimArt.js';
+import { HEAT_AFTER_SCALD, lavaVentFlags, MAX_MUSPEL_HEAT, MUSPEL_SCALD, placeLavaVents, stepMuspelHeat } from '../health/muspelHeat.js';
 import { deadLightFlags, placeDeadLights, placeUndertow, undertowFlags } from '../health/helHazards.js';
 import { paintDeadLights, paintGjollLoom, paintHelHall, paintNastrond, paintUndertow } from './helArt.js';
 import { placeSkySeals, skySealFlags } from '../health/asgardHazards.js';
@@ -123,6 +125,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const biome=()=>floor?.biome??'midgard';
   const inNiflheim=()=>biome()==='niflheim';
   const inSvartalfheim=()=>biome()==='svartalfheim';
+  const inMuspelheim=()=>biome()==='muspelheim';
   const forestSite=()=>{const value=biome();return value==='alfheim'||value==='vanaheim'?value:undefined;};
   const scenario=challengeId??realmId;
   let generation:FloorGeneration=FLOOR_GENERATION;
@@ -142,6 +145,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let artifactProgress:ArtifactStep|undefined;
   let frost=0;
   let rooted=0;
+  let heat=0;
   const visited=new Set<string>();
   let chartSignature='';
   let archetype=CHARACTER_CATALOG[character];
@@ -232,6 +236,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const patronReadout=document.querySelector<HTMLElement>('[data-patron-status]');
   const altarReadout=document.querySelector<HTMLElement>('[data-altar-status]');
   const artifactReadout=document.querySelector<HTMLElement>('[data-artifact-clue]');
+  const heatReadout=document.querySelector<HTMLElement>('[data-muspel-heat]');
   if(useButton)useButton.disabled=!floor;
   const ledger=document.querySelector<HTMLDetailsElement>('#run-ledger');
   const ledgerList=document.querySelector<HTMLOListElement>('#ledger-relics');
@@ -363,6 +368,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(threatGauge){const percent=`${Math.round(th.fraction*100)}%`;if(threatGauge.style.width!==percent)threatGauge.style.width=percent;}
     const hs=health.state;
     setCanvasData('heartUnits',String(hs.units));setCanvasData('heartMax',String(hs.maxUnits));
+    if(inMuspelheim()){
+      const percent=Math.floor(100*heat/MAX_MUSPEL_HEAT);
+      setCanvasData('heat',String(percent));
+      if(heatReadout){heatReadout.hidden=false;updateText(heatReadout,`HEAT ${percent}%`);}
+    }
     if(floorRoom){
       const protection=health.protection;
       setCanvasData('spiritUnits',String(protection.spirit));
@@ -526,7 +536,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       artifactReadout.hidden=!artifactProgress;
       updateText(artifactReadout,artifactProgress?artifactClue(artifactProgress):'');
     }
-    const heading=mode==='practice'?(inNiflheim()?'FROZEN LANDING':inSvartalfheim()?'MINE LANDING':
+    const heading=mode==='practice'?(inNiflheim()?'FROZEN LANDING':inSvartalfheim()?'MINE LANDING':inMuspelheim()?'CINDER LANDING':
       forest==='alfheim'?'SUNLIT GATE':forest?'ROOTED GATE':inNastrond()?'LOWER FERRY LANDING':inHel()?'GJÖLL LANDING':
         inAsgard()&&floor?.chapter?CAMPAIGN_CHAPTERS[floor.chapter].title:'ROOTVAULT ANTECHAMBER'):
       mode==='crypt'?((biome()!=='midgard'||floorRoom?.kind==='gauntlet')&&currentRoom?currentRoom.title:
@@ -625,6 +635,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const signature=`${floor!.seed}:${floor!.number}:${floorRoom.id}`;
       if(inNiflheim())paintNiflheim(g!,world,signature);
       else if(inSvartalfheim())paintSvartalfheim(g!,world,signature);
+      else if(inMuspelheim())paintMuspelheim(g!,world,signature);
       else if(forest)paintForest(g!,world,forest,signature);
       else if(inNastrond())paintNastrond(g!,world,signature,floorRoom.kind==='boss');
       else if(inHel())paintHelHall(g!,world,signature,floorRoom.kind==='boss');
@@ -658,6 +669,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floorRoom?.kind==='gauntlet')paintGauntletPads(g!,chamberEmbers);
     else if(inNiflheim())paintFrostPads(g!,chamberEmbers);
     else if(inSvartalfheim())paintForgeHazards(g!,chamberEmbers);
+    else if(inMuspelheim())paintLavaVents(g!,chamberEmbers,time,reduced.matches);
     else if(forest)paintForestHazards(g!,chamberEmbers,forest);
     else if(inNastrond())paintUndertow(g!,chamberEmbers);
     else if(inHel())paintDeadLights(g!,chamberEmbers);
@@ -814,11 +826,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     chamberSeconds=0;
     frost=0;
     rooted=0;
+    heat=0;
     bomb=undefined;magicPulse=undefined;
     const reserved=[actor,...floorDoors.flatMap(door=>[door.arrival,door.point])];
     const combatRoom=isBattleRoom(room);
     chamberEmbers=room.kind!=='gauntlet'&&inNiflheim()&&combatRoom?placeFrostPads(world,reserved,room.depth>=4):
       inSvartalfheim()&&combatRoom?placeForgeHazards(world,reserved):
+      inMuspelheim()&&combatRoom?placeLavaVents(world,reserved,room.kind==='boss'):
       forest&&combatRoom?placeForestHazards(world,reserved,forest):
       inNastrond()&&combatRoom?placeUndertow(world,reserved,room.kind==='boss'):
       inHel()&&combatRoom&&room.kind!=='gauntlet'?placeDeadLights(world,reserved):
@@ -1421,12 +1435,17 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const gauntlet=floorRoom?.kind==='gauntlet';
       const undertow=inNastrond()&&!gauntlet;
       const hazardTime=chamberSeconds*((inNiflheim()?rules.frostRate:rules.emberRate)??1);
+      let lavaContact:EmberPad|undefined;
       for(const pad of chamberEmbers){
         const {active,warning}=gauntlet?gauntletPadFlags(hazardTime,pad.phase):inNiflheim()?frostPadFlags(hazardTime,pad.phase):inSvartalfheim()?forgeHazardFlags(hazardTime,pad):
           forest?forestHazardFlags(hazardTime,pad.phase,forest):undertow?undertowFlags(hazardTime,pad.phase):inHel()?deadLightFlags(hazardTime,pad.phase):
-          inAsgard()?skySealFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
+          inAsgard()?skySealFlags(hazardTime,pad.phase):inMuspelheim()?lavaVentFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
         pad.active=active&&!roomRewardPlaced;
         pad.warning=warning&&!roomRewardPlaced;
+        if(inMuspelheim()&&!gauntlet){
+          if(!flying&&touchesActiveEmber(pad,actor))lavaContact=pad;
+          continue;
+        }
         const contact=inSvartalfheim()?forgeContact(pad,actor):touchesActiveEmber(pad,actor)?(gauntlet?2:1):0;
         if(contact&&(!flying||inSvartalfheim()&&isPress(pad)||inHel()||inAsgard())){
           if(inNiflheim()&&!gauntlet){
@@ -1442,6 +1461,17 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
               magicPulse={origin:{...actor},remaining:.24,radius:18,color:'#f5d8ff'};
               updateText(pickupInfo,'SPECTRAL TIDE · SPIRIT BECAME CURSED');
             }
+          }
+        }
+      }
+      if(inMuspelheim()){
+        const heating=stepMuspelHeat(heat,dt,Boolean(lavaContact));
+        heat=heating.heat;
+        if(heating.scalded&&health.state.grace===0){
+          const damage=health.hurt(MUSPEL_SCALD,lavaContact?.id??'lava-vent:heat');
+          if(damage==='hurt'||damage==='dead'){
+            heat=HEAT_AFTER_SCALD;
+            chamberContacts++;
           }
         }
       }
@@ -1559,6 +1589,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
       einherjarTicks:einherjar?einherjarTicks:undefined,
+      heat:inMuspelheim()?heat:undefined,
       challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,branch,frost,rooted,knownBrews:[...knownBrews],discoveries:discoveries.state(),familiars:squad.save()});
   }
   function applyRun(snapshot:RunSnapshot):void {
@@ -1627,6 +1658,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     chamberSeconds=snapshot.chamberSeconds;chamberContacts=snapshot.chamberContacts;
     frost=snapshot.frost??0;
     rooted=snapshot.rooted??0;
+    heat=snapshot.heat??0;
     if(snapshot.outcome==='complete'){finishTrial();render();return;}
     if(snapshot.outcome==='dead'){
       dead=true;
@@ -1706,6 +1738,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       einherjarTicks=0;
       frost=0;
       rooted=0;
+      heat=0;
       revealedSecrets.clear();roomProps.clear();chamberProp=undefined;propWorld=undefined;
       if(pickupInfo)pickupInfo.textContent='GOLD = UPGRADE · SILVER = CURRENCY';
       if(seeds){

@@ -63,8 +63,18 @@ const CHECKPOINT_VARIANTS = {
     'spear-promenade': { shape: 'wide', title: 'Spear Promenade', weight: 4, fixtures: [[.27, .48, 27, 47], [.55, .32, 30, 22], [.73, .57, 30, 32]], sockets: [] },
     'struck-gallery': { shape: 'double', title: 'Struck Gallery', weight: 4, fixtures: [[.34, .32, 49, 23], [.57, .68, 49, 24], [.74, .35, 20, 31]], sockets: [[.42, .50], [.30, .68]] }
 };
-export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA, ...RARE_VARIANTS, ...CHECKPOINT_VARIANTS };
+const MUSPEL_VARIANTS = {
+    'ember-cistern': { shape: 'wide', title: 'Ember Cistern', weight: 6, fixtures: [[.31, .38, 52, 22], [.72, .62, 51, 25]], sockets: [] },
+    'quenchway': { shape: 'long', title: 'Quenchway', weight: 5, fixtures: [[.33, .33, 25, 38], [.63, .58, 34, 22], [.44, .75, 34, 24]], sockets: [] },
+    'ash-terraces': { shape: 'double', title: 'Ash Terraces', weight: 5, fixtures: [[.35, .31, 49, 24], [.67, .47, 31, 28], [.35, .71, 41, 24]], sockets: [] },
+    'slag-barge': { shape: 'standard', title: 'Slag Barge', weight: 4, fixtures: [[.37, .28, 36, 18], [.49, .54, 48, 20], [.71, .68, 34, 27]], sockets: [] }
+};
+const MUSPEL_ARENA = { 'crown-of-scales': { shape: 'wide', title: 'Crown of Scales', weight: 1,
+        fixtures: [[.31, .58, 18, 33], [.72, .43, 18, 33]], sockets: [] } };
+export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA,
+    ...RARE_VARIANTS, ...CHECKPOINT_VARIANTS, ...MUSPEL_VARIANTS, ...MUSPEL_ARENA };
 export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
+export const MUSPEL_GEOMETRY_IDS = Object.keys(MUSPEL_VARIANTS);
 export const SPECIAL_GEOMETRY_IDS = Object.keys(SPECIAL_VARIANTS);
 export const ASGARD_GEOMETRY_IDS = Object.keys(ASGARD_VARIANTS);
 export const NASTROND_GEOMETRY_IDS = Object.keys(NASTROND_VARIANTS);

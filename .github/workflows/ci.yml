@@ -60,6 +60,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --challenge thorn-law
       - run: python scripts/play_seeded_floor.py --challenge pale-ledger
       - run: python scripts/play_seeded_floor.py --require-new-hero brokkr --require-runic-form --seed runic-test-6
+      - run: python scripts/play_seeded_floor.py --realm muspelheim --seed lava-25 --require-muspel-heat
       - uses: actions/upload-artifact@v4
         if: always()
         with:

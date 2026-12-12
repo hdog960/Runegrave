@@ -1,3 +1,9 @@
+## v0.50.0 — Muspelheim
+
+- Five authored volcanic layouts include a dedicated arena for the Cinder Thegn and Basalt Queen. Ten authored Muspelheim fights supply eight combat chambers per run.
+- Six original fire enemies bring the enemy catalog to 106. Two three-phase guardians bring it to 37 bosses. Twelve functional relics from the combat, hoard, and shrine pools bring the catalog to 316.
+- Warning and active lava vents are drawn at their collision radius. Heat is displayed in the exterior grip, cools away from vents, and deals one heart of damage if it reaches full.
+
 ## v0.49.0 — Alternate Route Checkpoint
 
 Thirty-four new enemies appear across 56 authored encounters and three new gauntlets. Fourteen new room layouts bring the verified sample to 2,385 distinct geometry, wave, and strength combinations. Seven campaign champions and four trial guardians bring the boss roster to 35. Four trial rewards take the relic catalog to 304, with ten heroes, 100 regular enemies, eight transformations, 15 challenges, and three endings.

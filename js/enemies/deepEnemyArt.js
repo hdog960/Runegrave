@@ -5,6 +5,12 @@ import { elementalSpeed } from '../combat/elements.js';
 import { CHECKPOINT_ENEMY_ART } from './checkpointEnemyArt.js';
 const MASKS = {
     ...CHECKPOINT_ENEMY_ART,
+    'ash-phoenix': ['s.......s', 'sf.....fs', '.scs.scs.', '..scfcs..', '..sftfs..', '...sfs...', '...sts...', '..s.s.s..'],
+    'cinder-witch': ['....t....', '...sfs...', '..scccs..', '.stfcfts.', '..scfcs..', '.sctctcs.', 'sccctcccs', 'ss.sss.ss'],
+    'basalt-brute': ['..ssss...', '.stcctss.', 'sctffctts', 'sccctcccs', 'ssstctsss', 'scsctcscs', '..scccs..', '.sss.sss.'],
+    'firebrand-archer': ['...s...t.', '..sfts.t.', '.stfcstt.', 'scccfccts', '.sccccst.', '..sccs.t.', '..sc.cs..', '..ss.ss..'],
+    'slag-boar': ['ss....s.t', 'scs..stts', 'sctssfcfs', 'scccccccs', 'sctcftccs', '.sctsccs.', '..ss.ss..', '.sss.sss.'],
+    'magma-tender': ['....t....', '..sscss..', '.sctftcs.', 'sccftfccs', 'scttcttcs', 'ssstttsss', '.sctctcs.', '.sssssss.'],
     'ash-hound': ['......s..', '...sssss.', '..sfsfsfs', '.sccccfss', 'scccccccc', 'scsccccss', '.ss.ssss.', '.s...s...'],
     'rime-moth': ['ss.....ss', 'scs...scs', 'sccstsccs', '.sccfccs.', '..stfts..', '..stfts..', '.sccfccs.', '.ss...ss.'],
     'spear-wight': ['...sss..t', '..scfcs.t', '...scs..t', '..scccs.t', '.scsccstt', '..scccs..', '..sc.cs..', '..ss.ss..'],

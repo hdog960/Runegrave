@@ -25,6 +25,7 @@ arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
 arguments.add_argument('--require-route',action='store_true')
+arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
 arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swear and fulfill a patron promise in a fresh campaign.')
@@ -41,6 +42,8 @@ if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
 if options.require_route and options.realm!='niflheim':
     arguments.error('--require-route needs --realm niflheim.')
+if options.require_muspel_heat and options.realm!='muspelheim':
+    arguments.error('--require-muspel-heat needs --realm muspelheim.')
 if options.require_asgard and (options.realm or options.challenge):
     arguments.error('--require-asgard needs the main campaign.')
 if options.require_lower_ferry and (options.realm or options.challenge or options.require_asgard):
@@ -90,7 +93,7 @@ def state(page):
       return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:result.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
               phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGates:d.alternateGates.split(',').filter(Boolean),
               bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed,
-              hazardHits:+d.hazardHits, ready:document.documentElement.dataset.doorReady==='true'};
+              hazardHits:+d.hazardHits,heat:Number(d.heat??0),ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
 
@@ -322,17 +325,17 @@ def equip_consumable(page, identity):
 
 def install_floor_tools(page, seed, scenario, branch=None):
     page.evaluate('''async ([seed,scenario,branch]) => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign,lava]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js',
-            './js/run/routeGraph.js','./js/run/campaign.js'
+            './js/run/routeGraph.js','./js/run/campaign.js','./js/health/muspelHeat.js'
           ].map(path=>import(path)));
           const steps=scenario?[]:routes.campaignPath(graph.FLOOR_GENERATION,branch||undefined);
           const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario)]:
             [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,graph.FLOOR_GENERATION,step.branch))];
           const placedDoors=new Map();
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,
             rooms(state){return floors[state.floorNumber].rooms;},
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
@@ -398,6 +401,45 @@ def clear_campaign_chapter(page,chapter,realm,rewards=None,on_clear=None):
     assert guardian['kind']=='boss'
     fight(page)
     return guardian
+
+
+def check_muspel_heat(page,seed):
+    current=state(page)
+    vent=page.evaluate('''state=>{
+      const tools=window.floorTools;
+      const doors=tools.roomDoors(state);
+      const world=tools.makeChamberWorld(state.geometry);
+      return tools.placeLavaVents(world,[doors.find(door=>door.direction==='west').arrival,
+        ...doors.flatMap(door=>[door.arrival,door.point])],false)[0];
+    }''',current)
+    assert page.locator('[data-muspel-heat]').is_visible()
+    navigate(page,vent,'cross')
+    for _ in range(92):
+        if 10<state(page)['heat']<68:
+            break
+        step(page,ms=49)
+    else:
+        raise AssertionError(('The vent did not heat the hero',state(page)))
+    page.locator('#pause-btn').click()
+    heat=state(page)['heat']
+    step(page,ms=350)
+    assert state(page)['heat']==heat
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    page.wait_for_function("document.querySelector('[data-save-status]').textContent==='Run saved on this device.'",polling=100)
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=current['id'])
+    install_floor_tools(page,seed,'muspelheim')
+    assert abs(state(page)['heat']-heat)<=1
+    before=state(page)['hazardHits']
+    for _ in range(153):
+        step(page,ms=49)
+        if state(page)['hazardHits']>before:
+            break
+    else:
+        raise AssertionError(('Continued exposure did not scald',state(page)))
+    assert state(page)['health']['source'].startswith('lava-vent:')
+    print('Lava raised the HUD heat, paused and restored its value, and scalded the hero on continued exposure.',flush=True)
 
 
 def earn_hel_ending(page,seed,unlocks):
@@ -1308,6 +1350,8 @@ try:
         door(page,room['forward'])
         if options.realm:
             assert page.locator('#gameplay-canvas').get_attribute('data-realm')==options.realm
+            if options.require_muspel_heat:
+                check_muspel_heat(page,SEED)
             forged=[]
             forest_event=False
             for depth in range(1,9):
@@ -1394,7 +1438,8 @@ try:
                 finish_campaign_route(campaign,'first-descent',paused_campaign)
             assert not errors,errors
             evidence={'niflheim':'encountered frost slowing','svartalfheim':'paid for both forge upgrades and encountered machinery damage',
-                'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare'}[options.realm]
+                'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare',
+                'muspelheim':'survived the volcanic halls'}[options.realm]
             print(f'Cleared {options.realm} against {guardian}, {evidence}, and saved the realm victory.',flush=True)
             browser.close()
             raise SystemExit(0)

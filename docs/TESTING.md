@@ -1,3 +1,10 @@
+## v0.50.0 — Muspelheim
+
+- Chromium and WebKit entered Muspelheim from fresh profiles, raised the heat gauge, paused it, reloaded a warm checkpoint, and took an actual scald. Both browsers defeated the Cinder Thegn on `lava-25` and the Basalt Queen on `lava-92`, then confirmed their saved victories.
+- All 15,615 sampled v0.49 floor graphs were unchanged across the existing campaigns, optional realms, and trials. Both browsers approved a two-tab update from v0.49 and continued Eira’s Frost Crossing checkpoint offline.
+
+- All 510 Node tests passed, including the four heat and chamber cases. Both engines passed the full browser audit, including First Soul.
+
 ## v0.49.0 — Alternate Route Checkpoint
 
 - All 506 Node tests passed. The seeded chamber test spawned and cleared 2,385 distinct playable room configurations. All 34 new enemy identities appeared in the sample, and the boss tests validated every guardian’s advertised attacks and phase transitions. All 11,831 sampled earlier floor graphs matched v0.48.

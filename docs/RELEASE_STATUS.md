@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.50.0 — Muspelheim
+
+Descend into Muspelheim from the pause menu. Lava vents warn before they flare. Move off active vents until the heat gauge cools. Full heat queues a one-heart scald, including when a recent blow briefly protects you from damage. Defeat one of two volcanic guardians and the realm mark is saved with the Saga Codex. The main campaign, comparison mode, and earlier saved routes remain available.
+
 ## v0.49.0 — Alternate Route Checkpoint
 
 New descents can meet 34 added enemies, seven optional campaign champions, and four new trials. Rootkeeper, Runic Construct, and All-Seeing add health recovery, Bone protection, and foresight with seeking Soulbolts. Earlier floor generations remain reproducible and First Soul is available for comparison.

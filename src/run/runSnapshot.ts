@@ -14,6 +14,7 @@ import { isHeartPickup } from '../health/heartPickups.js';
 import type { EmberTrial } from '../health/emberTrial.js';
 import { FROST_DURATION } from '../health/frost.js';
 import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
+import { MAX_MUSPEL_HEAT } from '../health/muspelHeat.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
@@ -45,7 +46,7 @@ export type RunSnapshot = Readonly<{
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   einherjarTicks?:number;
   generation?:FloorGeneration;
-  realm?:PlayableRealmId; branch?:CampaignBranch; frost?:number; rooted?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave; familiars?:FamiliarSave;
+  realm?:PlayableRealmId; branch?:CampaignBranch; frost?:number; rooted?:number; heat?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave; familiars?:FamiliarSave;
 }>;
 
 export const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -178,6 +179,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch);
     if(value.frost!==undefined&&!finite(value.frost,0,floor.biome==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,floor.biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
+    if(value.heat!==undefined&&(floor.biome!=='muspelheim'||!finite(value.heat,0,MAX_MUSPEL_HEAT)))return;
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     if(room.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle'))return;

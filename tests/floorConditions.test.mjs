@@ -19,6 +19,7 @@ test('seeded chapters select defined, reproducible curses and blessings',()=>{
     found.add(createFloorGraph(seed,1,'svartalfheim').condition);
     found.add(createFloorGraph(seed,1,'alfheim').condition);
     found.add(createFloorGraph(seed,1,'vanaheim').condition);
+    found.add(createFloorGraph(seed,1,'muspelheim').condition);
     found.add(createFloorGraph(seed,3,undefined,undefined,'asgard').condition);
     found.add(createFloorGraph(seed,4,undefined,undefined,'gjoll-below').condition);
   }

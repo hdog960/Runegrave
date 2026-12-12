@@ -13,6 +13,8 @@ export const PLAYABLE_SIDE_REALMS = {
     alfheim: { name: REALM_NAMES.alfheim, entry: 'Enter Alfheim',
         description: 'Sunblooms flare across the glades. Find the lightwell to restore Spirit protection.' },
     vanaheim: { name: REALM_NAMES.vanaheim, entry: 'Enter Vanaheim',
-        description: 'The living roots snare unwary travelers. A grove shrine trades a bomb for Bone protection.' }
+        description: 'The living roots snare unwary travelers. A grove shrine trades a bomb for Bone protection.' },
+    muspelheim: { name: REALM_NAMES.muspelheim, entry: 'Descend into Muspelheim',
+        description: 'Lava vents heat your armor. Move off their glowing mouths before you scald.' }
 };
 export const isPlayableRealm = (value) => typeof value === 'string' && Object.hasOwn(PLAYABLE_SIDE_REALMS, value);

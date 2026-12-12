@@ -1,3 +1,8 @@
+## v0.50.0 — Muspelheim
+
+- Added a volcanic descent with six fire creatures, the Cinder Thegn, the Basalt Queen, and twelve realm relics.
+- Added a heat gauge to the exterior grip, lava warning and attack phases, and save support for accumulated heat.
+
 ## v0.18.1 — Campaign foundation for v0.19
 
 - Linked Rootvault and the Ashen Vault into a two-floor campaign with a complete victory against the Ash Vowguard.

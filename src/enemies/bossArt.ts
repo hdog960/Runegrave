@@ -55,6 +55,12 @@ const VOWGUARD=[
 
 const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[];stone:string;body:string;glow:string}>>>>={
   ...CHECKPOINT_BOSS_ART,
+  'cinder-thegn':{stone:'#3d2a31',body:'#884b42',glow:'#ffd19f',rows:[
+    '..s....f.......','..ss..sfs......','...scscfcs..f..','....sccfccs.fs.','...sccfcfcs.fs.','..sscccfcscsfs.',
+    '.sccsccfccsccs.','scccscfffcscccs','sccccccfccscccs','.sscccscccssss.','..sccss.ssccs..','...scs...scs...','...sss...sss...']},
+  'basalt-queen':{stone:'#302832',body:'#77504d',glow:'#ffc98c',rows:[
+    's..f...s...f..s','.sfs..sfs..sfs.','..sccscfcscsf..','...sccfcfccs...','..sccccfcccs...','.scsccscccsccs.',
+    'scccscfcfcscccs','sccfcfffffcfccs','sccscfcfcfcsccs','.scccccccccccs.','.scccscccscccs.','scscs.....scscs','sssss.....sssss']},
   'fen-oath':{
     rows:['..s.........s..','..sc.......cs..','...scs...scs...','....scssscs....','...sccfcfccs...',
       '..scccfffcccs..','.sscscfcfcscss.','.scccccccccccs.','sscccfcsfcccsss','sccscccscccsccs',

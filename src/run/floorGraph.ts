@@ -5,7 +5,7 @@ import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicPool, type RelicSource } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
-import { ASGARD_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
+import { ASGARD_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { drawSpecialChambers } from './specialChambers.js';
 import { HEL_CHAMBERS, NASTROND_CHAMBERS } from './helChambers.js';
 import { CAUSEWAY_CHAMBERS, THRONE_CHAMBERS } from './asgardChambers.js';
@@ -25,6 +25,7 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION, type ArtifactStep } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes, type RareRoomId } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { MUSPEL_CHAMBERS } from './muspelChambers.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
   north: 'south', south: 'north', east: 'west', west: 'east'
@@ -62,6 +63,9 @@ const REALM_FLOORS:Readonly<Record<Exclude<FloorBiome,'midgard'>,RealmFloor>>={
   svartalfheim:{encounters:SVARTALFHEIM_ENCOUNTERS,bosses:SVARTALFHEIM_BOSSES,condition:selectForgeCondition,shrine:'divine',forge:true,depthBonus:2},
   alfheim:{encounters:ALFHEIM_ENCOUNTERS,bosses:ALFHEIM_BOSSES,condition:selectAlfheimCondition,shrine:'light',depthBonus:2},
   vanaheim:{encounters:VANAHEIM_ENCOUNTERS,bosses:VANAHEIM_BOSSES,condition:selectVanaheimCondition,shrine:'growth',depthBonus:2},
+  muspelheim:{encounters:MUSPEL_CHAMBERS,bosses:['cinder-thegn','basalt-queen'],condition:()=>'furnace-heat',shrine:'divine',depthBonus:4,
+    chamberPool:'muspel-chambers',hoardPool:'muspel-hoard',arena:'crown-of-scales',geometries:[...MUSPEL_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,5)],
+    offerPools:{divine:'muspel-shrine'}},
   helheim:{encounters:HEL_CHAMBERS,condition:()=>'gjoll-lights',depthBonus:6,hoardPool:'hel-hoard',chamberPool:'hel-chambers'},
   asgard:{...ASGARD_FLOOR,encounters:CAUSEWAY_CHAMBERS,chamberPool:'causeway-chambers',arena:'sky-stair-arena'}
 };

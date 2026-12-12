@@ -15,7 +15,8 @@ export const FLOOR_CONDITIONS = {
     'gjoll-lights': { kind: 'curse', label: 'PALE LIGHTS', description: 'Lantern circles warn before the dead reach up from Gjöll.' },
     'spectral-tide': { kind: 'curse', label: 'SPECTRAL TIDE', description: 'Marked pools flash before the tide turns Spirit protection into Cursed protection or deals damage.' },
     'sky-seals': { kind: 'curse', label: 'SKY SEALS', description: 'The floor seals warn before two strikes from above. Step clear until the second strike passes.' },
-    'root-surge': { kind: 'curse', label: 'ROOT SURGE', description: 'Vanaheim briars warn and awaken more frequently.', emberRate: 1.4 }
+    'root-surge': { kind: 'curse', label: 'ROOT SURGE', description: 'Vanaheim briars warn and awaken more frequently.', emberRate: 1.4 },
+    'furnace-heat': { kind: 'curse', label: 'FURNACE HEAT', description: 'Stay clear of active lava vents. Heat builds quickly and cools when you step away.' }
 };
 const CONDITION_DRAW = [
     'calm', 'veiled-map', 'calm', 'blind-runes', 'restless-embers', 'calm', 'eir-mercy', 'fehu-favor', 'calm', 'rime-mist'
