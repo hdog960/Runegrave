@@ -1,3 +1,9 @@
+## v0.40.18 — Atomic victory recovery
+
+- All 468 Node tests passed. Chromium and WebKit 26.5 interrupted the Frost Crossing victory write, started another descent, then interrupted its checkpoint write. The stored profile and run stayed at their previous revision. Retrying saved the victory, running checkpoint, and completed-run backup in one revision.
+- With the same injected interruption, v0.40.17 committed the victory while the new checkpoint write was still failing. Both browsers passed the controls, backup, offline recovery, and First Soul comparison audits on v0.40.18. An approved update from v0.40.17 also preserved two active runs through an offline restart.
+- Chromium completed Frost Crossing after a Niflheim win in another tab and reloaded the chosen route. It also cleared Ember Watch and recorded its permanent reward.
+
 ## v0.40.17 — Victory save recovery
 
 - All 468 Node tests passed. In Chromium and WebKit 26.5, the browser audit aborted the same IndexedDB victory write before and after the player started the next descent. Once the transaction could commit, both browsers preserved the Frost Crossing route victory, Hel’s Dominion, a single Codex history entry, and the new run with its earned relic. Reload restored the new run.

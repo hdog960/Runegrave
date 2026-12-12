@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.18 — Atomic victory recovery
+
+When storage recovers after a victory and the player has already started another descent, one transaction saves the victory records and the new checkpoint. The completed run is kept as the backup checkpoint.
+
 ## v0.40.17 — Victory save recovery
 
 If a victory save is interrupted, the game keeps the completed descent in its save queue. Starting another descent still works. When storage is available, the game saves the victory and its rewards before saving the new checkpoint.

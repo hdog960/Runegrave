@@ -168,12 +168,20 @@ def check_victory_write_recovery(browser, base):
         page.evaluate('''attempt=>{
           window.blockVictoryWrite=true;
           window.abortedVictories=0;
+          window.blockSuccessorWrite=false;
+          window.abortedSuccessors=0;
           const put=IDBObjectStore.prototype.put;
           IDBObjectStore.prototype.put=function(...args){
             const request=put.apply(this,args);
             if(window.blockVictoryWrite&&this.name==='profiles'&&args[0].endingVictories?.['hels-dominion']===attempt){
               window.abortedVictories++;
               this.transaction.abort();
+            }
+            if(window.blockSuccessorWrite&&this.name==='runs'&&args[0].current.attempt!==attempt){
+              request.addEventListener('success',()=>{
+                window.abortedSuccessors++;
+                this.transaction.abort();
+              },{once:true});
             }
             return request;
           };
@@ -184,9 +192,22 @@ def check_victory_write_recovery(browser, base):
         failures=page.evaluate('window.abortedVictories')
         page.locator('#trial-new-run-btn').click()
         check_floor(page,seed)
+        page.locator('#pause-btn').click()
         page.wait_for_function('count=>window.abortedVictories>count',arg=failures,timeout=6_000)
-        page.evaluate('window.blockVictoryWrite=false')
-        assert page.evaluate('''async seed=>{
+        page.evaluate('() => {window.blockSuccessorWrite=true;window.blockVictoryWrite=false;}')
+        page.wait_for_function('window.abortedSuccessors>0',timeout=6_000)
+        before=page.evaluate('''async seed=>{
+          const {openRunDatabase,runSlot,readRun}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run,progress}=await readRun(db,runSlot(seed));
+            return {revision:run.revision,current:run.current.attempt,outcome:run.current.outcome,
+              victories:Object.keys(progress.victories),endings:Object.keys(progress.endingVictories??{})};
+          }finally{db.close();}
+        }''',arg=seed)
+        assert before['current']==seed and before['outcome']=='running' and not before['victories'] and not before['endings'],before
+        page.evaluate('window.blockSuccessorWrite=false')
+        assert page.evaluate('''async ([seed,revision])=>{
           const {openRunDatabase,runSlot,readRun}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try{
@@ -197,17 +218,19 @@ def check_victory_write_recovery(browser, base):
               const history=progress.codex?.history?.filter(entry=>entry.attempt===seed);
               if(current?.outcome==='running'&&current.attempt!==seed&&current.floorNumber===1&&
                 current.inventory.relics.includes('hel-thread')&&progress.routeVictories?.['frost-crossing']===seed&&
-                progress.endingVictories?.['hels-dominion']===seed&&history?.length===1&&history[0].ending==='hels-dominion')return true;
+                progress.endingVictories?.['hels-dominion']===seed&&history?.length===1&&history[0].ending==='hels-dominion'){
+                return run.revision===revision+1&&run.previous?.attempt===seed&&run.previous?.outcome==='complete';
+              }
               await new Promise(resolve=>setTimeout(resolve,50));
             }
             return false;
           }finally{db.close();}
-        }''',arg=seed)
+        }''',arg=[seed,before['revision']])
         page.reload()
         check_floor(page,seed)
         assert page.locator('canvas').get_attribute('data-relic-count')=='1'
         assert not errors,errors
-        print(f'{engine}: saved the Frost Crossing victory and its successor after interrupted IndexedDB writes.',flush=True)
+        print(f'{engine}: recovered the Frost Crossing victory, successor, and backup checkpoint in one revision.',flush=True)
     finally:
         context.close()
 

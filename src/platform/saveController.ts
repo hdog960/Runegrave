@@ -96,18 +96,18 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     }catch{ /* Use the last readable record if storage shuts down. */ }
   }
 
-  async function commit(snapshot:RunSnapshot,explicit:boolean):Promise<boolean>{
+  async function commit(snapshot:RunSnapshot,explicit:boolean,priorVictories:readonly RunSnapshot[]):Promise<boolean>{
     if(!db||preserveRecord)return false;
     const signature=JSON.stringify(snapshot);
-    if(signature===fingerprint){
+    if(!priorVictories.length&&signature===fingerprint){
       if(explicit)saveText('Run saved on this device.');
       return true;
     }
     try{
-      const saved=await writeRun(db,slot,revision,snapshot,needsRecovery);
+      const saved=await writeRun(db,slot,revision,snapshot,needsRecovery,priorVictories);
       revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
       saveText('Run saved on this device.');
-      if(snapshot.outcome==='complete'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
+      if(priorVictories.length||snapshot.outcome==='complete'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
         progressUpdates?.postMessage('refresh');
         void refreshProgress();
       }
@@ -125,13 +125,12 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     const snapshot=controls?.snapshot();
     if(!snapshot||!db||preserveRecord)return Promise.resolve(false);
     writeTail=writeTail.then(async()=>{
-      // Keep a failed victory ahead of subsequent checkpoints even after a restart.
+      // A restart can occur before the victory's first save succeeds.
       if(snapshot.outcome==='complete')pendingVictories.set(snapshot.attempt,snapshot);
-      for(const [attempt,victory] of pendingVictories){
-        if(!await commit(victory,explicit))return false;
-        pendingVictories.delete(attempt);
-      }
-      return snapshot.outcome==='complete'||commit(snapshot,explicit);
+      const priorVictories=[...pendingVictories.values()].filter(victory=>victory!==snapshot);
+      if(!await commit(snapshot,explicit,priorVictories))return false;
+      pendingVictories.clear();
+      return true;
     });
     return writeTail;
   }

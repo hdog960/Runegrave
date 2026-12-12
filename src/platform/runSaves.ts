@@ -59,7 +59,37 @@ export function readRun(db:IDBDatabase,slot:string):Promise<{run:SavedRun|undefi
   });
 }
 
-export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snapshot:RunSnapshot,recovered=false):Promise<SavedRun> {
+function recordProgress(previous:PermanentProgress,snapshot:RunSnapshot,savedAt:number):PermanentProgress {
+  const {realm,challenge,boss,attempt,branch}=snapshot;
+  const completed=snapshot.outcome==='complete'&&!!boss;
+  const codex=mergeCodex(previous.codex,snapshot,savedAt);
+  const profile=codex===(previous.codex??EMPTY_CODEX)?previous:{...previous,codex};
+  if(realm){
+    return completed&&!profile.realmVictories?.[realm]?{...profile,
+      realmVictories:{...profile.realmVictories,[realm]:attempt}}:profile;
+  }
+  if(challenge){
+    return completed&&!profile.challengeVictories?.[challenge]?{...profile,
+      challengeVictories:{...profile.challengeVictories,[challenge]:attempt}}:profile;
+  }
+  const character=snapshot.character??'wayfarer';
+  const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
+  const newVictory=completed&&!Object.hasOwn(victories,attempt);
+  const newAshen=!profile.ashenClears?.[character]&&clearedAshenVault(snapshot);
+  const ending=campaignEndingFor(snapshot);
+  const newEnding=ending&&!profile.endingVictories?.[ending]?ending:undefined;
+  const newRoute=branch&&completed&&!profile.routeVictories?.[branch];
+  if(newVictory||newAshen||newEnding||newRoute)return {...profile,
+    routeVictories:newRoute?{...profile.routeVictories,[branch]:attempt}:profile.routeVictories,
+    ashenClears:newAshen?{...profile.ashenClears,[character]:attempt}:profile.ashenClears,
+    endingVictories:newEnding?{...profile.endingVictories,[newEnding]:attempt}:profile.endingVictories,
+    victories:newVictory?{...victories,[attempt]:boss!}:victories,
+    victoryCharacters:newVictory?{...profile.victoryCharacters,[attempt]:character}:profile.victoryCharacters};
+  return profile;
+}
+
+export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snapshot:RunSnapshot,recovered=false,
+  priorVictories:readonly RunSnapshot[]=[]):Promise<SavedRun> {
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([RUNS,PROFILES],'readwrite');
     const runs=tx.objectStore(RUNS);
@@ -74,41 +104,15 @@ export function writeRun(db:IDBDatabase,slot:string,expectedRevision:number,snap
       const old=read.result as SavedRun|undefined;
       if((old?.revision??0)!==expectedRevision){conflict=true;tx.abort();return;}
       const savedAt=Date.now();
-      saved={schema:RUN_SAVE_SCHEMA,revision:expectedRevision+1,savedAt,current:snapshot,previous:recovered?old?.previous:old?.current};
+      const previous=priorVictories.at(-1)??(recovered?old?.previous:old?.current);
+      saved={schema:RUN_SAVE_SCHEMA,revision:expectedRevision+1,savedAt,current:snapshot,previous};
       runs.put(saved,slot);
-      const {realm,challenge,boss,attempt,branch}=snapshot;
-      const completed=snapshot.outcome==='complete'&&!!boss;
       const existing=profiles.get(PROFILE_KEY);
       existing.onsuccess=()=>{
         const previous:PermanentProgress=existing.result??EMPTY_PROGRESS;
-        const codex=mergeCodex(previous.codex,snapshot,savedAt);
-        const profile=codex===(previous.codex??EMPTY_CODEX)?previous:{...previous,codex};
-        if(realm){
-          if(completed&&!profile.realmVictories?.[realm])profiles.put({...profile,
-            realmVictories:{...profile.realmVictories,[realm]:attempt}},PROFILE_KEY);
-          else if(profile!==previous)profiles.put(profile,PROFILE_KEY);
-          return;
-        }
-        if(challenge){
-          if(completed&&!profile.challengeVictories?.[challenge])profiles.put({...profile,
-            challengeVictories:{...profile.challengeVictories,[challenge]:attempt}},PROFILE_KEY);
-          else if(profile!==previous)profiles.put(profile,PROFILE_KEY);
-          return;
-        }
-        const character=snapshot.character??'wayfarer';
-        const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
-        const newVictory=completed&&!Object.hasOwn(victories,attempt);
-        const newAshen=!profile.ashenClears?.[character]&&clearedAshenVault(snapshot);
-        const ending=campaignEndingFor(snapshot);
-        const newEnding=ending&&!profile.endingVictories?.[ending]?ending:undefined;
-        const newRoute=branch&&completed&&!profile.routeVictories?.[branch];
-        if(newVictory||newAshen||newEnding||newRoute)profiles.put({...profile,
-          routeVictories:newRoute?{...profile.routeVictories,[branch]:attempt}:profile.routeVictories,
-          ashenClears:newAshen?{...profile.ashenClears,[character]:attempt}:profile.ashenClears,
-          endingVictories:newEnding?{...profile.endingVictories,[newEnding]:attempt}:profile.endingVictories,
-          victories:newVictory?{...victories,[attempt]:boss!}:victories,
-          victoryCharacters:newVictory?{...profile.victoryCharacters,[attempt]:character}:profile.victoryCharacters},PROFILE_KEY);
-        else if(profile!==previous)profiles.put(profile,PROFILE_KEY);
+        const withVictories=priorVictories.reduce((profile,victory)=>recordProgress(profile,victory,savedAt),previous);
+        const profile=recordProgress(withVictories,snapshot,savedAt);
+        if(profile!==previous)profiles.put(profile,PROFILE_KEY);
       };
     };
   });
