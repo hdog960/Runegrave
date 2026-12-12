@@ -37,6 +37,7 @@ type RealmFloor=Readonly<{
   shrine?:RelicSource;
   hoardPool?:RelicPool;
   chamberPool?:RelicPool;
+  offerPools?:Readonly<Partial<Record<RelicSource,RelicPool>>>;
 }>;
 const REALM_FLOORS:Readonly<Record<Exclude<FloorBiome,'midgard'>,RealmFloor>>={
   niflheim:{encounters:NIFLHEIM_ENCOUNTERS,bosses:NIFLHEIM_BOSSES,condition:selectNiflheimCondition,shrine:'divine',depthBonus:2},
@@ -63,6 +64,7 @@ export type FloorRoom = Readonly<{
   boss?: BossId;
   relic?: RelicDefinition;
   relicSource?:RelicSource;
+  offerPool?:RelicPool;
   shopAdjustment?:number;
 }>;
 export function isBattleRoom(room:FloorRoom):boolean {
@@ -234,9 +236,10 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     const configuration=chapter==='ashen-vault'&&room.kind==='combat'&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
     const rank=room.kind==='gauntlet'?'quickened':configuration&&room.depth===5?rankOrder[0]:configuration&&room.depth===8?rankOrder[1]:undefined;
     const relicSource=room.kind==='start'||room.kind==='combat'?(rank&&room.depth===5?'specialty':undefined):venue[room.kind];
+    const offerPool=relicSource?(realmFloor?.offerPools?.[relicSource]??relicSource):undefined;
     const shopAdjustment=room.kind==='shop'?rngStream(floorSeed,`shop-quote:${room.id}`).int(5)-2:undefined;
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
-      geometry, configuration:configuration?.id, relic, rank, relicSource, shopAdjustment,boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:undefined});
+      geometry, configuration:configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:undefined});
   }
   const condition=(realmFloor?.condition??selectFloorCondition)(floorSeed);
   return Object.freeze({seed,number,realm,chapter,biome,condition,start:start.id,boss:boss.id,rooms:Object.freeze(rooms)});

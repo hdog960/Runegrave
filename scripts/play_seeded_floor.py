@@ -51,7 +51,8 @@ def state(page):
       const d = document.querySelector('#gameplay-canvas').dataset;
       return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
               phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGate:d.alternateGate,
-              bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed, ready:document.documentElement.dataset.doorReady==='true'};
+              bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed,
+              hazardHits:+d.hazardHits, ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
 
@@ -129,7 +130,7 @@ def fight(page):
         projectile_seen.update(current.get('projectileBehaviors',[]))
         wake_seen=wake_seen or current.get('wakeSpots',0)>0
         frost_seen=frost_seen or current.get('frost',0)>0
-        machine_seen=machine_seen or (current['health'].get('source') or '').startswith('forge-hazard:')
+        machine_seen=machine_seen or (current['realm']=='svartalfheim' and current['hazardHits']>0)
         root_snare_seen=root_snare_seen or current.get('rooted',0)>0
         if current['phase']=='gate':
             step(page,ms=17)

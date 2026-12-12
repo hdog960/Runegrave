@@ -41,6 +41,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.3 Campaign route unlocks | Locally verified on the route branch | Midgard picks up realm clears made in another tab. The Frost Crossing hint and guardian door use the same prerequisite. 455 Node tests passed. |
 | v0.40.4 Realm selection | Locally verified on the route branch | Campaign chapters, side descents, and challenges all declare the realm that drives their art, hazards, and save validation. 455 Node tests passed, and 2,860 floors matched the previous candidate's generated content. |
 | v0.40.5 PWA update approval | Locally verified on the route branch | A second tab now saves and reloads when its player approves an update that is already active. The two-tab browser audit preserves both saved runs through an offline restart. 455 Node tests passed. |
+| v0.40.6 Realm offering pools | Locally verified on the route branch | A realm can choose its own relic pool for a venue. The generated room supplies that pool for the draw, purchase, and save restore. 456 Node tests passed, and 11,700 seeded offers matched v0.40.5. |
 
 ## Open qualification
 
@@ -51,6 +52,6 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, realm, gate labels, and ending reward. v0.41 still needs the divine halls, guardians, treasure and shrine pools, and a playable ending for the story of Odin's absence.
+The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, realm, gate labels, offering pools, and ending reward. v0.41 still needs the divine halls, guardians, authored treasure and shrine rewards, and a playable ending for the story of Odin's absence.
 
 Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.

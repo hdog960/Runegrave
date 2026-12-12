@@ -6,7 +6,7 @@ import { CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challen
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
-import { isRelicSource, RELIC_REGISTRY, type RelicSource } from '../content/relicRegistry.js';
+import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
 import { isEnemyRank } from '../enemies/enemyRanks.js';
 import { MortalHearts, type HeartSave } from '../health/mortalHearts.js';
@@ -19,13 +19,13 @@ import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
 import { campaignEndingFor } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
-import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, type FloorGeneration } from './floorGraph.js';
+import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, type FloorGeneration, type FloorRoom } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { parseDiscoveries, type DiscoverySave } from './codex.js';
 import { isBrew, type BrewId } from './consumables.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
-import { relicOfferPrice } from './relicPools.js';
+import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
@@ -49,7 +49,7 @@ const whole=(value:unknown,min=0,max=100_000):value is number=>finite(value,min,
 const text=(value:unknown,max:number):value is string=>typeof value==='string'&&value.length>0&&value.length<=max;
 const vector=(value:unknown):value is Vec2&Record<string,unknown>=>record(value)&&finite(value.x)&&finite(value.y);
 
-function parseDrops(value:unknown,offerSource?:RelicSource):RoomDrop[]|undefined {
+function parseDrops(value:unknown,room:FloorRoom):RoomDrop[]|undefined {
   if(!Array.isArray(value)||value.length>24)return;
   const ids=new Set<string>();
   const stationActions=new Set<string>();
@@ -64,10 +64,9 @@ function parseDrops(value:unknown,offerSource?:RelicSource):RoomDrop[]|undefined
       if(!relic)return;
       const offer=entry.offer;
       if(offer!==undefined){
-        if(!record(offer)||!isRelicSource(offer.source)||offer.source!==offerSource||!relic.pools.includes(offer.source))return;
-        const price=relicOfferPrice(offer.source,relic);
-        if(offer.price!==price)return;
-        drops.push({...common,kind,relic,offer:{source:offer.source,price}});
+        if(!record(offer)||!isRelicSource(offer.source)||!whole(offer.price)||
+          !matchesRoomOffer(room,relic,{source:offer.source,price:offer.price}))return;
+        drops.push({...common,kind,relic,offer:{source:offer.source,price:offer.price}});
       }else drops.push({...common,kind,relic});
     }else if(kind==='gear'){
       if(!entry.collected&&!record(entry.equipment))return;
@@ -83,7 +82,7 @@ function parseDrops(value:unknown,offerSource?:RelicSource):RoomDrop[]|undefined
       drops.push({...common,kind,chest:entry.chest as keyof typeof CHESTS});
     }else if(kind==='station'){
       const station=entry.station;
-      if(!record(station)||!isEconomyAction(station.action)||!stationsFor(offerSource).includes(station.action)||
+      if(!record(station)||!isEconomyAction(station.action)||!stationsFor(room.relicSource).includes(station.action)||
         stationActions.has(station.action))return;
       const limit=STATION_TERMS[station.action].limit;
       if(!whole(station.uses,0,limit)||entry.collected!==(station.uses===limit))return;
@@ -183,12 +182,14 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const cleared:Array<[string,RoomDrop[]]>=[];
     const keys=new Set<string>();
     for(const entry of value.cleared){
-      if(!Array.isArray(entry)||entry.length!==2||typeof entry[0]!=='string'||!floor.rooms[entry[0]]||keys.has(entry[0]))return;
-      const drops=parseDrops(entry[1],floor.rooms[entry[0]]?.relicSource);
+      if(!Array.isArray(entry)||entry.length!==2||typeof entry[0]!=='string'||keys.has(entry[0]))return;
+      const clearedRoom=floor.rooms[entry[0]];
+      if(!clearedRoom)return;
+      const drops=parseDrops(entry[1],clearedRoom);
       if(!drops)return;
       keys.add(entry[0]);cleared.push([entry[0],drops]);
     }
-    const currentDrops=parseDrops(value.currentDrops,room.relicSource);
+    const currentDrops=parseDrops(value.currentDrops,room);
     if(!currentDrops)return;
     const propHp:Array<[string,number]>=[];
     const props=new Set<string>();

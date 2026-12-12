@@ -8,10 +8,10 @@ const QUALITY_WEIGHTS = [8, 7, 6, 5, 4];
 export function relicPoolWeight(relic) {
     return RARITY_WEIGHTS[relic.rarity] * QUALITY_WEIGHTS[relic.quality];
 }
-export function eligibleRelics(source, context) {
+export function eligibleRelics(pool, context) {
     const owned = new Set(context.owned);
     const groups = new Set(context.owned.map(id => RELIC_REGISTRY.get(id)?.eligibility?.exclusiveGroup).filter(Boolean));
-    return RELIC_REGISTRY.forPool(source).filter(relic => {
+    return RELIC_REGISTRY.forPool(pool).filter(relic => {
         if (owned.has(relic.id))
             return false;
         const rule = relic.eligibility;
@@ -20,8 +20,8 @@ export function eligibleRelics(source, context) {
             (!rule.challenge || context.challenges?.includes(rule.challenge) === true);
     });
 }
-export function drawRelicFromPool(source, context, rng) {
-    const eligible = eligibleRelics(source, context);
+export function drawRelicFromPool(pool, context, rng) {
+    const eligible = eligibleRelics(pool, context);
     return eligible.length ? pickWeighted(eligible, relicPoolWeight, rng) : undefined;
 }
 export function relicOfferPrice(source, relic) {
@@ -32,4 +32,8 @@ export function relicOfferPrice(source, relic) {
     if (source === 'forge')
         return relic.id === 'dwarf-forged-edge' ? 17 : 13;
     return 0;
+}
+export function matchesRoomOffer(room, relic, offer) {
+    return offer.source === room.relicSource && room.offerPool !== undefined && relic.pools.includes(room.offerPool) &&
+        offer.price === relicOfferPrice(offer.source, relic);
 }

@@ -20,7 +20,7 @@ import { FirstSoulInventory } from './firstSoul.js';
 import { parseDiscoveries } from './codex.js';
 import { isBrew } from './consumables.js';
 import { RunLoadout } from './loadout.js';
-import { relicOfferPrice } from './relicPools.js';
+import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -28,7 +28,7 @@ const finite = (value, min = -1000, max = 1000) => typeof value === 'number' && 
 const whole = (value, min = 0, max = 100_000) => finite(value, min, max) && Number.isSafeInteger(value);
 const text = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
 const vector = (value) => record(value) && finite(value.x) && finite(value.y);
-function parseDrops(value, offerSource) {
+function parseDrops(value, room) {
     if (!Array.isArray(value) || value.length > 24)
         return;
     const ids = new Set();
@@ -46,12 +46,10 @@ function parseDrops(value, offerSource) {
                 return;
             const offer = entry.offer;
             if (offer !== undefined) {
-                if (!record(offer) || !isRelicSource(offer.source) || offer.source !== offerSource || !relic.pools.includes(offer.source))
+                if (!record(offer) || !isRelicSource(offer.source) || !whole(offer.price) ||
+                    !matchesRoomOffer(room, relic, { source: offer.source, price: offer.price }))
                     return;
-                const price = relicOfferPrice(offer.source, relic);
-                if (offer.price !== price)
-                    return;
-                drops.push({ ...common, kind, relic, offer: { source: offer.source, price } });
+                drops.push({ ...common, kind, relic, offer: { source: offer.source, price: offer.price } });
             }
             else
                 drops.push({ ...common, kind, relic });
@@ -77,7 +75,7 @@ function parseDrops(value, offerSource) {
         }
         else if (kind === 'station') {
             const station = entry.station;
-            if (!record(station) || !isEconomyAction(station.action) || !stationsFor(offerSource).includes(station.action) ||
+            if (!record(station) || !isEconomyAction(station.action) || !stationsFor(room.relicSource).includes(station.action) ||
                 stationActions.has(station.action))
                 return;
             const limit = STATION_TERMS[station.action].limit;
@@ -217,15 +215,18 @@ export function parseRunSnapshot(value) {
         const cleared = [];
         const keys = new Set();
         for (const entry of value.cleared) {
-            if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || !floor.rooms[entry[0]] || keys.has(entry[0]))
+            if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || keys.has(entry[0]))
                 return;
-            const drops = parseDrops(entry[1], floor.rooms[entry[0]]?.relicSource);
+            const clearedRoom = floor.rooms[entry[0]];
+            if (!clearedRoom)
+                return;
+            const drops = parseDrops(entry[1], clearedRoom);
             if (!drops)
                 return;
             keys.add(entry[0]);
             cleared.push([entry[0], drops]);
         }
-        const currentDrops = parseDrops(value.currentDrops, room.relicSource);
+        const currentDrops = parseDrops(value.currentDrops, room);
         if (!currentDrops)
             return;
         const propHp = [];

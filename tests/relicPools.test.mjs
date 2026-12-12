@@ -6,7 +6,7 @@ import { rngStream } from '../dist/js/core/rng.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
 import { FirstSoulInventory } from '../dist/js/run/firstSoul.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
-import { drawRelicFromPool, eligibleRelics, relicOfferPrice, relicPoolWeight } from '../dist/js/run/relicPools.js';
+import { drawRelicFromPool, eligibleRelics, matchesRoomOffer, relicOfferPrice, relicPoolWeight } from '../dist/js/run/relicPools.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 
 const context={floor:2,character:'wayfarer',veteran:false,owned:[]};
@@ -30,8 +30,20 @@ test('independent relic pools appear in eligible locations',()=>{
       const expected=['boss','gauntlet','miniboss','secret','shop','treasure',number===1?'divine':'covenant'];
       if(number===2)expected.push('specialty');
       assert.deepEqual(rooms.flatMap(room=>room.relicSource?[room.relicSource]:[]).sort(),expected.sort());
+      for(const room of rooms)assert.equal(room.offerPool,room.relicSource);
     }
   }
+});
+
+test('a room can validate offers from a different pool while retaining its shrine price',()=>{
+  const room={relicSource:'covenant',offerPool:'hel-hoard'};
+  const relic=drawRelicFromPool(room.offerPool,context,rngStream('offer-audit','shrine'));
+  assert.ok(relic.pools.includes('hel-hoard'));
+  const offer={source:room.relicSource,price:6+relic.quality*3};
+  assert.ok(matchesRoomOffer(room,relic,offer));
+  assert.equal(matchesRoomOffer(room,relic,{...offer,price:0}),false);
+  assert.equal(matchesRoomOffer(room,relic,{source:'treasure',price:0}),false);
+  assert.equal(matchesRoomOffer({...room,offerPool:'covenant'},relic,offer),false);
 });
 
 test('quality, character rules, permanent unlocks, ownership, and exclusion groups affect draws',()=>{

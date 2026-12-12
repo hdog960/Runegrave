@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.6 — Realm offering pools
+
+The generated room supplies the relic pool for draws, purchases, and save validation. A realm can choose a pool while reusing the venue's actions and prices. Existing saves derive their pools from the same room seeds and require no migration.
+
 ## v0.40.5 — PWA update approval
 
 Each open descent waits for the player's approval to reload. When another tab has already activated the offered update, the Update button saves the current descent and reloads into that active build. The service worker also keeps the activation request alive until it resolves.

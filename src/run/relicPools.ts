@@ -1,8 +1,10 @@
-import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicId, type RelicSource } from '../content/relicRegistry.js';
+import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicId, type RelicPool, type RelicSource } from '../content/relicRegistry.js';
 import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
 import type { SeededRng } from '../core/rng.js';
 import { pickWeighted } from './encounterSelection.js';
+import type { FloorRoom } from './floorGraph.js';
+import type { RelicOffer } from './lootArt.js';
 
 export type RelicEligibility = Readonly<{floor:number;character:CharacterId;veteran:boolean;owned:readonly RelicId[];
   challenges?:readonly ChallengeId[]}>;
@@ -16,10 +18,10 @@ export function relicPoolWeight(relic:RelicDefinition):number {
   return RARITY_WEIGHTS[relic.rarity]*QUALITY_WEIGHTS[relic.quality]!;
 }
 
-export function eligibleRelics(source:RelicSource,context:RelicEligibility):RelicDefinition[] {
+export function eligibleRelics(pool:RelicPool,context:RelicEligibility):RelicDefinition[] {
   const owned=new Set(context.owned);
   const groups=new Set(context.owned.map(id=>RELIC_REGISTRY.get(id)?.eligibility?.exclusiveGroup).filter(Boolean));
-  return RELIC_REGISTRY.forPool(source).filter(relic=>{
+  return RELIC_REGISTRY.forPool(pool).filter(relic=>{
     if(owned.has(relic.id))return false;
     const rule=relic.eligibility;
     return !rule||context.floor>=(rule.minFloor??1)&&(!rule.character||rule.character===context.character)&&
@@ -28,8 +30,8 @@ export function eligibleRelics(source:RelicSource,context:RelicEligibility):Reli
   });
 }
 
-export function drawRelicFromPool(source:RelicSource,context:RelicEligibility,rng:SeededRng):RelicDefinition|undefined {
-  const eligible=eligibleRelics(source,context);
+export function drawRelicFromPool(pool:RelicPool,context:RelicEligibility,rng:SeededRng):RelicDefinition|undefined {
+  const eligible=eligibleRelics(pool,context);
   return eligible.length?pickWeighted(eligible,relicPoolWeight,rng):undefined;
 }
 
@@ -38,4 +40,9 @@ export function relicOfferPrice(source:RelicSource,relic:RelicDefinition):number
   if(source==='covenant')return 6+relic.quality*3;
   if(source==='forge')return relic.id==='dwarf-forged-edge'?17:13;
   return 0;
+}
+
+export function matchesRoomOffer(room:Pick<FloorRoom,'relicSource'|'offerPool'>,relic:RelicDefinition,offer:RelicOffer):boolean {
+  return offer.source===room.relicSource&&room.offerPool!==undefined&&relic.pools.includes(room.offerPool)&&
+    offer.price===relicOfferPrice(offer.source,relic);
 }

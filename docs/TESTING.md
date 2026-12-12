@@ -1,3 +1,11 @@
+## v0.40.6 — Realm offering pools
+
+- 456 Node tests passed. The compatibility comparison matched 1,910 floor graphs and 11,700 seeded draws against v0.40.5 across campaign generations, both routes, side realms, and challenges.
+- Chromium cleared Alfheim and claimed its regular lightwell relic. In a disposable build with a different pool, the lightwell granted its usual Spirit protection, saved an alternate relic offer, and accepted the claim after reload. The fixture used existing relics.
+- Chromium completed the Ashen Vault route and bought both Svartalfheim forge upgrades. The forge audit now checks recorded machinery contacts. The `forge-0` and `forge-1` seeds both passed the reward and hazard checks.
+- Linux WebKit completed Frost Crossing, preserved the branch after reload, and recorded its victory. The replay passed in isolation after the first browser process closed mid-run.
+- Chromium passed the two-thumb input, backup, offline recovery, and First Soul comparison audit. Chromium and Linux WebKit restored a live save offline after an approved update from v0.40.5.
+
 ## v0.40.5 — PWA update approval
 
 - 455 Node tests passed. Chromium reproduced the stalled second-tab Update button on v0.40.3. The two-tab audit passed in Chromium and Linux WebKit with v0.40.5 and a local follow-up fixture with a new cache and version label. The second tab stayed on its loaded build until its own approval, and both tabs restored the same attempts, health, generation, and room offline.

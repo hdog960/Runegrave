@@ -896,10 +896,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function quotedOfferPrice(offer) {
         return offer.source === 'shop' ? shopPrice(offer.price, floorRoom?.shopAdjustment ?? 0, donated) : offer.price;
     }
-    function newOffering(source, suffix, x, y, excluded) {
+    function newOffering(suffix, x, y, excluded) {
         const room = floorRoom;
+        const { relicSource: source, offerPool } = room;
+        if (!source || !offerPool)
+            return;
         const eligibility = relicEligibility();
-        const relic = drawRelicFromPool(source, excluded ? { ...eligibility, owned: [...eligibility.owned, excluded] } : eligibility, rngStream(floor.seed, `relic-source:${floor.number}:${room.id}:${source}${suffix}`));
+        const relic = drawRelicFromPool(offerPool, excluded ? { ...eligibility, owned: [...eligibility.owned, excluded] } : eligibility, rngStream(floor.seed, `relic-source:${floor.number}:${room.id}:${offerPool}${suffix}`));
         return relic ? { id: `${room.id}:offering${suffix}`, kind: 'relic', x, y, relic, amount: 1, collected: false,
             offer: { source, price: relicOfferPrice(source, relic) } } : undefined;
     }
@@ -935,15 +938,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (room.relic)
             drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
-        const source = room.relicSource;
-        if (source === 'forge') {
-            for (const [index, relic] of eligibleRelics('forge', relicEligibility()).entries()) {
+        const { relicSource: source, offerPool } = room;
+        if (source === 'forge' && offerPool) {
+            for (const [index, relic] of eligibleRelics(offerPool, relicEligibility()).entries()) {
                 drops.push({ id: `${room.id}:forge:${relic.id}`, kind: 'relic', x: width * (.34 + index * .32), y: middleY - 16,
                     relic, amount: 1, collected: false, offer: { source, price: relicOfferPrice(source, relic) } });
             }
         }
         else if (source) {
-            const offering = newOffering(source, '', width * .51, middleY - 38);
+            const offering = newOffering('', width * .51, middleY - 38);
             if (offering)
                 drops.push(offering);
         }
@@ -1202,7 +1205,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 updateText(pickupInfo, 'BUY THE CURRENT RELIC BEFORE RESTOCKING');
                 return false;
             }
-            stock = newOffering('shop', `:${quote.uses}`, world.width * .51, (world.minY + world.maxY) / 2 - 38, stockToReplace?.relic?.id);
+            stock = newOffering(`:${quote.uses}`, world.width * .51, (world.minY + world.maxY) / 2 - 38, stockToReplace?.relic?.id);
             if (!stock) {
                 updateText(pickupInfo, 'NO ELIGIBLE RELICS REMAIN');
                 return false;
@@ -1255,9 +1258,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (nearby.station)
             return useStation(nearby);
         if (nearby.offer) {
-            const { source } = nearby.offer;
             const price = quotedOfferPrice(nearby.offer);
-            if (!eligibleRelics(source, relicEligibility()).some(relic => relic.id === nearby.relic?.id)) {
+            const { offerPool } = floorRoom;
+            if (!offerPool || !eligibleRelics(offerPool, relicEligibility()).some(relic => relic.id === nearby.relic?.id)) {
                 updateText(pickupInfo, 'THIS OFFERING CONFLICTS WITH YOUR RELICS');
                 return false;
             }
