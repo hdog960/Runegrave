@@ -241,17 +241,22 @@ def check_victory_write_recovery(browser, base):
           window.abortedVictories=0;
           window.blockSuccessorWrite=false;
           window.abortedSuccessors=0;
+          const faults=new WeakMap();
           const put=IDBObjectStore.prototype.put;
           IDBObjectStore.prototype.put=function(...args){
+            const tx=this.transaction;
+            // Keep every asynchronous request in a transaction under the same fault.
+            if(!faults.has(tx))faults.set(tx,{victory:window.blockVictoryWrite,successor:window.blockSuccessorWrite});
+            const fault=faults.get(tx);
             const request=put.apply(this,args);
-            if(window.blockVictoryWrite&&this.name==='profiles'&&args[0].endingVictories?.['hels-dominion']===attempt){
+            if(fault.victory&&this.name==='profiles'&&args[0].endingVictories?.['hels-dominion']===attempt){
               window.abortedVictories++;
-              this.transaction.abort();
+              tx.abort();
             }
-            if(window.blockSuccessorWrite&&this.name==='runs'&&args[0].current.attempt!==attempt){
+            if(fault.successor&&this.name==='runs'&&args[0].current.attempt!==attempt){
               request.addEventListener('success',()=>{
                 window.abortedSuccessors++;
-                this.transaction.abort();
+                tx.abort();
               },{once:true});
             }
             return request;

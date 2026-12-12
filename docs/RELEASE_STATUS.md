@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.27 — Chapter encounters and realm venues
+
+Ashen Vault keeps its encounter difficulty if an earlier fork shifts it to a later floor. A Svartalfheim chapter can generate the same forge venue as the Svartalfheim side descent. The existing campaign, realm, and challenge seeds tested against v0.40.26 produced identical floors.
+
 ## v0.40.26 — Repair a damaged save from backup
 
 If a save in the current format cannot open, the save menu offers to repair it with a matching JSON backup. After import, the recovered run saves to the same slot and can resume after reload. A save in a newer format stays protected.

@@ -1,3 +1,9 @@
+## v0.40.27 — Chapter encounters and realm venues
+
+- All 472 Node tests passed. A fixture moved Ashen Vault to the third floor and held its seed fixed to check that its encounters retained their difficulty. A second fixture checked that a Svartalfheim campaign chapter generated a forge with the same offering pool as the side descent.
+- A direct comparison with v0.40.26 matched 3,810 floor graphs across five campaign generations, both campaign routes, all side realms, and all ten challenges. Chromium cleared Svartalfheim with both forge purchases and completed Frost Crossing through Helheim.
+- The save recovery audit keeps the same simulated failure throughout each IndexedDB transaction. Chromium and WebKit 26.5 passed recovery, First Soul comparison, and the approved update from v0.40.26 with two active runs and an offline Frost Crossing restart.
+
 ## v0.40.26 — Repair a damaged save from backup
 
 - All 470 Node tests passed. Chromium and WebKit 26.5 imported a backup from a real combat chamber after both saved checkpoints were damaged. The saved slot advanced to a new revision, and the same run resumed after reload.

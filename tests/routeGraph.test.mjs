@@ -7,7 +7,7 @@ import { makeRootvaultWorld } from '../dist/js/physics/world.js';
 import { campaignEndingIn, campaignFloorSeed } from '../dist/js/run/campaign.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
-import { availableCampaignExitDoors, CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignExitDoors, campaignPath, campaignRouteGates, missingRouteRequirements } from '../dist/js/run/routeGraph.js';
+import { availableCampaignExitDoors, CAMPAIGN_CHAPTERS, CAMPAIGN_EDGES, campaignChapter, campaignEdges, campaignExitDoors, campaignPath, campaignRouteGates, missingRouteRequirements } from '../dist/js/run/routeGraph.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 const niflheim={realmVictories:{niflheim:'niflheim-clear'}};
@@ -27,6 +27,38 @@ test('Frost Crossing requires a Niflheim clear and both branch choices can reach
   assert.deepEqual(campaignRouteGates(4,niflheim),[]);
   assert.deepEqual(campaignRouteGates(5,{}),[{from:'rootvault',to:'frost-crossing',missing:[{kind:'realm',id:'niflheim'}]}]);
   assert.deepEqual(campaignRouteGates(5,niflheim),[{from:'rootvault',to:'frost-crossing',missing:[]}]);
+});
+
+test('Ashen Vault keeps its encounter depth when an earlier branch changes its floor number',()=>{
+  const chapter=CAMPAIGN_CHAPTERS['ashen-vault'];
+  const onward=CAMPAIGN_EDGES['frost-crossing'];
+  try{
+    CAMPAIGN_CHAPTERS['ashen-vault']={...chapter,seedSuffix:'campaign-floor:2'};
+    const baseline=createFloorGraph('shifted-ashen',2,undefined,5);
+    CAMPAIGN_EDGES['frost-crossing']=[{to:'ashen-vault',minGeneration:5}];
+    const shifted=createFloorGraph('shifted-ashen',3,undefined,5,'frost-crossing');
+    assert.deepEqual(shifted,{...baseline,number:3});
+  }finally{
+    CAMPAIGN_CHAPTERS['ashen-vault']=chapter;
+    CAMPAIGN_EDGES['frost-crossing']=onward;
+  }
+});
+
+test('a Svartalfheim chapter has the same forge venue as a side descent',()=>{
+  const chapter=CAMPAIGN_CHAPTERS['frost-crossing'];
+  try{
+    CAMPAIGN_CHAPTERS['frost-crossing']={...chapter,biome:'svartalfheim'};
+    const campaign=createFloorGraph('forge-branch',2,undefined,5,'frost-crossing');
+    const side=createFloorGraph('forge-branch',1,'svartalfheim');
+    for(const floor of [campaign,side]){
+      const [forge,...others]=Object.values(floor.rooms).filter(room=>room.kind==='forge');
+      assert.equal(others.length,0);
+      assert.equal(forge?.relicSource,'forge');
+      assert.equal(forge?.offerPool,'forge');
+    }
+  }finally{
+    CAMPAIGN_CHAPTERS['frost-crossing']=chapter;
+  }
 });
 
 test('a gate can require a realm clear, a trial victory, and a story ending together',()=>{

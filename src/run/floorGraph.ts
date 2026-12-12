@@ -35,13 +35,14 @@ type RealmFloor=Readonly<{
   condition:(floorSeed:string)=>FloorConditionId;
   bosses?:readonly BossId[];
   shrine?:RelicSource;
+  forge?:boolean;
   hoardPool?:RelicPool;
   chamberPool?:RelicPool;
   offerPools?:Readonly<Partial<Record<RelicSource,RelicPool>>>;
 }>;
 const REALM_FLOORS:Readonly<Record<Exclude<FloorBiome,'midgard'>,RealmFloor>>={
   niflheim:{encounters:NIFLHEIM_ENCOUNTERS,bosses:NIFLHEIM_BOSSES,condition:selectNiflheimCondition,shrine:'divine',depthBonus:2},
-  svartalfheim:{encounters:SVARTALFHEIM_ENCOUNTERS,bosses:SVARTALFHEIM_BOSSES,condition:selectForgeCondition,shrine:'divine',depthBonus:2},
+  svartalfheim:{encounters:SVARTALFHEIM_ENCOUNTERS,bosses:SVARTALFHEIM_BOSSES,condition:selectForgeCondition,shrine:'divine',forge:true,depthBonus:2},
   alfheim:{encounters:ALFHEIM_ENCOUNTERS,bosses:ALFHEIM_BOSSES,condition:selectAlfheimCondition,shrine:'light',depthBonus:2},
   vanaheim:{encounters:VANAHEIM_ENCOUNTERS,bosses:VANAHEIM_BOSSES,condition:selectVanaheimCondition,shrine:'growth',depthBonus:2},
   helheim:{encounters:HEL_CHAMBERS,condition:()=>'gjoll-lights',depthBonus:6,hoardPool:'hel-hoard',chamberPool:'hel-chambers'}
@@ -120,17 +121,19 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const floorSeed=realm?`${seed}::${realm}`:campaignFloorSeed(seed,number,generation,branch);
   const layout = rngStream(floorSeed, 'descent:layout');
   const realmFloor=biome==='midgard'?undefined:REALM_FLOORS[biome];
-  const encounters = [...(realmFloor?.encounters??(number===1?FIRST_SOUL_ROOMS:
+  const rootvault=chapter==='rootvault';
+  const entryRewards=rootvault||realm!==undefined;
+  const encounters = [...(realmFloor?.encounters??(rootvault?FIRST_SOUL_ROOMS:
     generation===1?ASHEN_ENCOUNTERS.slice(0,10):ASHEN_ENCOUNTERS))];
-  const encounterDepthBonus=realmFloor?.depthBonus??(number===2?2:0);
+  const encounterDepthBonus=realmFloor?.depthBonus??(chapter==='ashen-vault'?2:0);
   const encounterStream = rngStream(floorSeed, 'descent:encounters');
   const geometryStream = rngStream(floorSeed, 'descent:chambers');
   const geometries = [...ROOM_GEOMETRY_IDS];
   const rewards = rngStream(floorSeed, 'descent:rewards');
   const weight=(item:RelicDefinition)=>RARITY_WEIGHTS[item.rarity];
-  const hoard = pickWeighted(RELIC_REGISTRY.forPool(realmFloor?.hoardPool??(number===1?'hoard':'deep-hoard')),weight,rngStream(floorSeed,'descent:hoard-reward'));
-  const eligible = RELIC_REGISTRY.forPool(realmFloor?.chamberPool??(number===1?'rootvault':'deep-rootvault')).filter(item=>item.id!==hoard.id);
-  const relics = number===1?shuffle(eligible,rewards):Array.from({length:COMBAT_ROOMS-1},()=>{
+  const hoard = pickWeighted(RELIC_REGISTRY.forPool(realmFloor?.hoardPool??(entryRewards?'hoard':'deep-hoard')),weight,rngStream(floorSeed,'descent:hoard-reward'));
+  const eligible = RELIC_REGISTRY.forPool(realmFloor?.chamberPool??(entryRewards?'rootvault':'deep-rootvault')).filter(item=>item.id!==hoard.id);
+  const relics = entryRewards?shuffle(eligible,rewards):Array.from({length:COMBAT_ROOMS-1},()=>{
     const item=pickWeighted(eligible,weight,rewards);
     eligible.splice(eligible.indexOf(item),1);
     return item;
@@ -184,7 +187,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     const next=choices[sanctuaryStream.int(choices.length)]!;
     addRoom(next.room,next.direction,kind,next.room.depth);
   }
-  if(realm==='svartalfheim'){
+  if(realmFloor?.forge){
     const open=serviceBranches();
     const late=open.filter(branch=>branch.room.depth>=4);
     const choices=late.length?late:open.length?open:
@@ -208,7 +211,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const rankOrder:readonly EnemyRank[]=rngStream(floorSeed,'descent:enemy-ranks').int(2)===0?
     ['ironclad','quickened']:['quickened','ironclad'];
   const venue={treasure:'treasure',boss:'boss',secret:'secret',shop:'shop',
-    shrine:realmFloor?.shrine??(number===1?'divine':'covenant'),forge:'forge',miniboss:'miniboss',gauntlet:'gauntlet'} as const;
+    shrine:realmFloor?.shrine??(entryRewards?'divine':'covenant'),forge:'forge',miniboss:'miniboss',gauntlet:'gauntlet'} as const;
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
     let encounter: FirstRoom | undefined;
