@@ -1,3 +1,9 @@
+## v0.71.0 — Fractured Fen and Ivar
+
+- All 567 Node tests passed, including both wolf strikes, recall, all three pledge terms and the failed oath paths. All 50,905 sampled earlier floor graphs and both previous Hoard layouts matched v0.70.
+- With prepared earned profiles, Chromium aimed Fen’s pack, verified the first Bleed strike, reloaded the active command and saw the second hit the same foe. WebKit paid and restored Ivar’s first oath, cleared the fight unwounded, received Bone and paid the higher second stake.
+- Both full browser audits passed, including 31 exterior hero HUDs and First Soul. Both approved two-tab updates preserved active saves and installed 233 compiled modules before taking the Frost Crossing stair offline.
+
 ## v0.70.0 — Fractured Lokk and Asta
 
 - All 565 Node tests passed, including mask and relic stacking, runes across restore and snapshot validation. All 48,985 sampled legacy graphs and both preceding Hoard graphs matched v0.69.

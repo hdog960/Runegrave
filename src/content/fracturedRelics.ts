@@ -43,5 +43,9 @@ export const FRACTURED_RELICS:readonly RelicDefinition[]=[
   crafted('fractured-lokk','lokks-mask-pin','Lokk’s Mask Pin','specialty','Your Fractured victory gives Soulbolts a ricochet and increases knockback.',
     {projectiles:[rune('bounce')],modifiers:[scale('knockback',1.15)]},4),
   crafted('fractured-asta','astas-rune-casket','Asta’s Rune Casket','forge','Your Fractured victory grants stronger Fire Soulbolts that travel farther.',
-    {infusions:[imbue('fire')],modifiers:[scale('range',1.17)]},4)
+    {infusions:[imbue('fire')],modifiers:[scale('range',1.17)]},4),
+  crafted('fractured-fen','fens-pack-knot','Fen’s Pack Knot','specialty','Your Fractured victory gives Soulbolts Bleed and stronger knockback.',
+    {infusions:[imbue('bleed')],modifiers:[scale('knockback',1.13)]},4),
+  crafted('fractured-ivar','ivars-oath-ring','Ivar’s Oath Ring','forge','Your Fractured victory grants a Bone Heart and heavier Soulbolts.',
+    {hooks:[gain('bone',2)],modifiers:[add('damage',.3)]},4)
 ];

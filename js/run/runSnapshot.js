@@ -1,3 +1,4 @@
+import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS } from './fracturedRunes.js';
 import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
@@ -446,6 +447,22 @@ export function parseRunSnapshot(value) {
         if (record(spells) && typeof spells.remaining === 'number' && spells.remaining > 0 &&
             (encounter?.phase !== 'locked' || keys.has(room.id)))
             return;
+        const pack = value.wolfPack;
+        if (pack !== undefined && (value.character !== 'fractured-fen' || !record(pack) || !finite(pack.elapsed, 0, PACK_CHARGE_SECONDS) ||
+            !finite(pack.recovery, 0, PACK_RECOVERY) || (pack.target === undefined ? pack.elapsed !== 0 :
+            !text(pack.target, 80) || pack.recovery !== 0 || encounter?.phase !== 'locked' || !encounter.enemies.some(foe => foe.id === pack.target && foe.alive))))
+            return;
+        const covenant = value.ironCovenant;
+        if (covenant !== undefined) {
+            if (value.character !== 'fractured-ivar' || !record(covenant) || !whole(covenant.pledges, 0, IVAR_TERMS.length) || !whole(covenant.kept, 0, covenant.pledges))
+                return;
+            const { debt } = covenant;
+            if (debt !== undefined && (!record(debt) || covenant.kept >= covenant.pledges ||
+                !finite(debt.seconds, 0, (IVAR_TERMS[covenant.pledges - 1]?.seconds ?? 0) + 1) ||
+                (debt.hits === undefined ? debt.seconds !== 0 :
+                    !whole(debt.hits, 0, health.state.hits) || encounter?.phase !== 'locked' || keys.has(room.id))))
+                return;
+        }
         if (value.trial !== undefined) {
             const trial = value.trial;
             if (room.kind !== 'start' || !record(trial) || !finite(trial.seconds, 0, 100_000) || !whole(trial.contacts) || !whole(trial.healEvents) ||

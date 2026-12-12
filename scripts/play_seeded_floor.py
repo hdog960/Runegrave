@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
-arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta'],help='Exercise a Fractured hero’s kit through combat controls.')
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta','fen','ivar'],help='Exercise a Fractured hero’s kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--require-forsaken-hoard',action='store_true',help='Earn the harder Hoard, exercise both Wyrd donations, and save both modes.')
@@ -840,6 +840,12 @@ def play_fractured_combat(page,base,kind):
     if kind=='asta':
         cast_asta(page,seed,hero)
         return
+    if kind=='fen':
+        command_fen(page,seed,hero)
+        return
+    if kind=='ivar':
+        fulfill_ivar(page,seed,hero)
+        return
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
     readout=page.locator('[data-character-ability]')
@@ -979,6 +985,103 @@ def cast_asta(page,seed,hero):
     fight(page)
     assert readout.inner_text()=='EMBER · 1/2'
     print('Asta restored a timed cast, spent both charges, earned a new charge in combat, and rotated from Thunder back to Ember.',flush=True)
+
+
+def command_fen(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[state(page)['id']]['forward'])
+    readout=page.locator('[data-character-ability]')
+    use=page.locator('#use-supply-btn')
+    aim=None
+    for _ in range(28):
+        current=state(page)
+        aim=page.evaluate('''async state=>{
+          const {withinRuneBlast}=await import('./js/combat/runeBomb.js');
+          const world=window.floorTools.physicalWorld(state);
+          const foe=state.encounter.enemies.find(foe=>foe.alive&&withinRuneBlast(world,state,foe,152));
+          return foe?[foe.x-state.x,foe.y-state.y]:null;
+        }''',current)
+        if aim:
+            break
+        enemy=next(foe for foe in current['encounter']['enemies'] if foe['alive'])
+        step(page,move=(enemy['x']-current['x'],enemy['y']-current['y']),ms=65)
+    assert aim,current
+    step(page,aim=aim,ms=25)
+    step(page,ms=10)
+    assert 'HUNT' in use.inner_text()
+    use.click()
+    assert readout.inner_text()=='PACK HUNTING'
+    step(page,ms=305)
+    wounded=next(foe for foe in state(page)['encounter']['enemies']
+                 if (foe.get('elements') or {}).get('effects',{}).get('bleed'))
+    room=state(page)['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Fen’s active wolf command','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed,hero));
+        return run?.current?.wolfPack?.target&&run.current.wolfPack.elapsed>=.25;
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert readout.inner_text()=='PACK HUNTING'
+    restored=next(foe for foe in state(page)['encounter']['enemies'] if foe['id']==wounded['id'])
+    assert restored['hp']==wounded['hp']
+    step(page,ms=295)
+    target=next(foe for foe in state(page)['encounter']['enemies'] if foe['id']==wounded['id'])
+    assert target['hp']<=max(0,restored['hp']-2.5),(restored,target)
+    if readout.inner_text()=='PACK HUNTING':
+        assert 'RECALL' in use.inner_text()
+        use.click()
+    assert readout.inner_text()=='PACK RETURNING'
+    print('Fen aimed the wolves, landed a Bleed strike, restored the active command, and landed the second strike on the same foe.',flush=True)
+
+
+def fulfill_ivar(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    use=page.locator('#use-supply-btn')
+    readout=page.locator('[data-character-ability]')
+    before=state(page)
+    assert 'SWEAR' in use.inner_text()
+    assert '24s' in page.locator('[data-relic-effect]').inner_text()
+    use.click()
+    assert state(page)['health']['units']==before['health']['units']-1
+    assert readout.inner_text()=='OATH AWAITS BATTLE'
+    door(page,graph[before['id']]['forward'])
+    room=state(page)['id']
+    assert readout.inner_text().startswith('OATH · ')
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Ivar’s first active oath','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed,hero));
+        const oath=run?.current?.ironCovenant;
+        return oath?.pledges===1&&oath?.kept===0&&oath?.debt?.hits===0;
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    install_floor_tools(page,seed,None)
+    assert readout.inner_text().startswith('OATH · ')
+    fight(page)
+    assert state(page)['protection']['bone']==[1,1],state(page)
+    assert readout.inner_text()=='OATH 2 READY'
+    for kind in ('relic','silver','heart','spirit','bone'):
+        loot(page,kind)
+    navigate(page,{'x':110,'y':90},'near')
+    before=state(page)
+    assert '19s' in page.locator('[data-relic-effect]').inner_text()
+    use.click()
+    assert state(page)['health']['units']==before['health']['units']-2
+    assert readout.inner_text()=='OATH AWAITS BATTLE'
+    print('Ivar paid half a Heart for his first vow, restored the countdown, completed the fight unwounded, and paid the higher second pledge.',flush=True)
 
 
 def forecast_hrafn(page,seed,hero):

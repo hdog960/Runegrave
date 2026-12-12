@@ -2068,7 +2068,7 @@ def check_advanced_health_layout(browser, base):
                 realmVictories:{niflheim:'ice',jotunheim:'giant',svartalfheim:'forge',muspelheim:'fire',alfheim:'light',vanaheim:'root'},
                 endingVictories:{'hels-dominion':'hel','debt-of-gjoll':'gjoll','throne-of-asgard':'asgard','serpents-coil':'coil'},
                 challengeVictories:{'ember-watch':'ember','iron-draft':'iron','einherjar-gauntlet':'gauntlet'},
-                codex:{items:[],seen:[],defeated:[],history:[],marks:{wayfarer:['ending:hels-dominion'],eira:['ending:hels-dominion'],skadi:['ending:hels-dominion'],brynja:['ending:hels-dominion'],hrafn:['ending:hels-dominion'],sigrun:['ending:hels-dominion'],ulf:['ending:hels-dominion'],nott:['ending:hels-dominion'],brokkr:['ending:hels-dominion'],mimir:['ending:hels-dominion'],lokk:['ending:hels-dominion'],asta:['ending:hels-dominion']}}
+                codex:{items:[],seen:[],defeated:[],history:[],marks:{wayfarer:['ending:hels-dominion'],eira:['ending:hels-dominion'],skadi:['ending:hels-dominion'],brynja:['ending:hels-dominion'],hrafn:['ending:hels-dominion'],sigrun:['ending:hels-dominion'],ulf:['ending:hels-dominion'],nott:['ending:hels-dominion'],brokkr:['ending:hels-dominion'],mimir:['ending:hels-dominion'],lokk:['ending:hels-dominion'],asta:['ending:hels-dominion'],fen:['ending:hels-dominion'],ivar:['ending:hels-dominion']}}
               },'local');
               tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
             });
@@ -2086,7 +2086,7 @@ def check_advanced_health_layout(browser, base):
             return heroes;
           }finally{db.close();}
         }''')
-        assert len(heroes)==29
+        assert len(heroes)==31
         for hero in heroes:
             page.goto(base+f'?seed=hud-qualified-roster&character={hero}',wait_until='domcontentloaded')
             check_floor(page,'hud-qualified-roster')

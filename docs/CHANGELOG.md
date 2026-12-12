@@ -1,3 +1,9 @@
+## v0.71.0 — Fractured Fen and Ivar
+
+- Fractured Fen aims a command at a foe and sends two wolves, each with a separate Bleed strike. Use recalls the pack. The target and recovery save with the battle.
+- Fractured Ivar spends Mortal health to swear an oath. A fast, unwounded clear grants Bone protection and more Soulbolt damage. All three oaths have distinct costs and deadlines.
+- Standard Fen’s and Ivar’s Hel’s Dominion marks unlock their counterparts. The counterparts earn their own starter relics.
+
 ## v0.70.0 — Fractured Lokk and Asta
 
 - Fractured Lokk draws an Ash Wolf, Glass Hare or Pale Crow mask in each combat chamber. Their effects change the bolts and movement, and combine with the relics already bound.

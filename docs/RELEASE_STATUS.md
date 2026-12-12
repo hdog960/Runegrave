@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.71.0 — Fractured Fen and Ivar
+
+Fractured Fen can direct and recall two wolves. Fractured Ivar can pledge Mortal health before a battle to earn Bone protection and stronger bolts. The next milestone is Fractured Dagr and Dusk and Fractured Runa. Owner device and visual reviews are open.
+
 ## v0.70.0 — Fractured Lokk and Asta
 
 Fractured Lokk draws a mask in each battle. Fractured Asta casts Ember, Rime and Thunder in rotation. Their own Hel’s Dominion marks earn new starter relics. The next milestone is Fractured Fen and Ivar. Owner device and visual reviews are open.

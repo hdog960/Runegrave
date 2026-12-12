@@ -2,7 +2,7 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep'|'berserk'|'shadowbody'|'salvage'|'oraclebody'|'masks'|'runespells';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep'|'berserk'|'shadowbody'|'salvage'|'oraclebody'|'masks'|'runespells'|'wolfpack'|'ironcovenant';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
   cursed?:number;starterRelic?:string;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
@@ -91,14 +91,20 @@ export const CHARACTER_CATALOG = {
     description:'Draw a mask when entering battle. Ash Wolf hits harder, Glass Hare adds a ricochet and moves faster, and Pale Crow fires seeking shots more often.'},
   'fractured-asta':{name:'Fractured Asta',short:'Fractured Asta',hearts:3,bone:1,spirit:1,speed:100,ability:'runespells',
     profile:{damage:2.08,cooldown:.30,speed:247,range:264,knockback:12},
-    description:'Use in battle to cast Ember, Rime, then Thunder. Casts temporarily change your Soulbolts. Hold two charges and restore one after each fight.'}
+    description:'Use in battle to cast Ember, Rime, then Thunder. Casts temporarily change your Soulbolts. Hold two charges and restore one after each fight.'},
+  'fractured-fen':{name:'Fractured Fen',short:'Fractured Fen',hearts:4,bone:0,spirit:0,speed:112,ability:'wolfpack',
+    profile:{damage:1.9,cooldown:.28,speed:270,range:243,knockback:11},
+    description:'Aim at an enemy and Use to send two wolves. They strike in turn and cause Bleed. Use again to recall them.'},
+  'fractured-ivar':{name:'Fractured Ivar',short:'Fractured Ivar',hearts:5,bone:1,spirit:0,speed:94,ability:'ironcovenant',
+    profile:{damage:2.25,cooldown:.32,speed:231,range:245,knockback:16},
+    description:'Pay Mortal health to swear an oath. Clear the next battle quickly and without a wound to gain Bone protection and stronger Soulbolts. Three oaths cost progressively more.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean;gjoll?:boolean;forge?:boolean;einherjar?:boolean;
-  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean;fracturedUlf?:boolean;fracturedNott?:boolean;fracturedBrokkr?:boolean;fracturedMimir?:boolean;fracturedLokk?:boolean;fracturedAsta?:boolean
+  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean;fracturedUlf?:boolean;fracturedNott?:boolean;fracturedBrokkr?:boolean;fracturedMimir?:boolean;fracturedLokk?:boolean;fracturedAsta?:boolean;fracturedFen?:boolean;fracturedIvar?:boolean
 }>;
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
@@ -133,6 +139,8 @@ export function availableCharacters(victories:Readonly<Record<string,string>>,
   if(milestones.fracturedMimir)playable.push('fractured-mimir');
   if(milestones.fracturedLokk)playable.push('fractured-lokk');
   if(milestones.fracturedAsta)playable.push('fractured-asta');
+  if(milestones.fracturedFen)playable.push('fractured-fen');
+  if(milestones.fracturedIvar)playable.push('fractured-ivar');
   return playable;
 }
 

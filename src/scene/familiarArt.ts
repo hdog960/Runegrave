@@ -1,5 +1,23 @@
+import type { Vec2 } from '../physics/world.js';
 import { FAMILIARS } from '../content/familiars.js';
 import type { FamiliarSquad } from '../run/familiarSquad.js';
+
+export function paintWolfPack(g:CanvasRenderingContext2D,hero:Vec2,quarry:Vec2|undefined,progress:number):void {
+  const direction=quarry&&quarry.x<hero.x?-1:1;
+  const closing=quarry?Math.sin(Math.PI*progress):0;
+  for(const side of [-1,1]){
+    const start={x:hero.x+side*19,y:hero.y+side*8};
+    const x=quarry?start.x+(quarry.x-start.x)*closing:start.x;
+    const y=quarry?start.y+(quarry.y+side*8-start.y)*closing:start.y;
+    g.save();g.translate(Math.round(x),Math.round(y));g.scale(direction,1);
+    g.fillStyle='#241d27';g.fillRect(-10,4,20,3);
+    g.fillStyle=side<0?'#8b826c':'#657d7e';
+    g.beginPath();g.moveTo(-12,-2);g.lineTo(-8,-4);g.lineTo(3,-3);g.lineTo(5,-8);g.lineTo(7,-5);
+    g.lineTo(9,-6);g.lineTo(12,0);g.lineTo(5,1);g.lineTo(4,5);g.lineTo(1,5);g.lineTo(1,2);
+    g.lineTo(-5,2);g.lineTo(-7,5);g.lineTo(-10,5);g.lineTo(-8,1);g.closePath();g.fill();
+    g.fillStyle='#eac387';g.fillRect(8,-3,2,1);g.restore();
+  }
+}
 
 export function paintFamiliars(g:CanvasRenderingContext2D,poses:FamiliarSquad['visible'],time:number,reduced:boolean):void {
   for(const {id,point,flash,strike} of poses){

@@ -1,3 +1,7 @@
+## v0.71.0 — Fractured Fen and Ivar
+
+- Adds Fractured Fen and Ivar, bringing the roster to 31. Fen’s Pack Knot and Ivar’s Oath Ring raise the catalog to 504 relics.
+
 ## v0.70.0 — Fractured Lokk and Asta
 
 - Fractured Lokk and Asta bring the roster to 29. The Mask Pin and Rune Casket bring the relic count to 502.
