@@ -115,6 +115,8 @@ export type FloorRoom = Readonly<{
   celestial?:CelestialOffering;
   deeperOath?:true;
   shopAdjustment?:number;
+  hoardSilver?:number;
+  hoardWave?:number;
 }>;
 export function isBattleRoom(room:FloorRoom):boolean {
   return !!room.boss||room.kind==='combat'||room.kind==='gauntlet';

@@ -1,3 +1,9 @@
+## v0.67.0 — Hoard Trials
+
+- All 556 Node tests passed. All 43,220 sampled earlier floor graphs matched v0.66.
+- From fresh campaigns, Chromium and WebKit entered Hoard from Pause, restored a wave warmup, bought three upgrades, won the optional High Toll and defeated Fáfnir. Both recovered the original campaign afterward.
+- Both full browser audits passed, including First Soul. Both approved two-tab updates installed all 229 modules and continued from a saved Frost Crossing checkpoint offline.
+
 ## v0.66.0 — Elite Encounters
 
 - All 554 Node tests passed, including every new boss’s attack cycle, the second charge across restoration, compact boss spawning, and sampled playable battles containing every new regular enemy. All 41,300 sampled earlier floor graphs matched v0.65.

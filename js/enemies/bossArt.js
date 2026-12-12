@@ -55,6 +55,10 @@ const NEW_BOSSES = {
     ...CHECKPOINT_BOSS_ART,
     ...DEEP_REALM_BOSS_ART,
     ...ELITE_BOSS_ART,
+    fafnir: { stone: '#39443b', body: '#817052', glow: '#fae0a2', rows: [
+            't..s.......s..t', 'st.sc.....cs.ts', '.sccssstsscccs.', '..stcfctcfcst..', '...stccfcccs...', '..sccctctcccs..',
+            '.sccsctftcsccs.', 'sccsccctcccsccs', '.sccctccctcccs.', '..sctctctctcs..', '...sccctcccs...', '...ss.s.s.ss...'
+        ] },
     'jaws-warden': { stone: '#33423b', body: '#6f8165', glow: '#d7e4ae', rows: [
             'ss...........ss', 'scs...sss...scs', '.sccsscscssccs.', '..sscfcccfcss..', '...sccfcfccs...',
             '..scccfccfccs..', '.sccsccfccsccs.', 'sccsctcctcscscc', 'ss.scccccccs.ss', '...sccs.sccs...',

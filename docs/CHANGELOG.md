@@ -1,3 +1,8 @@
+## v0.67.0 — Hoard Trials
+
+- Hoard Trials opens from Pause. Three arenas alternate combat waves and markets, where silver buys upgrades. The last arena offers a High Toll before facing Fáfnir.
+- A normal Hoard clear awards Fáfnir’s Scale. Leaving or reloading Hoard preserves the separate campaign save.
+
 ## v0.66.0 — Elite Encounters
 
 - The realms gain 40 opponent identities, 18 optional champions and new battle lineups. New hunters telegraph both charges and choose the second direction after the first dash.

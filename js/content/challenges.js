@@ -1,5 +1,9 @@
 import { EINHERJAR_ARENAS, EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+export const HOARD_TRIAL = 'hoard-trials';
 export const CHALLENGES = {
+    [HOARD_TRIAL]: { name: 'Hoard Trials', risk: 'Three waves of arenas with trading breaks. Defeat Fáfnir.', seed: 'hoard-trials',
+        geometry: 'ring-of-witnesses', condition: 'calm', waves: [['draugr', 'ember-spitter']], boss: 'fafnir', art: 'fs-12',
+        starterRelic: 'wyrd-fang', arenaRelic: 'wyrd-bracer', reward: 'Fáfnir’s Scale', bombs: 2 },
     'ember-watch': { name: 'Ember Watch', risk: 'Faster ember pads. Begin with two bombs.', seed: 'trial-ember-watch', geometry: 'furnace-span',
         condition: 'restless-embers', waves: [['draugr', 'wisp'], ['archer', 'charger'], ['ash-hound', 'ember-spitter']], boss: 'rootbound-warden',
         art: 'fs-03', starterRelic: 'wyrd-fang', arenaRelic: 'shieldroot', reward: 'Watcher’s Wick', bombs: 2 },
@@ -110,6 +114,6 @@ export const CHALLENGES = {
         gear: [{ slot: 'active', id: 'thunder-stone', charge: 2 }]
     }
 };
-export const CHALLENGE_IDS = Object.keys(CHALLENGES);
+export const CHALLENGE_IDS = Object.keys(CHALLENGES).filter(id => id !== HOARD_TRIAL);
 export const isChallenge = (value) => typeof value === 'string' && Object.hasOwn(CHALLENGES, value);
 export const challengeDefinition = (id) => CHALLENGES[id];

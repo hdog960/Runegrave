@@ -11,7 +11,7 @@ import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
 import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignPath, campaignRouteGates } from './run/routeGraph.js';
 import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter } from './content/characters.js';
-import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
+import { HOARD_TRIAL, CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PREREQUISITE, einherjarTime, validEinherjarTicks } from './run/einherjar.js';
 import { isPlayableRealm, PLANNED_REALMS, PLAYABLE_SIDE_REALMS } from './content/realmCatalog.js';
 const parameters = new URLSearchParams(window.location.search);
@@ -258,6 +258,16 @@ function begin(session) {
             preserveRun(modeLink);
         }
         document.querySelectorAll('[data-choose-character]').forEach(option => preserveRun(option));
+        const hoardEntry = document.querySelector('[data-hoard-trials]');
+        if (hoardEntry && challengeId !== HOARD_TRIAL) {
+            const params = new URLSearchParams({ challenge: HOARD_TRIAL });
+            if (session.character !== 'wayfarer')
+                params.set('character', session.character);
+            retainCampaignOrigin(params);
+            hoardEntry.href = `?${params}`;
+            hoardEntry.hidden = false;
+            preserveRun(hoardEntry);
+        }
         document.querySelectorAll('[data-realm-link]').forEach(realmLink => {
             const id = realmLink.dataset.realmLink;
             if (!isPlayableRealm(id) || id === realmId)

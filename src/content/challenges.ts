@@ -14,7 +14,11 @@ type ChallengeDefinition=Readonly<{
   art:string;hearts?:number;rank?:EnemyRank;shrineLocked?:boolean;theme?:FloorBiome;
   hero?:CharacterId;gear?:readonly Equipment[];
 }>;
+export const HOARD_TRIAL='hoard-trials' as const;
 export const CHALLENGES={
+  [HOARD_TRIAL]:{name:'Hoard Trials',risk:'Three waves of arenas with trading breaks. Defeat Fáfnir.',seed:'hoard-trials',
+    geometry:'ring-of-witnesses',condition:'calm',waves:[['draugr','ember-spitter']],boss:'fafnir',art:'fs-12',
+    starterRelic:'wyrd-fang',arenaRelic:'wyrd-bracer',reward:'Fáfnir’s Scale',bombs:2},
   'ember-watch':{name:'Ember Watch',risk:'Faster ember pads. Begin with two bombs.',seed:'trial-ember-watch',geometry:'furnace-span',
     condition:'restless-embers',waves:[['draugr','wisp'],['archer','charger'],['ash-hound','ember-spitter']],boss:'rootbound-warden',
     art:'fs-03',starterRelic:'wyrd-fang',arenaRelic:'shieldroot',reward:'Watcher’s Wick',bombs:2},
@@ -126,6 +130,6 @@ export const CHALLENGES={
   }
 } as const satisfies Record<string,ChallengeDefinition>;
 export type ChallengeId=keyof typeof CHALLENGES;
-export const CHALLENGE_IDS=Object.keys(CHALLENGES) as ChallengeId[];
+export const CHALLENGE_IDS=Object.keys(CHALLENGES).filter(id=>id!==HOARD_TRIAL) as ChallengeId[];
 export const isChallenge=(value:unknown):value is ChallengeId=>typeof value==='string'&&Object.hasOwn(CHALLENGES,value);
 export const challengeDefinition=(id:ChallengeId):ChallengeDefinition=>CHALLENGES[id];

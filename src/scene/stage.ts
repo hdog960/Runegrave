@@ -37,6 +37,7 @@ import { shopPrice, quoteStation, roomStations, STATION_TERMS } from '../run/eco
 import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, quotePatron, type PatronAction, type PatronOath } from '../run/patrons.js';
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep, type ArtifactStep } from '../run/artifactQuest.js';
+import { HOARD_START_DELAY } from '../run/hoardTrials.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
 import { isSimpleRelic } from '../run/relicEffects.js';
 import { applyRealityRewrite, isRealityAction, recastRelic, REALITY_STATIONS, rewriteableRooms, type RealityAction, type RealityRewrite } from '../run/realityLoom.js';
@@ -53,7 +54,7 @@ import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS, type TransformationId } from '../content/transformations.js';
 import { airborneWorld, EmberWake } from '../run/transformations.js';
 import { paintEmberWake, paintTransformation } from './transformationArt.js';
-import { challengeDefinition, type ChallengeId } from '../content/challenges.js';
+import { challengeDefinition, HOARD_TRIAL, type ChallengeId } from '../content/challenges.js';
 import { REALM_NAMES, type PlayableRealmId } from '../content/realmCatalog.js';
 import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../health/frost.js';
 import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
@@ -137,6 +138,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const realmId=seeds?.realm;
   const challenge=challengeId?challengeDefinition(challengeId):undefined;
   const einherjar=challengeId===EINHERJAR_CHALLENGE;
+  const hoard=challengeId===HOARD_TRIAL;
+  let hoardDelay=0;
   let einherjarTicks=0;
   const biome=()=>floor?.biome??'midgard';
   const inNiflheim=()=>biome()==='niflheim';
@@ -496,7 +499,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('frosted',String(frost>0));
       setCanvasData('airborne',String(airborne()));
       setCanvasData('familiars',squad.visible.map(familiar=>familiar.id).join(','));
-      updateText(floorNumberLabel,challenge?'CHALLENGE':`FLOOR ${floor!.number}/${floorTotal()}`);
+      updateText(floorNumberLabel,hoard?(hoardDelay>0?`WAVE IN ${Math.ceil(hoardDelay)}`:
+        floorRoom.hoardWave?`WAVE ${floorRoom.hoardWave}/3`:'HOARD TRIALS'):challenge?'CHALLENGE':`FLOOR ${floor!.number}/${floorTotal()}`);
       setCanvasData('bossId',floorRoom.boss??'');
       setCanvasData('secretRevealed',String(revealedSecrets.size));
       setCanvasData('propHp',String(chamberProp?.hp??0));
@@ -942,6 +946,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     wake.reset();
     drops=clearedRooms.get(room.id)??[];
     roomRewardPlaced=clearedRooms.has(room.id);
+    hoardDelay=hoard&&!roomRewardPlaced&&isBattleRoom(room)?HOARD_START_DELAY:0;
     chamberSeconds=0;
     frost=0;
     rooted=0;
@@ -1069,7 +1074,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     appendStations();
     const bossReward:BossDefinition['reward']|undefined=room.boss?BOSS_CATALOG[room.boss].reward:undefined;
     if(isBattleRoom(room)&&!einherjar)drops.push({id:`${room.id}:silver`,kind:'silver',x:width*.61,y:middleY,
-      amount:bossReward?.silver??(room.kind==='gauntlet'?12:room.depth===6?7:2+room.depth%3)+(room.rank?3:0),collected:false});
+      amount:room.hoardSilver??bossReward?.silver??(room.kind==='gauntlet'?12:room.depth===6?7:2+room.depth%3)+(room.rank?3:0),collected:false});
     if(bossReward?.extra&&!einherjar)drops.push({id:`${room.id}:boss-reward`,kind:bossReward.extra,x:width*.42,y:middleY+12,
       amount:bossReward.extra==='spirit'?2:1,collected:false});
     if(room.kind==='combat'&&room.depth%3===2)drops.push({id:`${room.id}:heart`,kind:'heart',x:width*.39,y:middleY+15,amount:2,collected:false});
@@ -1134,7 +1139,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function finishTrial(){
     mode='complete';complete=true;walking=ZERO;firing=false;
     if(floorRoom?.boss)updateText(document.querySelector('#clear-summary'),`${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
-    if(challenge)updateText(document.querySelector('#clear-summary'),`${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
+    if(hoard){
+      updateText(document.querySelector('#clear-heading'),'HOARD TRIALS CLEARED');
+      updateText(document.querySelector('#clear-summary'),'Fáfnir has fallen. His Scale joins future descents.');
+    }else if(challenge)updateText(document.querySelector('#clear-summary'),`${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
     if(einherjar){
       const pace=einherjarTicks<=EINHERJAR_PAR?' · PAR MET':'';
       updateText(document.querySelector('#clear-heading'),'EINHERJAR GAUNTLET CLEARED');
@@ -1740,7 +1748,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const input=readInput();if(input.paused)return;
     if(einherjar&&floor&&floorRoom&&(floorRoom.kind!=='start'||einherjarTicks>0)&&!clearedRooms.has(floor.boss))einherjarTicks++;
     if(floor&&discoveries.seconds<999_999)discoveries.seconds+=dt;
-    walking=tactics.surging?lastAim:input.move;firing=input.firing&&!tactics.shieldRaised;
+    hoardDelay=Math.max(0,hoardDelay-dt);
+    walking=tactics.surging?lastAim:input.move;firing=input.firing&&!tactics.shieldRaised&&hoardDelay===0;
     const serpentDoorReady=inSerpent()&&floorDoorsOpen();
     const physicalWorld=propWorld??combat?.getMovementWorld()??world;
     const flying=airborne();
@@ -1764,7 +1773,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     stepBomb(dt);
     const threatened=vulnerableActor();
     trial?.step(dt,threatened,health,flying);
-    if(chamberEmbers.length){
+    if(chamberEmbers.length&&hoardDelay===0){
       chamberSeconds+=dt;
       const rules=floorRules();
       const gauntlet=floorRoom?.kind==='gauntlet';
@@ -1828,7 +1837,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       return blocked;
     }:undefined;
     squad.step(dt,actor,physicalWorld,encounter);
-    encounter?.step(dt,threatened,health,defend);
+    if(hoardDelay===0)encounter?.step(dt,threatened,health,defend);
     if(magicPulse){magicPulse.remaining-=dt;if(magicPulse.remaining<=0)magicPulse=undefined;}
     if((encounter?.snapshot.kills??0)>previousKills)tactics.felledHostile();
     const breaks=health.takeSpecialBreaks();
@@ -1984,7 +1993,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
-      einherjarTicks:einherjar?einherjarTicks:undefined,
+      einherjarTicks:einherjar?einherjarTicks:undefined,hoardDelay:hoardDelay||undefined,
       revivalPact,realityRewrite,foretelling,spectralStep:hero.movement.pulseState,
       bodies,shadowIntegrity:character==='fractured-nott'&&bodies?shadowIntegrity:undefined,
       salvageScrap:salvage.amount||undefined,featherSpent:featherSpent||undefined,spectralSeconds:spectralSeconds||undefined,
@@ -2032,6 +2041,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     for(const [id,hp] of snapshot.propHp)restoredPropHp.set(id,hp);
     const entry=EXIT_DIRECTIONS.find(direction=>room.doors[direction]!==undefined)!;
     enterFloorRoom(room,entry);
+    hoardDelay=snapshot.hoardDelay??0;
     patronOath=snapshot.patronOath;
     oathDebt=snapshot.oathDebt??false;
     squad.restore(snapshot.familiars);
@@ -2142,7 +2152,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       squad.restore();supplies.reset();loadout.reset();knownBrews.clear();discoveries.restore();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       salvage.restore();grantStartingKit();
-      donated=0;
+      donated=0;hoardDelay=0;
       patronOath=undefined;
       oathDebt=false;
       artifactProgress=undefined;

@@ -2,7 +2,7 @@ import { campaignPath, isCampaignBranch, type CampaignBranch } from './routeGrap
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
-import { challengeDefinition, CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
+import { challengeDefinition, CHALLENGES, HOARD_TRIAL, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, FRENZY_CAP, BERSERK_CAP, SURGE_SECONDS, FRENZY_SECONDS, GUARD_COOLDOWN, SHIELD_REFLECT_SECONDS, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
@@ -34,6 +34,7 @@ import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './economy.js';
 import { isPatronOath, type PatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep, type ArtifactStep } from './artifactQuest.js';
+import { HOARD_GENERATION, HOARD_START_DELAY } from './hoardTrials.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
 import { applyRealityRewrite, REALITY_GENERATION, type RealityRewrite } from './realityLoom.js';
 import { DEEPER_OATHS_GENERATION, FEATHER_SECONDS, LAST_FEATHER } from './deeperOaths.js';
@@ -51,6 +52,7 @@ export type RunSnapshot = Readonly<{
   tactics?:CharacterAbilitySave; aim?:Vec2;
   veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
   featherSpent?:true;
+  hoardDelay?:number;
   realityRewrite?:RealityRewrite;foretelling?:Foretelling;spectralStep?:number;bodies?:HeroBodiesSave;shadowIntegrity?:number;salvageScrap?:number;
   revivalPact?:RevivalPact; spectralSeconds?:number;
   visited?:string[];
@@ -173,7 +175,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
     if(!isFloorGeneration(generation)||isFracturedHero(value.character)&&generation<FRACTURED_HEROES[value.character].minGeneration)return;
-    if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
+    if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>Object.keys(CHALLENGES).length||
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
     if(value.donated!==undefined&&(!whole(value.donated,0,DONATION_LIMIT)||value.donated%STATION_TERMS.donation.price!==0))return;
@@ -248,6 +250,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
+    if(value.challenge===HOARD_TRIAL&&generation<HOARD_GENERATION)return;
+    if(value.hoardDelay!==undefined&&(value.challenge!==HOARD_TRIAL||!isBattleRoom(room)||value.outcome!=='running'||
+      !finite(value.hoardDelay,Number.MIN_VALUE,HOARD_START_DELAY)))return;
     if(room.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle'))return;
     if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&
       !campaignEndingFor({outcome:'complete',floorNumber,generation,boss:room.boss,branch:value.branch}))return;

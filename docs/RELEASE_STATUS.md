@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.67.0 — Hoard Trials
+
+Enter Hoard Trials from Pause, spend silver at the markets and defeat Fáfnir to earn his Scale. The optional High Toll offers another prize. Campaign and Hoard save separately. The next milestone is Forsaken Hoard and the Wyrd Well. Owner device and Gate B reviews are open.
+
 ## v0.66.0 — Elite Encounters
 
 Watch for hunters that warn again before their second charge. Optional arenas offer 18 new champions with distinct attack patterns across the main campaign and its branches.
