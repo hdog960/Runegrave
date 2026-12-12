@@ -15,6 +15,8 @@ arguments.add_argument('--engine',choices=['chromium','webkit'],default='chromiu
 arguments.add_argument('--two-tabs',action='store_true')
 arguments.add_argument('--missed-update-notice',action='store_true',
                        help='Make the second tab miss the notification about the waiting worker.')
+arguments.add_argument('--delayed-install-notice',action='store_true',
+                       help='Deliver a late install event for the worker already controlling the first tab.')
 arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
 arguments.add_argument('--blocked-save',action='store_true',
                        help='Interrupt saving, export the active checkpoint, and restore it after updating.')
@@ -162,6 +164,32 @@ def check_restored(page,original):
     for key in ('attempt','seed','generation','character','floorNumber','room','branch','health','inventory','supplies'):
         assert restored.get(key)==original.get(key),(key,restored.get(key),original.get(key))
 
+def check_delayed_install_notice(page):
+    page.wait_for_function("navigator.serviceWorker.controller?.state==='activated'")
+    hidden=page.evaluate('''async () => {
+      const {controller}=navigator.serviceWorker;
+      const registration=await navigator.serviceWorker.getRegistration();
+      // Replay the installed notification after the first worker has already claimed the page.
+      const overrides=[
+        [registration,'installing',controller],
+        [registration,'waiting',controller],
+        [controller,'state','installed'],
+      ];
+      const descriptors=overrides.map(([target,key])=>Object.getOwnPropertyDescriptor(target,key));
+      try{
+        for(const [target,key,value] of overrides)Object.defineProperty(target,key,{value,configurable:true});
+        registration.dispatchEvent(new Event('updatefound'));
+        controller.dispatchEvent(new Event('statechange'));
+      }finally{
+        overrides.forEach(([target,key],index)=>{
+          if(descriptors[index])Object.defineProperty(target,key,descriptors[index]);
+          else delete target[key];
+        });
+      }
+      return document.querySelector('#pwa-update').hidden;
+    }''')
+    assert hidden,'A delayed install event announced the controlling worker as an update.'
+
 def continue_frost_crossing(page,original,direction):
     key=f'Arrow{dict(north="Up",south="Down",west="Left",east="Right")[direction]}'
     page.keyboard.down(key)
@@ -216,6 +244,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
             page.wait_for_function('navigator.serviceWorker.controller')
             old_version=page.locator('.status-version').inner_text()
             assert page.locator('#pwa-update').is_hidden(), 'The initial installation offered an update.'
+            if options.delayed_install_notice:
+                check_delayed_install_notice(page)
+                print('A delayed install event stayed quiet after its worker claimed the page.',flush=True)
             tabs=[(page,url,old_save)]
             if options.two_tabs:
                 second_seed='ice-2'

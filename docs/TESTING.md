@@ -1,3 +1,10 @@
+## v0.40.46 — Ignore delayed install notices for the active worker
+
+- A WebKit audit reproduced a false offer on v0.40.45 by replaying an install event for the worker already controlling the page. On v0.40.46, Chromium and WebKit 26.5 kept the banner hidden under that event order.
+- Using `--delayed-install-notice --missed-update-notice --two-tabs --frost-crossing` with a disposable newer build, both browsers offered the subsequent update after the second tab missed its waiting notice. Each tab reloaded after its own approval, and Eira's next Helheim checkpoint saved offline.
+- Six fresh WebKit launches kept the first-install banner hidden. The ordinary upgrade from v0.40.45 passed in Chromium and on a fresh WebKit run. The first WebKit attempt encountered the earlier build's startup prompt before it could apply the update.
+- All 474 Node tests passed.
+
 ## v0.40.45 — Keep the checkpoint from before a backup import
 
 - Chromium and WebKit 26.5 imported a backup containing a queued Niflheim defeat into an existing descent and interrupted the first result write. The old checkpoint stayed current during the interruption. On retry, the imported descent became current, the player's pre-import room remained in the recovery checkpoint, and the queued defeat appeared once in the Saga Codex.

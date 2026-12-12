@@ -39,6 +39,13 @@ export async function preparePwa(prepareUpdate = async () => true) {
             }
         };
     };
+    const offerWaitingUpdate = (current) => {
+        const waiting = current.waiting;
+        const active = navigator.serviceWorker.controller;
+        // A delayed install event can still report the worker that already claimed this page.
+        if (active && waiting !== active)
+            offerUpdate(waiting);
+    };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
         const previous = controller;
         controller = navigator.serviceWorker.controller;
@@ -60,13 +67,12 @@ export async function preparePwa(prepareUpdate = async () => true) {
     try {
         const current = await navigator.serviceWorker.register('./sw.js', { scope: './' });
         registration = current;
-        if (current.waiting && navigator.serviceWorker.controller)
-            offerUpdate(current.waiting);
+        offerWaitingUpdate(current);
         current.addEventListener('updatefound', () => {
             const installing = current.installing;
             installing?.addEventListener('statechange', () => {
-                if (installing.state === 'installed' && navigator.serviceWorker.controller)
-                    offerUpdate(current.waiting);
+                if (installing.state === 'installed')
+                    offerWaitingUpdate(current);
             });
         });
         // Check for updates on launch, never interrupt a running game.

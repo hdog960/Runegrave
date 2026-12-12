@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.46 — Ignore delayed install notices for the active worker
+
+The update prompt ignores an install notice for the worker already controlling Runegrave. A waiting update or an update activated in another tab still requires the player's approval.
+
 ## v0.40.45 — Keep the checkpoint from before a backup import
 
 Importing a backup preserves the player's pre-import checkpoint as the recovery copy. Queued results from the file are recorded with the imported run, including after a storage write is interrupted and retried.
