@@ -93,13 +93,14 @@ export function campaignRouteGates(generation:FloorGeneration,progress:RouteProg
     }));
 }
 
-export function campaignExitDoors(links:Readonly<Partial<Record<ExitDirection,string>>>,edges:readonly RouteEdge[]):CampaignExitDoor[] {
+export function campaignExitDoors(links:Readonly<Partial<Record<ExitDirection,string>>>,edges:readonly RouteEdge[],canFinish=false):CampaignExitDoor[] {
   // Keep the default stair or ending exit in its original position.
   const free=EXIT_DIRECTIONS.filter(direction=>links[direction]===undefined);
   const primary=free.find(direction=>direction==='north')??free.find(direction=>direction==='south')??free[0];
-  if(!primary||edges.length>free.length)throw new RangeError('Campaign exits exceed available doors');
+  const choices=canFinish||!edges.length?[undefined,...edges]:edges;
+  if(!primary||choices.length>free.length)throw new RangeError('Campaign exits exceed available doors');
   const available=[primary,...free.filter(direction=>direction!==primary)];
-  return edges.length?edges.map((edge,index)=>({direction:available[index]!,edge})):[{direction:primary}];
+  return choices.map((edge,index)=>edge?{direction:available[index]!,edge}:{direction:available[index]!});
 }
 
 export function availableCampaignExitDoors(doors:readonly CampaignExitDoor[],progress:RouteProgress):CampaignExitDoor[] {

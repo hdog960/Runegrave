@@ -1,7 +1,7 @@
 import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES, type BossId } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import type { RunSnapshot } from './runSnapshot.js';
-import { CAMPAIGN_CHAPTERS, campaignChapter, campaignPath, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 
 export const FLOOR_GENERATION=5;
 export type FloorGeneration=1|2|3|4|typeof FLOOR_GENERATION;
@@ -51,16 +51,17 @@ export function campaignFloorCount(generation:FloorGeneration,branch?:CampaignBr
   return campaignPath(generation,branch).length;
 }
 
-export function campaignEndingIn(chapter:CampaignChapter|undefined):CampaignEndingId|undefined {
-  return CAMPAIGN_ENDING_IDS.find(id=>CAMPAIGN_ENDINGS[id].chapter===chapter);
+export function campaignEndingIn(chapter:CampaignChapter|undefined,generation:FloorGeneration,branch?:CampaignBranch):CampaignEndingId|undefined {
+  const ending=CAMPAIGN_ENDING_IDS.find(id=>CAMPAIGN_ENDINGS[id].chapter===chapter&&generation>=CAMPAIGN_ENDINGS[id].minGeneration);
+  if(ending&&chapter&&campaignEdges(chapter,generation,branch).every(edge=>edge.branch))return ending;
 }
 
 export function campaignEndingFor(run:Pick<RunSnapshot,'outcome'|'floorNumber'|'generation'|'boss'|'branch'|'realm'|'challenge'>):CampaignEndingId|undefined {
   if(run.outcome!=='complete'||run.realm||run.challenge)return;
-  const id=campaignEndingIn(campaignChapter(run.floorNumber??1,run.generation??1,run.branch));
-  if(!id)return;
-  const ending=CAMPAIGN_ENDINGS[id];
-  if(ending.boss===run.boss&&(run.generation??1)>=ending.minGeneration)return id;
+  const generation=run.generation??1;
+  const chapter=campaignChapter(run.floorNumber??1,generation,run.branch);
+  const id=campaignEndingIn(chapter,generation,run.branch);
+  if(id&&CAMPAIGN_ENDINGS[id].boss===run.boss)return id;
 }
 
 export function clearedAshenVault(run:Pick<RunSnapshot,'floorNumber'|'generation'|'branch'|'realm'|'challenge'>):boolean {

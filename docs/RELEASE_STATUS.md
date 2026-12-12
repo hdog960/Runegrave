@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.14 — Ending doors and onward routes
+
+A guardian room can offer a story ending and an optional route onward. The ending keeps its doorway when the other route opens. Taking the onward door saves the new route, and reaching its ending records that result in the Saga Codex.
+
 ## v0.40.13 — Successive campaign forks
 
 A campaign can offer a second fork after the player takes an alternate route. That gate checks the route already chosen as well as its saved achievements. The latest route ID restores the earlier choices and identifies the route completed in the Saga Codex.

@@ -1,6 +1,6 @@
 import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
-import { CAMPAIGN_CHAPTERS, campaignChapter, campaignPath } from './routeGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
 export const FLOOR_GENERATION = 5;
 export const CAMPAIGN_ENDINGS = {
     'hels-dominion': {
@@ -39,17 +39,18 @@ export function campaignGuardian(chapter, floorSeed, generation) {
 export function campaignFloorCount(generation, branch) {
     return campaignPath(generation, branch).length;
 }
-export function campaignEndingIn(chapter) {
-    return CAMPAIGN_ENDING_IDS.find(id => CAMPAIGN_ENDINGS[id].chapter === chapter);
+export function campaignEndingIn(chapter, generation, branch) {
+    const ending = CAMPAIGN_ENDING_IDS.find(id => CAMPAIGN_ENDINGS[id].chapter === chapter && generation >= CAMPAIGN_ENDINGS[id].minGeneration);
+    if (ending && chapter && campaignEdges(chapter, generation, branch).every(edge => edge.branch))
+        return ending;
 }
 export function campaignEndingFor(run) {
     if (run.outcome !== 'complete' || run.realm || run.challenge)
         return;
-    const id = campaignEndingIn(campaignChapter(run.floorNumber ?? 1, run.generation ?? 1, run.branch));
-    if (!id)
-        return;
-    const ending = CAMPAIGN_ENDINGS[id];
-    if (ending.boss === run.boss && (run.generation ?? 1) >= ending.minGeneration)
+    const generation = run.generation ?? 1;
+    const chapter = campaignChapter(run.floorNumber ?? 1, generation, run.branch);
+    const id = campaignEndingIn(chapter, generation, run.branch);
+    if (id && CAMPAIGN_ENDINGS[id].boss === run.boss)
         return id;
 }
 export function clearedAshenVault(run) {

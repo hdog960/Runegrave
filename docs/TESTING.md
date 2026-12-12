@@ -1,3 +1,9 @@
+## v0.40.14 — Ending doors and onward routes
+
+- 463 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.13. A test checked that the original ending door keeps its direction after another route opens and that the door count fits the guardian room.
+- A disposable Chromium build offered two doors after Hel. Taking the ending door earned Hel’s Dominion. Taking the onward door resumed in Ashen Vault after reload and earned Ashen Vigil in a separate run. Each run recorded only the ending it reached. A snapshot check rejected ending credit in a chapter with a mandatory onward stair.
+- Chromium and WebKit 26.5 cleared the shipped Frost Crossing route and preserved two active runs through an approved update from v0.40.13 and an offline restart. The Chromium controls, backup, offline recovery, and First Soul comparison audit passed.
+
 ## v0.40.13 — Successive campaign forks
 
 - 462 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.12 across existing routes, generations, realms, and challenges.

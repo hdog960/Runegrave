@@ -68,14 +68,15 @@ export function campaignRouteGates(generation, progress) {
         return [{ from, to: edge.to, ...(parent ? { parent } : {}), missing: missingRouteRequirements(edge.requires, progress) }];
     }));
 }
-export function campaignExitDoors(links, edges) {
+export function campaignExitDoors(links, edges, canFinish = false) {
     // Keep the default stair or ending exit in its original position.
     const free = EXIT_DIRECTIONS.filter(direction => links[direction] === undefined);
     const primary = free.find(direction => direction === 'north') ?? free.find(direction => direction === 'south') ?? free[0];
-    if (!primary || edges.length > free.length)
+    const choices = canFinish || !edges.length ? [undefined, ...edges] : edges;
+    if (!primary || choices.length > free.length)
         throw new RangeError('Campaign exits exceed available doors');
     const available = [primary, ...free.filter(direction => direction !== primary)];
-    return edges.length ? edges.map((edge, index) => ({ direction: available[index], edge })) : [{ direction: primary }];
+    return choices.map((edge, index) => edge ? { direction: available[index], edge } : { direction: available[index] });
 }
 export function availableCampaignExitDoors(doors, progress) {
     return doors.filter(({ edge }) => !edge?.requires || !missingRouteRequirements(edge.requires, progress).length);

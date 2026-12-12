@@ -760,7 +760,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const target = floorRoom.doors[direction];
         if (!target) {
             const edge = exitDoors.find(door => door.direction === direction)?.edge;
-            return edge?.branch ? CAMPAIGN_CHAPTERS[edge.to].gate : edge ? 'STAIR' : 'EXIT';
+            if (edge)
+                return edge.branch ? CAMPAIGN_CHAPTERS[edge.to].gate : 'STAIR';
+            return exitDoors.length > 1 ? 'ENDING' : 'EXIT';
         }
         const destination = floor.rooms[target];
         if (destination.kind === 'treasure')
@@ -803,8 +805,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const room = floorRoom;
         if (entering) {
             const chapter = floor?.chapter;
-            const edges = chapter && room.kind === 'boss' ? campaignEdges(chapter, generation, branch) : [];
-            exitDoors = room.kind === 'boss' ? campaignExitDoors(room.doors, edges) : [];
+            if (room.kind === 'boss') {
+                const edges = chapter ? campaignEdges(chapter, generation, branch) : [];
+                const ending = campaignEndingIn(chapter, generation, branch);
+                exitDoors = campaignExitDoors(room.doors, edges, Boolean(ending));
+            }
+            else
+                exitDoors = [];
         }
         floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || exitDoors.some(door => door.direction === direction)));
         updateAvailableExits();
@@ -1052,7 +1059,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const landing = combat?.getMovementWorld() ?? world;
         actor = safeSpawn(landing);
         trial = createTrial(world);
-        const ending = campaignEndingIn(floor.chapter);
+        const ending = campaignEndingIn(floor.chapter, generation, branch);
         updateText(pickupInfo, ending ? CAMPAIGN_ENDINGS[ending].arrival : `ENTERED · ${CAMPAIGN_CHAPTERS[door.edge.to].title.toUpperCase()}`);
         emitState();
         checkpoint();

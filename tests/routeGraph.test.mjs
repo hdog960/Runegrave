@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { HostileEncounter, walkableRoute } from '../dist/js/enemies/encounters.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { makeRootvaultWorld } from '../dist/js/physics/world.js';
-import { campaignFloorSeed } from '../dist/js/run/campaign.js';
+import { campaignEndingIn, campaignFloorSeed } from '../dist/js/run/campaign.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
 import { availableCampaignExitDoors, CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignExitDoors, campaignPath, campaignRouteGates, missingRouteRequirements } from '../dist/js/run/routeGraph.js';
@@ -58,6 +58,19 @@ test('several route gates keep their compass directions as prerequisites are met
   assert.deepEqual(availableCampaignExitDoors(campaignExitDoors(entry,[frost,other]),{}),[]);
   assert.deepEqual(availableCampaignExitDoors(campaignExitDoors(entry,[]),{}),[{direction:'north'}]);
   assert.throws(()=>campaignExitDoors({east:'arrival',south:'annex'},[stair,frost,other]),/available doors/);
+});
+
+test('a named ending shares a guardian room with an optional route',()=>{
+  const finale=campaignEndingIn('halls-of-hel',5,'frost-crossing');
+  assert.equal(finale,'hels-dominion');
+  assert.equal(campaignEndingIn('halls-of-hel',2),undefined);
+  const entry={east:'arrival'};
+  const onward={to:'ashen-vault',branch:'after-hel',requires:[{kind:'challenge',id:'ember-watch'}]};
+  const doors=campaignExitDoors(entry,[onward],Boolean(finale));
+  const exit={direction:'north'};
+  assert.deepEqual(availableCampaignExitDoors(doors,{}),[exit]);
+  assert.deepEqual(availableCampaignExitDoors(doors,{challengeVictories:{'ember-watch':'vow'}}),[exit,{direction:'west',edge:onward}]);
+  assert.throws(()=>campaignExitDoors({south:'arrival',west:'annex',east:'shop'},[onward],Boolean(finale)),/available doors/);
 });
 
 test('saved route chapters and seed identities follow the edges available in each generation',()=>{

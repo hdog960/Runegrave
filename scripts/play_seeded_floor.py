@@ -282,10 +282,11 @@ def equip_consumable(page, identity):
 
 def install_floor_tools(page, seed, scenario, branch=None):
     page.evaluate('''async ([seed,scenario,branch]) => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
-            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js','./js/run/routeGraph.js'
+            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js',
+            './js/run/routeGraph.js','./js/run/campaign.js'
           ].map(path=>import(path)));
           const steps=scenario?[]:routes.campaignPath(graph.FLOOR_GENERATION,branch||undefined);
           const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario)]:
@@ -297,8 +298,10 @@ def install_floor_tools(page, seed, scenario, branch=None):
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
               if(placedDoors.has(key))return placedDoors.get(key);
               const floor=floors[state.floorNumber], room=floor.rooms[state.id];
-              const edges=floor.chapter?routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION,steps[state.floorNumber-1]?.branch):[];
-              const exits=room.kind==='boss'?routes.campaignExitDoors(room.doors,edges):[];
+              const currentBranch=steps[state.floorNumber-1]?.branch;
+              const edges=floor.chapter?routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION,currentBranch):[];
+              const ending=campaign.campaignEndingIn(floor.chapter,graph.FLOOR_GENERATION,currentBranch);
+              const exits=room.kind==='boss'?routes.campaignExitDoors(room.doors,edges,Boolean(ending)):[];
               const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||exits.some(door=>door.direction===d));
               const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
               const placed=doors.placeFloorDoors(base,directions)
