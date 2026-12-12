@@ -282,10 +282,10 @@ def equip_consumable(page, identity):
 
 def install_floor_tools(page, seed, scenario, branch=None):
     page.evaluate('''async ([seed,scenario,branch]) => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
-            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js'
+            './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js','./js/run/routeGraph.js'
           ].map(path=>import(path)));
           const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2,undefined,undefined,branch||undefined),scenario?undefined:graph.createFloorGraph(seed,3,undefined,undefined,branch||undefined)];
           const placedDoors=new Map();
@@ -294,11 +294,14 @@ def install_floor_tools(page, seed, scenario, branch=None):
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
               if(placedDoors.has(key))return placedDoors.get(key);
-              const room=floors[state.floorNumber].rooms[state.id];
-              const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
-              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish||state.alternateGates.includes(d));
+              const floor=floors[state.floorNumber], room=floor.rooms[state.id];
+              const edges=floor.chapter?routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION):[];
+              const exits=room.kind==='boss'?routes.campaignExitDoors(room.doors,edges):[];
+              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||exits.some(door=>door.direction===d));
               const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
-              const placed=doors.placeFloorDoors(base,directions);
+              const placed=doors.placeFloorDoors(base,directions)
+                .filter(({direction})=>room.doors[direction]||exits.some(door=>door.direction===direction&&
+                  (!door.edge?.branch||state.alternateGates.includes(direction))));
               placedDoors.set(key,placed);
               return placed;
             },
@@ -312,51 +315,66 @@ def install_floor_tools(page, seed, scenario, branch=None):
             }};
         }''',[seed,scenario,branch])
 
-def finish_campaign_route(page,seed):
-    branch='frost-crossing'
+def clear_campaign_chapter(page,chapter,realm):
+    landing=state(page)
+    assert landing['chapter']==chapter and landing['realm']==realm
+    assert bool(landing['midgardSite'])==(realm=='midgard')
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',landing)
+    door(page,rooms[landing['id']]['forward'])
+    for depth in range(1,9):
+        room=rooms[state(page)['id']]
+        assert room['depth']==depth
+        fight(page)
+        for kind in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
+            loot(page,kind)
+        door(page,room['forward'])
+    guardian=rooms[state(page)['id']]
+    assert guardian['kind']=='boss'
+    fight(page)
+    return guardian
+
+
+def prepare_campaign_route(page,seed):
     page.bring_to_front()
     start=page.locator('#guide-start-btn')
     if start.is_visible():
         start.click()
     page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='rootvault'")
+    install_floor_tools(page,seed,None,'frost-crossing')
+    clear_campaign_chapter(page,'rootvault','midgard')
+    assert not state(page)['alternateGates']
+    page.locator('#pause-btn').click()
+    return state(page)
+
+
+def finish_campaign_route(page,seed,paused):
+    branch='frost-crossing'
+    page.bring_to_front()
+    page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.alternateGates.length>0")
+    gate=state(page)
+    assert gate['id']==paused['id'] and gate['physicsTick']==paused['physicsTick']
+    [alternate]=gate['alternateGates']
+    assert 'FROST PASS' in page.locator('[data-run-status]').text_content()
+    print('The paused Rootvault guardian room picked up the Niflheim clear.',flush=True)
+    page.locator('#resume-btn').click()
+    door(page,alternate)
+    landing=state(page)
+    assert landing['chapter']==branch and landing['realm']=='niflheim' and landing['midgardSite']==''
+    page.wait_for_function('''([seed,branch]) => (async () => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try {
+        const {run,progress}=await readRun(db,runSlot(seed));
+        return run?.current?.floorNumber===2&&run.current.branch===branch&&!progress.ashenClears;
+      } finally {db.close();}
+    })()''',arg=[seed,branch])
+    page.reload()
+    page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='frost-crossing'")
     install_floor_tools(page,seed,None,branch)
-    for number,(chapter,realm) in enumerate((('rootvault','midgard'),(branch,'niflheim'),('halls-of-hel','helheim')),start=1):
-        landing=state(page)
-        assert landing['chapter']==chapter and landing['realm']==realm
-        assert bool(landing['midgardSite'])==(realm=='midgard')
-        rooms=page.evaluate('state=>window.floorTools.rooms(state)',landing)
-        room=rooms[landing['id']]
-        door(page,room['forward'])
-        for depth in range(1,9):
-            room=rooms[state(page)['id']]
-            assert room['depth']==depth
-            fight(page)
-            for kind in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
-                loot(page,kind)
-            door(page,room['forward'])
-        room=rooms[state(page)['id']]
-        assert room['kind']=='boss'
-        fight(page)
-        if number==1:
-            [alternate]=state(page)['alternateGates']
-            assert alternate not in room['doors']
-            door(page,alternate)
-            landing=state(page)
-            assert landing['chapter']==branch and landing['realm']=='niflheim' and landing['midgardSite']==''
-            page.wait_for_function('''([seed,branch]) => (async () => {
-              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
-              const db=await openRunDatabase();
-              try {
-                const {run,progress}=await readRun(db,runSlot(seed));
-                return run?.current?.floorNumber===2&&run.current.branch===branch&&!progress.ashenClears;
-              } finally {db.close();}
-            })()''',arg=[seed,branch])
-            page.reload()
-            page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='frost-crossing'")
-            install_floor_tools(page,seed,None,branch)
-        else:
-            if number==2:assert room['boss'] in ('rime-thegn','mist-idol')
-            door(page,'south' if 'north' in room['doors'] else 'north')
+    for chapter,realm in ((branch,'niflheim'),('halls-of-hel','helheim')):
+        guardian=clear_campaign_chapter(page,chapter,realm)
+        if chapter==branch:assert guardian['boss'] in ('rime-thegn','mist-idol')
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
     assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
     page.wait_for_function('''([seed,branch]) => (async () => {
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
@@ -496,13 +514,17 @@ try:
             campaign=opened_page()
             campaign.goto(f'{base}/?seed=first-descent')
             campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Clear Niflheim')")
+            paused_campaign=prepare_campaign_route(campaign,'first-descent')
         page=opened_page()
         route_params={'challenge':options.challenge} if options.challenge else {'seed':SEED}
         if options.realm:
             route_params['realm']=options.realm
         url=f'{base}/?{urlencode(route_params)}'
         page.goto(url)
-        page.locator('#guide-start-btn').click()
+        page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.floorRoom")
+        start_guide=page.locator('#guide-start-btn')
+        if start_guide.is_visible():
+            start_guide.click()
         if options.challenge:
             page.wait_for_function('''id=>document.querySelector('#gameplay-canvas').dataset.challenge===id''',arg=options.challenge)
             SEED=page.locator('#gameplay-canvas').get_attribute('data-floor-seed')
@@ -563,7 +585,7 @@ try:
                 const {run,progress}=await readRun(db,runSlot(seed,'wayfarer',undefined,realm));
                 const campaign=await readRun(db,runSlot(seed));
                 return run?.current?.outcome==='complete'&&progress.realmVictories?.[realm]===run.current.attempt
-                  &&!Object.keys(progress.victories).length&&!campaign.run;
+                  &&!Object.keys(progress.victories).length&&campaign.run?.current?.realm===undefined;
               }finally{db.close();}
             })()''',arg=[SEED,options.realm])
             guardian=room['boss']
@@ -595,9 +617,8 @@ try:
                 print('Unlocked Hrafn and verified his raven, floor chart, and free replacement of existing merchant stock.',flush=True)
             if campaign:
                 campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Frost Crossing is open')",polling=100)
-                print('The open Midgard tab picked up the Niflheim clear.',flush=True)
                 page.close()
-                finish_campaign_route(campaign,'first-descent')
+                finish_campaign_route(campaign,'first-descent',paused_campaign)
             assert not errors,errors
             evidence={'niflheim':'encountered frost slowing','svartalfheim':'paid for both forge upgrades and encountered machinery damage',
                 'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare'}[options.realm]

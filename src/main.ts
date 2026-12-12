@@ -72,12 +72,13 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     installSagaCodex(session.codexProgress);
     const routeHint=document.querySelector<HTMLElement>('#campaign-route-hint');
     if(routeHint&&!challengeId&&!realmId){
+      const olderRun=session.restore&&(session.restore.generation??1)<FLOOR_GENERATION;
       const updateRouteHint=()=>{
         const hint=campaignRouteGates(FLOOR_GENERATION,session.routeProgress()).map(({from,to,missing})=>{
           const source=CAMPAIGN_CHAPTERS[from].title,destination=CAMPAIGN_CHAPTERS[to].title;
           const actions=missing.map(routeRequirementText).join(' and ');
           return actions?`${actions.charAt(0).toUpperCase()}${actions.slice(1)} to open ${destination} after ${source}.`:
-            `${destination} is open after the ${source} guardian in new campaigns.`;
+            `${destination} is open after the ${source} guardian${olderRun?' in new campaigns':''}.`;
         }).join(' ');
         if(routeHint.textContent!==hint)routeHint.textContent=hint;
         const hidden=!hint;

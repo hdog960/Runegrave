@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.12 — Route unlocks in open guardian rooms
+
+When a clear in another tab meets a route requirement, the gate appears in the current guardian room. The existing doors stay in place. Alternate gates require the hero to step into their doorway, so a gate can open beneath the hero without carrying them into the next chapter.
+
 ## v0.40.11 — Campaign junctions
 
 Guardian rooms assign each route a compass direction before checking unlock requirements. Opening another route keeps the existing doors in their directions. Each unlocked door shows its destination, and the chosen route is saved when you take it.

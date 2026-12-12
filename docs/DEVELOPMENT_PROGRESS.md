@@ -47,6 +47,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.9 Route prerequisites | Locally verified on the route branch | Campaign gates and their pause-menu hints use the same saved realm, challenge, and ending records. A browser fixture verified a gate with three requirements and reloaded the chosen branch. 459 Node tests passed. |
 | v0.40.10 Route names and completion records | Locally verified on the route branch | Routes have their own names for their Saga Codex marks and run history. A test route entered a differently named chapter and kept its own save ID and mark. 460 Node tests passed. |
 | v0.40.11 Campaign junctions | Locally verified on the route branch | Alternative doors keep their compass directions when other routes unlock. In a Chromium test with two optional gates, both labels appeared and the selected route survived reload. 461 Node tests passed. |
+| v0.40.12 Route unlocks in open guardian rooms | Locally verified on the route branch | A Niflheim victory in a second tab reveals Frost Pass in the paused Rootvault guardian room. The hero can choose the route after resuming play. 461 Node tests passed. |
 
 ## Open qualification
 

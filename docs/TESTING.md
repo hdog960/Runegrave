@@ -1,3 +1,10 @@
+## v0.40.12 — Route unlocks in open guardian rooms
+
+- 461 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.11.
+- In Chromium and WebKit 26.5, a fixture stood the hero on the future Frost Pass doorway, then saved Niflheim progress from a second tab. In the paused guardian room, Frost Pass appeared with the other stair in place and the physics tick held. The hero stayed in Rootvault on resume, stepped away, crossed deliberately, and restored the branch after reload.
+- The seeded browser audit now clears and pauses the Rootvault guardian room before playing the Niflheim descent in another tab. Chromium and WebKit 26.5 both detected the new gate without a reload, resumed Frost Crossing from its saved checkpoint, and finished Hel’s Dominion.
+- The Chromium controls, backup, offline recovery, and First Soul comparison audit passed. Chromium and WebKit 26.5 preserved two active runs through an approved v0.40.11 to v0.40.12 update and offline restart.
+
 ## v0.40.11 — Campaign junctions
 
 - 461 Node tests passed. The new junction test checks independent unlocks, stable compass directions, and the case where every onward gate is locked.

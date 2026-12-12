@@ -77,14 +77,15 @@ export function campaignRouteGates(generation:FloorGeneration,progress:RouteProg
       [{from,to:edge.to,missing:missingRouteRequirements(edge.requires,progress)}]:[]));
 }
 
-export function campaignExitDoors(links:Readonly<Partial<Record<ExitDirection,string>>>,edges:readonly RouteEdge[],progress:RouteProgress):CampaignExitDoor[] {
+export function campaignExitDoors(links:Readonly<Partial<Record<ExitDirection,string>>>,edges:readonly RouteEdge[]):CampaignExitDoor[] {
   // Keep the default stair or ending exit in its original position.
   const free=EXIT_DIRECTIONS.filter(direction=>links[direction]===undefined);
   const primary=free.find(direction=>direction==='north')??free.find(direction=>direction==='south')??free[0];
   if(!primary||edges.length>free.length)throw new RangeError('Campaign exits exceed available doors');
   const available=[primary,...free.filter(direction=>direction!==primary)];
-  if(!edges.length)return [{direction:primary}];
-  // A locked route keeps its compass direction when other routes open.
-  return edges.flatMap((edge,index)=>edge.requires&&missingRouteRequirements(edge.requires,progress).length?
-    []:[{direction:available[index]!,edge}]);
+  return edges.length?edges.map((edge,index)=>({direction:available[index]!,edge})):[{direction:primary}];
+}
+
+export function availableCampaignExitDoors(doors:readonly CampaignExitDoor[],progress:RouteProgress):CampaignExitDoor[] {
+  return doors.filter(({edge})=>!edge?.requires||!missingRouteRequirements(edge.requires,progress).length);
 }

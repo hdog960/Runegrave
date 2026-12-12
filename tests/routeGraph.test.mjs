@@ -7,13 +7,13 @@ import { makeRootvaultWorld } from '../dist/js/physics/world.js';
 import { campaignFloorSeed } from '../dist/js/run/campaign.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
-import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignExitDoors, campaignPath, campaignRouteGates, missingRouteRequirements } from '../dist/js/run/routeGraph.js';
+import { availableCampaignExitDoors, CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignExitDoors, campaignPath, campaignRouteGates, missingRouteRequirements } from '../dist/js/run/routeGraph.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 const niflheim={realmVictories:{niflheim:'niflheim-clear'}};
 
 test('Frost Crossing requires a Niflheim clear and both branch choices can reach Helheim',()=>{
-  const destinations=(chapter,generation,progress={})=>campaignExitDoors({east:'entry'},campaignEdges(chapter,generation),progress)
+  const destinations=(chapter,generation,progress={})=>availableCampaignExitDoors(campaignExitDoors({east:'entry'},campaignEdges(chapter,generation)),progress)
     .flatMap(({edge})=>edge?[edge.to]:[]);
   assert.deepEqual(destinations('rootvault',5),['ashen-vault']);
   assert.deepEqual(destinations('rootvault',5,{realmVictories:{alfheim:'alfheim-clear',vanaheim:'vanaheim-clear'}}),['ashen-vault']);
@@ -46,7 +46,8 @@ test('several route gates keep their compass directions as prerequisites are met
   const [stair,frost]=campaignEdges('rootvault',5);
   const other={to:'halls-of-hel',branch:'other-route',requires:[{kind:'challenge',id:'ember-watch'}]};
   const trial={challengeVictories:{'ember-watch':'ember-clear'}};
-  const doors=progress=>campaignExitDoors(entry,[stair,frost,other],progress);
+  const assigned=campaignExitDoors(entry,[stair,frost,other]);
+  const doors=progress=>availableCampaignExitDoors(assigned,progress);
   const primary={direction:'north',edge:stair};
   const frostPass={direction:'west',edge:frost};
   const otherPass={direction:'south',edge:other};
@@ -54,9 +55,9 @@ test('several route gates keep their compass directions as prerequisites are met
   assert.deepEqual(doors(niflheim),[primary,frostPass]);
   assert.deepEqual(doors(trial),[primary,otherPass]);
   assert.deepEqual(doors({...niflheim,...trial}),[primary,frostPass,otherPass]);
-  assert.deepEqual(campaignExitDoors(entry,[frost,other],{}),[]);
-  assert.deepEqual(campaignExitDoors(entry,[],{}),[{direction:'north'}]);
-  assert.throws(()=>campaignExitDoors({east:'arrival',south:'annex'},[stair,frost,other],{}),/available doors/);
+  assert.deepEqual(availableCampaignExitDoors(campaignExitDoors(entry,[frost,other]),{}),[]);
+  assert.deepEqual(availableCampaignExitDoors(campaignExitDoors(entry,[]),{}),[{direction:'north'}]);
+  assert.throws(()=>campaignExitDoors({east:'arrival',south:'annex'},[stair,frost,other]),/available doors/);
 });
 
 test('saved route chapters and seed identities follow the edges available in each generation',()=>{
@@ -90,7 +91,7 @@ test('800 seeded runs keep both chapter doors reachable and preserve older main 
     assert.equal(createFloorGraph(seed,3,undefined,5,'frost-crossing').chapter,'halls-of-hel');
     const room=root.rooms[root.boss],entry=Object.keys(room.doors)[0];
     entries.add(entry);
-    const exits=campaignExitDoors(room.doors,campaignEdges('rootvault',5),niflheim);
+    const exits=campaignExitDoors(room.doors,campaignEdges('rootvault',5));
     assert.deepEqual(exits.map(exit=>exit.edge.to),['ashen-vault','frost-crossing']);
     assert.equal(exits[0].direction,entry==='north'?'south':'north');
     assert.equal(exits[1].edge.branch,'frost-crossing');

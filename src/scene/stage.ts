@@ -1,4 +1,4 @@
-import { campaignEdges, campaignExitDoors, CAMPAIGN_CHAPTERS, type CampaignBranch, type CampaignExitDoor, type RouteProgress } from '../run/routeGraph.js';
+import { availableCampaignExitDoors, campaignEdges, campaignExitDoors, CAMPAIGN_CHAPTERS, type CampaignBranch, type CampaignExitDoor, type RouteProgress } from '../run/routeGraph.js';
 import { FamiliarSquad } from '../run/familiarSquad.js';
 import { paintFamiliars } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
@@ -117,6 +117,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let generation:FloorGeneration=FLOOR_GENERATION;
   let branch:CampaignBranch|undefined;
   let exitDoors:CampaignExitDoor[]=[];
+  let availableExits:CampaignExitDoor[]=[];
   const floorTotal=()=>scenario?1:campaignFloorCount(generation,branch);
   const inHel=()=>biome()==='helheim';
   const completedEndings=new Set<CampaignEndingId>();
@@ -366,7 +367,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('floorSeed',floor!.seed);
       setCanvasData('floorRoom',floorRoom.id);
       setCanvasData('chapter',floor!.chapter??'');
-      setCanvasData('alternateGates',exitDoors.flatMap(door=>door.edge?.branch?[door.direction]:[]).join(','));
+      setCanvasData('alternateGates',availableExits.flatMap(door=>door.edge?.branch?[door.direction]:[]).join(','));
       setCanvasData('floorNumber',String(floor!.number));
       setCanvasData('challenge',challengeId??'');
       setCanvasData('realm',biome());
@@ -425,7 +426,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     setCanvasData('bossDefeated',String(encounter?.snapshot.bossDefeated||false));
     setCanvasData('enemyProjectiles',String(encounter?.snapshot.projectiles.length||0));
     setRootData('roomName',complete?'COMPLETE':mode.toUpperCase());
-    const visibleDoors=floorRoom?floorDoors.filter(door=>!concealedPassage(door.direction)):[];
+    const visibleDoors=floorRoom?floorDoors.filter(({direction})=>floorDoorAvailable(direction)&&!concealedPassage(direction)):[];
     const doorChoices=floorRoom&&exitOpen&&visibleDoors.length>1
       ?visibleDoors.map(door=>`${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction)?'KEY':floorDoorLabel(door.direction)}`).join(' · ')
       :undefined;
@@ -590,6 +591,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floorRoom&&mode!=='complete'){
       const open=floorDoorsOpen();
       for(const door of floorDoors){
+        if(!floorDoorAvailable(door.direction))continue;
         if(concealedPassage(door.direction))paintCrackedPassage(g!,door.point);
         else drawRuneDoor(g!,door.point,door.direction,open&&!needsHoardKey(door.direction),time,floorDoorLabel(door.direction));
       }
@@ -657,15 +659,22 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function floorDoorsOpen():boolean {
     return mode!=='complete'&&(!encounter||encounter.snapshot.phase==='gate');
   }
+  function floorDoorAvailable(direction:ExitDirection):boolean {
+    return floorRoom?.doors[direction]!==undefined||availableExits.some(door=>door.direction===direction);
+  }
+  function updateAvailableExits():void {
+    availableExits=availableCampaignExitDoors(exitDoors,seeds?.routeProgress?.()??{});
+    gateDirection=availableExits[0]?.direction??floorRoom?.forward??floorDoors.find(door=>floorDoorAvailable(door.direction))!.direction;
+  }
   function layoutFloorDoors(entering=false):void {
     const room=floorRoom!;
     if(entering){
       const chapter=floor?.chapter;
       const edges=chapter&&room.kind==='boss'?campaignEdges(chapter,generation):[];
-      exitDoors=room.kind==='boss'?campaignExitDoors(room.doors,edges,seeds?.routeProgress?.()??{}):[];
+      exitDoors=room.kind==='boss'?campaignExitDoors(room.doors,edges):[];
     }
     floorDoors=placeFloorDoors(world!,EXIT_DIRECTIONS.filter(direction=>room.doors[direction]!==undefined||exitDoors.some(door=>door.direction===direction)));
-    gateDirection=exitDoors[0]?.direction??room.forward??floorDoors[0]!.direction;
+    updateAvailableExits();
   }
   function enterFloorRoom(room:FloorRoom,arrival:ExitDirection):void {
     const forest=forestSite();
@@ -839,7 +848,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floor&&!restoringRun)window.dispatchEvent(new Event('runegrave:checkpoint'));
   }
   function finishFloor(exit:ExitDirection):void {
-    const door=exitDoors.find(door=>door.direction===exit);
+    const door=availableExits.find(door=>door.direction===exit);
     if(!floor||!door)return;
     if(!door.edge){finishTrial();return;}
     branch=door.edge.branch??branch;
@@ -1258,7 +1267,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(checkDeath())return;
     for(let i=sparks.length-1;i>=0;i--){sparks[i]!.life-=dt;if(sparks[i]!.life<=0)sparks.splice(i,1);}
     if(floorRoom){
-      const door=floorDoorsOpen()&&floorDoors.find(({point,direction})=>!needsHoardKey(direction)&&!concealedPassage(direction)&&Math.hypot(actor.x-point.x,actor.y-point.y)<FLOOR_DOOR_RADIUS);
+      const door=floorDoorsOpen()&&floorDoors.find(({point,direction})=>{
+        if(!floorDoorAvailable(direction)||needsHoardKey(direction)||concealedPassage(direction)||
+          Math.hypot(actor.x-point.x,actor.y-point.y)>=FLOOR_DOOR_RADIUS)return false;
+        const alternate=availableExits.some(door=>door.direction===direction&&door.edge?.branch);
+        // The hero must step into an alternate door that unlocks underfoot.
+        return !alternate||Math.hypot(previous.x-point.x,previous.y-point.y)>=FLOOR_DOOR_RADIUS;
+      });
       if(door){
         const target=floorRoom.doors[door.direction];
         if(target)enterFloorRoom(floor!.rooms[target]!,OPPOSITE_DOOR[door.direction]);
@@ -1405,7 +1420,17 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     else resize();
     syncFrameSchedule();
   };
+  const onProgress=()=>{
+    if(dead||complete||!floor?.chapter||floorRoom?.kind!=='boss')return;
+    const before=availableExits;
+    updateAvailableExits();
+    if(availableExits.length===before.length&&availableExits.every((door,index)=>door===before[index]))return;
+    exitTrail=[];routeRefresh=0;
+    emitState();
+    if(!document.hidden)render(reduced.matches?0:lastTime/1000);
+  };
   window.addEventListener('orientationchange',onOrientation,{passive:true});
+  window.addEventListener('runegrave:progress-refreshed',onProgress);
   document.addEventListener('visibilitychange',onVisibility);
   return {
     resize,getMetrics:()=>metrics,
@@ -1466,6 +1491,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     },
     setPaused:(value:boolean)=>{if(dead||complete)return;paused=value;walking=ZERO;firing=false;resetFrameClock();syncFrameSchedule();},
     stop:()=>{stopped=true;observer.disconnect();window.removeEventListener('orientationchange',onOrientation);document.removeEventListener('visibilitychange',onVisibility);
+      window.removeEventListener('runegrave:progress-refreshed',onProgress);
       chartPanel?.removeEventListener('toggle',refreshChart);cancelFrame();}
   };
 }
