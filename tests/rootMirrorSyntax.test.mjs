@@ -32,3 +32,10 @@ test('both optional root Pages and Actions Pages caches advertise a safe correct
  assert.ok(readFileSync(join(root,'js','scene','sagaFloorFrieze.js'),'utf8').includes('paintSagaFloorFrieze'));
  assert.ok(readFileSync(join(root,'js','scene','sagaWeaponAtlas.js'),'utf8').includes('paintEnemySagaWeapon'));
 });
+
+test('the installed shell precaches the complete compiled game before going offline',()=>{
+ const dist=resolve(root,'dist'),worker=readFileSync(resolve(dist,'sw.js'),'utf8');
+ const modules=jsfiles(resolve(dist,'js')).map(file=>`./${relative(dist,file).replaceAll('\\','/')}`);
+ const missing=modules.filter(file=>!worker.includes(`'${file}'`));
+ assert.deepEqual(missing,[]);
+});

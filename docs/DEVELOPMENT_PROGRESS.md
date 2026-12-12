@@ -124,6 +124,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.56 Character Trials | Locally verified on the route branch | All five hero trials were completed through normal controls and granted their character-exclusive rewards. All 528 Node tests passed. |
 | v0.57 Advanced Hearts | Locally verified on the route branch | Chromium and WebKit broke Oath, Golden and Rot protection, converted Eternal protection, and revived exactly once with the Last Feather. All 17 health readouts fit 600 × 320. All 532 Node tests passed. |
 | v0.58 Reality Loom | Locally verified on the route branch | Both browsers recast and reflected relics, refused an unaffordable rewrite, then financed a rewrite and earned its saved reward. All 535 Node tests passed. |
+| v0.59 Standard Roster Checkpoint | Locally verified on the route branch | All 17 heroes and seven new guardians completed input-driven play. 4,089 encounter and layout combinations spawned and cleared. The catalog reached 400 relics, 140 enemies, 50 guardians and 11 forms. All 537 Node tests passed. |
 
 ## Open qualification
 
@@ -135,7 +136,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.59, the standard roster checkpoint. Bring the realms to 400 relics, 140 enemies, 50 guardians, 2,700 playable room configurations and 11 forms. Verify that all 17 heroes can finish. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.60, the Fractured roster framework. Add isolated rules for movement, health, shot timing, relic capacity, multiple bodies and revival. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

@@ -74,8 +74,8 @@ test('reinforcements reserve capacity for later authored enemies',()=>{
 });
 
 test('the ranked behaviors appear on the seeded route and alter live movement and impact',()=>{
-  const first=Object.values(createFloorGraph('ranked').rooms);
-  const second=Object.values(createFloorGraph('ranked',2).rooms);
+  const first=Object.values(createFloorGraph('ranked',1,undefined,19).rooms);
+  const second=Object.values(createFloorGraph('ranked',2,undefined,19).rooms);
   assert.ok(first.filter(room=>room.kind==='combat').every(room=>!room.rank));
   assert.equal(first.find(room=>room.kind==='gauntlet').rank,'quickened');
   assert.deepEqual(new Set(second.flatMap(room=>room.rank?[room.rank]:[])),new Set(Object.keys(ENEMY_RANKS)));

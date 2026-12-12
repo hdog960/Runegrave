@@ -138,5 +138,44 @@ export function paintTransformation(g, at, forms, time, moving, reduced) {
         g.fillStyle = '#c5d4a0';
         g.fillRect(-1, -19, 3, 5);
     }
+    if (forms.includes('frostblood')) {
+        g.strokeStyle = '#c9e8ed';
+        g.lineWidth = 1.5;
+        for (const side of [-1, 1]) {
+            g.beginPath();
+            g.moveTo(7 * side, -12);
+            g.lineTo(15 * side, -22);
+            g.lineTo(19 * side, -12);
+            g.lineTo(14 * side, -6);
+            g.stroke();
+            g.fillStyle = '#7ca5b9';
+            g.fillRect(side < 0 ? -16 : 12, -12, 4, 11);
+        }
+    }
+    if (forms.includes('gilded')) {
+        g.strokeStyle = '#eccf80';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(-21, 8);
+        g.lineTo(-19, -6);
+        g.lineTo(-12, -13);
+        g.moveTo(12, -13);
+        g.lineTo(19, -6);
+        g.lineTo(21, 8);
+        g.stroke();
+        g.fillStyle = '#b3864a';
+        g.fillRect(-20, 1, 6, 8);
+        g.fillRect(14, 1, 6, 8);
+    }
+    if (forms.includes('threadbearer')) {
+        g.strokeStyle = '#e4c1c1';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(-14, -13);
+        g.bezierCurveTo(22, -14, -20, 12, 16, 12);
+        g.moveTo(14, -13);
+        g.bezierCurveTo(-22, -14, 20, 12, -16, 12);
+        g.stroke();
+    }
     g.restore();
 }

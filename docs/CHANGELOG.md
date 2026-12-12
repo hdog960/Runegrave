@@ -1,3 +1,9 @@
+## v0.59.0 — Standard Roster Checkpoint
+
+- The nine realms and the Serpent route gain 12 enemy identities, seven guardians, 20 chamber layouts and 30 relics with distinct effects.
+- Assemble Frost-Blooded to add Ice and shorten frost traps, Gilded Carapace to earn Golden protection after fights, or Threadbearer to gain Eternal protection at a new floor.
+- Previous descents retain their original generation, and First Soul remains available.
+
 ## v0.58.0 — Reality Loom
 
 - Recast a simple relic into a seeded, rarity-weighted offering from the same material source.

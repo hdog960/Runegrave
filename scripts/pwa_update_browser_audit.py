@@ -21,6 +21,8 @@ arguments.add_argument('--delayed-install-notice',action='store_true',
 arguments.add_argument('--resume-after-update',choices=['visibilitychange','pageshow'],
                        help='Return the second tab after it missed both worker notifications.')
 arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
+arguments.add_argument('--require-precached-modules',action='store_true',
+                       help='Check that the waiting worker installed every compiled module before activation.')
 arguments.add_argument('--cache-http-assets',action='store_true',
                        help='Serve application assets with the same ten-minute HTTP freshness as GitHub Pages.')
 storage_options=arguments.add_mutually_exclusive_group()
@@ -343,6 +345,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                     }""",arg=[candidate_cache,path])
                     assert cached_asset==(roots[1]/path).read_text(),f'The waiting worker cached stale or missing {path}.'
                 print('The waiting worker cached the new release with the prior HTTP assets still fresh.',flush=True)
+
+            if options.require_precached_modules:
+                modules=sorted(path.relative_to(roots[1]).as_posix() for path in (roots[1]/'js').rglob('*.js'))
+                assert modules,'The candidate has no compiled game modules.'
+                missing=page.evaluate("""async ([cacheName,modules])=>{
+                  const cache=await caches.open(cacheName);
+                  const cached=new Set((await cache.keys()).map(request=>request.url));
+                  return modules.filter(file=>!cached.has(new URL(file,location.href).href));
+                }""",arg=[candidate_cache,modules])
+                assert not missing,f'The waiting worker did not install {missing}.'
+                print(f'The waiting worker installed all {len(modules)} compiled game modules before activation.',flush=True)
 
             interrupted=back_up_after_interrupted_update(page,old_version) if options.blocked_save else None
             expected_x=None

@@ -3,10 +3,12 @@ import type { Enemy } from './encounters.js';
 import { ENEMY_RANKS } from './enemyRanks.js';
 import { ASH_DASH } from './enemyTactics.js';
 import { elementalSpeed } from '../combat/elements.js';
+import { DEEP_REALM_ENEMY_ART } from './deepRealmEnemyArt.js';
 import { CHECKPOINT_ENEMY_ART } from './checkpointEnemyArt.js';
 
 const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   ...CHECKPOINT_ENEMY_ART,
+  ...DEEP_REALM_ENEMY_ART,
   'brine-scale':['...s.s...','..sftfs..','.sctctcs.','sccfcfccs','.sccfcss.','..sctcs..','...sccs..','....ss...'],
   'venom-tongue':['...ssss..','..scfcfs.','.scccccts','sctccttss','.sccctcs.','..scccs..','..sc.cs..','.sss.sss.'],
   'scale-keeper':['..sssss..','.stcctcs.','stcfffcts','sccctcccs','sctctctcs','ssctctcss','..scscs..','.sss.sss.'],

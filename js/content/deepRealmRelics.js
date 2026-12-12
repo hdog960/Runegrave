@@ -1,0 +1,35 @@
+import { DEEP_REALM_GENERATION } from '../run/deepRealmChambers.js';
+import { add, clear, gain, imbue, relic, rune, scale, silver } from './sagaRelics.js';
+const deep = (...spec) => ({ ...relic(...spec), eligibility: { minGeneration: DEEP_REALM_GENERATION } });
+export const DEEP_REALM_RELICS = [
+    deep('herons-pinion', 'Heron’s Pinion', 'treasure', 'Faster Soulbolts apply Ice.', { forms: ['frostblood'], infusions: [imbue('ice')], modifiers: [scale('speed', 1.13)] }),
+    deep('cloister-bead', 'Cloister Bead', 'divine', 'Gain a Spirit Heart and reach farther.', { forms: ['frostblood'], hooks: [gain('spirit', 2)], modifiers: [scale('range', 1.13)] }),
+    deep('fen-icicle', 'Fen Icicle', 'shop', 'Long, narrow shots pierce through enemies.', { forms: ['frostblood'], projectiles: [rune('pierce')], modifiers: [scale('range', 1.21)] }),
+    deep('winter-glass', 'Winter Glass', 'secret', 'Soulbolts split on impact and build Ice.', { forms: ['frostblood'], projectiles: [rune('split')], infusions: [imbue('ice')] }),
+    deep('rime-tether', 'Rime Tether', 'miniboss', 'Soulbolts return and push enemies farther.', { forms: ['frostblood'], projectiles: [rune('return')], modifiers: [scale('knockback', 1.24)] }),
+    deep('millers-ingot', 'Miller’s Ingot', 'treasure', 'Gain six silver and increase bolt damage.', { forms: ['gilded'], hooks: [gain('bonus-silver', 6)], modifiers: [add('damage', .24)] }),
+    deep('duchess-prism', 'Duchess’ Prism', 'light', 'Ricocheting bolts build Lightning.', { forms: ['gilded'], projectiles: [rune('bounce')], infusions: [imbue('lightning')] }),
+    deep('glare-ring', 'Glare Ring', 'shop', 'Silver piles include one extra silver.', { forms: ['gilded'], hooks: [silver(1)] }),
+    deep('lamplighters-key', 'Lamplighter’s Key', 'divine', 'Faster Soulbolts fire more often.', { forms: ['gilded'], modifiers: [scale('speed', 1.1), scale('cooldown', .94)] }),
+    deep('yellow-porch', 'Yellow Porch', 'boss', 'Gain a Mortal container and two silver per combat clear.', { forms: ['gilded'], hooks: [gain('add-container', 1), clear('bonus-silver', 2)] }, 4),
+    deep('selvedge-pin', 'Selvedge Pin', 'treasure', 'Seeking Soulbolts have increased range.', { forms: ['threadbearer'], projectiles: [rune('homing')], modifiers: [scale('range', 1.14)] }),
+    deep('toll-spindle', 'Toll Spindle', 'covenant', 'Gain Cursed protection. Spectral bolts pass through cover.', { forms: ['threadbearer'], hooks: [gain('cursed', 2)], infusions: [imbue('spectral')] }),
+    deep('knotted-selvedge', 'Knotted Selvedge', 'secret', 'Recover half a Mortal Heart on a combat clear.', { forms: ['threadbearer'], hooks: [clear('heal', 1)] }),
+    deep('loose-warp', 'Loose Warp', 'shop', 'Soulbolts push farther and deal more damage.', { forms: ['threadbearer'], modifiers: [scale('knockback', 1.16), add('damage', .44)] }),
+    deep('weavers-shuttle', 'Weaver’s Shuttle', 'gauntlet', 'A Knot Raven joins the descent and your bolts fire more often.', { forms: ['threadbearer'], familiar: 'raven', modifiers: [scale('cooldown', .94)] }, 4),
+    deep('flint-tally', 'Flint Tally', 'boss', 'Add a Mortal container and increase your reach.', { hooks: [gain('add-container', 1)], modifiers: [scale('range', 1.12)] }),
+    deep('jennys-hairpin', 'Jenny’s Hairpin', 'secret', 'Send a narrow multishot carrying Charm.', { projectiles: [rune('multishot')], infusions: [imbue('charm')] }),
+    deep('cricket-brass', 'Cricket Brass', 'forge', 'A fast light beam carries Lightning.', { projectiles: [rune('beam')], infusions: [imbue('lightning')], modifiers: [scale('cooldown', .96)] }),
+    deep('quenched-lug', 'Quenched Lug', 'forge', 'Charge heavy shots with greater knockback.', { projectiles: [rune('charge')], modifiers: [add('damage', .65), scale('knockback', 1.22)] }),
+    deep('bitter-burr', 'Bitter Burr', 'growth', 'Ricochets build stronger Poison.', { projectiles: [rune('bounce')], infusions: [imbue('poison', 2)] }),
+    deep('teasel-collar', 'Teasel Collar', 'growth', 'Gain a Bone Heart and recover half a Mortal Heart after combat.', { hooks: [gain('bone', 2), clear('heal', 1)] }),
+    deep('dogrose-eye', 'Dogrose Eye', 'growth', 'Seeking bolts make foes vulnerable to Charm.', { projectiles: [rune('homing')], infusions: [imbue('charm')], modifiers: [scale('speed', 1.09)] }),
+    deep('bishop-coal', 'Bishop’s Coal', 'boss', 'Charged shots carry stronger Fire.', { projectiles: [rune('charge')], infusions: [imbue('fire', 2)] }),
+    deep('chapel-ash', 'Chapel Ash', 'divine', 'Gain half a Spirit Heart after each combat clear and fire faster.', { hooks: [clear('spirit', 1)], modifiers: [scale('cooldown', .95)] }, 4),
+    deep('boulder-notch', 'Boulder Notch', 'miniboss', 'Heavier shots split on impact with stronger knockback.', { projectiles: [rune('split')], modifiers: [add('damage', .55), scale('knockback', 1.18)] }),
+    deep('cairn-sundial', 'Cairn Sundial', 'gauntlet', 'Slow, powerful Soulbolts pierce.', { projectiles: [rune('pierce')], modifiers: [add('damage', .84), scale('speed', .9)] }),
+    deep('weir-marker', 'Weir Marker', 'covenant', 'Returning Soulbolts deal more damage and apply Spectral.', { projectiles: [rune('return')], infusions: [imbue('spectral')], modifiers: [add('damage', .41)] }),
+    deep('unpaid-copper', 'Unpaid Copper', 'covenant', 'Gain four silver, then one extra on every combat clear.', { hooks: [gain('bonus-silver', 4), clear('bonus-silver', 1)] }),
+    deep('jaw-hinge-pin', 'Jaw Hinge Pin', 'gauntlet', 'A stronger split shot applies Poison.', { projectiles: [rune('split')], infusions: [imbue('poison')], modifiers: [add('damage', .37)] }),
+    deep('serpent-suture', 'Serpent Suture', 'secret', 'Bind a Cursed Heart and shorten the wait between shots.', { hooks: [gain('cursed', 2)], modifiers: [scale('cooldown', .9)] })
+];

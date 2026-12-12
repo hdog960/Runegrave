@@ -118,9 +118,14 @@ export class FirstSoulInventory {
     this.healed+=reward.healed;
     this.silver+=reward.silver;
     if(forms.includes('runic'))health.grantProtection('bone',1);
+    if(forms.includes('gilded'))health.grantProtection('golden',1);
   }
   profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
-  infusions(){return [...this.relics.flatMap(relic=>relic.infusions??[]),...this.synergies().flatMap(pair=>pair.infusions??[])];}
+  infusions(){
+    const elements=[...this.relics.flatMap(relic=>relic.infusions??[]),...this.synergies().flatMap(pair=>pair.infusions??[])];
+    if(this.transformations().includes('frostblood'))elements.push({element:'ice',stacks:1});
+    return elements;
+  }
   projectileRules(){
     const runes=[...this.relics.flatMap(relic=>relic.projectiles??[]),...this.synergies().flatMap(pair=>pair.projectiles??[])];
     if(this.transformations().includes('allseeing'))runes.push({kind:'homing',amount:1});

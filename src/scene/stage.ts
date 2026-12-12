@@ -1084,6 +1084,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     revealedSecrets.clear();roomProps.clear();restoredPropHp.clear();
     hoardUnsealed=false;chamberContacts=0;
     const gainedMortalHeart=health.carryEternalForward();
+    if(inventory.transformations().includes('threadbearer'))health.grantProtection('eternal',1);
     health.heal(2);
     enterFloorRoom(floor.rooms[floor.start]!,'east');
     const landing=combat?.getMovementWorld()??world!;
@@ -1649,7 +1650,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
         if(contact&&(!flying||inSvartalfheim()&&isPress(pad)||inHel()||inAsgard()||inJotunheim())){
           if(inNiflheim()&&!gauntlet){
             if(frost===0)chamberContacts++;
-            frost=FROST_DURATION;
+            frost=FROST_DURATION*(forms.includes('frostblood')?.5:1);
           }else if(forest==='vanaheim'){
             if(rooted===0)chamberContacts++;
             rooted=ROOT_SNARE_SECONDS*(forms.includes('rootkeeper')?.5:1);

@@ -1,3 +1,4 @@
+import { DEEP_REALM_GUARDIANS } from '../dist/js/content/deepRealmBosses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 import { makeChamberWorld, ROOM_GEOMETRY_IDS } from '../dist/js/run/roomGeometry.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 
-test('Niflheim seeds use an independent eight-room roster with two guardians and frost conditions',()=>{
+test('Niflheim seeds use an independent eight-room roster with three guardians and frost conditions',()=>{
   const guardians=new Set(),enemies=new Set(),conditions=new Set();
   for(let i=0;i<550;i++){
     const seed=`frozen-route-${i}`;
@@ -24,7 +25,7 @@ test('Niflheim seeds use an independent eight-room roster with two guardians and
     conditions.add(floor.condition);
     guardians.add(floor.rooms[floor.boss].boss);
   }
-  assert.deepEqual(guardians,new Set(NIFLHEIM_BOSSES));
+  assert.deepEqual(guardians,new Set([...NIFLHEIM_BOSSES,DEEP_REALM_GUARDIANS.niflheim]));
   assert.ok(NIFLHEIM_ENEMY_IDS.every(id=>enemies.has(id)));
   assert.ok(conditions.has('black-ice')&&conditions.has('whiteout'));
   assert.throws(()=>createFloorGraph('frozen-route',2,'niflheim'),/Invalid realm floor/);

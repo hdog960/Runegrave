@@ -1315,6 +1315,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         hoardUnsealed = false;
         chamberContacts = 0;
         const gainedMortalHeart = health.carryEternalForward();
+        if (inventory.transformations().includes('threadbearer'))
+            health.grantProtection('eternal', 1);
         health.heal(2);
         enterFloorRoom(floor.rooms[floor.start], 'east');
         const landing = combat?.getMovementWorld() ?? world;
@@ -2083,7 +2085,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     if (inNiflheim() && !gauntlet) {
                         if (frost === 0)
                             chamberContacts++;
-                        frost = FROST_DURATION;
+                        frost = FROST_DURATION * (forms.includes('frostblood') ? .5 : 1);
                     }
                     else if (forest === 'vanaheim') {
                         if (rooted === 0)

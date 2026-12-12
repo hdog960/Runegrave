@@ -1,3 +1,8 @@
+## v0.59.0 — Standard Roster Checkpoint
+
+- 400 relics, 17 standard heroes, 140 regular enemies, 50 guardians, 11 transformations, 20 challenges, and four major endings.
+- 4,089 sampled playable geometry, wave and strength combinations across the nine realms and the Serpent chapters. Each spawned and cleared in simulation with reachable doors.
+
 ## v0.58.0 — Reality Loom
 
 - The Reality Loom offers three once-per-room transactions. An exclusive reward pool adds eight functional relics, reaching 370.

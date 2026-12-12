@@ -1,3 +1,10 @@
+## v0.59.0 — Standard Roster Checkpoint
+
+- All 537 Node tests passed. The chamber audit spawned and cleared all 4,089 sampled combinations, and the guardian audit exercised attack cycles for all 50 bosses. All 29,780 sampled earlier floor graphs matched v0.58.
+- All 17 heroes cleared the 24-room campaign through normal controls and restored Hel’s Dominion and their own victory after reload. Vargr and Eira began in fresh profiles. Other heroes began with their earned unlocks represented in the test profile. All seven new guardians were defeated in normal play.
+- Chromium and WebKit restored all three new forms in prepared saves and used actual controls to exercise Ice, Golden and Eternal effects. Both passed the full browser audit, including First Soul and all 17 heroes’ health rails at 600 × 320.
+- The waiting worker cached 215 modules before approval. Both engines carried two saves through the approved v0.58 update and continued from Frost Crossing to Helheim offline.
+
 ## v0.58.0 — Reality Loom
 
 - All 535 Node tests passed. Coverage includes the weighted recast, duplicate stat calculation, and floor rewrite validation against the recorded station and reward pool.

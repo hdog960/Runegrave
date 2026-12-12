@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.59.0 — Standard Roster Checkpoint
+
+New descents can meet guardians across the six side realms and the Lintel Wight in Rootvault. The standard roster has 17 heroes. There are 400 relics, 20 challenges, 11 transformations and four story endings. Players can switch to First Soul from Pause.
+
 ## v0.58.0 — Reality Loom
 
 Find a Reality Loom off Rootvault or the Halls of Hel. Spend 7 silver to replace a simple relic, 9 silver to repeat its stat modifiers, or 11 silver to change an unvisited battle and its reward. The new battle replaces the original in the same room. A floor chart and its doors still lead to the same places.

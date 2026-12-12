@@ -70,6 +70,29 @@ const CHECKPOINT_VARIANTS={
   'struck-gallery':{shape:'double',title:'Struck Gallery',weight:4,fixtures:[[.34,.32,49,23],[.57,.68,49,24],[.74,.35,20,31]],sockets:[[.42,.50],[.30,.68]]}
 } as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
 
+const DEEP_REALM_VARIANTS={
+  'flint-hall':{shape:'wide',title:'Flint Hall',weight:4,fixtures:[[.26,.31,31,27],[.66,.57,56,21],[.74,.30,35,18]],sockets:[[.44,.60]]},
+  'riven-mound':{shape:'long',title:'Riven Mound',weight:4,fixtures:[[.32,.40,38,33],[.51,.70,29,27],[.72,.44,33,24]],sockets:[[.47,.33]]},
+  'frost-fen':{shape:'wide',title:'Frost Fen',weight:4,fixtures:[[.28,.44,36,25],[.54,.30,56,19],[.69,.72,28,34]],sockets:[]},
+  'ice-cloister':{shape:'double',title:'Ice Cloister',weight:4,fixtures:[[.30,.33,22,45],[.70,.33,22,45],[.48,.70,49,22]],sockets:[]},
+  'quench-yard':{shape:'standard',title:'Quench Yard',weight:4,fixtures:[[.26,.64,41,22],[.48,.39,34,39],[.73,.56,32,19]],sockets:[]},
+  'rail-lock':{shape:'long',title:'Rail Lock',weight:4,fixtures:[[.34,.31,54,19],[.66,.60,54,19]],sockets:[[.48,.37],[.53,.70]]},
+  'glare-terrace':{shape:'wide',title:'Glare Terrace',weight:4,fixtures:[[.29,.37,51,19],[.47,.64,23,23],[.74,.45,42,32]],sockets:[]},
+  'glass-race':{shape:'long',title:'Glass Race',weight:4,fixtures:[[.31,.29,29,23],[.57,.49,43,17],[.71,.73,29,23]],sockets:[[.38,.66]]},
+  'burr-cut':{shape:'double',title:'Burr Cut',weight:4,fixtures:[[.30,.34,21,36],[.63,.39,49,19],[.53,.69,30,32]],sockets:[]},
+  'dogrose-pool':{shape:'standard',title:'Dogrose Pool',weight:4,fixtures:[[.28,.63,49,19],[.52,.38,39,26],[.74,.67,22,33]],sockets:[[.35,.35]]},
+  'ember-chapel':{shape:'double',title:'Ember Chapel',weight:4,fixtures:[[.37,.34,42,28],[.64,.62,49,23],[.38,.75,27,27]],sockets:[]},
+  'coal-basin':{shape:'wide',title:'Coal Basin',weight:4,fixtures:[[.26,.47,44,20],[.50,.32,40,26],[.71,.61,44,22]],sockets:[]},
+  'loom-terraces':{shape:'long',title:'Loom Terraces',weight:4,fixtures:[[.32,.39,49,26],[.68,.61,57,26]],sockets:[[.60,.33]]},
+  'stone-spindles':{shape:'wide',title:'Stone Spindles',weight:4,fixtures:[[.30,.33,22,48],[.53,.66,20,37],[.74,.40,20,45]],sockets:[]},
+  'toll-weir':{shape:'standard',title:'Toll Weir',weight:4,fixtures:[[.29,.35,30,23],[.53,.55,53,22],[.75,.70,31,25]],sockets:[]},
+  'broken-net':{shape:'long',title:'Broken Net',weight:4,fixtures:[[.28,.58,24,36],[.48,.31,45,20],[.70,.60,43,25]],sockets:[[.48,.72]]},
+  'lamp-porch':{shape:'wide',title:'Lamp Porch',weight:4,fixtures:[[.28,.33,25,39],[.50,.63,18,37],[.72,.34,25,39]],sockets:[]},
+  'golden-nave':{shape:'double',title:'Golden Nave',weight:4,fixtures:[[.32,.38,34,19],[.69,.38,34,19],[.51,.70,60,26]],sockets:[]},
+  'jaw-step':{shape:'standard',title:'Jaw Step',weight:4,fixtures:[[.30,.36,30,19],[.53,.61,29,32],[.72,.46,52,19]],sockets:[]},
+  'suture-walk':{shape:'long',title:'Suture Walk',weight:4,fixtures:[[.27,.41,21,35],[.52,.32,33,19],[.67,.71,48,24]],sockets:[]}
+} as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
+
 const MUSPEL_VARIANTS={
   'ember-cistern':{shape:'wide',title:'Ember Cistern',weight:6,fixtures:[[.31,.38,52,22],[.72,.62,51,25]],sockets:[]},
   'quenchway':{shape:'long',title:'Quenchway',weight:5,fixtures:[[.33,.33,25,38],[.63,.58,34,22],[.44,.75,34,24]],sockets:[]},
@@ -130,7 +153,7 @@ const REALITY_LOOM={
   'reality-loom':{shape:'double',title:'Reality Loom',weight:1,fixtures:[[.27,.28,25,35],[.71,.28,25,35],[.49,.70,34,20]],sockets:[]}
 } as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
 export const ROOM_VARIANTS={...STANDARD_VARIANTS,...SPECIAL_VARIANTS,...ASGARD_VARIANTS,...ASGARD_ARENAS,...NASTROND_VARIANTS,...NASTROND_ARENA,
-  ...RARE_VARIANTS,...CHECKPOINT_VARIANTS,...MUSPEL_VARIANTS,...MUSPEL_ARENA,...JOTUN_VARIANTS,...JOTUN_ARENAS,...HEL_ECHO_VARIANTS,...HEL_HIDDEN_ARENAS,...CELESTIAL_VARIANTS,...CELESTIAL_SHRINES,...SERPENT_VARIANTS,...SERPENT_ARENAS,...REALITY_LOOM};
+  ...RARE_VARIANTS,...CHECKPOINT_VARIANTS,...DEEP_REALM_VARIANTS,...MUSPEL_VARIANTS,...MUSPEL_ARENA,...JOTUN_VARIANTS,...JOTUN_ARENAS,...HEL_ECHO_VARIANTS,...HEL_HIDDEN_ARENAS,...CELESTIAL_VARIANTS,...CELESTIAL_SHRINES,...SERPENT_VARIANTS,...SERPENT_ARENAS,...REALITY_LOOM};
 export type RoomGeometryId=keyof typeof ROOM_VARIANTS;
 export const ROOM_GEOMETRY_IDS=Object.keys(STANDARD_VARIANTS) as (keyof typeof STANDARD_VARIANTS)[];
 export const SERPENT_GEOMETRY_IDS=Object.keys(SERPENT_VARIANTS) as (keyof typeof SERPENT_VARIANTS)[];

@@ -1,10 +1,11 @@
 import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES, type BossId } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import type { RunSnapshot } from './runSnapshot.js';
+import { DEEP_REALM_GENERATION } from './deepRealmChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] as const;
+const FLOOR_GENERATIONS=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20] as const;
 export type FloorGeneration=typeof FLOOR_GENERATIONS[number];
 export const FLOOR_GENERATION=FLOOR_GENERATIONS.at(-1)!;
 export const isFloorGeneration=(value:unknown):value is FloorGeneration=>
@@ -57,7 +58,8 @@ export function drawGuardian(floorSeed:string,stream:string,bosses:readonly Boss
 function rootvaultGuardian(floorSeed:string,generation:FloorGeneration):BossId {
   if(generation>=2){
     const roll=rngStream(floorSeed,'descent:boss-alt').int(12);
-    const alternate=ROOTVAULT_ALTERNATE_BOSSES[roll];
+    const alternate=roll===ROOTVAULT_ALTERNATE_BOSSES.length&&generation>=DEEP_REALM_GENERATION?
+      'lintel-wight':ROOTVAULT_ALTERNATE_BOSSES[roll];
     if(alternate)return alternate;
   }
   return drawGuardian(floorSeed,'descent:boss',ROOTVAULT_BASE_BOSSES);

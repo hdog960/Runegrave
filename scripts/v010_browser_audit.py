@@ -1371,7 +1371,21 @@ def check_imported_route_hints(browser, base):
             page.locator('#import-run-file').set_input_files({
                 'name':'campaign-backup.json','mimeType':'application/json','buffer':json.dumps(backup).encode(),
             })
-            page.wait_for_function("document.querySelector('[data-save-status]').textContent.startsWith('Run imported.')")
+            expected_run=backup['run']
+            assert page.evaluate('''async ([seed,generation,floor,branch])=>{
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{
+                const until=performance.now()+10_000;
+                while(performance.now()<until){
+                  const {run}=await readRun(db,runSlot(seed));
+                  const saved=run?.current;
+                  if(saved?.generation===generation&&saved.floorNumber===floor&&(saved.branch??null)===branch)return true;
+                  await new Promise(resolve=>setTimeout(resolve,50));
+                }
+                return false;
+              }finally{db.close();}
+            }''',[seed,expected_run['generation'],expected_run.get('floorNumber',1),expected_run.get('branch')]), chapter
             assert page.locator('canvas').get_attribute('data-chapter')==chapter
             assert hint.text_content()==expected,(chapter,hint.text_content())
             page.reload()
@@ -2108,7 +2122,7 @@ def check_reweave_preserves_defeat(browser, base, page, switch_with_backup=False
     original_url=page.url
     switch.click()
     page.wait_for_function('''()=>new URL(location.href).searchParams.get('character')==='eira'||
-      document.querySelector('#run-save-panel [data-save-status]').textContent==='Export a backup before leaving this descent.'
+      document.querySelector('#run-save-panel').open&&document.activeElement===document.querySelector('#export-run-btn')
     ''')
     assert page.url==original_url,'Switching characters discarded a result whose save was still blocked.'
     assert page.locator('#export-run-btn').is_visible()

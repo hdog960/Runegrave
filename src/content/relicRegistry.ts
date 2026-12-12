@@ -18,6 +18,7 @@ import { ASGARD_RELICS } from './asgardRelics.js';
 import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
+import { DEEP_REALM_RELICS } from './deepRealmRelics.js';
 import { REALITY_RELICS } from './realityRelics.js';
 import { VALKYRIES_LAST_FEATHER } from './deeperOathRelics.js';
 import { STANDARD_HERO_RELICS } from './standardHeroRelics.js';
@@ -194,6 +195,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...STANDARD_HERO_RELICS,
   VALKYRIES_LAST_FEATHER,
   ...REALITY_RELICS,
+  ...DEEP_REALM_RELICS,
   ...SPECIAL_RELICS,
   ...SAGA_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',

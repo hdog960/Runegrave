@@ -29,6 +29,8 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-deep-forms',action='store_true',help='Exercise three new forms from a prepared campaign checkpoint.')
+arguments.add_argument('--deep-guardian',help='Clear the specified Rootvault or side-realm guardian and save progress.')
 arguments.add_argument('--require-reality',action='store_true',help='Recast, reflect, and rewrite a battle in a real seeded descent.')
 arguments.add_argument('--require-oath-heart',action='store_true',help='Trade for Oath Hearts, set off retaliation, and restore the spent protection.')
 arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwatch','still-winter','last-breath','bell-and-thunder'],help='Earn entry to a character trial and win it with its assigned hero.')
@@ -45,6 +47,8 @@ arguments.add_argument('--require-rare',choices=['wyrd','reversal','crawlspace',
 arguments.add_argument('--require-new-hero',choices=['nott','brokkr','mimir'],help='Earn the hero and prove the starting power or tempering service.')
 arguments.add_argument('--require-runic-form',action='store_true',help='Assemble and reload Brokkr’s Runic Construct after earning his unlock.')
 arguments.add_argument('--require-roster',action='store_true')
+arguments.add_argument('--campaign-hero',choices=['wayfarer','eira','skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta','fen','ivar','dagr','runa','hroth'],
+                       help='Complete a new three-floor campaign with this earned hero in a prepared profile.')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
 if options.challenge and options.realm:
@@ -615,7 +619,109 @@ def earn_hel_ending(page,seed,unlocks):
     print(f'Earned Hel’s Dominion and its {unlocks} unlock in a fresh profile.',flush=True)
 
 
-def clear_unlock_realm(page,seed,realm):
+def verify_campaign_hero(page,base,seed,hero):
+    if hero not in ('wayfarer','eira'):
+        await_profile='''async () => {
+          const {openRunDatabase}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            await new Promise((resolve,reject)=>{
+              const tx=db.transaction('profiles','readwrite');
+              tx.oncomplete=resolve;
+              tx.onabort=()=>reject(tx.error);
+              tx.objectStore('profiles').put({victories:{},ashenClears:{wayfarer:'roster-ashen'},
+                realmVictories:{niflheim:'roster-rime',svartalfheim:'roster-forge',alfheim:'roster-light',
+                  muspelheim:'roster-fire',vanaheim:'roster-growth',jotunheim:'roster-mountain'},
+                challengeVictories:{'ember-watch':'roster-ember','einherjar-gauntlet':'roster-gauntlet','iron-draft':'roster-iron'},
+                endingVictories:{'hels-dominion':'roster-hel','debt-of-gjoll':'roster-gjoll',
+                  'throne-of-asgard':'roster-throne','serpents-coil':'roster-coil'}},'local');
+            });
+          }finally{db.close();}
+        }'''
+        page.evaluate(await_profile)
+        page.goto(f'{base}/?{urlencode({"seed":seed,"character":hero})}')
+        page.wait_for_function("id=>document.querySelector('canvas').dataset.character===id",arg=hero)
+        if page.locator('#guide-start-btn').is_visible():
+            page.locator('#guide-start-btn').click()
+    install_floor_tools(page,seed,None)
+    fresh=state(page)
+    assert fresh['character']==hero and fresh['floorNumber']==1 and fresh['id']=='0,0'
+    assert fresh['inventory']['silver']==0
+    for chapter,realm in (('rootvault','midgard'),('ashen-vault','midgard'),('halls-of-hel','helheim')):
+        guardian=clear_campaign_chapter(page,chapter,realm)
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+        print(f'{hero} completed {chapter}.',flush=True)
+    assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+    wait_for_saved_state(page,f'{hero} campaign completion','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed,hero));
+        return run?.current?.outcome==='complete'&&run.current.character===hero&&run.current.generation===20&&
+          progress.victoryCharacters?.[run.current.attempt]===hero&&
+          progress.codex?.marks?.[hero]?.includes('ending:hels-dominion')&&
+          progress.codex?.history?.[0]?.rooms===24;
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("document.querySelector('#trial-clear-overlay').hidden===false")
+    assert state(page)['character']==hero
+    print(f'{hero} finished all 24 chambers, recorded Hel’s Dominion and restored the victory.',flush=True)
+
+
+def verify_deep_forms(page,base):
+    seed='assembled-deep-forms'
+    page.goto(base+'/__deep_forms_checkpoint')
+    boss=page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const floor=createFloorGraph(seed,2),room=floor.boss;
+      const health=new MortalHearts(5);
+      health.grantProtection('spirit',6);
+      const snapshot={attempt:seed,seed,floorNumber:2,generation:FLOOR_GENERATION,room,boss:floor.rooms[room].boss,
+        outcome:'running',actor:{x:170,y:130},world:{x:420,y:235},health:health.exportSave(),
+        inventory:{silver:0,heartsRestored:0,relics:['herons-pinion','cloister-bead','fen-icicle','millers-ingot','duchess-prism',
+          'glare-ring','selvedge-pin','toll-spindle','knotted-selvedge']},supplies:{keys:0,bombs:0},loadout:{},
+        revealed:[],hoardUnlocked:false,cleared:[[room,[]]],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed),0,snapshot);}
+      finally{db.close();}
+      return room;
+    }''',seed)
+    page.goto(f'{base}/?seed={seed}')
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=boss)
+    install_floor_tools(page,seed,None)
+    assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
+    door(page,page.locator('canvas').get_attribute('data-exit-direction'))
+    floor=state(page)
+    assert floor['chapter']=='halls-of-hel' and floor['protection']['eternal']==1
+    assert not floor['protection'].get('golden')
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',floor)
+    door(page,rooms[floor['id']]['forward'])
+    fight(page)
+    assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
+    assert 'ice' in elemental_seen,elemental_seen
+    chamber=state(page)['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the two new form rewards','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed));
+        return run?.current?.health.protection.golden===1&&run.current.health.protection.eternal===1;
+      }finally{db.close();}
+    }''',seed)
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=chamber)
+    assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
+    assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
+    print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def clear_unlock_realm(page,seed,realm,expected_guardian=None):
     install_floor_tools(page,seed,realm)
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
@@ -626,6 +732,8 @@ def clear_unlock_realm(page,seed,realm):
             loot(page,item)
         door(page,room['forward'])
     guard=graph[state(page)['id']]
+    if expected_guardian:
+        assert guard['boss']==expected_guardian
     fight(page)
     door(page,'south' if 'north' in guard['doors'] else 'north')
     wait_for_saved_state(page,f'the {realm} realm victory','''async ([seed,realm])=>{
@@ -2064,11 +2172,36 @@ try:
         if options.realm:
             route_params['realm']=options.realm
         url=f'{base}/?{urlencode(route_params)}'
+        if options.campaign_hero=='eira':
+            url+= '&character=eira'
         page.goto(url)
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.floorRoom")
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
+        if options.require_deep_forms:
+            verify_deep_forms(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.deep_guardian:
+            if options.realm:
+                clear_unlock_realm(page,SEED,options.realm,options.deep_guardian)
+            else:
+                install_floor_tools(page,SEED,None)
+                guardian=clear_campaign_chapter(page,'rootvault','midgard')
+                assert guardian['boss']==options.deep_guardian
+                door(page,'south' if 'north' in guardian['doors'] else 'north')
+                assert state(page)['chapter']=='ashen-vault'
+            print(f'Defeated {options.deep_guardian} and advanced the saved descent.',flush=True)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.campaign_hero:
+            verify_campaign_hero(page,base,SEED,options.campaign_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.require_reality:
             play_reality_loom(page,SEED)
             assert not errors,errors

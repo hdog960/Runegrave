@@ -1,3 +1,7 @@
+## v0.59.0 — Standard Roster Checkpoint
+
+Take any of 17 earned heroes into the nine-realm descent. The new realm guardians, chamber layouts and relics bring Runegrave to 400 relics, 11 transformations, 20 trials and four story endings. First Soul is available from Pause.
+
 ## v0.49.0 development candidate — Alternate Route Checkpoint
 
 New descents meet 34 more enemies across the campaign and side realms. Seven optional champions and four arena trials add eleven guardians. Bind three matching relics to form the Rootkeeper, Runic Construct, or All-Seeing. The expanded candidate has ten heroes, 304 relics, 100 regular enemies, 35 bosses, eight transformations, 15 challenges, and three story endings.

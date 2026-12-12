@@ -14,7 +14,13 @@ export const TRANSFORMATIONS={
   runic:{name:'Runic Construct',short:'RUNIC FORM',required:3,
     description:'Gain half a Bone Heart after each combat clear.'},
   allseeing:{name:'All-Seeing',short:'ALL-SEEING FORM',required:3,
-    description:'See the floor’s connected chambers ahead. Soulbolts seek nearby enemies.'}
+    description:'See the floor’s connected chambers ahead. Soulbolts seek nearby enemies.'},
+  frostblood:{name:'Frost-Blooded',short:'FROST-BLOODED FORM',required:3,
+    description:'Ice traps slow you for half as long. Soulbolts carry Ice.'},
+  gilded:{name:'Gilded Carapace',short:'GILDED FORM',required:3,
+    description:'Gain half a Golden Heart after each combat clear.'},
+  threadbearer:{name:'Threadbearer',short:'THREADBEARER FORM',required:3,
+    description:'Receive half an Eternal Heart on entering the next campaign floor.'}
 } as const;
 export type TransformationId=keyof typeof TRANSFORMATIONS;
 export const TRANSFORMATION_IDS=Object.keys(TRANSFORMATIONS) as TransformationId[];

@@ -25,6 +25,8 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION, type ArtifactStep } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes, type RareRoomId } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { DEEP_REALM_GUARDIANS } from '../content/deepRealmBosses.js';
+import { DEEP_REALM_CHAMBERS, DEEP_REALM_GENERATION, DEEP_REALM_GEOMETRY } from './deepRealmChambers.js';
 import { REALITY_GENERATION } from './realityLoom.js';
 import { DEEPER_OATHS_GENERATION, LAST_FEATHER } from './deeperOaths.js';
 import { SERPENT_GULLET_CHAMBERS, SERPENT_HEART_CHAMBERS } from './serpentChambers.js';
@@ -191,6 +193,10 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     encounters.push(...checkpointChambers(biome,chapter));
     geometries.push(...checkpointGeometry(biome));
   }
+  if(generation>=DEEP_REALM_GENERATION){
+    encounters.push(...DEEP_REALM_CHAMBERS[biome]);
+    geometries.push(...DEEP_REALM_GEOMETRY[biome]);
+  }
   if(expandedHel){encounters.push(...HEL_ECHO_CHAMBERS);geometries.push(...HEL_ECHO_GEOMETRY_IDS);}
   if(celestial){
     encounters.push(...(celestial==='meridian-sanctuary'?CELESTIAL_CAUSEWAY:CELESTIAL_THRONE));
@@ -234,8 +240,10 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   }
   const boss = previous;
   if(generation>=ARTIFACT_GENERATION&&chapter==='halls-of-hel')addRoom(boss,'east','artifact-archive',boss.depth);
+  const sideBosses=realmFloor?.bosses;
   const bossId=chapter?campaignGuardian(chapter,floorSeed,generation):
-    realmFloor?.bosses?drawGuardian(floorSeed,`${biome}:boss`,realmFloor.bosses):undefined;
+    realm&&sideBosses?drawGuardian(floorSeed,`${biome}:boss`,generation>=DEEP_REALM_GENERATION?
+      [...sideBosses,DEEP_REALM_GUARDIANS[realm]]:sideBosses):undefined;
   if(!bossId)throw new RangeError('Floor has no guardian');
 
   // At least the topmost or bottommost combat room has a free outer edge.

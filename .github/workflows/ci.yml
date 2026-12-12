@@ -69,6 +69,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-hel-surety silver-surety
       - run: python scripts/play_seeded_floor.py --require-advanced-health
       - run: python scripts/play_seeded_floor.py --require-reality
+      - run: python scripts/play_seeded_floor.py --require-deep-forms
       - uses: actions/upload-artifact@v4
         if: always()
         with:

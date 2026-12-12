@@ -1,3 +1,4 @@
+import { DEEP_REALM_GUARDIANS } from '../dist/js/content/deepRealmBosses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,7 +30,7 @@ test('each Svartalfheim floor has one forge, eight encounters, and a reachable m
     for(const chamber of chambers)for(const enemy of chamber.encounter.waves.flat())enemies.add(enemy);
     bosses.add(floor.rooms[floor.boss].boss);
   }
-  assert.deepEqual(bosses,new Set(SVARTALFHEIM_BOSSES));
+  assert.deepEqual(bosses,new Set([...SVARTALFHEIM_BOSSES,DEEP_REALM_GUARDIANS.svartalfheim]));
   assert.ok(SVARTALFHEIM_ENEMY_IDS.every(id=>enemies.has(id)));
 });
 
@@ -53,8 +54,9 @@ test('molten vents and overhead presses warn, follow real geometry, and deal dis
 
 test('the forge converts silver to functional weapon upgrades from its own source',()=>{
   const inventory=new FirstSoulInventory(),health=new MortalHearts();
-  const [edge,rivet]=RELIC_REGISTRY.forPool('forge');
-  assert.deepEqual([edge.id,rivet.id],['dwarf-forged-edge','quenched-rivet']);
+  const offers=RELIC_REGISTRY.forPool('forge');
+  const [edge,rivet]=['dwarf-forged-edge','quenched-rivet'].map(id=>offers.find(item=>item.id===id));
+  assert.ok(edge&&rivet);
   const cost=relicOfferPrice('forge',edge)+relicOfferPrice('forge',rivet);
   assert.equal(inventory.spendSilver(cost),false);
   inventory.awardSilver(cost);
