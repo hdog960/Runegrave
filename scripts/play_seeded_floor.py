@@ -28,7 +28,7 @@ arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-surety'],help='Earn a Helheim revival pact and exercise it through lethal combat.')
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
-arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-reality',action='store_true',help='Recast, reflect, and rewrite a battle in a real seeded descent.')
 arguments.add_argument('--require-oath-heart',action='store_true',help='Trade for Oath Hearts, set off retaliation, and restore the spent protection.')
 arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwatch','still-winter','last-breath','bell-and-thunder'],help='Earn entry to a character trial and win it with its assigned hero.')
 arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','ivar','dagr','runa','hroth'],help='Earn a newly added standard hero and exercise the starting ability.')
@@ -56,6 +56,8 @@ if options.require_jotun_gate and options.realm!='jotunheim':
     arguments.error('--require-jotun-gate needs --realm jotunheim.')
 if options.require_muspel_heat and options.realm!='muspelheim':
     arguments.error('--require-muspel-heat needs --realm muspelheim.')
+if options.require_reality and (options.realm or options.challenge):
+    arguments.error('--require-reality needs a seeded campaign.')
 if options.require_oath_heart and (options.realm or options.challenge):
     arguments.error('--require-oath-heart needs a seeded campaign.')
 if options.require_hero_trial and (options.realm or options.challenge):
@@ -961,100 +963,97 @@ def play_patron(page,seed,patron):
     raise AssertionError((patron,progress.text_content()))
 
 
-def play_advanced_health(page,base):
-    def open_checkpoint(kind):
-        seed=f'advanced-{kind}'
-        page.goto(base+'/__advanced_health_checkpoint')
-        room=page.evaluate('''async ([seed,kind])=>{
-          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
-          const {MortalHearts}=await import('./js/health/mortalHearts.js');
-          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
-          const number=kind==='eternal'?2:1;
-          const floor=createFloorGraph(seed,number);
-          const health=new MortalHearts(kind==='feather'?1:3);
-          if(kind==='feather'){
-            health.hurt(1,'feather-fixture');
-            for(let index=0;index<120;index++)health.step(1/120);
-          }else if(kind==='eternal'){
-            health.grantProtection('eternal',2);
-          }else{
-            health.grantProtection('golden',2);
-            health.grantProtection('rot',2);
-          }
-          const room=kind==='eternal'?floor.boss:floor.start;
-          const snapshot={attempt:seed,seed,floorNumber:number,generation:FLOOR_GENERATION,
-            room,boss:floor.rooms[room].boss,outcome:'running',actor:{x:165,y:130},world:{x:420,y:235},
-            health:health.exportSave(),inventory:{silver:0,heartsRestored:0,relics:kind==='feather'?['valkyries-last-feather']:[]},
-            supplies:{keys:0,bombs:6},loadout:{},revealed:[],hoardUnlocked:false,cleared:kind==='eternal'?[[room,[]]]:[],
-            currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
-          const db=await openRunDatabase();
-          try{await writeRun(db,runSlot(seed),0,snapshot);}
-          finally{db.close();}
-          return room;
-        }''',[seed,kind])
-        page.goto(base+'/?seed='+seed)
-        page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=room)
-        if page.locator('#guide-start-btn').is_visible():
-            page.locator('#guide-start-btn').click()
-        install_floor_tools(page,seed,None)
-        return seed
-    def damage_self(until):
-        for _ in range(7):
-            if until():
-                return
-            if state(page)['phase']=='gate':
-                graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
-                door(page,graph[state(page)['id']]['forward'])
-            for _ in range(18):
-                if until() or state(page)['health']['grace']<.12:
-                    break
-                step(page,ms=75)
-            if until():
-                return
-            page.keyboard.press('b')
-            for _ in range(22):
-                if until():
-                    return
-                step(page,ms=65)
-        assert until(),state(page)
-
-    open_checkpoint('eternal')
-    ground=state(page)
-    assert ground['protection']['eternal']==2
-    exit=page.locator('canvas').get_attribute('data-exit-direction')
-    door(page,exit)
-    after=state(page)
-    assert after['chapter']=='halls-of-hel'
-    assert after['health']['containers']==ground['health']['containers']+1 and not after['protection'].get('eternal')
-    assert 'ETERNAL HEART' in page.locator('[data-pickup-info]').inner_text()
-
-    open_checkpoint('gold-rot')
+def play_reality_loom(page,seed):
+    install_floor_tools(page,seed,None)
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    loom=next(room for room in graph.values() if room['kind']=='reality-loom')
+    host=next(iter(loom['doors'].values()))
     door(page,graph[state(page)['id']]['forward'])
-    damage_self(lambda:state(page)['inventory']['silver']==4 and not state(page)['protection'].get('rot'))
-    assert state(page)['health']['units']>0
-    print('An Eternal Heart became Mortal capacity, Golden paid four silver, and Rot protection broke under damage.',flush=True)
-
-    seed=open_checkpoint('feather')
-    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
-    door(page,graph[state(page)['id']]['forward'])
-    damage_self(lambda:state(page)['spectralSeconds']>0)
-    assert state(page)['health']['units']==2
-    assert 'LAST FEATHER SPENT' in page.locator('[data-pickup-info]').inner_text()
-    wait_for_saved_state(page,'the spent Last Feather','''async seed=>{
+    for _ in range(loom['depth']):
+        room=graph[state(page)['id']]
+        fight(page)
+        for kind in ('relic','silver','heart','key','bomb','spirit','bone','cursed'):
+            loot(page,kind)
+        if room['id']==host:
+            break
+        door(page,room['forward'])
+    into=next(direction for direction,target in graph[host]['doors'].items() if target==loom['id'])
+    door(page,into)
+    assert state(page)['id']==loom['id']
+    before,after=use_station(page,'recast-relic')
+    offered=set(before['inventory']['relics'])
+    accepted=set(after['inventory']['relics'])
+    assert len(offered-accepted)==len(accepted-offered)==1
+    assert before['inventory']['silver']-after['inventory']['silver']==7
+    before,after=use_station(page,'reflect-relic')
+    reflection=after['inventory']['reflection']
+    assert reflection in after['inventory']['relics']
+    assert after['inventory']['relics']==before['inventory']['relics']
+    assert before['inventory']['silver']-after['inventory']['silver']==9
+    before,after=use_station(page,'rewrite-chamber')
+    if before['inventory']['silver']<11:
+        assert before['inventory']==after['inventory']
+        assert page.locator('[data-pickup-info]').inner_text()=='BRING 11 SILVER'
+        door(page,next(iter(loom['doors'])))
+        visited_path=[host]
+        while state(page)['inventory']['silver']<11:
+            room=graph[state(page)['id']]
+            next_room=graph[room['doors'][room['forward']]]
+            assert next_room['depth']<8,'Keep a future combat chamber for the rewrite'
+            door(page,room['forward'])
+            fight(page)
+            loot(page,'silver')
+            loot(page,'heart')
+            visited_path.append(next_room['id'])
+        for target in reversed(visited_path[:-1]):
+            room=graph[state(page)['id']]
+            door(page,next(direction for direction,neighbor in room['doors'].items() if neighbor==target))
+        door(page,into)
+        before,after=use_station(page,'rewrite-chamber')
+    assert before['inventory']['silver']-after['inventory']['silver']==11, (
+        before['inventory']['silver'],after['inventory']['silver'],page.locator('[data-pickup-info]').inner_text())
+    predicate='''async seed=>{
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
-      try{return (await readRun(db,runSlot(seed))).run?.current?.featherSpent===true;}
-      finally{db.close();}
-    }''',seed)
-    room=state(page)['id']
-    page.reload()
-    page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=room)
-    install_floor_tools(page,seed,None)
-    assert state(page)['spectralSeconds']>0
-    damage_self(lambda:state(page)['health']['dead'])
-    assert page.locator('#death-overlay').is_visible()
-    print('The Last Feather restored one heart, survived reload as spent, and allowed the next defeat.',flush=True)
+      try{
+        const snapshot=(await readRun(db,runSlot(seed))).run?.current;
+        if(!snapshot?.realityRewrite)return null;
+        return {rewrite:snapshot.realityRewrite,inventory:snapshot.inventory,
+          stations:snapshot.currentDrops.filter(drop=>drop.station).map(drop=>drop.station)};
+      }finally{db.close();}
+    }'''
+    wait_for_saved_state(page,'the changed chamber',predicate,seed)
+    saved=page.evaluate(predicate,seed)
+    rewrite=saved['rewrite']
+    assert saved['inventory']==after['inventory']
+    assert {station['action'] for station in saved['stations'] if station['uses']==1}=={
+        'recast-relic','reflect-relic','rewrite-chamber'}
+    for _ in range(2):
+        page.reload()
+        page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=loom['id'])
+        install_floor_tools(page,seed,None)
+        assert page.evaluate(predicate,seed)==saved
+        assert state(page)['inventory']['reflection']==reflection
+        assert all(drop['collected'] for drop in state(page)['drops'] if drop.get('station'))
+    back=next(iter(loom['doors']))
+    door(page,back)
+    while state(page)['id']!=rewrite['room']:
+        room=graph[state(page)['id']]
+        if state(page)['phase']!='gate':
+            fight(page)
+        door(page,room['forward'])
+    expected=page.evaluate('''async ([seed,rewrite])=>{
+      const {createFloorGraph}=await import('./js/run/floorGraph.js');
+      const {applyRealityRewrite}=await import('./js/run/realityLoom.js');
+      const {RELIC_REGISTRY}=await import('./js/content/relicRegistry.js');
+      return applyRealityRewrite(createFloorGraph(seed),rewrite,RELIC_REGISTRY.require(rewrite.reward)).rooms[rewrite.room].encounter.id;
+    }''',[seed,rewrite])
+    assert expected!=graph[rewrite['room']]['encounter']['id']
+    assert all(enemy['id'].startswith(expected+'-') for enemy in state(page)['encounter']['enemies'])
+    fight(page)
+    loot(page,'relic')
+    assert rewrite['reward'] in state(page)['inventory']['relics']
+    print('Recast one relic, restored a reflected build, and cleared the rewritten battle for its recorded reward.',flush=True)
 
 
 def play_oath_heart(page,seed):
@@ -1973,8 +1972,8 @@ try:
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
-        if options.require_advanced_health:
-            play_advanced_health(page,base)
+        if options.require_reality:
+            play_reality_loom(page,SEED)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

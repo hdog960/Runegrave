@@ -25,7 +25,7 @@ import { CHARACTER_CATALOG, grantCharacterProtection, type CharacterId } from '.
 import { paintBrynja } from './brynjaArt.js';
 import { paintCharacter } from './characterArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS, type BossDefinition } from '../content/bossCatalog.js';
-import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { RELIC_REGISTRY, type RelicDefinition } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory, type FirstRoom } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop, type RelicOffer, type RoomDrop } from '../run/lootArt.js';
 import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
@@ -34,8 +34,11 @@ import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, q
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep, type ArtifactStep } from '../run/artifactQuest.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+import { isSimpleRelic } from '../run/relicEffects.js';
+import { applyRealityRewrite, isRealityAction, recastRelic, REALITY_STATIONS, rewriteableRooms, type RealityAction, type RealityRewrite } from '../run/realityLoom.js';
 import { deeperHeart, DEEPER_OATHS_GENERATION, FEATHER_SECONDS, LAST_FEATHER, OATH_GIFT, OATH_PRICE } from '../run/deeperOaths.js';
 import { CELESTIAL_SOURCES, CELESTIAL_STATIONS, isCelestialOffering, type CelestialOffering } from '../run/celestialSanctuary.js';
+import { paintRealityLoom } from './realityArt.js';
 import { paintSerpent, paintSerpentCurrent, paintSerpentPools } from './serpentArt.js';
 import { serpentFlow, placeSerpentPools, serpentPoolFlags } from '../run/serpentFlow.js';
 import { HEL_REVIVAL_TERMS, HEL_SURETY_STATIONS, isHelSurety, type HelSurety, type RevivalPact } from '../run/helSurety.js';
@@ -157,6 +160,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let artifactProgress:ArtifactStep|undefined;
   let revivalPact:RevivalPact|undefined;
   let featherSpent=false;
+  let realityRewrite:RealityRewrite|undefined;
   let spectralSeconds=0;
   let frost=0;
   let rooted=0;
@@ -381,7 +385,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const cairn=floorRoom?.kind==='cairn-gate'?cairnHint():undefined;
     const surety=floorRoom?.kind==='surety-crypt'?(revivalPact?'PACT CHOSEN · RETURN':'CHOOSE SILVER OR A MORTAL CONTAINER · USE'):undefined;
     const celestial=floorRoom?.kind==='celestial-sanctuary'?floorRoom.celestial:undefined;
+    const loom=floorRoom?.kind==='reality-loom';
     const th=rare?{label:RARE_ROOMS[rare].name.toUpperCase(),detail:reversal??(missingRelic?'CLAIM · RETURN':offerAvailable?'APPROACH THE OFFERING · USE':'GO TO THE DOOR'),tone:'calm',fraction:0}
+      :loom?{label:'REALITY LOOM',detail:offerAvailable?'CHOOSE A STATION · USE':'RETURN TO THE DESCENT',tone:'calm',fraction:0}
       :celestial?{label:celestial==='meridian-sanctuary'?'MERIDIAN SANCTUARY':'VAULT SANCTUARY',
         detail:inventory.state.relics.includes(CELESTIAL_SOURCES[celestial].key)?'LENS ALIGNED · ENTER THE GUARDIAN’S HALL':
           CELESTIAL_STATIONS[celestial].hint,tone:'calm',fraction:0}
@@ -559,6 +565,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     const nearbyOffer=closestDrop(40,drop=>Boolean(drop.offer||drop.station));
     const stationAction=nearbyOffer?.station?.action;
+    const realityTarget=stationAction==='recast-relic'||stationAction==='reflect-relic'?nextRealityRelic():undefined;
+    const realityHint=isRealityAction(stationAction)&&stationAction!=='rewrite-chamber'?
+      realityTarget?`${REALITY_STATIONS[stationAction].price} SILVER · ${realityTarget.name}`:'NO SIMPLE RELIC TO OFFER':undefined;
     const last=ids.at(-1);
     const displayRelic=nearbyOffer?.relic??(last?RELIC_REGISTRY.get(last):undefined);
     const station=nearbyOffer?.station?STATION_TERMS[nearbyOffer.station.action]:undefined;
@@ -569,7 +578,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const description=concealedRelic?'REVEALED WHEN BOUND':displayRelic?.description||'GOLD PICKUP = NEW POWER';
       const patronHint=stationAction&&isPatronAction(stationAction)?patronCost(stationAction,donated,patronOath):undefined;
       const sacrificeHint=stationAction==='sacrifice'?altarCost(nearbyOffer!.station!.uses,oathDebt):undefined;
-      updateText(relicEffect,patronHint??sacrificeHint??(character==='hrafn'&&stationAction==='restock'?'FREE · REPLACE CURRENT STOCK':station?.hint??(price?`${price} SILVER · ${description}`:description)));
+      updateText(relicEffect,realityHint??patronHint??sacrificeHint??(character==='hrafn'&&stationAction==='restock'?'FREE · REPLACE CURRENT STOCK':station?.hint??(price?`${price} SILVER · ${description}`:description)));
     }
     updateText(relicLine,`${relicCount} RELICS`);
     if(patronReadout){
@@ -743,6 +752,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(forms.includes('muspel'))paintEmberWake(g!,wake);
     const source=floorRoom?.relicSource;
     if(floorRoom?.rare)paintRareChamber(g!,world,floorRoom.rare);
+    if(floorRoom?.kind==='reality-loom')paintRealityLoom(g!,world,Boolean(realityRewrite),time,reduced.matches);
     if(floorRoom?.kind==='celestial-sanctuary'&&floorRoom.celestial){
       const {key}=CELESTIAL_SOURCES[floorRoom.celestial];
       paintCelestialSanctuary(g!,world,inventory.state.relics.includes(key),floorRoom.celestial==='vault-sanctuary',time,reduced.matches);
@@ -825,6 +835,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(destination.kind==='gauntlet')return 'GAUNTLET';
     if(destination.kind==='altar')return 'ALTAR';
     if(destination.kind==='oath-arena')return 'OATH PORTAL';
+    if(destination.kind==='reality-loom')return 'REALITY LOOM';
     if(destination.kind==='celestial-sanctuary')return destination.celestial==='meridian-sanctuary'?'MERIDIAN SANCTUARY':'VAULT SANCTUARY';
     if(destination.kind==='celestial-guardian')return destination.celestial==='meridian-sanctuary'?'GLASS MERIDIAN':'ADVOCATE’S COURT';
     if(destination.kind==='surety-crypt')return 'SURETY CRYPT';
@@ -1066,6 +1077,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!floor||!door)return;
     if(!door.edge){finishTrial();return;}
     branch=door.edge.branch??branch;
+    realityRewrite=undefined;
     floor=createFloorGraph(floor.seed,floor.number+1,undefined,generation,branch);
     visited.clear();
     clearedRooms=new Map();
@@ -1191,6 +1203,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(isJotunLever(station.action))return useCairnLever(drop,station.action);
     if(isHelSurety(station.action))return useHelSurety(drop,station.action);
     if(isCelestialOffering(station.action))return useCelestialOffering(drop,station.action);
+    if(isRealityAction(station.action))return useRealityLoom(drop,station.action);
     if(isPatronAction(station.action))return usePatron(drop,station.action);
     if(station.action==='sacrifice')return useSacrifice(drop,station.uses);
     if(station.action==='oath-heart')return buyOathHeart(drop,station.uses);
@@ -1229,6 +1242,46 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(station.action==='temper')bindRelic({...drop,kind:'relic',relic:RELIC_REGISTRY.require('brokkr-temper'),station:undefined});
     else updateText(pickupInfo,quote.message);
     emitState();checkpoint();
+    return true;
+  }
+  function nextRealityRelic():RelicDefinition|undefined {
+    return [...inventory.state.relics].reverse().filter(id=>id!==inventory.state.reflection)
+      .map(id=>RELIC_REGISTRY.require(id)).find(isSimpleRelic);
+  }
+  function useRealityLoom(drop:RoomDrop,action:RealityAction):boolean {
+    const {price}=REALITY_STATIONS[action];
+    if(inventory.state.silver<price){updateText(pickupInfo,`BRING ${price} SILVER`);return false;}
+    const fail=(message:string)=>{updateText(pickupInfo,message);return false;};
+    const roll=rngStream(floor!.seed,`reality:${floor!.number}:${floorRoom!.id}:${action}`);
+    let message:string;
+    if(action==='rewrite-chamber'){
+      if(realityRewrite)return fail('THIS FLOOR ALREADY CHANGED');
+      const [room]=rewriteableRooms(floor!,floorRoom!,visited);
+      if(!room)return fail('NO UNVISITED BATTLE REMAINS');
+      const reward=drawRelicFromPool('reality-reward',relicEligibility(),roll);
+      if(!reward)return fail('NO UNBOUND REALITY RELIC REMAINS');
+      const rewrite={room:room.id,reward:reward.id};
+      const next=applyRealityRewrite(floor!,rewrite,reward);
+      if(!next)return fail('THIS CHAMBER CANNOT BE REWRITTEN');
+      realityRewrite=rewrite;
+      floor=next;
+      message=`CHAMBER ${room.depth} REWRITTEN · ${reward.name}`;
+    }else{
+      const previous=nextRealityRelic();
+      if(!previous)return fail('NO SIMPLE RELIC TO OFFER');
+      if(action==='reflect-relic'){
+        if(!inventory.reflect(previous.id))return fail('A REFLECTION IS ALREADY BOUND');
+        message=`REFLECTED · ${previous.name}`;
+      }else{
+        const next=recastRelic(previous,relicEligibility(),roll);
+        if(!next||!inventory.recast(previous.id,next.id))return fail('NO SUITABLE REPLACEMENT REMAINS');
+        message=`RECAST ${previous.name} · BOUND ${next.name}`;
+      }
+      combat?.setProfile(inventory.profile());
+    }
+    inventory.spendSilver(price);
+    drop.station={action,uses:1};drop.collected=true;
+    updateText(pickupInfo,message);emitState();checkpoint();
     return true;
   }
   function buyOathHeart(drop:RoomDrop,uses:number):boolean {
@@ -1785,7 +1838,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
       einherjarTicks:einherjar?einherjarTicks:undefined,
-      revivalPact,featherSpent:featherSpent||undefined,spectralSeconds:spectralSeconds||undefined,
+      revivalPact,realityRewrite,featherSpent:featherSpent||undefined,spectralSeconds:spectralSeconds||undefined,
       heat:inMuspelheim()?heat:undefined,
       challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,branch,frost,rooted,knownBrews:[...knownBrews],discoveries:discoveries.state(),familiars:squad.save()});
   }
@@ -1795,9 +1848,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     artifactProgress=snapshot.artifactProgress;
     revivalPact=snapshot.revivalPact;
     featherSpent=snapshot.featherSpent??false;
+    realityRewrite=snapshot.realityRewrite;
     spectralSeconds=snapshot.spectralSeconds??0;
     einherjarTicks=snapshot.einherjarTicks??0;
     floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1,scenario,generation,branch);
+    if(realityRewrite)floor=applyRealityRewrite(floor,realityRewrite,RELIC_REGISTRY.require(realityRewrite.reward))!;
     const room=floor.rooms[snapshot.room]!;
     attempt=snapshot.attempt;
     dead=false;complete=false;
@@ -1935,7 +1990,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       patronOath=undefined;
       oathDebt=false;
       artifactProgress=undefined;
-      revivalPact=undefined;featherSpent=false;spectralSeconds=0;
+      revivalPact=undefined;featherSpent=false;realityRewrite=undefined;spectralSeconds=0;
       einherjarTicks=0;
       frost=0;
       rooted=0;

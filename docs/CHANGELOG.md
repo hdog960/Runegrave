@@ -1,3 +1,9 @@
+## v0.58.0 — Reality Loom
+
+- Recast a simple relic into a seeded, rarity-weighted offering from the same material source.
+- Reflect a simple relic once per descent. Its modifiers apply a second time and its inventory entry keeps its original identity.
+- Rewrite one future, unvisited battle and its reward. The rewritten room retains its layout and door links. The campaign saves ownership, payment, reflection, and rewrite together.
+
 ## v0.57.0 — Advanced Hearts and Last Feather
 
 - Trade a Mortal Heart for Oath protection at sacrifice altars. When the Oath breaks, it strikes nearby enemies. Golden Hearts pay silver and Rot Hearts release Poison.

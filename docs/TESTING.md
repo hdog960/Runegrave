@@ -1,3 +1,9 @@
+## v0.58.0 — Reality Loom
+
+- All 535 Node tests passed. Coverage includes the weighted recast, duplicate stat calculation, and floor rewrite validation against the recorded station and reward pool.
+- Through normal play, Chromium and WebKit paid for a recast and reflection. Both verified that a rewrite with insufficient silver changed nothing, revisited the Loom after earning silver, and saved the paid rewrite. Repeated reloads preserved the three spent stations, balance, relics, and exact rewrite. Both browsers won the rewritten battle and earned its promised reward.
+- Both engines passed the full browser audit and carried two saves through an approved v0.57 update into offline Frost Crossing play. All 27,860 sampled earlier floor graphs matched v0.57.
+
 ## v0.57.0 — Advanced Hearts and Last Feather
 
 - All 532 Node tests passed. They include protection order, loss effects, Eternal conversion, and save validation for the Last Feather.

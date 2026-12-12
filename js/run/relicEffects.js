@@ -41,3 +41,9 @@ export function applyRelicRewards(hooks, health) {
     }
     return { healed, silver };
 }
+export const materialPools = ['shop', 'hoard', 'deep-hoard', 'rootvault', 'deep-rootvault'];
+export function isSimpleRelic(relic) {
+    return relic.modifiers.length > 0 && !relic.hooks.length && !relic.forms?.length && !relic.familiar &&
+        !relic.infusions?.length && !relic.projectiles?.length && !relic.eligibility?.exclusiveGroup &&
+        relic.pools.some(pool => materialPools.includes(pool));
+}

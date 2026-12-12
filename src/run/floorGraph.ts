@@ -25,6 +25,7 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION, type ArtifactStep } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes, type RareRoomId } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { REALITY_GENERATION } from './realityLoom.js';
 import { DEEPER_OATHS_GENERATION, LAST_FEATHER } from './deeperOaths.js';
 import { SERPENT_GULLET_CHAMBERS, SERPENT_HEART_CHAMBERS } from './serpentChambers.js';
 import { CELESTIAL_GENERATION, CELESTIAL_SOURCES, type CelestialOffering } from './celestialSanctuary.js';
@@ -91,7 +92,7 @@ export type FloorRoom = Readonly<{
   id: string;
   x: number;
   y: number;
-  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet' | 'altar' | 'oath-arena' | 'artifact-archive' | 'rare' | 'cairn-gate' | 'surety-crypt' | 'celestial-sanctuary' | 'celestial-guardian';
+  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet' | 'altar' | 'oath-arena' | 'artifact-archive' | 'rare' | 'cairn-gate' | 'surety-crypt' | 'celestial-sanctuary' | 'celestial-guardian' | 'reality-loom';
   depth: number;
   forward?: ExitDirection;
   doors: Readonly<DoorLinks>;
@@ -331,13 +332,22 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
       addRoom(host.room,host.direction,'rare',host.room.depth).rare=rare;
     }
   }
+  if(generation>=REALITY_GENERATION&&(chapter==='rootvault'||chapter==='halls-of-hel')){
+    const choices=serviceBranches().filter(host=>host.room.depth<6);
+    const fallback=EXIT_DIRECTIONS.filter(direction=>available(start,direction)).map(direction=>({room:start,direction}));
+    const hosts=choices.length?choices:fallback;
+    if(hosts.length){
+      const host=hosts[rngStream(floorSeed,'reality:loom-location').int(hosts.length)]!;
+      addRoom(host.room,host.direction,'reality-loom',host.room.depth);
+    }
+  }
   const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
   const rooms: Record<string, FloorRoom> = {};
   const rankOrder:readonly EnemyRank[]=rngStream(floorSeed,'descent:enemy-ranks').int(2)===0?
     ['ironclad','quickened']:['quickened','ironclad'];
   const venue={treasure:'treasure',boss:'boss',secret:'secret',shop:'shop',
     shrine:realmFloor?.shrine??(entryRewards?'divine':'covenant'),forge:'forge',miniboss:'miniboss',gauntlet:'gauntlet',
-    altar:undefined,'oath-arena':'miniboss','artifact-archive':undefined,rare:undefined,'cairn-gate':undefined,'surety-crypt':undefined,'celestial-sanctuary':undefined,'celestial-guardian':undefined} as const;
+    altar:undefined,'oath-arena':'miniboss','artifact-archive':undefined,rare:undefined,'cairn-gate':undefined,'surety-crypt':undefined,'celestial-sanctuary':undefined,'celestial-guardian':undefined,'reality-loom':undefined} as const;
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
     let encounter: FirstRoom | undefined;
@@ -347,6 +357,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     if(room===boss)geometry=realmFloor?.arena;
     if(room.kind==='cairn-gate')geometry='cairn-gate';
     if(room.kind==='surety-crypt')geometry='surety-crypt';
+    if(room.kind==='reality-loom')geometry='reality-loom';
     const celestialOffering=room.kind==='celestial-sanctuary'||room.kind==='celestial-guardian'?celestial:undefined;
     const celestialSource=celestialOffering?CELESTIAL_SOURCES[celestialOffering]:undefined;
     if(celestialSource)geometry=room.kind==='celestial-sanctuary'?celestialSource.sanctuary:celestialSource.arena;

@@ -26,6 +26,7 @@ import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './
 import { isPatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep } from './artifactQuest.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
+import { applyRealityRewrite, REALITY_GENERATION } from './realityLoom.js';
 import { DEEPER_OATHS_GENERATION, FEATHER_SECONDS, LAST_FEATHER } from './deeperOaths.js';
 import { CELESTIAL_SOURCES } from './celestialSanctuary.js';
 import { HEL_EXPANSION_GENERATION, isHelSurety, MAX_SPECTRAL_SECONDS } from './helSurety.js';
@@ -225,7 +226,20 @@ export function parseRunSnapshot(value) {
         if (artifactProgress !== undefined && (generation < ARTIFACT_GENERATION || value.realm || value.challenge || !isArtifactStep(artifactProgress) ||
             !campaignPath(generation, value.branch).slice(0, floorNumber).some(step => step.chapter === ARTIFACT_CHAPTERS[artifactProgress])))
             return;
-        const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch);
+        const baseFloor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch);
+        let floor = baseFloor;
+        const rewrite = value.realityRewrite;
+        if (rewrite !== undefined) {
+            if (generation < REALITY_GENERATION || !record(rewrite) || typeof rewrite.room !== 'string' || typeof rewrite.reward !== 'string')
+                return;
+            const reward = RELIC_REGISTRY.get(rewrite.reward);
+            if (!reward || !reward.pools.includes('reality-reward'))
+                return;
+            const rewritten = applyRealityRewrite(baseFloor, { room: rewrite.room, reward: reward.id }, reward);
+            if (!rewritten)
+                return;
+            floor = rewritten;
+        }
         if (value.frost !== undefined && !finite(value.frost, 0, floor.biome === 'niflheim' ? FROST_DURATION : 0))
             return;
         if (value.rooted !== undefined && !finite(value.rooted, 0, floor.biome === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))
@@ -258,6 +272,8 @@ export function parseRunSnapshot(value) {
             return;
         const inventory = new FirstSoulInventory();
         inventory.restore(value.inventory);
+        if (inventory.state.reflection !== undefined && generation < REALITY_GENERATION)
+            return;
         if (value.featherSpent !== undefined && (value.featherSpent !== true || generation < DEEPER_OATHS_GENERATION ||
             !inventory.state.relics.includes(LAST_FEATHER)))
             return;
@@ -307,6 +323,13 @@ export function parseRunSnapshot(value) {
         const currentDrops = parseDrops(value.currentDrops, room, value.character, generation);
         if (!currentDrops)
             return;
+        const loom = Object.values(floor.rooms).find(area => area.kind === 'reality-loom');
+        if (loom) {
+            const records = room.id === loom.id ? currentDrops : cleared.find(([id]) => id === loom.id)?.[1] ?? [];
+            const rewritten = records.some(drop => drop.collected && drop.station?.action === 'rewrite-chamber');
+            if (rewritten !== (rewrite !== undefined))
+                return;
+        }
         const sanctuary = Object.values(floor.rooms).find(area => area.kind === 'celestial-sanctuary');
         if (sanctuary?.celestial) {
             const source = CELESTIAL_SOURCES[sanctuary.celestial];

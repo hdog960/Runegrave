@@ -7,7 +7,7 @@ import type { EnemyKind, EncounterPlan } from '../enemies/encounters.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
 import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
-import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
+import { isSimpleRelic, applyRelicRewards, relicCombatProfile } from './relicEffects.js';
 import { compileProjectileRules } from '../combat/projectileRules.js';
 import { activeTransformations } from './transformations.js';
 import { activeRelicSynergies } from './relicSynergies.js';
@@ -56,16 +56,34 @@ export function encounterPlan(room:FirstRoom,rank?:EnemyRank):EncounterPlan {
 
 export type { RelicDefinition, RelicId } from '../content/relicRegistry.js';
 export const FIRST_SOUL_RELICS=RELIC_REGISTRY.forPool('first-soul');
-export type RuneResource=Readonly<{silver:number;heartsRestored:number;relics:readonly RelicId[]}>;
+export type RuneResource=Readonly<{silver:number;heartsRestored:number;relics:readonly RelicId[];reflection?:RelicId}>;
 export class FirstSoulInventory {
   private readonly owned=new Set<RelicId>();
   private silver=0;
+  private reflection:RelicId|undefined;
   private healed=0;
   constructor(private readonly registry:RelicRegistry=RELIC_REGISTRY,private readonly baseProfile?:CombatProfile){}
 
-  get state():RuneResource{return {silver:this.silver,heartsRestored:this.healed,relics:[...this.owned]};}
+  get state():RuneResource{return {silver:this.silver,heartsRestored:this.healed,relics:[...this.owned],...(this.reflection?{reflection:this.reflection}:{})};}
   has(id:RelicId){return this.owned.has(id);}
-  private get relics(){return [...this.owned].map(id=>this.registry.require(id));}
+  private get relics(){
+    const items=[...this.owned].map(id=>this.registry.require(id));
+    if(this.reflection)items.push(this.registry.require(this.reflection));
+    return items;
+  }
+  recast(from:RelicId,to:RelicId):boolean {
+    if(from===this.reflection||!this.has(from)||this.has(to)||
+      !isSimpleRelic(this.registry.require(from))||!isSimpleRelic(this.registry.require(to)))return false;
+    const items=[...this.owned].map(id=>id===from?to:id);
+    this.owned.clear();
+    for(const id of items)this.owned.add(id);
+    return true;
+  }
+  reflect(id:RelicId):boolean {
+    if(this.reflection||!this.has(id)||!isSimpleRelic(this.registry.require(id)))return false;
+    this.reflection=id;
+    return true;
+  }
   acquire(id:RelicId,health:MortalHearts):boolean{
     const item=this.registry.require(id);
     if(this.owned.has(id))return false;
@@ -111,13 +129,14 @@ export class FirstSoulInventory {
   synergies(){return activeRelicSynergies(this.owned);}
   transformations(){return activeTransformations(this.relics);}
   familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}
-  restore({silver,heartsRestored,relics}:RuneResource):void {
+  restore({silver,heartsRestored,relics,reflection}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||
       !Array.isArray(relics)||relics.length>this.registry.items.length||new Set(relics).size!==relics.length||
-      relics.some(id=>!this.registry.get(id)))throw new RangeError('Invalid saved inventory');
+      relics.some(id=>!this.registry.get(id))||reflection!==undefined&&(!relics.includes(reflection)||
+        !isSimpleRelic(this.registry.require(reflection))))throw new RangeError('Invalid saved inventory');
     this.owned.clear();
     for(const id of relics)this.owned.add(id);
-    this.silver=silver;this.healed=heartsRestored;
+    this.silver=silver;this.healed=heartsRestored;this.reflection=reflection;
   }
-  reset():void{this.owned.clear();this.silver=0;this.healed=0;}
+  reset():void{this.owned.clear();this.silver=0;this.healed=0;this.reflection=undefined;}
 }

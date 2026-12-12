@@ -2,10 +2,10 @@ import { floorCondition } from '../run/floorConditions.js';
 import { requiresReveal } from '../run/floorGraph.js';
 import { RARE_ROOMS } from '../run/rareRooms.js';
 const GLYPH = {
-    start: 'ᛟ', combat: '·', boss: 'ᛏ', shop: 'ᚠ', shrine: 'ᛉ', secret: 'ᚱ', treasure: 'ᛞ', forge: 'ᚲ', miniboss: 'ᚦ', gauntlet: 'ᚾ', altar: 'ᚺ', 'oath-arena': 'ᛇ', 'artifact-archive': 'ᛗ', rare: 'ᛈ', 'cairn-gate': 'ᛏ', 'surety-crypt': 'ᚠ', 'celestial-sanctuary': 'ᛊ', 'celestial-guardian': 'ᛏ'
+    start: 'ᛟ', combat: '·', boss: 'ᛏ', shop: 'ᚠ', shrine: 'ᛉ', secret: 'ᚱ', treasure: 'ᛞ', forge: 'ᚲ', miniboss: 'ᚦ', gauntlet: 'ᚾ', altar: 'ᚺ', 'oath-arena': 'ᛇ', 'artifact-archive': 'ᛗ', rare: 'ᛈ', 'cairn-gate': 'ᛏ', 'surety-crypt': 'ᚠ', 'celestial-sanctuary': 'ᛊ', 'celestial-guardian': 'ᛏ', 'reality-loom': 'ᛈ'
 };
 const LABEL = {
-    start: 'Landing', combat: 'Combat', boss: 'Guardian', shop: 'Shop', shrine: 'Shrine', secret: 'Cache', treasure: 'Hoard', forge: 'Forge', miniboss: 'Miniboss', gauntlet: 'Gauntlet', altar: 'Sacrifice Altar', 'oath-arena': 'Oath Portal', 'artifact-archive': 'Gjöll Archive', rare: 'Rare chamber', 'cairn-gate': 'Cairn Gate', 'surety-crypt': 'Surety Crypt', 'celestial-sanctuary': 'Celestial Sanctuary', 'celestial-guardian': 'Celestial Guardian'
+    start: 'Landing', combat: 'Combat', boss: 'Guardian', shop: 'Shop', shrine: 'Shrine', secret: 'Cache', treasure: 'Hoard', forge: 'Forge', miniboss: 'Miniboss', gauntlet: 'Gauntlet', altar: 'Sacrifice Altar', 'oath-arena': 'Oath Portal', 'artifact-archive': 'Gjöll Archive', rare: 'Rare chamber', 'cairn-gate': 'Cairn Gate', 'surety-crypt': 'Surety Crypt', 'celestial-sanctuary': 'Celestial Sanctuary', 'celestial-guardian': 'Celestial Guardian', 'reality-loom': 'Reality Loom'
 };
 export function floorChartNodes(floor, current, visited, revealed, foresight = false, archiveOpen = false) {
     const here = floor.rooms[current];

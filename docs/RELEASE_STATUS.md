@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.58.0 — Reality Loom
+
+Find a Reality Loom off Rootvault or the Halls of Hel. Spend 7 silver to replace a simple relic, 9 silver to repeat its stat modifiers, or 11 silver to change an unvisited battle and its reward. The new battle replaces the original in the same room. A floor chart and its doors still lead to the same places.
+
 ## v0.57.0 — Advanced Hearts and Last Feather
 
 Altars can trade Mortal health for an Oath Heart that damages nearby foes when it breaks. Golden pays silver and Rot poisons. Bring Eternal protection into the next floor to convert it. Look for the Last Feather in a hidden chamber in Valaskjálf. It grants one revival and temporary Spectral bolts.

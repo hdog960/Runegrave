@@ -3,7 +3,7 @@
  */
 import { rngStream } from '../core/rng.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
-import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
+import { isSimpleRelic, applyRelicRewards, relicCombatProfile } from './relicEffects.js';
 import { compileProjectileRules } from '../combat/projectileRules.js';
 import { activeTransformations } from './transformations.js';
 import { activeRelicSynergies } from './relicSynergies.js';
@@ -52,14 +52,36 @@ export class FirstSoulInventory {
     baseProfile;
     owned = new Set();
     silver = 0;
+    reflection;
     healed = 0;
     constructor(registry = RELIC_REGISTRY, baseProfile) {
         this.registry = registry;
         this.baseProfile = baseProfile;
     }
-    get state() { return { silver: this.silver, heartsRestored: this.healed, relics: [...this.owned] }; }
+    get state() { return { silver: this.silver, heartsRestored: this.healed, relics: [...this.owned], ...(this.reflection ? { reflection: this.reflection } : {}) }; }
     has(id) { return this.owned.has(id); }
-    get relics() { return [...this.owned].map(id => this.registry.require(id)); }
+    get relics() {
+        const items = [...this.owned].map(id => this.registry.require(id));
+        if (this.reflection)
+            items.push(this.registry.require(this.reflection));
+        return items;
+    }
+    recast(from, to) {
+        if (from === this.reflection || !this.has(from) || this.has(to) ||
+            !isSimpleRelic(this.registry.require(from)) || !isSimpleRelic(this.registry.require(to)))
+            return false;
+        const items = [...this.owned].map(id => id === from ? to : id);
+        this.owned.clear();
+        for (const id of items)
+            this.owned.add(id);
+        return true;
+    }
+    reflect(id) {
+        if (this.reflection || !this.has(id) || !isSimpleRelic(this.registry.require(id)))
+            return false;
+        this.reflection = id;
+        return true;
+    }
     acquire(id, health) {
         const item = this.registry.require(id);
         if (this.owned.has(id))
@@ -113,16 +135,18 @@ export class FirstSoulInventory {
     synergies() { return activeRelicSynergies(this.owned); }
     transformations() { return activeTransformations(this.relics); }
     familiars() { return this.relics.flatMap(relic => relic.familiar ? [relic.familiar] : []); }
-    restore({ silver, heartsRestored, relics }) {
+    restore({ silver, heartsRestored, relics, reflection }) {
         if (!Number.isSafeInteger(silver) || silver < 0 || !Number.isSafeInteger(heartsRestored) || heartsRestored < 0 ||
             !Array.isArray(relics) || relics.length > this.registry.items.length || new Set(relics).size !== relics.length ||
-            relics.some(id => !this.registry.get(id)))
+            relics.some(id => !this.registry.get(id)) || reflection !== undefined && (!relics.includes(reflection) ||
+            !isSimpleRelic(this.registry.require(reflection))))
             throw new RangeError('Invalid saved inventory');
         this.owned.clear();
         for (const id of relics)
             this.owned.add(id);
         this.silver = silver;
         this.healed = heartsRestored;
+        this.reflection = reflection;
     }
-    reset() { this.owned.clear(); this.silver = 0; this.healed = 0; }
+    reset() { this.owned.clear(); this.silver = 0; this.healed = 0; this.reflection = undefined; }
 }

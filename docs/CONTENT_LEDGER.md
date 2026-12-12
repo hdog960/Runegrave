@@ -1,3 +1,7 @@
+## v0.58.0 — Reality Loom
+
+- The Reality Loom offers three once-per-room transactions. An exclusive reward pool adds eight functional relics, reaching 370.
+
 ## v0.57.0 — Advanced Hearts and Last Feather
 
 - Adds four advanced protection types and the Last Feather, for 362 relics. The roster remains at 17 and the challenge count remains at 20.
