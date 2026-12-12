@@ -1,3 +1,8 @@
+## v0.74.0 — Local Co-op Foundations
+
+- Local Co-op opens from Pause. On a desktop browser, one keyboard player and one standard gamepad player can choose four starting heroes for a shared Rootvault descent.
+- Each player has their own Hearts and relics. Combat pays into a shared silver purse. Living players gather at the gate between rooms, and the Warden scales to the party.
+
 ## v0.73.0 — Fractured Hroth and the Complete Roster
 
 - Fractured Hroth aims a giant hammer with Use. The swing holds its direction through a short windup. The outer edge hits harder and applies Lightning. Ranged Soulbolts remain available.

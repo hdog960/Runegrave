@@ -20,6 +20,8 @@ export type EncounterRoom='crypt'|'warden';
 export type EncounterPlan=Readonly<{id:string;waves:readonly (readonly (Exclude<EnemyKind,'warden'>|DepthEnemyId)[])[];strength:number;rank?:EnemyRank}>;
 export type RoomPhase='locked'|'gate'|'finished';
 export type Enemy={id:string;kind:EnemyKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;flash:number;cooldown:number;windup:number;state:'idle'|'warning'|'charge'|'hidden'|'recover';dx:number;dy:number;time:number;phase:number;attackCount:number;stride?:number;stepping?:boolean;bossId?:BossId;bossCast?:BossAttack;bossBurst?:boolean;variant?:DepthEnemyId;variantUses?:number;rank?:EnemyRank;elements?:ElementalState};
+export type EncounterTarget=Readonly<{point:Vec2;health:MortalHearts;velocity?:Vec2;
+  defend?:(source:Vec2,soulshotDamage?:number)=>boolean}>;
 export type HostileBolt={id:number;x:number;y:number;dx:number;dy:number;speed:number;radius:number;damage:number;life:number};
 export type LightningTrace={from:Vec2;to:Vec2;remaining:number};
 export type EncounterSnapshot={room:EncounterRoom;phase:RoomPhase;wave:number;kills:number;bossDefeated:boolean;bossPhase:number;bossId?:BossId;enemies:readonly Enemy[];projectiles:readonly HostileBolt[];shots:number};
@@ -453,7 +455,8 @@ export class HostileEncounter {
     }
   }
   /** Simulate one fixed tick. Damage is never applied in telegraph state. */
-  step(dt:number,hero:Vec2,health:MortalHearts,defend?:(source:Vec2,soulshotDamage?:number)=>boolean):void {
+  step(dt:number,hero:Vec2,health:MortalHearts,defend?:(source:Vec2,soulshotDamage?:number)=>boolean,
+    allies:readonly EncounterTarget[]=[]):void {
     if(!Number.isFinite(dt)||dt<=0||dt>DT_LIMIT)throw new RangeError('Hostile simulation requires bounded fixed steps');
     for(let i=this.lightning.length-1;i>=0;i--){
       const trace=this.lightning[i]!;
@@ -463,6 +466,11 @@ export class HostileEncounter {
     if(health.state.dead||this.state!=='locked')return;
     const velocity=this.previousHero?{x:(hero.x-this.previousHero.x)/dt,y:(hero.y-this.previousHero.y)/dt}:{x:0,y:0};
     this.previousHero={...hero};
+    const leader={point:hero,health,velocity,defend};
+    const party:readonly EncounterTarget[]=[leader,...allies];
+    const living=()=>party.filter(player=>!player.health.state.dead);
+    const nearest=(point:Vec2,players:readonly EncounterTarget[])=>players.reduce((best,player)=>
+      !best||MAG(point,player.point)<MAG(point,best.point)?player:best,undefined as EncounterTarget|undefined);
     for(const enemy of this.enemies){
       if(enemy.alive||enemy.variantUses||!enemy.variant||DEPTH_ENEMIES[enemy.variant].action!=='split')continue;
       enemy.variantUses=1;
@@ -486,8 +494,12 @@ export class HostileEncounter {
         if(e.elements.reactionCooldown===0&&Object.keys(e.elements.effects).length===0)e.elements=undefined;
       }
       e.stepping=false;e.time+=dt;e.flash=Math.max(0,e.flash-dt);e.cooldown=Math.max(0,e.cooldown-dt);
+      const target=allies.length?nearest(e,living()):leader;
+      if(!target)return;
+      const {point:hero}=target;
+      const targetVelocity=target.velocity??{x:0,y:0};
       const distance=MAG(e,hero),toward=this.aim(e,hero);
-      if(e.variant)this.stepDepthEnemy(e,hero,toward,velocity,dt);
+      if(e.variant)this.stepDepthEnemy(e,hero,toward,targetVelocity,dt);
       else if(e.kind==='draugr'){
         this.chase(e,hero,ENEMY_SPEED.draugr,dt);
       }else if(e.kind==='wisp'){
@@ -516,14 +528,15 @@ export class HostileEncounter {
           e.x=p.x;e.y=p.y;e.state='recover';e.windup=.32;
         }}else if(e.state==='recover'){e.windup-=dt;if(e.windup<=0){e.state='idle';e.cooldown=2.1;}}
       }else if(e.kind==='warden'&&this.boss){
-        this.stepBoss(e,hero,velocity,dt);
+        this.stepBoss(e,hero,targetVelocity,dt);
       }
-      if(e.state!=='hidden'&&MAG(e,hero)<e.radius+HERO_RADIUS-2){
+      const contact=allies.length?nearest(e,living()):leader;
+      if(e.state!=='hidden'&&contact&&MAG(e,contact.point)<e.radius+HERO_RADIUS-2){
         const definition:DepthEnemy|undefined=e.variant?DEPTH_ENEMIES[e.variant]:undefined;
-        const hit=defend?.(e)?health.guard():health.hurt(e.kind==='warden'?2:definition?.contactDamage??1,`enemy:${e.variant??e.kind}`);
+        const hit=contact.defend?.(e)?contact.health.guard():contact.health.hurt(e.kind==='warden'?2:definition?.contactDamage??1,`enemy:${e.variant??e.kind}`);
         if((hit==='hurt'||hit==='dead')&&definition?.action==='drain')e.hp=Math.min(e.maxHp,e.hp+(definition.healing??2));
       }
-      if(health.state.dead)return;
+      if(!allies.length&&health.state.dead)return;
     }
     // Sweep each hostile projectile in small slices to prevent tunneling or hidden hits.
     for(let i=this.projectiles.length-1;i>=0;i--){
@@ -533,16 +546,17 @@ export class HostileEncounter {
         const next={x:b.x+b.dx*travel/steps,y:b.y+b.dy*travel/steps};
         if(!isPositionFree(this.world,next,b.radius)){exhausted=true;break;}
         b.x=next.x;b.y=next.y;
-        if(MAG(b,hero)<=b.radius+HERO_RADIUS-1){
+        const hit=allies.length?nearest(b,living()):leader;
+        if(hit&&MAG(b,hit.point)<=b.radius+HERO_RADIUS-1){
           const source={x:b.x-b.dx*6,y:b.y-b.dy*6};
-          if(defend?.(source,b.damage))health.guard();
-          else health.hurt(b.damage,`soulshot:${this.room}`);
+          if(hit.defend?.(source,b.damage))hit.health.guard();
+          else hit.health.hurt(b.damage,`soulshot:${this.room}`);
           exhausted=true;break;
         }
       }
       if(exhausted)this.projectiles.splice(i,1);
     }
-    if(health.state.dead)return;
+    if(!allies.length?health.state.dead:!living().length)return;
     if(this.room==='crypt'&&this.enemies.every(e=>!e.alive)){
       if(this.wave<(this.plan?.waves.length||2)){this.projectiles.length=0;this.spawnWave(this.wave+1);}else{this.state='gate';this.projectiles.length=0;}
     }

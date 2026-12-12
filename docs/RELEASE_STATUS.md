@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.74.0 — Local Co-op Foundations
+
+Local Co-op supports a keyboard and one standard gamepad in a desktop browser. The two players share a chamber, keep separate gear and health, and spend shared silver. The next milestone is four-seat local co-op. Physical gamepads, installed mobile and owner visual reviews are open.
+
 ## v0.73.0 — Fractured Hroth and the Complete Roster
 
 Fractured Hroth can wind up a heavy directional swing while keeping ordinary Soulbolts. This completes the 34-hero roster. The next local milestone is the first co-op build. Owner device and visual reviews are open.

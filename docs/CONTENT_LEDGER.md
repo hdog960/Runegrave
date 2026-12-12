@@ -1,3 +1,7 @@
+## v0.74.0 — Local Co-op Foundations
+
+- A separate four-chamber co-op Rootvault course supports two seats and four selectable standard kits. It uses existing encounter and item catalogs.
+
 ## v0.73.0 — Fractured Hroth and the Complete Roster
 
 - The 34-hero roster includes 17 standard heroes and all 17 Fractured counterparts. Hroth’s Hammer Pin raises the relic count to 507.

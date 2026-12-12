@@ -577,7 +577,7 @@ export class HostileEncounter {
         }
     }
     /** Simulate one fixed tick. Damage is never applied in telegraph state. */
-    step(dt, hero, health, defend) {
+    step(dt, hero, health, defend, allies = []) {
         if (!Number.isFinite(dt) || dt <= 0 || dt > DT_LIMIT)
             throw new RangeError('Hostile simulation requires bounded fixed steps');
         for (let i = this.lightning.length - 1; i >= 0; i--) {
@@ -590,6 +590,10 @@ export class HostileEncounter {
             return;
         const velocity = this.previousHero ? { x: (hero.x - this.previousHero.x) / dt, y: (hero.y - this.previousHero.y) / dt } : { x: 0, y: 0 };
         this.previousHero = { ...hero };
+        const leader = { point: hero, health, velocity, defend };
+        const party = [leader, ...allies];
+        const living = () => party.filter(player => !player.health.state.dead);
+        const nearest = (point, players) => players.reduce((best, player) => !best || MAG(point, player.point) < MAG(point, best.point) ? player : best, undefined);
         for (const enemy of this.enemies) {
             if (enemy.alive || enemy.variantUses || !enemy.variant || DEPTH_ENEMIES[enemy.variant].action !== 'split')
                 continue;
@@ -624,9 +628,14 @@ export class HostileEncounter {
             e.time += dt;
             e.flash = Math.max(0, e.flash - dt);
             e.cooldown = Math.max(0, e.cooldown - dt);
+            const target = allies.length ? nearest(e, living()) : leader;
+            if (!target)
+                return;
+            const { point: hero } = target;
+            const targetVelocity = target.velocity ?? { x: 0, y: 0 };
             const distance = MAG(e, hero), toward = this.aim(e, hero);
             if (e.variant)
-                this.stepDepthEnemy(e, hero, toward, velocity, dt);
+                this.stepDepthEnemy(e, hero, toward, targetVelocity, dt);
             else if (e.kind === 'draugr') {
                 this.chase(e, hero, ENEMY_SPEED.draugr, dt);
             }
@@ -745,15 +754,16 @@ export class HostileEncounter {
                 }
             }
             else if (e.kind === 'warden' && this.boss) {
-                this.stepBoss(e, hero, velocity, dt);
+                this.stepBoss(e, hero, targetVelocity, dt);
             }
-            if (e.state !== 'hidden' && MAG(e, hero) < e.radius + HERO_RADIUS - 2) {
+            const contact = allies.length ? nearest(e, living()) : leader;
+            if (e.state !== 'hidden' && contact && MAG(e, contact.point) < e.radius + HERO_RADIUS - 2) {
                 const definition = e.variant ? DEPTH_ENEMIES[e.variant] : undefined;
-                const hit = defend?.(e) ? health.guard() : health.hurt(e.kind === 'warden' ? 2 : definition?.contactDamage ?? 1, `enemy:${e.variant ?? e.kind}`);
+                const hit = contact.defend?.(e) ? contact.health.guard() : contact.health.hurt(e.kind === 'warden' ? 2 : definition?.contactDamage ?? 1, `enemy:${e.variant ?? e.kind}`);
                 if ((hit === 'hurt' || hit === 'dead') && definition?.action === 'drain')
                     e.hp = Math.min(e.maxHp, e.hp + (definition.healing ?? 2));
             }
-            if (health.state.dead)
+            if (!allies.length && health.state.dead)
                 return;
         }
         // Sweep each hostile projectile in small slices to prevent tunneling or hidden hits.
@@ -770,12 +780,13 @@ export class HostileEncounter {
                 }
                 b.x = next.x;
                 b.y = next.y;
-                if (MAG(b, hero) <= b.radius + HERO_RADIUS - 1) {
+                const hit = allies.length ? nearest(b, living()) : leader;
+                if (hit && MAG(b, hit.point) <= b.radius + HERO_RADIUS - 1) {
                     const source = { x: b.x - b.dx * 6, y: b.y - b.dy * 6 };
-                    if (defend?.(source, b.damage))
-                        health.guard();
+                    if (hit.defend?.(source, b.damage))
+                        hit.health.guard();
                     else
-                        health.hurt(b.damage, `soulshot:${this.room}`);
+                        hit.health.hurt(b.damage, `soulshot:${this.room}`);
                     exhausted = true;
                     break;
                 }
@@ -783,7 +794,7 @@ export class HostileEncounter {
             if (exhausted)
                 this.projectiles.splice(i, 1);
         }
-        if (health.state.dead)
+        if (!allies.length ? health.state.dead : !living().length)
             return;
         if (this.room === 'crypt' && this.enemies.every(e => !e.alive)) {
             if (this.wave < (this.plan?.waves.length || 2)) {

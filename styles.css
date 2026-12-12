@@ -354,3 +354,30 @@ html[data-high-contrast-hud] .rune-key,html[data-high-contrast-hud] .pause-key{
 }
 html[data-high-contrast-hud] .rune-key small{color:inherit}
 html[data-high-contrast-hud] .rune-key:disabled{opacity:1;border-style:dashed;color:#b6c9ce}
+
+html[data-local-coop] :is(.handheld,.rotate-message,.size-warning){display:none}
+.coop-shell{width:min(1060px,100%);height:100dvh;margin:auto;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;background:#0b1517}
+.coop-shell[hidden],.coop-shell [hidden]{display:none}
+.coop-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #756244;padding:3px 0 7px}
+.coop-header h1{margin:0;font:700 clamp(19px,3vw,29px) Georgia,serif;color:#f1d497}
+.coop-header a{color:#c8e2d8;text-underline-offset:4px;font-size:.88rem}
+.coop-header .pwa-update{position:static;transform:none}
+.coop-lobby{align-self:center;justify-self:center;width:min(640px,100%);padding:clamp(12px,3vw,30px);border:1px solid #796547;background:linear-gradient(145deg,#1d302f,#101b1e);box-shadow:0 10px 36px #0006}
+.coop-lobby p{margin:0 0 16px}
+.coop-seat-options,.coop-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.coop-seat-options label{display:grid;gap:6px;font-weight:700}
+.coop-seat-options small,.coop-footer small{font-size:.72rem;color:#bac7bd;font-weight:400}
+.coop-lobby select,.coop-shell button{font:inherit;color:#f7e8c3;background:#233837;border:1px solid #a98a55;border-radius:4px;padding:6px 10px}
+.coop-shell button:disabled{opacity:.54}
+.coop-lobby [data-coop-join]{min-height:1.3em;margin:12px 0}
+.coop-game{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:7px}
+.coop-players [data-coop-player]{min-width:0;min-height:30px;display:flex;align-items:center;gap:8px;padding:5px 8px;border-inline-start:3px solid #f1cb82;background:#172728;font-size:.85rem}
+.coop-players [data-coop-player]:nth-child(2){border-color:#b8dcd0}
+.coop-players [data-down="true"]{opacity:.64}
+.coop-players span{white-space:nowrap}
+.coop-players small{color:#c7d0bf;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#coop-canvas{width:100%;height:100%;min-height:0;display:block;background:#070e10;outline:none}
+.coop-footer{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:10px;padding-top:4px;border-top:1px solid #756244;font-size:.84rem}
+.coop-footer div{display:grid;gap:3px}
+.coop-footer div:first-child{color:#d9c99f;white-space:nowrap}
+@media(max-height:400px){.coop-shell{gap:5px}.coop-footer{gap:6px}.coop-lobby p{margin-bottom:8px}}

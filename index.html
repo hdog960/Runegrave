@@ -117,6 +117,7 @@
             <a data-realm-link="muspelheim" class="character-link" hidden>Descend into Muspelheim</a>
             <a data-hoard-trials class="character-link" hidden>Enter Hoard Trials</a>
             <a data-forsaken-hoard class="character-link" hidden>Enter the Forsaken Hoard</a>
+            <a data-local-coop-entry class="character-link" hidden>Local Co-op</a>
             <a data-realm-link="jotunheim" class="character-link" hidden>Climb into Jötunheim</a>
             <details id="character-choices" class="run-ledger" hidden><summary>CHOOSE A CHARACTER</summary><div class="ledger-contents">
               <a data-choose-character="wayfarer" class="character-link" href="./">VARGR · STRONGER SHOTS WHILE MOVING</a>
@@ -269,6 +270,36 @@
       <div class="grip-foot"><button id="pause-btn" class="pause-key" type="button" aria-pressed="false" aria-label="Pause or resume input training">ᛏ PAUSE</button><small data-door-hint aria-live="polite">→ EAST DOOR</small></div>
     </aside>
   </main>
+  <template id="local-coop-template">
+  <main id="local-coop" class="coop-shell">
+    <header class="coop-header">
+      <h1>Local Co-op</h1>
+      <a data-coop-return href="./">Return to campaign</a>
+    </header>
+    <form class="coop-lobby">
+      <p>Two players share one Rootvault descent on a desktop browser.</p>
+      <div class="coop-seat-options">
+        <label>Player 1 · Keyboard<select data-coop-hero></select><small>WASD move · IJKL fire · E use</small></label>
+        <label>Player 2 · Gamepad<select data-coop-hero></select><small>Left stick move · Right stick fire · Bottom button use</small></label>
+      </div>
+      <p data-coop-join role="status"></p>
+      <button data-coop-start type="submit" disabled>Begin descent</button>
+    </form>
+    <section class="coop-game" aria-label="Local co-op descent" hidden>
+      <div class="coop-players">
+        <div data-coop-player><strong></strong><span data-coop-health></span><small data-coop-inventory></small></div>
+        <div data-coop-player><strong></strong><span data-coop-health></span><small data-coop-inventory></small></div>
+      </div>
+      <canvas id="coop-canvas" tabindex="-1" aria-label="Shared Rootvault combat arena"></canvas>
+      <footer class="coop-footer">
+        <div><strong data-coop-chapter></strong><span data-coop-silver></span></div>
+        <div><strong data-coop-status role="status"></strong><small data-coop-help></small></div>
+        <button data-coop-pause type="button">Pause</button>
+        <button data-coop-again type="button" hidden>New descent</button>
+      </footer>
+    </section>
+  </main>
+  </template>
   <div class="size-warning" role="status">This landscape display is too small for safe two-thumb combat. Use a larger landscape viewport.</div>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import { installSagaCodex } from './platform/sagaCodex.js';
 import { APP_VERSION } from './core/version.js';
+import { mountLocalCoop } from './scene/localCoopStage.js';
 import { mountStage } from './scene/stage.js';
 import { TwinStickControls } from './input/twinStick.js';
 import { installStandardGamepad } from './input/standardGamepad.js';
@@ -17,6 +18,7 @@ import { isPlayableRealm, PLANNED_REALMS, PLAYABLE_SIDE_REALMS } from './content
 
 const parameters=new URLSearchParams(window.location.search);
 const firstSoul=parameters.get('mode')==='first-soul';
+const localCoop=parameters.get('mode')==='local-coop';
 const chosenChallenge=parameters.get('challenge');
 const challengeId=!firstSoul&&isChallenge(chosenChallenge)?chosenChallenge:undefined;
 const challenge=challengeId?challengeDefinition(challengeId):undefined;
@@ -25,7 +27,7 @@ const realmId=!firstSoul&&!challengeId&&isPlayableRealm(chosenRealm)?chosenRealm
 const realm=realmId?PLAYABLE_SIDE_REALMS[realmId]:undefined;
 const explicitSeed=challenge?.seed??readFloorSeed(parameters);
 const sideRun=Boolean(challengeId||realmId);
-const returnSeed=firstSoul||sideRun?readFloorSeed(parameters,'return-seed'):explicitSeed;
+const returnSeed=firstSoul||sideRun||localCoop?readFloorSeed(parameters,'return-seed'):explicitSeed;
 const originHero=parameters.get('return-character');
 const selected=parameters.get('character');
 const requested=challenge?.hero??(isCharacter(selected)?selected:'wayfarer');
@@ -228,6 +230,13 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       preserveRun(modeLink);
     }
     document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>preserveRun(option));
+    const coopEntry=document.querySelector<HTMLAnchorElement>('[data-local-coop-entry]');
+    if(coopEntry){
+      const params=new URLSearchParams({mode:'local-coop'});
+      retainCampaignOrigin(params);
+      coopEntry.href=`?${params}`;coopEntry.hidden=false;
+      preserveRun(coopEntry,true);
+    }
     const hoardEntry=document.querySelector<HTMLAnchorElement>('[data-hoard-trials]');
     if(hoardEntry&&challengeId!==HOARD_TRIAL){
       const params=new URLSearchParams({challenge:HOARD_TRIAL});
@@ -311,7 +320,15 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   }});
   void preparePwa(session?.beforeUpdate);
 }
-if(firstSoul)begin();
+if(localCoop){
+  controls.destroy();
+  document.documentElement.dataset.localCoop='true';
+  const template=document.querySelector<HTMLTemplateElement>('#local-coop-template')!;
+  const root=template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+  document.body.append(root);
+  mountLocalCoop(root,campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer'));
+  void preparePwa();
+}else if(firstSoul)begin();
 else void startRunSaves(explicitSeed,requested,challengeId,realmId).then(begin);
 document.querySelector<HTMLButtonElement>('#active-relic-btn')?.addEventListener('click',()=>stage?.activateRelic());
 document.querySelector<HTMLButtonElement>('#consume-item-btn')?.addEventListener('click',()=>stage?.consumeHeld());

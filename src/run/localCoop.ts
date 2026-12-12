@@ -1,0 +1,137 @@
+import { SoulboltCombat } from '../combat/soulbolts.js';
+import { RELIC_REGISTRY } from '../content/relicRegistry.js';
+import { HostileEncounter, type EncounterTarget } from '../enemies/encounters.js';
+import type { InputSnapshot } from '../input/twinStick.js';
+import { HERO_RADIUS, moveCircle, safeSpawn, type Vec2 } from '../physics/world.js';
+import { createFirstSoulRoute } from './firstSoul.js';
+import { createHeroSystems } from './heroSystems.js';
+import { makeChamberWorld } from './roomGeometry.js';
+
+export const COOP_HEROES=['wayfarer','eira','skadi','brynja'] as const;
+export type CoopHero=typeof COOP_HEROES[number];
+export const COOP_LIMIT=2;
+export const COOP_HEALING_PRICE=5;
+const COOP_ARENAS=['twin-plinths','split-vault','great-hearth','ring-of-witnesses'] as const;
+const ZERO={x:0,y:0};
+
+export type CoopPlayer=ReturnType<typeof createHeroSystems>&{
+  hero:CoopHero;point:Vec2;aim:Vec2;move:Vec2;velocity:Vec2;firing:boolean;
+  combat: SoulboltCombat;
+};
+type CoopPhase='combat'|'gate'|'victory'|'defeat';
+
+export class LocalCoop {
+  readonly players:readonly CoopPlayer[];
+  private roomIndex=0;
+  private fight:HostileEncounter;
+  private arena=makeChamberWorld(COOP_ARENAS[0]);
+  private status:CoopPhase='combat';
+  private relic:string|undefined;
+  private purse=0;
+  private readonly route;
+  message='Clear the chamber together.';
+
+  constructor(readonly seed:string,heroes:readonly CoopHero[]){
+    if(heroes.length<2||heroes.length>COOP_LIMIT)throw new RangeError('Choose two local heroes');
+    this.route=createFirstSoulRoute(seed).slice(0,COOP_ARENAS.length-1);
+    this.players=heroes.map(hero=>({
+      ...createHeroSystems(hero,true),hero,point:ZERO,aim:{x:1,y:0},move:ZERO,velocity:ZERO,firing:false,
+      combat:new SoulboltCombat(this.arena,ZERO,false)
+    }));
+    this.fight=this.openRoom();
+  }
+
+  get world(){return this.arena;}
+  get encounter(){return this.fight;}
+  get room(){return this.roomIndex+1;}
+  get roomCount(){return COOP_ARENAS.length;}
+  get phase(){return this.status;}
+  get silver(){return this.purse;}
+  get prize(){return this.relic;}
+  get prizePoint(){return {x:this.arena.width*.5,y:(this.arena.minY+this.arena.maxY)/2};}
+  get door(){return this.fight.exit;}
+
+  private bind(player:CoopPlayer):void {
+    player.combat.setProfile(player.inventory.profile());
+    player.combat.setInfusions(player.inventory.infusions());
+    player.combat.setProjectileRules(player.inventory.projectileRules());
+  }
+
+  private openRoom():HostileEncounter {
+    this.arena=makeChamberWorld(COOP_ARENAS[this.roomIndex]!);
+    const room=this.route[this.roomIndex],level=room?'crypt':'warden';
+    const primary=safeSpawn(this.arena,{x:this.arena.width*.23,y:(this.arena.minY+this.arena.maxY)/2});
+    const plan=room?{id:`coop-${room.id}`,strength:Math.min(4,room.strength+this.players.length-1),
+      waves:room.waves.map(wave=>wave.length<3?[...wave,'draugr' as const]:wave)}:undefined;
+    const encounter=new HostileEncounter(this.arena,level,primary,plan,'east');
+    if(!room){
+      const boss=encounter.enemies[0]!;
+      boss.maxHp=Math.round(boss.maxHp*(1+(this.players.length-1)*.4));
+      boss.hp=boss.maxHp;
+    }
+    this.players.forEach((player,index)=>{
+      player.point=safeSpawn(this.arena,{x:primary.x-14*(index%2),y:primary.y+29*index});
+      player.move=ZERO;player.velocity=ZERO;player.firing=false;
+      player.tactics.roomStarted();
+      player.combat=new SoulboltCombat(this.arena,player.point,false);
+      this.bind(player);
+      player.combat.setHostileHitHandler((at,radius,damage,direction,infusions,ignored)=>
+        encounter.hitAt(at,radius,damage,direction,infusions,ignored),()=>encounter.enemies);
+    });
+    return encounter;
+  }
+
+  use(seat:number):boolean {
+    const player=this.players[seat];
+    if(!player||player.health.state.dead||this.status!=='gate')return false;
+    if(this.relic&&Math.hypot(player.point.x-this.prizePoint.x,player.point.y-this.prizePoint.y)<=38){
+      if(!player.inventory.acquire(this.relic,player.health))return false;
+      this.message=`${player.definition.short} bound ${RELIC_REGISTRY.require(this.relic).name}.`;
+      this.relic=undefined;this.bind(player);
+      return true;
+    }
+    if(this.purse<COOP_HEALING_PRICE||!player.health.canHeal||!player.health.heal(2))return false;
+    this.purse-=COOP_HEALING_PRICE;this.message=`${player.definition.short} drew healing from the shared purse.`;
+    return true;
+  }
+
+  step(dt:number,inputs:readonly InputSnapshot[]):void {
+    if(this.status==='defeat'||this.status==='victory')return;
+    const targets:EncounterTarget[]=[];
+    this.players.forEach((player,index)=>{
+      if(player.health.state.dead)return;
+      const input=inputs[index];
+      if(!input)return;
+      const {point:before}=player;
+      player.move=input.move;player.firing=input.firing;
+      if(Math.hypot(input.aim.x,input.aim.y)>.05)player.aim=input.aim;
+      player.point=moveCircle(this.arena,before,{x:input.move.x*player.definition.speed,y:input.move.y*player.definition.speed},dt,HERO_RADIUS);
+      player.velocity={x:(player.point.x-before.x)/dt,y:(player.point.y-before.y)/dt};
+      const moving=Math.hypot(player.velocity.x,player.velocity.y)>4;
+      player.tactics.step(dt,moving);
+      player.health.step(dt);
+      player.combat.update(dt,player.point,player.aim,player.firing,player.tactics.boost(moving));
+      targets.push({point:player.point,health:player.health,velocity:player.velocity,
+        defend:player.hero==='brynja'?source=>player.health.state.grace===0&&player.tactics.guard(player.point,player.aim,source,player.firing):undefined});
+    });
+    if(this.status==='combat'&&targets.length){
+      const [leader,...allies]=targets;
+      this.fight.step(dt,leader!.point,leader!.health,leader!.defend,allies);
+      if(targets.every(target=>target.health.state.dead)){
+        this.status='defeat';this.message='The party has fallen.';return;
+      }
+      if(this.fight.snapshot.phase==='gate'){
+        if(this.roomIndex===this.route.length){this.status='victory';this.message='The party defeated the Rootbound Warden.';return;}
+        this.status='gate';this.purse+=4+this.players.length;
+        this.relic=RELIC_REGISTRY.forPool('first-soul').find(relic=>this.players.every(player=>!player.inventory.has(relic.id)))?.id;
+        this.players.forEach(player=>{if(!player.health.state.dead){player.inventory.roomCleared(player.health);player.tactics.roomCleared(player.health);}});
+        this.message='Bind the relic or gather at the gate.';
+      }
+    }
+    if(this.status==='gate'&&targets.filter(target=>!target.health.state.dead).every(({point})=>
+      Math.hypot(this.door.x-point.x,this.door.y-point.y)<=29)){
+      this.roomIndex++;this.status='combat';this.relic=undefined;
+      this.fight=this.openRoom();this.message='Clear the chamber together.';
+    }
+  }
+}

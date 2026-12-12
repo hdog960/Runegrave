@@ -1,3 +1,9 @@
+## v0.74.0 — Local Co-op Foundations
+
+- All 575 Node tests passed. The co-op tests independently damaged each player, bound an exclusive relic, spent shared silver, checked the gate at each transition and defeated the scaled Warden. All 56,665 sampled solo graphs and both preceding Hoard layouts matched v0.73.
+- In Chromium and WebKit, keyboard events and simulated standard gamepad input moved and fired independently. Disconnect stopped both seats, the HUD fit outside the canvas at 600 × 320, and Return to Campaign reopened the original checkpoint. Physical gamepads and mobile co-op remain unverified.
+- Both full solo browser audits passed. Both approved two-tab updates installed 237 modules and continued Frost Crossing offline.
+
 ## v0.73.0 — Fractured Hroth and the Complete Roster
 
 - All 572 Node tests passed, including the complete roster’s 34 distinct starting abilities, 17 counterpart kits, hammer direction, range, cover and recovery. All 54,745 sampled older floor graphs and both preceding Hoard layouts matched v0.72.
