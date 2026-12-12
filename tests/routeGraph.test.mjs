@@ -29,17 +29,18 @@ test('Frost Crossing requires a Niflheim clear and both branch choices can reach
   assert.deepEqual(campaignRouteGates(5,niflheim),[{from:'rootvault',to:'frost-crossing',missing:[]}]);
 });
 
-test('Ashen Vault keeps its encounter depth when an earlier branch changes its floor number',()=>{
-  const chapter=CAMPAIGN_CHAPTERS['ashen-vault'];
+test('Ashen Vault and Helheim keep their seeded rooms when a detour shifts them to later floors',()=>{
   const onward=CAMPAIGN_EDGES['frost-crossing'];
+  const seed='frost-detour';
+  const ashen=createFloorGraph(seed,2,undefined,5);
+  const helheim=createFloorGraph(seed,3,undefined,5);
   try{
-    CAMPAIGN_CHAPTERS['ashen-vault']={...chapter,seedSuffix:'campaign-floor:2'};
-    const baseline=createFloorGraph('shifted-ashen',2,undefined,5);
     CAMPAIGN_EDGES['frost-crossing']=[{to:'ashen-vault',minGeneration:5}];
-    const shifted=createFloorGraph('shifted-ashen',3,undefined,5,'frost-crossing');
-    assert.deepEqual(shifted,{...baseline,number:3});
+    assert.equal(campaignFloorSeed(seed,3,5,'frost-crossing'),campaignFloorSeed(seed,2,5));
+    assert.equal(campaignFloorSeed(seed,4,5,'frost-crossing'),campaignFloorSeed(seed,3,5));
+    assert.deepEqual(createFloorGraph(seed,3,undefined,5,'frost-crossing'),{...ashen,number:3});
+    assert.deepEqual(createFloorGraph(seed,4,undefined,5,'frost-crossing'),{...helheim,number:4});
   }finally{
-    CAMPAIGN_CHAPTERS['ashen-vault']=chapter;
     CAMPAIGN_EDGES['frost-crossing']=onward;
   }
 });
@@ -127,6 +128,8 @@ test('a named ending shares a guardian room with an optional route',()=>{
 });
 
 test('saved route chapters and seed identities follow the edges available in each generation',()=>{
+  const suffixes=Object.values(CAMPAIGN_CHAPTERS).map(chapter=>chapter.seedSuffix);
+  assert.equal(new Set(suffixes).size,suffixes.length);
   const chapters=(generation,branch)=>campaignPath(generation,branch).map(step=>step.chapter);
   for(const generation of [1,2])assert.deepEqual(chapters(generation),['rootvault','ashen-vault']);
   for(const generation of [3,4,5])assert.deepEqual(chapters(generation),['rootvault','ashen-vault','halls-of-hel']);

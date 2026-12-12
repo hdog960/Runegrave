@@ -1,3 +1,9 @@
+## v0.40.29 — Stable seeds for shared chapters
+
+- All 473 Node tests passed. Ashen Vault and Helheim generated identical rooms, encounter pools, guardians, and rewards when a test moved them one floor later. A comparison against v0.40.28 matched 3,810 floor graphs across the existing campaign, realms, and challenges.
+- Chromium completed a disposable route through Frost Crossing, Ashen Vault, and fourth-floor Helheim. Reload restored Helheim on the fourth floor, and the ending saved both Ashen Vault credit and the Frost Crossing Codex mark.
+- Chromium and WebKit 26.5 passed First Soul comparison and the two-tab offline update from v0.40.28 on the release route graph.
+
 ## v0.40.28 — Keep earlier campaign layouts playable
 
 - All 473 Node tests passed. Backups from generations 1 through 5 restored their recorded chapters and guardians, and unsupported generation values were rejected.

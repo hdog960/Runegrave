@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.29 — Stable seeds for shared chapters
+
+The seed for Ashen Vault or Helheim follows the chapter. A detour can move either chapter later in the campaign while preserving its rooms, encounters, and rewards for the same run seed.
+
 ## v0.40.28 — Keep earlier campaign layouts playable
 
 New runs take their layout generation from a list that also validates saved runs. Adding a generation keeps earlier campaigns and backups playable on their recorded layouts. This candidate starts new runs on generation 5.

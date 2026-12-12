@@ -64,14 +64,11 @@ export function clearedAshenVault(run) {
     const current = path[floor - 1];
     return !!current && current.branch === run.branch && path.slice(0, floor - 1).some(step => step.chapter === 'ashen-vault');
 }
-/** Earlier releases retain their existing room and encounter seeds. */
+/** A chapter keeps its shipped seed when a route changes its position. */
 export function campaignFloorSeed(seed, floor, generation = FLOOR_GENERATION, branch) {
     const chapter = campaignChapter(floor, generation, branch);
     if (!chapter)
         throw new RangeError('Invalid campaign floor');
-    if (floor === 1)
-        return seed;
-    const definition = CAMPAIGN_CHAPTERS[chapter];
-    const suffix = 'seedSuffix' in definition ? definition.seedSuffix : `campaign-floor:${floor}`;
-    return `${seed}::${suffix}`;
+    const { seedSuffix } = CAMPAIGN_CHAPTERS[chapter];
+    return seedSuffix ? `${seed}::${seedSuffix}` : seed;
 }

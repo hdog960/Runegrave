@@ -4,11 +4,11 @@ import type { CampaignEndingId, FloorGeneration } from './campaign.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const CAMPAIGN_CHAPTERS={
-  rootvault:{title:'Rootvault',gate:'ROOTVAULT',biome:'midgard'},
-  'ashen-vault':{title:'Ashen Vault',gate:'ASHEN STAIR',biome:'midgard'},
+  rootvault:{title:'Rootvault',gate:'ROOTVAULT',biome:'midgard',seedSuffix:''},
+  'ashen-vault':{title:'Ashen Vault',gate:'ASHEN STAIR',biome:'midgard',seedSuffix:'campaign-floor:2'},
   'frost-crossing':{title:'Frost Crossing',gate:'FROST PASS',biome:'niflheim',seedSuffix:'campaign-frost-crossing'},
-  'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim'}
-} as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix?:string}>>;
+  'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim',seedSuffix:'campaign-floor:3'}
+} as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
 const branches={
   'frost-crossing':{name:'Frost Crossing'}
