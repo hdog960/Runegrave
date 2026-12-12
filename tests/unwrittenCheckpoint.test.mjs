@@ -18,9 +18,9 @@ test('all 88 new relics reach their authored source without entering old saved g
     assert.ok(!eligibleRelics(source,{...eligibility,generation:36,challenges:challenge?[challenge]:[]}).some(relic=>relic.id===item.id));
     if(challenge)assert.ok(!eligibleRelics(source,eligibility).some(relic=>relic.id===item.id));
   }
-  assert.equal(CHALLENGE_IDS.length,32);
   const trials=['twin-censers','thunder-road','silt-and-snow','ash-provision','banked-sun','crown-round','first-winter'];
   for(const id of trials){
+    assert.ok(CHALLENGE_IDS.includes(id));
     const trial=challengeDefinition(id),floor=createChallengeFloor(id);
     assert.equal(floor.rooms['1,0'].encounter.waves.length,3);
     assert.equal(floor.rooms[floor.boss].boss,trial.boss);

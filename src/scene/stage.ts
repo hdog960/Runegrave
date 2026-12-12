@@ -244,7 +244,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const starter=RELIC_REGISTRY.require(challenge.starterRelic);
       if(character==='fractured-brokkr'&&canSalvage(starter))salvage.dismantle(starter);
       else inventory.acquire(starter.id,health);
-      supplies.collect('bomb',challenge.bombs);
+      if(challenge.bombs>0)supplies.collect('bomb',challenge.bombs);
       for(const item of challenge.gear??[])loadout.equip(item);
     }else if(includeEndingRewards&&seeds&&!realmId){
       if(isFracturedHero(character)){
@@ -579,7 +579,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('bombState',bombState);
       updateText(keyCounter,`KEY ${keys}`);
       updateText(bombCounter,`BOMB ${bombs}`);
-      const canBomb=!!bombs&&!bomb&&canPlaceBombHere()&&!dead&&!complete;
+      const canBomb=challenge?.restriction!=='bombs'&&!!bombs&&!bomb&&canPlaceBombHere()&&!dead&&!complete;
       if(bombButton&&bombButton.disabled===canBomb)bombButton.disabled=!canBomb;
       const {active,talisman,consumable}=loadout.state;
       const item=active?RELIC_REGISTRY.requireActive(active.id):undefined;
@@ -589,13 +589,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('talisman',talisman?.id??'');setCanvasData('consumable',consumable?.id??'');
       updateText(activeLabel,item?`${active!.charge}/${item.cost}`:'RELIC');
       if(activeButton){
-        const enabled=loadout.activeReady&&!dead&&!complete;
+        const enabled=challenge?.restriction!=='actives'&&loadout.activeReady&&!dead&&!complete;
         if(activeButton.disabled===enabled)activeButton.disabled=!enabled;
         const label=item?`${item.name}, ${active!.charge} of ${item.cost} charges · Q`:'Active relic · Q';
         if(activeButton.getAttribute('aria-label')!==label)activeButton.setAttribute('aria-label',label);
       }
       if(consumableButton){
-        const enabled=!!consumable&&!dead&&!complete;
+        const enabled=challenge?.restriction!=='consumables'&&!!consumable&&!dead&&!complete;
         if(consumableButton.disabled===enabled)consumableButton.disabled=!enabled;
         const label=held?`Use ${held.name} · F`:'Use held consumable · F';
         const hint=held?`${held.name} · ${held.title}`:'Use held consumable · F';
@@ -1791,7 +1791,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     return (slot==='active'?RELIC_REGISTRY.requireActive(id).name:slot==='talisman'?TALISMANS[id]!.name:describeConsumable(id).name).toUpperCase();
   }
   function activateRelic():boolean {
-    if(!floorRoom||paused||dead||complete||!loadout.activeReady)return false;
+    if(!floorRoom||paused||dead||complete||!loadout.activeReady||challenge?.restriction==='actives')return false;
     const definition=RELIC_REGISTRY.requireActive(loadout.state.active!.id);
     const effect=definition.effect;
     const unavailable=(hint:string)=>{updateText(pickupInfo,hint);return false;};
@@ -1824,7 +1824,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function consumeHeld():boolean {
     const held=loadout.state.consumable,item=loadout.consumableEffect;
-    if(!floorRoom||paused||dead||complete||!held||!item)return false;
+    if(!floorRoom||paused||dead||complete||!held||!item||challenge?.restriction==='consumables')return false;
     let text=`USED · ${item.name.toUpperCase()}`;
     const reject=(reason:string)=>{updateText(pickupInfo,reason);return false;};
     switch(item.effect){
@@ -1900,6 +1900,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     return encounter?.snapshot.phase==='locked'||Boolean(chamberProp&&chamberProp.hp>0)||floorDoors.some(door=>concealedPassage(door.direction));
   }
   function plantBomb():boolean {
+    if(challenge?.restriction==='bombs')return false;
     if(!floorRoom||paused||dead||complete||bomb||!canPlaceBombHere()||!supplies.spend('bomb'))return false;
     bomb={position:{...actor},remaining:RUNE_BOMB_FUSE};
     updateText(pickupInfo,'BOMB LIT · MOVE CLEAR');

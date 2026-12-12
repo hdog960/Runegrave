@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.86.0 — Forty Trials
+
+The curated challenge catalog is locally verified through the trial rules, locks, and award records. The next milestone delivers the final transformations and consumable effects. Owner review and physical device checks remain open.
+
 ## v0.85.0 — The Room Library
 
 The expanded chamber library is verified locally. The next milestone fills the challenge roster. Owner review and physical device testing are open.

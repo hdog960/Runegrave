@@ -24,6 +24,12 @@ const localCoop=parameters.get('mode')==='local-coop';
 const chosenChallenge=parameters.get('challenge');
 const challengeId=!firstSoul&&isChallenge(chosenChallenge)?chosenChallenge:undefined;
 const challenge=challengeId?challengeDefinition(challengeId):undefined;
+const requestedUnlock=parameters.get('unlock');
+const unlockHint=isChallenge(requestedUnlock)&&
+  (challengeDefinition(requestedUnlock).requires===challengeId||
+   requestedUnlock===EINHERJAR_CHALLENGE&&challengeId===EINHERJAR_PREREQUISITE)
+  ? ` Clear it to open ${challengeDefinition(requestedUnlock).name}.`:'';
+
 const chosenRealm=parameters.get('realm');
 const realmId=!firstSoul&&!challengeId&&isPlayableRealm(chosenRealm)?chosenRealm:undefined;
 const realm=realmId?PLAYABLE_SIDE_REALMS[realmId]:undefined;
@@ -64,8 +70,7 @@ const modeText:Record<string,string>={
 };
 if(!firstSoul)for(const [selector,content] of Object.entries(modeText)){
   const element=document.querySelector<HTMLElement>(selector);
-  if(element)element.textContent=challenge&&selector==='#guide-intro'?`${challenge.name} · ${challenge.risk}${
-    challengeId===EINHERJAR_PREREQUISITE&&parameters.get('unlock')===EINHERJAR_CHALLENGE?' Clear it to open the Einherjar Gauntlet.':''}`:
+  if(element)element.textContent=challenge&&selector==='#guide-intro'?`${challenge.name} · ${challenge.risk}${unlockHint}`:
     challenge&&selector==='#clear-heading'?'CHALLENGE CLEARED':
     challengeId===EINHERJAR_CHALLENGE&&selector==='#run-mode-label'?'EINHERJAR':
     realm&&selector==='#guide-intro'?realm.description:
@@ -92,6 +97,14 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       !session.hasHeroChallenge(session.character,HOARD_TRIAL)){
     parameters.set('challenge',HOARD_TRIAL);
     window.location.replace(`?${parameters}`);
+    return;
+  }
+  const required=challenge?.requires;
+  if(challengeId&&isChallenge(required)&&!session?.restore&&!session?.completedChallenges().includes(required)){
+    const entry=new URLSearchParams(parameters);
+    entry.set('challenge',required);
+    entry.set('unlock',challengeId);
+    window.location.replace(`?${entry}`);
     return;
   }
   if(challenge?.hero&&session?.character!==challenge.hero){
@@ -308,8 +321,10 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
           const hero=trial.hero;
           const heroLocked=hero!==undefined&&!availableHeroes.includes(hero);
           const entry=document.createElement('li');
-          const option=heroLocked?document.createElement('span'):document.createElement('a');
-          const locked=heroLocked||id===EINHERJAR_CHALLENGE&&!completed.has(EINHERJAR_PREREQUISITE);
+          const required=trial.requires;
+          const trialLocked=isChallenge(required)&&!completed.has(required);
+          const option=heroLocked||trialLocked?document.createElement('span'):document.createElement('a');
+          const locked=heroLocked||trialLocked||id===EINHERJAR_CHALLENGE&&!completed.has(EINHERJAR_PREREQUISITE);
           if(option instanceof HTMLAnchorElement){
             const params=new URLSearchParams({challenge:id});
             const trialHero=hero??session.character;
@@ -321,7 +336,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
           option.className='character-link';
           option.textContent=`${trial.name}${completed.has(id)?' · CLEARED':locked?' · LOCKED':''}`;
           if(id===challengeId)option.setAttribute('aria-current','true');
-          const details=document.createElement('p');details.textContent=`${heroLocked?`Unlock ${CHARACTER_CATALOG[hero].short} to enter. `:''}${trial.risk} Clearing unlocks ${trial.reward}.${
+          const details=document.createElement('p');details.textContent=`${heroLocked?`Unlock ${CHARACTER_CATALOG[hero].short} to enter. `:''}${trialLocked?`Clear ${challengeDefinition(required).name} to enter. `:''}${trial.risk} Clearing unlocks ${trial.reward}.${
             id===EINHERJAR_CHALLENGE&&validEinherjarTicks(best)&&best>0?` Best time with this hero ${einherjarTime(best)}.`:''}`;
           entry.append(option,details);
           return entry;

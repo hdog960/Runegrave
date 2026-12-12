@@ -19,6 +19,7 @@ import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
 import { HOARD_RELICS } from './hoardRelics.js';
+import { LAST_TRIALS, LAST_TRIAL_GENERATION } from './lastTrials.js';
 import { LAST_SAGA_RELICS } from './lastSagaRelics.js';
 import { FORGED_RELICS } from './forgedRelics.js';
 import { FORGED_ACTIVES } from './forgedActives.js';
@@ -73,7 +74,7 @@ export type RelicDefinition = Readonly<{
   forms?:readonly TransformationId[];
   familiar?:FamiliarId;
   economy?:Readonly<{fortune?:number;discount?:number}>;
-  eligibility?:Readonly<{minFloor?:number;minGeneration?:number;wyrdDonated?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string;challenge?:ChallengeId}>;
+  eligibility?:Readonly<{minFloor?:number;minGeneration?:number;wyrdDonated?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string;challenge?:ChallengeId;lateTrial?:Readonly<{id:ChallengeId;generation:number}>}>;
 }>;
 
 export type ActiveRelicEffect = Readonly<
@@ -130,6 +131,8 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
       (eligibility.wyrdDonated!==undefined&&![10,20,30].includes(eligibility.wyrdDonated))||
       (eligibility.character!==undefined&&!isCharacter(eligibility.character))||
       (eligibility.challenge!==undefined&&!isChallenge(eligibility.challenge))||
+      (eligibility.lateTrial!==undefined&&(!isChallenge(eligibility.lateTrial.id)||
+        !Number.isSafeInteger(eligibility.lateTrial.generation)||eligibility.lateTrial.generation<1))||
       (eligibility.veteran!==undefined&&typeof eligibility.veteran!=='boolean')||
       (eligibility.exclusiveGroup!==undefined&&!/^[a-z][a-z0-9-]+$/.test(eligibility.exclusiveGroup)))){
       throw new Error(`Invalid eligibility for relic ${id}`);
@@ -186,6 +189,13 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
 }
 export type RelicRegistry = ReturnType<typeof createRelicRegistry>;
 
+const trialTrophies=new Map<string,ChallengeId>(Object.entries(LAST_TRIALS).map(([id,trial])=>[trial.rewardRelic,id as ChallengeId]));
+const lastTrialRelics=LAST_SAGA_RELICS.map<RelicDefinition>(item=>{
+  const id=trialTrophies.get(item.id);
+  return id?{...item,pools:[...new Set([...item.pools,'specialty' as const])],
+    eligibility:{...item.eligibility,lateTrial:{id,generation:LAST_TRIAL_GENERATION}}}:item;
+});
+
 const PASSIVE_RELICS:readonly RelicDefinition[] = [
   {id:'wyrd-fang',name:'Wyrd Fang',rune:'ᚦ',description:'+1 Soulbolt damage',quality:2,rarity:'common',pools:FIRST_FLOOR_POOLS,
     visuals:{crest:'wyrd-fang',mark:'fang',pedestal:'DMG +1'},modifiers:[{stat:'damage',operation:'add',value:1}],hooks:[]},
@@ -230,7 +240,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...THREAD_RELICS,
   ...UNWRITTEN_RELICS,
   ...FORGED_RELICS,
-  ...LAST_SAGA_RELICS,
+  ...lastTrialRelics,
   ...SPECIAL_RELICS,
   ...SAGA_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',

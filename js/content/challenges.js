@@ -1,4 +1,5 @@
 import { EINHERJAR_ARENAS, EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+import { LAST_TRIALS } from './lastTrials.js';
 export const HOARD_TRIAL = 'hoard-trials';
 export const FORSAKEN_HOARD = 'forsaken-hoard';
 export const isHoardTrial = (id) => id === HOARD_TRIAL || id === FORSAKEN_HOARD;
@@ -195,7 +196,8 @@ export const CHALLENGES = {
         seed: 'trial-first-winter', geometry: 'winter-barrows', condition: 'whiteout', theme: 'niflheim', shrineLocked: true,
         waves: [['pale-glass-witch', 'rime-moth'], ['frozen-scrapper', 'rime-surveyor'], ['rime-rider', 'pale-glass-witch', 'frozen-scrapper']],
         boss: 'white-cairn-mother', art: 'fs-16', starterRelic: 'seam-shears', arenaRelic: 'chill-rivet', reward: 'Winter Receipt', bombs: 2
-    }
+    },
+    ...LAST_TRIALS
 };
 export const CHALLENGE_IDS = Object.keys(CHALLENGES).filter(id => !isHoardTrial(id));
 export const isChallenge = (value) => typeof value === 'string' && Object.hasOwn(CHALLENGES, value);

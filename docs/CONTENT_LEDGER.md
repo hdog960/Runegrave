@@ -1,3 +1,7 @@
+## v0.86.0 — Forty Trials
+
+- 40 challenges, including 39 curated wave trials and the timed Einherjar Gauntlet. Hoard Trials and Forsaken Hoard open independently.
+
 ## v0.85.0 — The Room Library
 
 - 26 new layouts include twenty combat chambers, four guardian arenas and two rare rooms. The world sweep qualified 6,514 distinct encounter and geometry configurations.

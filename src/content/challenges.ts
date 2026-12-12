@@ -8,11 +8,14 @@ import type { FloorConditionId } from '../run/floorConditions.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
 import { EINHERJAR_ARENAS, EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
 
-type ChallengeDefinition=Readonly<{
+import { LAST_TRIALS } from './lastTrials.js';
+
+export type ChallengeDefinition=Readonly<{
   name:string;risk:string;seed:string;geometry:RoomGeometryId;condition:FloorConditionId;
   waves:FirstRoom['waves'];boss:BossId;arenaRelic:string;reward:string;starterRelic:string;bombs:number;
   art:string;hearts?:number;rank?:EnemyRank;shrineLocked?:boolean;theme?:FloorBiome;
   hero?:CharacterId;gear?:readonly Equipment[];
+  requires?:string;restriction?:'bombs'|'actives'|'consumables';rewardRelic?:string;
 }>;
 export const HOARD_TRIAL='hoard-trials' as const;
 export const FORSAKEN_HOARD='forsaken-hoard' as const;
@@ -210,7 +213,8 @@ export const CHALLENGES={
     seed:'trial-first-winter',geometry:'winter-barrows',condition:'whiteout',theme:'niflheim',shrineLocked:true,
     waves:[['pale-glass-witch','rime-moth'],['frozen-scrapper','rime-surveyor'],['rime-rider','pale-glass-witch','frozen-scrapper']],
     boss:'white-cairn-mother',art:'fs-16',starterRelic:'seam-shears',arenaRelic:'chill-rivet',reward:'Winter Receipt',bombs:2
-  }
+  },
+  ...LAST_TRIALS
 } as const satisfies Record<string,ChallengeDefinition>;
 export type ChallengeId=keyof typeof CHALLENGES;
 export const CHALLENGE_IDS=Object.keys(CHALLENGES).filter(id=>!isHoardTrial(id)) as ChallengeId[];

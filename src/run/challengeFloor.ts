@@ -1,4 +1,5 @@
 import { challengeDefinition, isHoardTrial, type ChallengeId } from '../content/challenges.js';
+import { LAST_TRIAL_GENERATION } from '../content/lastTrials.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import type { FloorGraph, FloorRoom } from './floorGraph.js';
@@ -10,6 +11,7 @@ const landing:FloorRoom={id:'0,0',x:0,y:0,kind:'start',depth:0,forward:'east',do
 export function createChallengeFloor(id:ChallengeId,generation=Number.MAX_SAFE_INTEGER):FloorGraph {
   if(isHoardTrial(id))return createHoardFloor(id,generation);
   const challenge=challengeDefinition(id);
+  if(challenge.requires&&generation<LAST_TRIAL_GENERATION)throw new RangeError('This trial is unavailable in this floor generation');
   if(id===EINHERJAR_CHALLENGE){
     const rooms:Record<string,FloorRoom>={'0,0':landing};
     for(const [index,arena] of EINHERJAR_ARENAS.entries()){

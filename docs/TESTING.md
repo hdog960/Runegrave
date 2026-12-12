@@ -1,3 +1,8 @@
+## v0.86.0 — Forty Trials
+
+- All 606 Node tests passed. All 81,632 earlier floor graphs, earlier trials, and both generation-43 Hoards matched.
+- Chromium unlocked and cleared Anvil Quittance and WebKit unlocked and cleared Sealed Kindling. Their restrictions, trophy records, and ordinary menus worked with actual combat input. Both full browser suites and two-tab offline tests passed. The worker precached 266 modules.
+
 ## v0.85.0 — The Room Library
 
 - All 604 Node tests passed. Players could reach each arena or chamber entrance, encounter pad and exit in 6,514 played configurations. All 79,112 sampled earlier floors and both generation-42 Hoards matched.

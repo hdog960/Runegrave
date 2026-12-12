@@ -1,4 +1,5 @@
 import { challengeDefinition, isHoardTrial } from '../content/challenges.js';
+import { LAST_TRIAL_GENERATION } from '../content/lastTrials.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { createHoardFloor } from './hoardTrials.js';
@@ -8,6 +9,8 @@ export function createChallengeFloor(id, generation = Number.MAX_SAFE_INTEGER) {
     if (isHoardTrial(id))
         return createHoardFloor(id, generation);
     const challenge = challengeDefinition(id);
+    if (challenge.requires && generation < LAST_TRIAL_GENERATION)
+        throw new RangeError('This trial is unavailable in this floor generation');
     if (id === EINHERJAR_CHALLENGE) {
         const rooms = { '0,0': landing };
         for (const [index, arena] of EINHERJAR_ARENAS.entries()) {

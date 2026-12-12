@@ -34,6 +34,7 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-final-trial',choices=['anvil-quittance','weirkeeper','sealed-kindling'],help='Exercise a locked curated trial through its trophy.')
 arguments.add_argument('--require-final-enemies',action='store_true',help='Exercise the watchful counter, sweeping volley, warning cue and bounty.')
 arguments.add_argument('--require-last-relics',action='store_true',help='Verify bursting Soulbolts and the recorded difference between unwounded and wounded clears.')
 arguments.add_argument('--require-forged-relics',action='store_true',help='Fight alongside the Rime Moth and find, use, and save Boreal Pack.')
@@ -1762,6 +1763,82 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_final_trial(page,base,trial):
+    page.goto(f'{base}/?challenge={trial}')
+    prerequisite=page.evaluate('''async id=>{
+      const {challengeDefinition}=await import('./js/content/challenges.js');
+      return challengeDefinition(id).requires;
+    }''',trial)
+    page.wait_for_function("id=>new URL(location.href).searchParams.get('challenge')===id",arg=prerequisite)
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.challenge===id",arg=prerequisite)
+    page.evaluate('''async id=>{
+      const {challengeDefinition}=await import('./js/content/challenges.js');
+      const {createChallengeFloor}=await import('./js/run/challengeFloor.js');
+      const {FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,writeRun,runSlot}=await import('./js/platform/runSaves.js');
+      const trial=challengeDefinition(id),floor=createChallengeFloor(id);
+      const snapshot={attempt:'prior-trial-audit',seed:trial.seed,room:floor.boss,floorNumber:1,generation:FLOOR_GENERATION,
+        outcome:'complete',character:trial.hero,boss:trial.boss,challenge:id,actor:{x:190,y:121},world:{x:420,y:235},
+        health:new MortalHearts().exportSave(),inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},
+        loadout:{},revealed:[],hoardUnlocked:false,cleared:[[floor.boss,[]]],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+      const db=await openRunDatabase();
+      try{await writeRun(db,'audit-prerequisite:'+runSlot(trial.seed,trial.hero??'wayfarer',id),0,snapshot);}finally{db.close();}
+    }''',prerequisite)
+    page.goto(base+'/?seed=last-trials-review')
+    page.wait_for_function("document.querySelector('canvas').dataset.floorSeed==='last-trials-review'")
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    page.locator('#pause-btn').click()
+    page.locator('#challenge-panel > summary').click()
+    page.locator(f'#challenge-entries a[href*="challenge={trial}"]').click()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.challenge===id",arg=trial)
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    seed=page.locator('canvas').get_attribute('data-floor-seed')
+    install_floor_tools(page,seed,trial)
+    initial=state(page)
+    if trial=='anvil-quittance':
+        assert initial['loadout']['active']['charge']==3
+        assert page.locator('#active-relic-btn').is_disabled()
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',initial)
+    door(page,rooms[initial['id']]['forward'])
+    arena=rooms[state(page)['id']]
+    fight(page)
+    assert state(page)['encounter']['wave']==3
+    if trial=='anvil-quittance':
+        before=state(page)
+        assert before['loadout']['active']['charge']==4
+        page.keyboard.press('q')
+        after=state(page)
+        assert after['loadout']['active']['charge']==0
+        assert after['supplies']['keys']==before['supplies']['keys']+1
+    for resource in ('heart','relic','spirit','cursed','bone','silver','bomb'):
+        loot(page,resource)
+    door(page,arena['forward'])
+    guardian=rooms[state(page)['id']]
+    fight(page)
+    assert state(page)['encounter']['bossDefeated']
+    door(page,'south' if 'north' in guardian['doors'] else 'north')
+    assert page.locator('#trial-clear-overlay').is_visible()
+    wait_for_saved_state(page,'the trial victory and permanent trophy','''async ([seed,id])=>{
+      const {challengeDefinition}=await import('./js/content/challenges.js');
+      const {eligibleRelics}=await import('./js/run/relicPools.js');
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const trial=challengeDefinition(id),db=await openRunDatabase();
+      try{
+        const character=trial.hero??'wayfarer';
+        const {run,progress}=await readRun(db,runSlot(seed,character,id));
+        const challenges=Object.keys(progress.challengeVictories??{});
+        const context={floor:2,character,owned:[],veteran:false,generation:run?.current?.generation,challenges};
+        return run?.current?.outcome==='complete'&&progress.challengeVictories?.[id]===run.current.attempt&&
+          progress.codex?.marks?.[character]?.includes('challenge:'+id)&&
+          eligibleRelics('specialty',context).some(item=>item.id===trial.rewardRelic);
+      }finally{db.close();}
+    }''',[seed,trial])
+    print(f'{trial} was locked, opened from Pause after the prepared prerequisite, and awarded its trophy after three waves and the guardian.',flush=True)
 
 
 def verify_final_enemies(page,base,seed):
@@ -3925,6 +4002,11 @@ try:
             raise SystemExit(0)
         if options.fractured_hero:
             play_fractured_hero(page,base,SEED,options.fractured_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_final_trial:
+            verify_final_trial(page,base,options.require_final_trial)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

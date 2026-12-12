@@ -1,3 +1,7 @@
+## v0.86.0 — Forty Trials
+
+- Eight new curated trials each require an earlier victory. Trial rules include sealed bombs, active relics, or consumables. The eight trophies unlock in later relic offers after their trials are won.
+
 ## v0.85.0 — The Room Library
 
 - Explore 26 handcrafted layouts across ten realms. Station Cistern exchanges silver for Spirit protection and limited healing. A cracked wall in the Taxed Cache conceals silver behind a locked chest that grants Cursed protection.

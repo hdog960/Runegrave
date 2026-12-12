@@ -25,6 +25,9 @@ export function eligibleRelics(pool:RelicPool,context:RelicEligibility):RelicDef
   return RELIC_REGISTRY.forPool(pool).filter(relic=>{
     if(owned.has(relic.id))return false;
     const rule=relic.eligibility;
+    const trial=rule?.lateTrial;
+    if(trial&&((context.generation??Infinity)>=trial.generation
+      ?!context.challenges?.includes(trial.id):pool==='specialty'))return false;
     return !rule||context.floor>=(rule.minFloor??1)&&(!rule.character||rule.character===context.character)&&
       (context.generation===undefined||context.generation>=(rule.minGeneration??1))&&
       (context.wyrdDonated??0)>=(rule.wyrdDonated??0)&&(!rule.veteran||context.veteran)&&(!rule.exclusiveGroup||!groups.has(rule.exclusiveGroup))&&

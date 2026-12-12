@@ -16,9 +16,9 @@ import { runSlot } from '../dist/js/platform/runSaves.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 import { EINHERJAR_CHALLENGE } from '../dist/js/run/einherjar.js';
 
-test('thirty-one wave challenges spawn and clear three distinct waves into their guardian doors',()=>{
+test('thirty-nine wave challenges spawn and clear three distinct waves into their guardian doors',()=>{
   const trials=CHALLENGE_IDS.filter(id=>id!==EINHERJAR_CHALLENGE);
-  assert.equal(trials.length,31);
+  assert.equal(trials.length,39);
   const signatures=new Set();
   for(const id of trials){
     const {seed,boss,starterRelic,arenaRelic}=challengeDefinition(id);
@@ -45,21 +45,21 @@ test('thirty-one wave challenges spawn and clear three distinct waves into their
     assert.ok(walkableRoute(world,west.arrival,east.point).length>1);
     signatures.add(JSON.stringify(arena.encounter.waves));
   }
-  assert.equal(signatures.size,31);
+  assert.equal(signatures.size,39);
 });
 
 test('each reward is eligible only after its own challenge completion',()=>{
   const context={floor:2,character:'wayfarer',veteran:true,owned:[]};
   const base=eligibleRelics('specialty',context);
-  assert.ok(base.every(item=>!item.eligibility?.challenge));
+  assert.ok(base.every(item=>!item.eligibility?.challenge&&!item.eligibility?.lateTrial));
   for(const id of CHALLENGE_IDS){
     const character=challengeDefinition(id).hero??'wayfarer';
     const open=eligibleRelics('specialty',{...context,challenges:[id],character,generation:FLOOR_GENERATION});
-    const unlocks=open.filter(item=>item.eligibility?.challenge);
+    const unlocks=open.filter(item=>item.eligibility?.challenge||item.eligibility?.lateTrial);
     assert.equal(unlocks.length,1);
     assert.equal(unlocks[0].name,challengeDefinition(id).reward);
   }
-  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,challengeDefinition(id).hero??'wayfarer',id))).size,32);
+  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,challengeDefinition(id).hero??'wayfarer',id))).size,40);
   assert.notEqual(runSlot('trial-ember-watch'),runSlot('trial-ember-watch','wayfarer','ember-watch'));
 });
 
