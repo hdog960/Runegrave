@@ -315,6 +315,23 @@ export const BOSS_CATALOG = {
       ]}
     ]
   },
+  'stone-witness':{
+    name:'Stone Witness',short:'STONE WITNESS',hp:45,radius:19,reward:{silver:24,extra:'spirit'},
+    phases:[
+      {maxHealth:1,speed:14,attacks:[
+        {id:'witness-bonds',label:'BIND THE OATH',aim:'room',windup:1.09,recovery:.51,cooldown:1.11,
+          shots:volley([.4,-.4,Math.PI+.4,Math.PI-.4],124),followup:{delay:.44,shots:volley([Math.PI/2,-Math.PI/2],158,2)}},
+        {id:'witness-verdict',label:'STONE VERDICT',aim:'lead',windup:1.01,recovery:.52,cooldown:.96,
+          shots:[...volley([0],170,2),...volley([-.67,.67],102)]}
+      ]},
+      {maxHealth:.46,speed:31,attacks:[
+        {id:'witness-shards',label:'SHATTER THE BONDS',aim:'player',windup:.88,recovery:.46,cooldown:.94,
+          shots:volley([-1.1,-.58,.58,1.1],135),followup:{delay:.39,shots:volley([-.24,0,.24],156,2)}},
+        {id:'witness-echo',label:'THE OATH ECHOES',aim:'room',windup:.99,recovery:.46,cooldown:.99,
+          shots:ring(8,Math.PI/8,102),followup:{delay:.45,shots:ring(4,0,167,2)}}
+      ]}
+    ]
+  },
   'tithe-keeper':{
     name:'Tithe Keeper',short:'TITHE KEEPER',hp:26,radius:16,reward:{silver:17,extra:'bomb'},
     phases:[

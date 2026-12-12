@@ -1,9 +1,9 @@
 import { floorCondition } from '../run/floorConditions.js';
 const GLYPH = {
-    start: 'ᛟ', combat: '·', boss: 'ᛏ', shop: 'ᚠ', shrine: 'ᛉ', secret: 'ᚱ', treasure: 'ᛞ', forge: 'ᚲ', miniboss: 'ᚦ', gauntlet: 'ᚾ'
+    start: 'ᛟ', combat: '·', boss: 'ᛏ', shop: 'ᚠ', shrine: 'ᛉ', secret: 'ᚱ', treasure: 'ᛞ', forge: 'ᚲ', miniboss: 'ᚦ', gauntlet: 'ᚾ', altar: 'ᚺ', 'oath-arena': 'ᛇ'
 };
 const LABEL = {
-    start: 'Landing', combat: 'Combat', boss: 'Guardian', shop: 'Shop', shrine: 'Shrine', secret: 'Cache', treasure: 'Hoard', forge: 'Forge', miniboss: 'Miniboss', gauntlet: 'Gauntlet'
+    start: 'Landing', combat: 'Combat', boss: 'Guardian', shop: 'Shop', shrine: 'Shrine', secret: 'Cache', treasure: 'Hoard', forge: 'Forge', miniboss: 'Miniboss', gauntlet: 'Gauntlet', altar: 'Sacrifice Altar', 'oath-arena': 'Oath Portal'
 };
 export function floorChartNodes(floor, current, visited, revealed, foresight = false) {
     const here = floor.rooms[current];
@@ -26,7 +26,8 @@ export function floorChartNodes(floor, current, visited, revealed, foresight = f
     }
     return [...reachable].flatMap(id => {
         const room = floor.rooms[id];
-        return !room || room.kind === 'secret' && !revealed.has(id) ? [] : [{ room, current: id === current, visited: visited.has(id), foreseen: foresight && !visited.has(id) }];
+        return !room || (room.kind === 'secret' || room.kind === 'oath-arena') && !revealed.has(id) ? [] :
+            [{ room, current: id === current, visited: visited.has(id), foreseen: foresight && !visited.has(id) }];
     });
 }
 export function paintFloorChart(element, nodes) {

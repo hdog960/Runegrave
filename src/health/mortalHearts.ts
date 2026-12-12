@@ -94,6 +94,12 @@ export class MortalHearts {
     this.units=Math.min(this.units,this.maxUnits);
     return true;
   }
+  offerMortalHearts(halfHearts:number):boolean {
+    validateHalfHearts(halfHearts);
+    if(this.dead||this.units<=halfHearts)return false;
+    this.units-=halfHearts;
+    return true;
+  }
   exportSave():HeartSave {return {mortal:this.state,protection:this.protection};}
   restore({mortal,protection}:HeartSave):void {
     const {units,maxUnits,grace,dead,hits,blocked,healed,source}=mortal;

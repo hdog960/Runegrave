@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.44.0 — Sacrifice Altars
+
+New Rootvault and Ashen Vault descents can trade Mortal health at an altar, take a relic with a delayed oath payment, and choose a final offering that pays silver or opens a seeded portal to the Stone Witness. The debt, altar uses, and unlocked portal persist locally. First Soul and prior floor generations remain playable. Physical owner playtesting is still open.
+
 ## v0.43.0 — Divine Favor and Jötunn Covenants
 
 Eligible campaign shrines offer two competing pledges. Divine Favor uses donations to improve a seeded relic chance and rewards unwounded battles with Spirit protection. The Jötunn trade a relic for a Mortal Heart container and return one after the hero breaks two props. Each patron draws from its own three-relic pool. The pledge, progress, reward, and used station save with the active descent.

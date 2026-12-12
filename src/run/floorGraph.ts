@@ -21,6 +21,7 @@ import { NIFLHEIM_ENCOUNTERS } from './niflheimChambers.js';
 import { SVARTALFHEIM_ENCOUNTERS } from './svartalfheimChambers.js';
 import { ALFHEIM_ENCOUNTERS,VANAHEIM_ENCOUNTERS } from './forestChambers.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
+import { hasOathPortal } from './sacrificeAltar.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
   north: 'south', south: 'north', east: 'west', west: 'east'
@@ -68,7 +69,7 @@ export type FloorRoom = Readonly<{
   id: string;
   x: number;
   y: number;
-  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet';
+  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet' | 'altar' | 'oath-arena';
   depth: number;
   forward?: ExitDirection;
   doors: Readonly<DoorLinks>;
@@ -222,17 +223,39 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
       addRoom(option.room,option.direction,kind,option.room.depth);
     }
   }
+  if(generation>=9&&(chapter==='rootvault'||chapter==='ashen-vault')){
+    const altarStream=rngStream(floorSeed,'sacrifice:layout');
+    const hosts=(rooms:readonly RoomLayout[])=>rooms.flatMap(room=>EXIT_DIRECTIONS.flatMap(direction=>{
+      const [x,y]=adjacent(room,direction);
+      if(occupied.has(coordinate(x,y)))return [];
+      const exits=EXIT_DIRECTIONS.filter(exit=>{
+        const [dx,dy]=DOOR_OFFSET[exit];
+        return !occupied.has(coordinate(x+dx,y+dy));
+      });
+      return exits.length?[{room,direction,exits}]:[];
+    }));
+    const combatHosts=hosts(trunk);
+    const candidates=combatHosts.length?combatHosts:hosts([start]);
+    if(!candidates.length)throw new Error('No space for the sacrifice altar');
+    const host=candidates[altarStream.int(candidates.length)]!;
+    const altar=addRoom(host.room,host.direction,'altar',host.room.depth);
+    if(hasOathPortal(rngStream(floorSeed,'sacrifice:portal'))){
+      addRoom(altar,host.exits[altarStream.int(host.exits.length)]!,'oath-arena',altar.depth);
+    }
+  }
   const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
   const rooms: Record<string, FloorRoom> = {};
   const rankOrder:readonly EnemyRank[]=rngStream(floorSeed,'descent:enemy-ranks').int(2)===0?
     ['ironclad','quickened']:['quickened','ironclad'];
   const venue={treasure:'treasure',boss:'boss',secret:'secret',shop:'shop',
-    shrine:realmFloor?.shrine??(entryRewards?'divine':'covenant'),forge:'forge',miniboss:'miniboss',gauntlet:'gauntlet'} as const;
+    shrine:realmFloor?.shrine??(entryRewards?'divine':'covenant'),forge:'forge',miniboss:'miniboss',gauntlet:'gauntlet',
+    altar:undefined,'oath-arena':'miniboss'} as const;
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
     let encounter: FirstRoom | undefined;
     let geometry: RoomGeometryId | undefined;
     if(room===boss)geometry=realmFloor?.arena;
+    if(room.kind==='oath-arena')geometry='ring-of-witnesses';
     if(room.kind==='miniboss')geometry=specials!.guardian.geometry;
     if(room.kind==='gauntlet'){
       geometry=specials!.gauntlet.geometry;
@@ -252,13 +275,14 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     const configuration=chapter==='ashen-vault'&&room.kind==='combat'&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
     const rank=room.kind==='gauntlet'?'quickened':configuration&&room.depth===5?rankOrder[0]:configuration&&room.depth===8?rankOrder[1]:undefined;
     const relicSource=room.kind==='start'||room.kind==='combat'?(rank&&room.depth===5?'specialty':undefined):venue[room.kind];
-    const offerPool=relicSource?(realmFloor?.offerPools?.[relicSource]??relicSource):undefined;
+    const offerPool=room.kind==='oath-arena'?'altar-oath-prize':relicSource?(realmFloor?.offerPools?.[relicSource]??relicSource):undefined;
     const patronShrine=generation>=8&&chapter&&room.kind==='shrine'&&offerPool===relicSource&&
       (relicSource==='divine'||relicSource==='covenant');
     const shopAdjustment=room.kind==='shop'?rngStream(floorSeed,`shop-quote:${room.id}`).int(5)-2:undefined;
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
       geometry, configuration:configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
-      ...(patronShrine?{patrons:true as const}:{}),boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:undefined});
+      ...(patronShrine?{patrons:true as const}:{}),boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:
+        room.kind==='oath-arena'?'stone-witness':undefined});
   }
   const condition=(realmFloor?.condition??selectFloorCondition)(floorSeed);
   return Object.freeze({seed,number,realm,chapter,biome,condition,start:start.id,boss:boss.id,rooms:Object.freeze(rooms)});

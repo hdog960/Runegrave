@@ -3,6 +3,8 @@ import type { SeededRng } from '../core/rng.js';
 import { SUPPLY_CAPACITY } from './supplies.js';
 import type { ProtectionKind } from '../health/protection.js';
 import { DIVINE_PRICE, isPatronAction, PATRON_ACTIONS } from './patrons.js';
+import { SACRIFICE_LIMIT } from './sacrificeAltar.js';
+import type { FloorRoom } from './floorGraph.js';
 
 type Resource='silver'|'key'|'bomb';
 type EconomyWallet=Readonly<Record<Resource,number>&{donated:number}>;
@@ -25,7 +27,8 @@ export const STATION_TERMS = {
   'root-bargain':{label:'ROOT BARGAIN',rune:'ᛒ',ink:'#b7cf9d',price:1,currency:'bomb',limit:1,
     gift:{kind:'bone',units:2},hint:'1 BOMB FOR 1 FILLED BONE HEART'},
   'divine-vow':{label:'DIVINE VOW',rune:'ᛋ',ink:'#f3dca7',price:DIVINE_PRICE,currency:'silver',limit:1,hint:'OFFER SILVER TO THE GODS'},
-  'jotunn-pledge':{label:'JÖTUNN COVENANT',rune:'ᚦ',ink:'#c2addc',price:0,currency:'silver',limit:1,hint:'TRADE A MORTAL CONTAINER'}
+  'jotunn-pledge':{label:'JÖTUNN COVENANT',rune:'ᚦ',ink:'#c2addc',price:0,currency:'silver',limit:1,hint:'TRADE A MORTAL CONTAINER'},
+  sacrifice:{label:'SACRIFICE ALTAR',rune:'ᚺ',ink:'#f0a995',price:0,currency:'silver',limit:SACRIFICE_LIMIT,hint:'OFFER MORTAL HEALTH'}
 } as const satisfies Record<string,Terms>;
 export type EconomyAction=keyof typeof STATION_TERMS;
 export type EconomyStation=Readonly<{action:EconomyAction;uses:number}>;
@@ -37,6 +40,10 @@ const STATIONS_BY_SOURCE:Readonly<Partial<Record<RelicSource,readonly EconomyAct
 export function stationsFor(source?:RelicSource,patrons=false):readonly EconomyAction[] {
   const ordinary=source?STATIONS_BY_SOURCE[source]??[]:[];
   return patrons?[...ordinary,...PATRON_ACTIONS]:ordinary;
+}
+
+export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'>):readonly EconomyAction[] {
+  return room.kind==='altar'?['sacrifice']:stationsFor(room.relicSource,room.patrons);
 }
 
 export function shopPrice(base:number,adjustment:number,donated:number):number {
@@ -51,7 +58,7 @@ export type EconomyTransaction=Readonly<{ok:false;message:string}|{
 /** Quote the complete exchange before applying any of its costs or rewards. */
 export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:SeededRng,freeRestock=false):EconomyTransaction {
   const {action,uses}=station;
-  if(isPatronAction(action))return {ok:false,message:'APPROACH THE PATRON TO SWEAR A VOW'};
+  if(isPatronAction(action)||action==='sacrifice')return {ok:false,message:'READ THE OFFER AT THE STATION'};
   const terms:Terms=STATION_TERMS[action];
   const price=action==='restock'&&freeRestock?0:terms.price;
   if(uses>=terms.limit)return {ok:false,message:'THIS OFFER HAS BEEN USED'};

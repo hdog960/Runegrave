@@ -15,7 +15,7 @@ test('independent relic pools appear in eligible locations',()=>{
   assert.equal(new Set(RELIC_SOURCES.flatMap(source=>RELIC_REGISTRY.forPool(source))).size,134);
   for(let i=0;i<400;i++){
     for(const number of [1,2]){
-      const floor=createFloorGraph(`sources-${i}`,number);
+      const floor=createFloorGraph(`sources-${i}`,number,undefined,8);
       const rooms=Object.values(floor.rooms);
       for(const kind of ['shop','shrine']){
         const matches=rooms.filter(room=>room.kind===kind);

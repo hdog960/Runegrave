@@ -28,6 +28,7 @@ arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
 arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swear and fulfill a patron promise in a fresh campaign.')
+arguments.add_argument('--require-altar',choices=['portal','silver'],help='Pay all three sacrifice costs in a fresh campaign.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -41,6 +42,8 @@ if options.require_lower_ferry and (options.realm or options.challenge or option
     arguments.error('--require-lower-ferry needs the main campaign.')
 if options.require_patron and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry):
     arguments.error('--require-patron needs the main campaign.')
+if options.require_altar and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron):
+    arguments.error('--require-altar needs a fresh main campaign.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -574,6 +577,95 @@ def play_patron(page,seed,patron):
     raise AssertionError((patron,progress.text_content()))
 
 
+def play_altar(page, seed, reward):
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    altar=next(room for room in rooms.values() if room['kind']=='altar')
+    portal=next((target for target in altar['doors'].values() if rooms[target]['kind']=='oath-arena'),None)
+    assert bool(portal)==(reward=='portal') and 1<=altar['depth']<8
+    host=next(rooms[target] for target in altar['doors'].values() if rooms[target]['kind']=='combat')
+    direction=next(direction for direction,target in host['doors'].items() if target==altar['id'])
+    back=next(direction for direction,target in altar['doors'].items() if target==host['id'])
+    door(page,rooms[state(page)['id']]['forward'])
+    for depth in range(1,altar['depth']+1):
+        room=rooms[state(page)['id']]
+        assert room['depth']==depth
+        fight(page)
+        for kind in ('relic','silver','heart','spirit','bone','cursed','bomb'):
+            loot(page,kind)
+        if room['id']!=host['id']:
+            door(page,room['forward'])
+    door(page,direction)
+    assert 'OATH PORTAL' not in page.locator('html').get_attribute('data-room-phase')
+    station=named_drop(page,'station',{'action':'sacrifice','uses':0})
+    navigate(page,station,'offer')
+    hint=page.locator('[data-relic-effect]')
+    progress=page.locator('[data-altar-status]')
+    assert '½ HEART' in hint.inner_text()
+    before,after=use_station(page,'sacrifice')
+    assert after['inventory']['silver']==before['inventory']['silver']+8
+    assert after['health']['units']==before['health']['units']-1 and after['protection']==before['protection']
+    assert '1 HEART' in hint.inner_text()
+    page.locator('#pause-btn').click()
+    assert '½ HEART DUE IN BATTLE' in progress.inner_text()
+    page.locator('#resume-btn').click()
+    before,after=use_station(page,'sacrifice')
+    assert after['health']['units']==before['health']['units']-2
+    bound=set(after['inventory']['relics'])-set(before['inventory']['relics'])
+    assert len(bound)==1 and bound<= {'flint-of-valour','ashen-offering'},bound
+    page.locator('#relic-reveal-continue').click()
+    before,after=use_station(page,'sacrifice')
+    assert after['health']==before['health'] and 'SETTLE THE OATH' in page.locator('[data-pickup-info]').inner_text()
+    wait_for_saved_state(page,'the outstanding altar oath','''async ([seed,id]) => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {run}=await readRun(db,runSlot(seed));return run?.current?.room===id&&run.current.oathDebt===true;}
+      finally{db.close();}
+    }''',arg=[seed,altar['id']])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=altar['id'])
+    install_floor_tools(page,seed,None)
+    assert progress.text_content() and state(page)['health']['units']==after['health']['units']
+    door(page,back)
+    assert state(page)['health']['units']==after['health']['units']
+    door(page,host['forward'])
+    assert state(page)['health']['units']==after['health']['units']-1
+    assert not progress.text_content()
+    fight(page)
+    next_room=rooms[state(page)['id']]
+    for kind in ('relic','silver','heart','spirit','bone','cursed','balm'):
+        loot(page,kind)
+    door(page,next(direction for direction,target in next_room['doors'].items() if target==host['id']))
+    door(page,direction)
+    before,after=use_station(page,'sacrifice')
+    assert after['health']['units']==before['health']['units']-3, (seed,before['health'],after['health'])
+    assert after['inventory']['silver']==before['inventory']['silver']+(0 if portal else 12)
+    if portal:
+        assert 'OATH PORTAL' in page.locator('html').get_attribute('data-room-phase')
+        portal_direction=next(direction for direction,target in altar['doors'].items() if target==portal)
+        door(page,portal_direction)
+        assert state(page)['encounter']['bossId']=='stone-witness'
+        fight(page)
+        assert state(page)['encounter']['bossDefeated']
+        assert claim_offer(page,'miniboss')=='witness-seal'
+        door(page,next(iter(rooms[portal]['doors'])))
+        wait_for_saved_state(page,'the open portal and guardian prize','''async ([seed,portal]) => {
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{const {run}=await readRun(db,runSlot(seed));return run?.current?.revealed.includes(portal)
+            &&run.current.inventory.relics.includes('witness-seal');}
+          finally{db.close();}
+        }''',arg=[seed,portal])
+        page.reload()
+        page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=altar['id'])
+        install_floor_tools(page,seed,None)
+        door(page,portal_direction)
+        assert not state(page).get('encounter')
+    else:
+        assert 'OATH PORTAL' not in page.locator('html').get_attribute('data-room-phase')
+    print(f'Paid all three altar costs, settled the delayed debt with normal input, and earned {reward}.',flush=True)
+
+
 def prepare_campaign_route(page,seed):
     page.bring_to_front()
     start=page.locator('#guide-start-btn')
@@ -781,6 +873,11 @@ try:
             raise SystemExit(0)
         if options.require_patron:
             play_patron(page,SEED,options.require_patron)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_altar:
+            play_altar(page,SEED,options.require_altar)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

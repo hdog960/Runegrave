@@ -1,3 +1,9 @@
+## v0.44.0 — Sacrifice Altars
+
+- All 494 Node tests passed. The altar tests cover nonlethal payment on every hero, untouched protection, the independently seeded 1-in-4 portal in 1,000 eligible floors, and save validation for a portal opened by its altar.
+- Chromium and WebKit played fresh Rootvault runs with `python scripts/play_seeded_floor.py --require-altar portal --seed oath-153` and `python scripts/play_seeded_floor.py --require-altar silver --seed altar-silver-24`. Both verified the actual health and silver trades, reloaded the outstanding oath, settled it on entering a fresh battle, and tested both final outcomes. The portal runs defeated the Stone Witness, acquired the Witness Seal and reopened the cleared arena after reload.
+- All 7,500 sampled floor graphs from earlier generations matched v0.43. Both engines passed the full browser audit and preserved two descents through the approved v0.43 update. Eira continued her earlier Frost Crossing layout and saved the next chapter offline.
+
 ## v0.43.0 — Divine Favor and Jötunn Covenants
 
 - All 489 Node tests passed. Tests cover eligibility, disjoint pools, reproducible divine rolls, donation guarantees, Mortal container limits, and valid pledge backups. A 4,320-floor comparison matched the older campaign layouts against v0.42.0.

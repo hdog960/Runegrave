@@ -1,3 +1,7 @@
+## v0.44.0 — Sacrifice Altars
+
+Rootvault and the Ashen Vault gain the Sacrifice Altar and the rare Oath Portal. The Stone Witness brings the boss catalog to 24. The altar’s two relics and the arena’s Witness Seal bring the functional relic catalog to 230. The candidate has seven heroes, 66 regular enemies, five transformations, ten challenges, and three story endings.
+
 ## v0.43.0 — Divine Favor and Jötunn Covenants
 
 The Divine Vow and Jötunn Covenant each have three exclusive relics. The current catalog contains 227 functional relics, seven heroes, 66 regular enemies, 23 bosses, five transformations, ten challenges, and three story endings.

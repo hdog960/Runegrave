@@ -16,5 +16,14 @@ export const PATRON_RELICS = [
         modifiers: [{ stat: 'damage', operation: 'multiply', value: 1.22 }, { stat: 'cooldown', operation: 'multiply', value: 1.2 }], hooks: [], projectiles: [{ kind: 'charge', amount: 1 }, { kind: 'split', amount: 1 }] },
     { id: 'mountain-oath', name: 'Mountain Oath', rune: 'ᚢ', description: 'Lightning bolts ricochet twice and push foes substantially farther.',
         quality: 4, rarity: 'rare', pools: ['jotunn-covenant'], visuals: { crest: 'storm-feather', pedestal: 'TWO RICOCHETS · LIGHTNING · KNOCKBACK', custom: { form: 'crown', color: '#dbc4eb' } },
-        modifiers: [{ stat: 'knockback', operation: 'multiply', value: 1.42 }], hooks: [], projectiles: [{ kind: 'bounce', amount: 2 }], infusions: [{ element: 'lightning', stacks: 1 }] }
+        modifiers: [{ stat: 'knockback', operation: 'multiply', value: 1.42 }], hooks: [], projectiles: [{ kind: 'bounce', amount: 2 }], infusions: [{ element: 'lightning', stacks: 1 }] },
+    { id: 'ashen-offering', name: 'Ashen Offering', rune: 'ᚺ', description: 'Bind a Spirit Heart and kindle foes with Soulbolts.',
+        quality: 3, rarity: 'uncommon', pools: ['altar-offering'], visuals: { crest: 'eir-thread', pedestal: 'SPIRIT HEART · FIRE', custom: { form: 'lantern', color: '#e1a088' } },
+        modifiers: [], hooks: [{ event: 'acquire', effect: 'spirit', amount: 2 }], infusions: [{ element: 'fire', stacks: 1 }] },
+    { id: 'flint-of-valour', name: 'Flint of Valour', rune: 'ᚢ', description: 'Fast Soulbolts split and carry Bleed on impact.',
+        quality: 3, rarity: 'uncommon', pools: ['altar-offering'], visuals: { crest: 'wyrd-fang', pedestal: 'FAST BOLTS · SPLIT · BLOOD', custom: { form: 'knife', color: '#d8ada8' } },
+        modifiers: [{ stat: 'speed', operation: 'multiply', value: 1.15 }], hooks: [], projectiles: [{ kind: 'split', amount: 1 }], infusions: [{ element: 'bleed', stacks: 1 }] },
+    { id: 'witness-seal', name: 'Witness Seal', rune: 'ᛇ', description: 'Gain a Mortal container. Returning bolts carry Spectral marks and pierce an extra foe.',
+        quality: 4, rarity: 'rare', pools: ['altar-oath-prize'], visuals: { crest: 'shieldroot', pedestal: 'MORTAL CAPACITY · RETURN · PIERCE', custom: { form: 'brooch', color: '#e7b5ac' } },
+        modifiers: [], hooks: [{ event: 'acquire', effect: 'add-container', amount: 1 }], projectiles: [{ kind: 'return', amount: 1 }, { kind: 'pierce', amount: 1 }], infusions: [{ element: 'spectral', stacks: 1 }] }
 ];

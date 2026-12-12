@@ -1,3 +1,7 @@
+## v0.44.0 development candidate — Sacrifice Altars
+
+Look for **ALTAR** off the path in Rootvault or the Ashen Vault. The first offering trades half a Mortal Heart for eight silver. The second trades a full Mortal Heart for a relic and leaves half a Heart due when you enter your next fresh battle with enough health. The final offering costs one and a half Mortal Hearts and pays twelve silver or opens the **OATH PORTAL**. Defeat the Stone Witness to claim the Witness Seal.
+
 ## v0.43.0 development candidate — Divine Favor and Jötunn Covenants
 
 New descents can swear one patron promise at a campaign shrine. The **Divine Vow** costs eight silver and has a two-in-three chance to grant a relic. Donating five silver first guarantees it. Clear two battles without a wound to fulfill the vow. The **Jötunn Covenant** trades one Mortal container for a relic. Break two destructible props to earn the container back.

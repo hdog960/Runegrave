@@ -26,7 +26,7 @@ import { isBrew, type BrewId } from './consumables.js';
 import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
 import { matchesRoomOffer } from './relicPools.js';
-import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
+import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './economy.js';
 import { isPatronOath, type PatronOath } from './patrons.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
@@ -37,7 +37,7 @@ export type RunSnapshot = Readonly<{
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
   chamberSeconds:number; chamberContacts:number;
   tactics?:CharacterAbilitySave; aim?:Vec2;
-  veteran?:boolean; donated?:number; patronOath?:PatronOath;
+  veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
@@ -83,7 +83,7 @@ function parseDrops(value:unknown,room:FloorRoom):RoomDrop[]|undefined {
       drops.push({...common,kind,chest:entry.chest as keyof typeof CHESTS});
     }else if(kind==='station'){
       const station=entry.station;
-      if(!record(station)||!isEconomyAction(station.action)||!stationsFor(room.relicSource,room.patrons).includes(station.action)||
+      if(!record(station)||!isEconomyAction(station.action)||!roomStations(room).includes(station.action)||
         stationActions.has(station.action))return;
       const limit=STATION_TERMS[station.action].limit;
       if(!whole(station.uses,0,limit)||entry.collected!==(station.uses===limit))return;
@@ -148,6 +148,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.donated!==undefined&&(!whole(value.donated,0,DONATION_LIMIT)||value.donated%STATION_TERMS.donation.price!==0))return;
     const patronOath=value.patronOath;
     if(patronOath!==undefined&&(generation<8||value.realm||value.challenge||!isPatronOath(patronOath)))return;
+    if(value.oathDebt!==undefined&&(generation<9||value.realm||value.challenge||typeof value.oathDebt!=='boolean'))return;
     const ability=CHARACTER_CATALOG[value.character??'wayfarer'].ability;
     if(value.aim!==undefined&&(!vector(value.aim)||Math.hypot(value.aim.x,value.aim.y)>1.001))return;
     if(value.tactics!==undefined){
@@ -174,13 +175,14 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     new FirstSoulInventory().restore(value.inventory as RuneResource);
     new RunSupplies().restore(value.supplies as SupplySnapshot);
     new RunLoadout().restore(value.loadout as LoadoutSave);
-    if(!Array.isArray(value.revealed)||value.revealed.length>2||value.revealed.some(id=>typeof id!=='string'||floor.rooms[id]?.kind!=='secret'))return;
-    if(room.kind==='secret'&&!value.revealed.includes(room.id))return;
+    if(!Array.isArray(value.revealed)||value.revealed.length>2||value.revealed.some(id=>typeof id!=='string'||
+      floor.rooms[id]?.kind!=='secret'&&floor.rooms[id]?.kind!=='oath-arena'))return;
+    if((room.kind==='secret'||room.kind==='oath-arena')&&!value.revealed.includes(room.id))return;
     if(value.visited!==undefined){
       const {visited,revealed}=value;
       if(!Array.isArray(visited)||visited.length>Object.keys(floor.rooms).length||new Set(visited).size!==visited.length||
         !visited.includes(room.id)||visited.some(id=>typeof id!=='string'||!floor.rooms[id]||
-          floor.rooms[id]?.kind==='secret'&&!revealed.includes(id)))return;
+          (floor.rooms[id]?.kind==='secret'||floor.rooms[id]?.kind==='oath-arena')&&!revealed.includes(id)))return;
     }
     if(!Array.isArray(value.cleared)||value.cleared.length>Object.keys(floor.rooms).length||!Array.isArray(value.propHp)||value.propHp.length>8)return;
     const cleared:Array<[string,RoomDrop[]]>=[];
@@ -195,6 +197,14 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const currentDrops=parseDrops(value.currentDrops,room);
     if(!currentDrops)return;
+    for(const id of value.revealed){
+      const portal=floor.rooms[id]!;
+      if(portal.kind!=='oath-arena')continue;
+      const altar=Object.values(portal.doors).find(target=>floor.rooms[target]?.kind==='altar');
+      const altarDrops=cleared.find(([target])=>target===altar)?.[1];
+      if(!altarDrops?.some(drop=>drop.station?.action==='sacrifice'&&drop.collected))return;
+      if(room.id===altar&&!currentDrops.some(drop=>drop.station?.action==='sacrifice'&&drop.collected))return;
+    }
     const propHp:Array<[string,number]>=[];
     const props=new Set<string>();
     for(const entry of value.propHp){

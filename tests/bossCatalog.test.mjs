@@ -50,6 +50,8 @@ test('all seeded boss identities are reachable and stable across replay', () => 
       seen.add(room.boss);
       const champion=Object.values(first.rooms).find(space=>space.kind==='miniboss');
       if(champion)seen.add(champion.boss);
+      const oathGuardian=Object.values(first.rooms).find(space=>space.kind==='oath-arena');
+      if(oathGuardian)seen.add(oathGuardian.boss);
     }
     const frost=createFloorGraph(seed,1,'niflheim');
     seen.add(frost.rooms[frost.boss].boss);
@@ -62,7 +64,7 @@ test('all seeded boss identities are reachable and stable across replay', () => 
   }
   for(const id of CHALLENGE_IDS)seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,23);
+  assert.equal(seen.size,24);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {

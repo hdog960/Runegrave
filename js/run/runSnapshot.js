@@ -21,7 +21,7 @@ import { parseDiscoveries } from './codex.js';
 import { isBrew } from './consumables.js';
 import { RunLoadout } from './loadout.js';
 import { matchesRoomOffer } from './relicPools.js';
-import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
+import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './economy.js';
 import { isPatronOath } from './patrons.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -76,7 +76,7 @@ function parseDrops(value, room) {
         }
         else if (kind === 'station') {
             const station = entry.station;
-            if (!record(station) || !isEconomyAction(station.action) || !stationsFor(room.relicSource, room.patrons).includes(station.action) ||
+            if (!record(station) || !isEconomyAction(station.action) || !roomStations(room).includes(station.action) ||
                 stationActions.has(station.action))
                 return;
             const limit = STATION_TERMS[station.action].limit;
@@ -168,6 +168,8 @@ export function parseRunSnapshot(value) {
         const patronOath = value.patronOath;
         if (patronOath !== undefined && (generation < 8 || value.realm || value.challenge || !isPatronOath(patronOath)))
             return;
+        if (value.oathDebt !== undefined && (generation < 9 || value.realm || value.challenge || typeof value.oathDebt !== 'boolean'))
+            return;
         const ability = CHARACTER_CATALOG[value.character ?? 'wayfarer'].ability;
         if (value.aim !== undefined && (!vector(value.aim) || Math.hypot(value.aim.x, value.aim.y) > 1.001))
             return;
@@ -205,15 +207,16 @@ export function parseRunSnapshot(value) {
         new FirstSoulInventory().restore(value.inventory);
         new RunSupplies().restore(value.supplies);
         new RunLoadout().restore(value.loadout);
-        if (!Array.isArray(value.revealed) || value.revealed.length > 2 || value.revealed.some(id => typeof id !== 'string' || floor.rooms[id]?.kind !== 'secret'))
+        if (!Array.isArray(value.revealed) || value.revealed.length > 2 || value.revealed.some(id => typeof id !== 'string' ||
+            floor.rooms[id]?.kind !== 'secret' && floor.rooms[id]?.kind !== 'oath-arena'))
             return;
-        if (room.kind === 'secret' && !value.revealed.includes(room.id))
+        if ((room.kind === 'secret' || room.kind === 'oath-arena') && !value.revealed.includes(room.id))
             return;
         if (value.visited !== undefined) {
             const { visited, revealed } = value;
             if (!Array.isArray(visited) || visited.length > Object.keys(floor.rooms).length || new Set(visited).size !== visited.length ||
                 !visited.includes(room.id) || visited.some(id => typeof id !== 'string' || !floor.rooms[id] ||
-                floor.rooms[id]?.kind === 'secret' && !revealed.includes(id)))
+                (floor.rooms[id]?.kind === 'secret' || floor.rooms[id]?.kind === 'oath-arena') && !revealed.includes(id)))
                 return;
         }
         if (!Array.isArray(value.cleared) || value.cleared.length > Object.keys(floor.rooms).length || !Array.isArray(value.propHp) || value.propHp.length > 8)
@@ -235,6 +238,17 @@ export function parseRunSnapshot(value) {
         const currentDrops = parseDrops(value.currentDrops, room);
         if (!currentDrops)
             return;
+        for (const id of value.revealed) {
+            const portal = floor.rooms[id];
+            if (portal.kind !== 'oath-arena')
+                continue;
+            const altar = Object.values(portal.doors).find(target => floor.rooms[target]?.kind === 'altar');
+            const altarDrops = cleared.find(([target]) => target === altar)?.[1];
+            if (!altarDrops?.some(drop => drop.station?.action === 'sacrifice' && drop.collected))
+                return;
+            if (room.id === altar && !currentDrops.some(drop => drop.station?.action === 'sacrifice' && drop.collected))
+                return;
+        }
         const propHp = [];
         const props = new Set();
         for (const entry of value.propHp) {

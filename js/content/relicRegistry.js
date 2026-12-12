@@ -22,7 +22,7 @@ export const RELIC_SOURCES = ['treasure', 'boss', 'shop', 'secret', 'divine', 'c
 export const isRelicSource = (value) => typeof value === 'string' && RELIC_SOURCES.some(source => source === value);
 export const RELIC_POOLS = [...FIRST_FLOOR_POOLS, 'deep-rootvault', 'deep-hoard', 'hel-chambers', 'hel-hoard',
     'causeway-chambers', 'throne-chambers', 'asgard-hoard', 'asgard-throne-hoard', 'asgard-shrine',
-    'nastrond-chambers', 'nastrond-hoard', 'nastrond-covenant', 'divine-favor', 'jotunn-covenant', 'ending', ...RELIC_SOURCES];
+    'nastrond-chambers', 'nastrond-hoard', 'nastrond-covenant', 'divine-favor', 'jotunn-covenant', 'altar-offering', 'altar-oath-prize', 'ending', ...RELIC_SOURCES];
 const RELIC_FORMS = ['torque', 'compass', 'knife', 'skein', 'spur', 'lantern', 'pendant', 'spindle', 'pin', 'brooch', 'crown', 'bell'];
 export const RARITY_WEIGHTS = { common: 8, uncommon: 4, rare: 2 };
 export const COMBAT_STATS = ['damage', 'cooldown', 'speed', 'range', 'knockback'];

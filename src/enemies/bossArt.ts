@@ -137,6 +137,12 @@ const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[]
       '.scccfcccfccs..','..scccsssccs...','...scccfccs....','....scccss.....','.....sss.......'],
     stone:'#2c2237',body:'#60566c',glow:'#e8b7df'
   },
+  'stone-witness':{
+    rows:['......sts......','.....stfts.....','....stcfcfs....','...stccsccfs...',
+      '..stcfcsccffs..','.stccccsccccfs.','stcccsfffccccfs','stccscfffccscfs',
+      '.scccsfffcccss.','..scccfcccss...','...scccscss....','...sccs.scs....','...sss..sss....'],
+    stone:'#372b2e',body:'#756067',glow:'#ffd1b4'
+  },
   'tithe-keeper':{
     rows:['......sss......','.....scfcs.....','....sccfccs....','....scfscfs....','...ssccfcsss...',
       's.sccccscccs.s.','sfscfccsccfssc.','sssscccsccssss.','.sccfccscccfcs.','.scccscccscs...',

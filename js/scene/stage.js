@@ -27,8 +27,9 @@ import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan, FirstSoulInventory } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
-import { shopPrice, quoteStation, stationsFor, STATION_TERMS } from '../run/economy.js';
+import { shopPrice, quoteStation, roomStations, STATION_TERMS } from '../run/economy.js';
 import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, quotePatron } from '../run/patrons.js';
+import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS } from '../content/transformations.js';
@@ -125,6 +126,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
     let donated = 0;
     let patronOath;
+    let oathDebt = false;
     let frost = 0;
     let rooted = 0;
     const visited = new Set();
@@ -219,6 +221,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const consumableButton = document.querySelector('#consume-item-btn');
     const equippedReadout = document.querySelector('[data-equipped-items]');
     const patronReadout = document.querySelector('[data-patron-status]');
+    const altarReadout = document.querySelector('[data-altar-status]');
     if (useButton)
         useButton.disabled = !floor;
     const ledger = document.querySelector('#run-ledger');
@@ -349,9 +352,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         const missingRelic = drops.some(d => d.kind === 'relic' && !d.offer && !d.collected);
         const offerAvailable = drops.some(d => (d.offer || d.station) && !d.collected);
-        const service = floorRoom?.kind === 'shop' || floorRoom?.kind === 'shrine' || floorRoom?.kind === 'forge';
+        const service = floorRoom?.kind === 'shop' || floorRoom?.kind === 'shrine' || floorRoom?.kind === 'forge' || floorRoom?.kind === 'altar';
         const th = floorRoom?.kind === 'secret' ? { label: 'HIDDEN CACHE', detail: 'USE CHEST', tone: 'calm', fraction: 0 }
-            : service ? { label: RELIC_SOURCE_LABELS[floorRoom.relicSource], detail: offerAvailable ? 'FIND THE RELIC · USE' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+            : service ? { label: floorRoom.kind === 'altar' ? 'SACRIFICE ALTAR' : RELIC_SOURCE_LABELS[floorRoom.relicSource],
+                detail: offerAvailable ? (floorRoom.kind === 'altar' ? 'APPROACH THE ALTAR · USE' : 'APPROACH THE OFFERING · USE') : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
                 : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
                     : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
                         : threatStatus(mode, encounter?.snapshot);
@@ -533,7 +537,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const price = nearbyOffer?.offer ? quotedOfferPrice(nearbyOffer.offer) : 0;
             const description = concealedRelic ? 'REVEALED WHEN BOUND' : displayRelic?.description || 'GOLD PICKUP = NEW POWER';
             const patronHint = stationAction && isPatronAction(stationAction) ? patronCost(stationAction, donated, patronOath) : undefined;
-            updateText(relicEffect, patronHint ?? (character === 'hrafn' && stationAction === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description)));
+            const sacrificeHint = stationAction === 'sacrifice' ? altarCost(nearbyOffer.station.uses, oathDebt) : undefined;
+            updateText(relicEffect, patronHint ?? sacrificeHint ?? (character === 'hrafn' && stationAction === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description)));
         }
         updateText(relicLine, `${relicCount} RELICS`);
         if (patronReadout) {
@@ -541,6 +546,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 stationAction && isPatronAction(stationAction) ? patronTerms(stationAction, donated) : '';
             patronReadout.hidden = !patronStatus;
             updateText(patronReadout, patronStatus);
+        }
+        if (altarReadout) {
+            const altarHint = stationAction === 'sacrifice' ? altarTerms(nearbyOffer.station.uses, oathDebt) :
+                oathDebt ? 'OATH DUE · HALF A MORTAL HEART IN THE NEXT BATTLE WITH SPARE HEALTH' : '';
+            altarReadout.hidden = !altarHint;
+            updateText(altarReadout, altarHint);
         }
         const heading = mode === 'practice' ? (inNiflheim() ? 'FROZEN LANDING' : inSvartalfheim() ? 'MINE LANDING' :
             forest === 'alfheim' ? 'SUNLIT GATE' : forest ? 'ROOTED GATE' : inNastrond() ? 'LOWER FERRY LANDING' : inHel() ? 'GJÖLL LANDING' :
@@ -843,6 +854,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return 'CHAMPION';
         if (destination.kind === 'gauntlet')
             return 'GAUNTLET';
+        if (destination.kind === 'altar')
+            return 'ALTAR';
+        if (destination.kind === 'oath-arena')
+            return 'OATH PORTAL';
         if (destination.kind === 'boss')
             return 'BOSS';
         return direction === floorRoom.forward ? 'DEEPER' : 'BACK';
@@ -859,7 +874,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         return mode !== 'complete' && (!encounter || encounter.snapshot.phase === 'gate');
     }
     function floorDoorAvailable(direction) {
-        return floorRoom?.doors[direction] !== undefined || availableExits.some(door => door.direction === direction);
+        const target = floorRoom?.doors[direction];
+        if (target)
+            return floor.rooms[target].kind !== 'oath-arena' || revealedSecrets.has(target);
+        return availableExits.some(door => door.direction === direction);
     }
     function updateAvailableExits() {
         availableExits = availableCampaignExitDoors(exitDoors, seeds?.routeProgress?.() ?? {});
@@ -927,6 +945,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             roomProps.set(room.id, chamberProp);
         }
         propWorld = chamberProp ? worldWithProp(world, chamberProp) : undefined;
+        if (!restoringRun && oathDebt && !roomRewardPlaced && combatRoom && health.offerMortalHearts(1)) {
+            oathDebt = false;
+            updateText(pickupInfo, 'OATH SETTLED · HALF A MORTAL HEART');
+        }
         if (!roomRewardPlaced && (mode === 'crypt' || mode === 'warden')) {
             const plan = currentRoom ? encounterPlan(currentRoom, room.rank) : undefined;
             encounter = new HostileEncounter(propWorld ?? world, mode, actor, plan, gateDirection, room.boss);
@@ -994,12 +1016,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function appendStations() {
         const room = floorRoom;
         const { width, minY, maxY } = world;
-        const actions = stationsFor(room.relicSource, room.patrons);
+        const actions = roomStations(room);
         for (const [index, action] of actions.entries()) {
             const id = `${room.id}:station:${action}`;
             if (drops.some(drop => drop.id === id))
                 continue;
-            const position = room.patrons ? (index + 1) / (actions.length + 1) : index === 0 ? .30 : .70;
+            const position = room.kind === 'altar' ? .50 : room.patrons ? (index + 1) / (actions.length + 1) : index === 0 ? .30 : .70;
             drops.push({ id, kind: 'station', x: width * position, y: (minY + maxY) / 2 + 21,
                 amount: 1, collected: false, station: { action, uses: 0 } });
         }
@@ -1273,6 +1295,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const station = drop.station;
         if (isPatronAction(station.action))
             return usePatron(drop, station.action);
+        if (station.action === 'sacrifice')
+            return useSacrifice(drop, station.uses);
         const wallet = { silver: inventory.state.silver, key: supplies.state.keys, bomb: supplies.state.bombs, donated };
         const roll = rngStream(floor.seed, `economy:${floor.number}:${floorRoom.id}:${station.action}:${station.uses}`);
         const seer = character === 'hrafn';
@@ -1318,6 +1342,39 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         drop.station = { action: station.action, uses: quote.uses };
         drop.collected = quote.uses === STATION_TERMS[station.action].limit;
         updateText(pickupInfo, quote.message);
+        emitState();
+        checkpoint();
+        return true;
+    }
+    function useSacrifice(drop, uses) {
+        const altar = floorRoom;
+        const portal = Object.values(altar.doors).find(id => floor.rooms[id]?.kind === 'oath-arena');
+        const quote = quoteSacrifice(uses, health.state.units, oathDebt, Boolean(portal));
+        if (!quote.ok) {
+            updateText(pickupInfo, quote.reason);
+            return false;
+        }
+        const relic = quote.relic ? drawRelicFromPool('altar-offering', relicEligibility(), rngStream(floor.seed, `altar:${floor.number}:${altar.id}`)) : undefined;
+        if (quote.relic && !relic) {
+            updateText(pickupInfo, 'NO ELIGIBLE RELICS REMAIN');
+            return false;
+        }
+        if (!health.offerMortalHearts(quote.cost))
+            return false;
+        drop.station = { action: 'sacrifice', uses: quote.uses };
+        drop.collected = quote.uses === SACRIFICE_LIMIT;
+        if (quote.silver)
+            inventory.awardSilver(quote.silver);
+        oathDebt = quote.debt;
+        if (quote.portal && portal) {
+            revealedSecrets.add(portal);
+            updateText(pickupInfo, 'THE OATH PORTAL IS OPEN');
+        }
+        else if (relic) {
+            bindRelic({ ...drop, kind: 'relic', relic, station: undefined });
+        }
+        else
+            updateText(pickupInfo, `ALTAR OFFERING · ${quote.silver} SILVER`);
         emitState();
         checkpoint();
         return true;
@@ -1819,7 +1876,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, visited: [...visited], challenge: challengeId,
+            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, oathDebt: oathDebt || undefined, visited: [...visited], challenge: challengeId,
             challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
     function applyRun(snapshot) {
@@ -1869,6 +1926,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const entry = EXIT_DIRECTIONS.find(direction => room.doors[direction] !== undefined);
         enterFloorRoom(room, entry);
         patronOath = snapshot.patronOath;
+        oathDebt = snapshot.oathDebt ?? false;
         squad.restore(snapshot.familiars);
         if (snapshot.aim)
             lastAim = snapshot.aim;
@@ -2025,6 +2083,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             grantStartingKit();
             donated = 0;
             patronOath = undefined;
+            oathDebt = false;
             frost = 0;
             rooted = 0;
             revealedSecrets.clear();
