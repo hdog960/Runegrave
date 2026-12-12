@@ -177,7 +177,7 @@ test('800 seeded runs keep both chapter doors reachable and preserve older main 
   const outcomes=new Set(),entries=new Set(),world=makeRootvaultWorld(420,148);
   const accessCache=new Set();
   for(let i=0;i<800;i++){
-    const seed=`crossing-${i}`,root=createFloorGraph(seed),legacy=createFloorGraph(seed,1,undefined,4);
+    const seed=`crossing-${i}`,root=createFloorGraph(seed,1,undefined,5),legacy=createFloorGraph(seed,1,undefined,4);
     const destination=createFloorGraph(seed,2,undefined,5,'frost-crossing');
     assert.deepEqual(root,legacy);
     assert.notDeepEqual(destination.rooms,createFloorGraph(seed,2).rooms);

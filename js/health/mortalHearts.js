@@ -100,6 +100,13 @@ export class MortalHearts {
         this.units = Math.min(this.maxUnits, this.units + 2);
         return true;
     }
+    spendContainer() {
+        if (this.dead || this.maxUnits <= HALF_HEARTS_PER_CONTAINER)
+            return false;
+        this.maxUnits -= HALF_HEARTS_PER_CONTAINER;
+        this.units = Math.min(this.units, this.maxUnits);
+        return true;
+    }
     exportSave() { return { mortal: this.state, protection: this.protection }; }
     restore({ mortal, protection }) {
         const { units, maxUnits, grace, dead, hits, blocked, healed, source } = mortal;

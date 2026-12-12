@@ -88,6 +88,12 @@ export class MortalHearts {
     if(this.dead||this.maxUnits>=24)return false;
     this.maxUnits+=2;this.units=Math.min(this.maxUnits,this.units+2);return true;
   }
+  spendContainer():boolean {
+    if(this.dead||this.maxUnits<=HALF_HEARTS_PER_CONTAINER)return false;
+    this.maxUnits-=HALF_HEARTS_PER_CONTAINER;
+    this.units=Math.min(this.units,this.maxUnits);
+    return true;
+  }
   exportSave():HeartSave {return {mortal:this.state,protection:this.protection};}
   restore({mortal,protection}:HeartSave):void {
     const {units,maxUnits,grace,dead,hits,blocked,healed,source}=mortal;

@@ -14,6 +14,7 @@ import { SAGA_RELICS } from './sagaRelics.js';
 import { SPECIAL_RELICS } from './specialRelics.js';
 import { HEL_RELICS, NASTROND_RELICS } from './helRelics.js';
 import { ASGARD_RELICS } from './asgardRelics.js';
+import { PATRON_RELICS } from './patronRelics.js';
 import { SYNERGY_RELICS } from './synergyRelics.js';
 export const RELIC_ART_IDS = ['wyrd-fang', 'skald-drum', 'storm-feather', 'hugin-lens', 'ash-anchor', 'shieldroot', 'eir-thread', 'raven-hoard'];
 const FIRST_FLOOR_POOLS = ['first-soul', 'rootvault', 'hoard'];
@@ -21,7 +22,7 @@ export const RELIC_SOURCES = ['treasure', 'boss', 'shop', 'secret', 'divine', 'c
 export const isRelicSource = (value) => typeof value === 'string' && RELIC_SOURCES.some(source => source === value);
 export const RELIC_POOLS = [...FIRST_FLOOR_POOLS, 'deep-rootvault', 'deep-hoard', 'hel-chambers', 'hel-hoard',
     'causeway-chambers', 'throne-chambers', 'asgard-hoard', 'asgard-throne-hoard', 'asgard-shrine',
-    'nastrond-chambers', 'nastrond-hoard', 'nastrond-covenant', 'ending', ...RELIC_SOURCES];
+    'nastrond-chambers', 'nastrond-hoard', 'nastrond-covenant', 'divine-favor', 'jotunn-covenant', 'ending', ...RELIC_SOURCES];
 const RELIC_FORMS = ['torque', 'compass', 'knife', 'skein', 'spur', 'lantern', 'pendant', 'spindle', 'pin', 'brooch', 'crown', 'bell'];
 export const RARITY_WEIGHTS = { common: 8, uncommon: 4, rare: 2 };
 export const COMBAT_STATS = ['damage', 'cooldown', 'speed', 'range', 'knockback'];
@@ -146,6 +147,7 @@ const PASSIVE_RELICS = [
     ...HEL_RELICS,
     ...NASTROND_RELICS,
     ...ASGARD_RELICS,
+    ...PATRON_RELICS,
     ...SPECIAL_RELICS,
     ...SAGA_RELICS,
     { id: 'dwarf-forged-edge', name: 'Dwarf-Forged Edge', rune: 'ᛏ', description: 'Temper your Soulbolts for higher damage and one extra pierce.',

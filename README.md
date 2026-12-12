@@ -1,3 +1,7 @@
+## v0.43.0 development candidate — Divine Favor and Jötunn Covenants
+
+New descents can swear one patron promise at a campaign shrine. The **Divine Vow** costs eight silver and has a two-in-three chance to grant a relic. Donating five silver first guarantees it. Clear two battles without a wound to fulfill the vow. The **Jötunn Covenant** trades one Mortal container for a relic. Break two destructible props to earn the container back.
+
 ## v0.42.0 development candidate — The Debt of Gjöll
 
 Finish **Hel’s Dominion** and start another descent through the Ashen Vault. After defeating Hel, take the **LOWER FERRY** to the Shore of Náströnd. The spectral tide turns Spirit protection into Cursed protection when it can, and wounds the hero otherwise. Defeat the Oath-Eater to unlock **The Ferryman’s Debt** for future descents.

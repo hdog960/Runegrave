@@ -1,4 +1,5 @@
 import { SUPPLY_CAPACITY } from './supplies.js';
+import { DIVINE_PRICE, isPatronAction, PATRON_ACTIONS } from './patrons.js';
 export const DONATION_LIMIT = 15;
 export const DONATION_DISCOUNT_THRESHOLD = 10;
 export const STATION_TERMS = {
@@ -11,20 +12,27 @@ export const STATION_TERMS = {
     lightwell: { label: 'LIGHTWELL', rune: 'ᛋ', ink: '#eddba1', price: 0, currency: 'silver', limit: 1,
         gift: { kind: 'spirit', units: 2 }, hint: 'FREE · ONE SPIRIT HEART' },
     'root-bargain': { label: 'ROOT BARGAIN', rune: 'ᛒ', ink: '#b7cf9d', price: 1, currency: 'bomb', limit: 1,
-        gift: { kind: 'bone', units: 2 }, hint: '1 BOMB FOR 1 FILLED BONE HEART' }
+        gift: { kind: 'bone', units: 2 }, hint: '1 BOMB FOR 1 FILLED BONE HEART' },
+    'divine-vow': { label: 'DIVINE VOW', rune: 'ᛋ', ink: '#f3dca7', price: DIVINE_PRICE, currency: 'silver', limit: 1, hint: 'OFFER SILVER TO THE GODS' },
+    'jotunn-pledge': { label: 'JÖTUNN COVENANT', rune: 'ᚦ', ink: '#c2addc', price: 0, currency: 'silver', limit: 1, hint: 'TRADE A MORTAL CONTAINER' }
 };
 export const isEconomyAction = (action) => typeof action === 'string' && Object.hasOwn(STATION_TERMS, action);
 const STATIONS_BY_SOURCE = {
     shop: ['restock', 'exchange'], divine: ['donation'], secret: ['beggar'], covenant: ['bronze', 'iron'],
     light: ['lightwell'], growth: ['root-bargain']
 };
-export const stationsFor = (source) => source ? STATIONS_BY_SOURCE[source] ?? [] : [];
+export function stationsFor(source, patrons = false) {
+    const ordinary = source ? STATIONS_BY_SOURCE[source] ?? [] : [];
+    return patrons ? [...ordinary, ...PATRON_ACTIONS] : ordinary;
+}
 export function shopPrice(base, adjustment, donated) {
     return Math.max(1, base + adjustment - (donated >= DONATION_DISCOUNT_THRESHOLD ? 3 : 0));
 }
 /** Quote the complete exchange before applying any of its costs or rewards. */
 export function quoteStation(station, wallet, rng, freeRestock = false) {
     const { action, uses } = station;
+    if (isPatronAction(action))
+        return { ok: false, message: 'APPROACH THE PATRON TO SWEAR A VOW' };
     const terms = STATION_TERMS[action];
     const price = action === 'restock' && freeRestock ? 0 : terms.price;
     if (uses >= terms.limit)

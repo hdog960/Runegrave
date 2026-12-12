@@ -28,6 +28,7 @@ import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounter
 import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop } from '../run/lootArt.js';
 import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
 import { shopPrice, quoteStation, stationsFor, STATION_TERMS } from '../run/economy.js';
+import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, quotePatron } from '../run/patrons.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS } from '../content/transformations.js';
@@ -123,6 +124,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
     let donated = 0;
+    let patronOath;
     let frost = 0;
     let rooted = 0;
     const visited = new Set();
@@ -216,6 +218,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const activeLabel = document.querySelector('[data-active-charge]');
     const consumableButton = document.querySelector('#consume-item-btn');
     const equippedReadout = document.querySelector('[data-equipped-items]');
+    const patronReadout = document.querySelector('[data-patron-status]');
     if (useButton)
         useButton.disabled = !floor;
     const ledger = document.querySelector('#run-ledger');
@@ -519,6 +522,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             }
         }
         const nearbyOffer = closestDrop(40, drop => Boolean(drop.offer || drop.station));
+        const stationAction = nearbyOffer?.station?.action;
         const last = ids.at(-1);
         const displayRelic = nearbyOffer?.relic ?? (last ? RELIC_REGISTRY.get(last) : undefined);
         const station = nearbyOffer?.station ? STATION_TERMS[nearbyOffer.station.action] : undefined;
@@ -528,9 +532,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (relicEffect) {
             const price = nearbyOffer?.offer ? quotedOfferPrice(nearbyOffer.offer) : 0;
             const description = concealedRelic ? 'REVEALED WHEN BOUND' : displayRelic?.description || 'GOLD PICKUP = NEW POWER';
-            updateText(relicEffect, character === 'hrafn' && nearbyOffer?.station?.action === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description));
+            const patronHint = stationAction && isPatronAction(stationAction) ? patronCost(stationAction, donated, patronOath) : undefined;
+            updateText(relicEffect, patronHint ?? (character === 'hrafn' && stationAction === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description)));
         }
         updateText(relicLine, `${relicCount} RELICS`);
+        if (patronReadout) {
+            const patronStatus = patronOath ? patronProgress(patronOath) :
+                stationAction && isPatronAction(stationAction) ? patronTerms(stationAction, donated) : '';
+            patronReadout.hidden = !patronStatus;
+            updateText(patronReadout, patronStatus);
+        }
         const heading = mode === 'practice' ? (inNiflheim() ? 'FROZEN LANDING' : inSvartalfheim() ? 'MINE LANDING' :
             forest === 'alfheim' ? 'SUNLIT GATE' : forest ? 'ROOTED GATE' : inNastrond() ? 'LOWER FERRY LANDING' : inHel() ? 'GJÖLL LANDING' :
                 inAsgard() && floor?.chapter ? CAMPAIGN_CHAPTERS[floor.chapter].title : 'ROOTVAULT ANTECHAMBER') :
@@ -871,6 +882,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function enterFloorRoom(room, arrival) {
         const forest = forestSite();
+        if (patronOath?.patron === 'divine')
+            patronOath = { ...patronOath, entryHits: health.state.hits };
         floorRoom = room;
         visited.add(room.id);
         world = room.geometry ? makeChamberWorld(room.geometry) : makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
@@ -981,11 +994,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function appendStations() {
         const room = floorRoom;
         const { width, minY, maxY } = world;
-        for (const [index, action] of stationsFor(room.relicSource).entries()) {
+        const actions = stationsFor(room.relicSource, room.patrons);
+        for (const [index, action] of actions.entries()) {
             const id = `${room.id}:station:${action}`;
             if (drops.some(drop => drop.id === id))
                 continue;
-            drops.push({ id, kind: 'station', x: width * (index === 0 ? .30 : .70), y: (minY + maxY) / 2 + 21,
+            const position = room.patrons ? (index + 1) / (actions.length + 1) : index === 0 ? .30 : .70;
+            drops.push({ id, kind: 'station', x: width * position, y: (minY + maxY) / 2 + 21,
                 amount: 1, collected: false, station: { action, uses: 0 } });
         }
     }
@@ -1007,6 +1022,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 health.heal(rules.heal);
             if (rules.silver)
                 inventory.awardSilver(rules.silver);
+            if (patronOath?.patron === 'divine' && patronOath.entryHits === health.state.hits)
+                advancePatron();
         }
         if (room.relic)
             drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
@@ -1254,6 +1271,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function useStation(drop) {
         const station = drop.station;
+        if (isPatronAction(station.action))
+            return usePatron(drop, station.action);
         const wallet = { silver: inventory.state.silver, key: supplies.state.keys, bomb: supplies.state.bombs, donated };
         const roll = rngStream(floor.seed, `economy:${floor.number}:${floorRoom.id}:${station.action}:${station.uses}`);
         const seer = character === 'hrafn';
@@ -1302,6 +1321,45 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         emitState();
         checkpoint();
         return true;
+    }
+    function usePatron(drop, action) {
+        const stream = `patron:${floor.number}:${floorRoom.id}:${action}`;
+        const wallet = { silver: inventory.state.silver, donated, mortalContainers: health.state.containers };
+        const quote = quotePatron(action, wallet, rngStream(floor.seed, stream), patronOath);
+        if (!quote.ok) {
+            updateText(pickupInfo, quote.reason);
+            return false;
+        }
+        const relic = quote.win ? drawRelicFromPool(quote.pool, relicEligibility(), rngStream(floor.seed, `${stream}:relic`)) : undefined;
+        if (quote.win && !relic) {
+            updateText(pickupInfo, 'NO ELIGIBLE RELICS REMAIN');
+            return false;
+        }
+        if (!(quote.container ? health.spendContainer() : inventory.spendSilver(quote.silver)))
+            return false;
+        patronOath = { patron: quote.patron, progress: 0, entryHits: health.state.hits };
+        drop.station = { action, uses: 1 };
+        drop.collected = true;
+        if (relic)
+            bindRelic({ ...drop, kind: 'relic', relic, station: undefined });
+        else
+            updateText(pickupInfo, 'VOW SWORN · THE GODS WITHHELD THEIR RELIC');
+        emitState();
+        checkpoint();
+        return true;
+    }
+    function advancePatron() {
+        if (!patronOath || health.state.dead || patronOath.progress >= PATRON_GOAL)
+            return;
+        patronOath = { ...patronOath, progress: patronOath.progress + 1 };
+        if (patronOath.progress < PATRON_GOAL)
+            return;
+        const divine = patronOath.patron === 'divine';
+        const granted = divine ? health.grantProtection('spirit', 4) : health.addContainer();
+        if (!granted)
+            inventory.awardSilver(8);
+        updateText(pickupInfo, granted ? (divine ? 'VOW FULFILLED · SPIRIT PROTECTION' : 'COVENANT FULFILLED · MORTAL CONTAINER RESTORED') :
+            'PROMISE FULFILLED · 8 SILVER');
     }
     function useNearbySupply() {
         if (!floorRoom || !world || paused || dead || complete || !floorDoorsOpen())
@@ -1494,6 +1552,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             sparks.shift();
         sparks.push({ ...prop.point, life: .65, maxLife: .65, kind: 'break' });
         feedback.add(prop.point, 'shatter');
+        if (patronOath?.patron === 'jotunn')
+            advancePatron();
     }
     function canPlaceBombHere() {
         return encounter?.snapshot.phase === 'locked' || Boolean(chamberProp && chamberProp.hp > 0) || floorDoors.some(door => concealedPassage(door.direction));
@@ -1759,7 +1819,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, visited: [...visited], challenge: challengeId,
+            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, visited: [...visited], challenge: challengeId,
             challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
     function applyRun(snapshot) {
@@ -1808,6 +1868,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             restoredPropHp.set(id, hp);
         const entry = EXIT_DIRECTIONS.find(direction => room.doors[direction] !== undefined);
         enterFloorRoom(room, entry);
+        patronOath = snapshot.patronOath;
         squad.restore(snapshot.familiars);
         if (snapshot.aim)
             lastAim = snapshot.aim;
@@ -1963,6 +2024,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             magicPulse = undefined;
             grantStartingKit();
             donated = 0;
+            patronOath = undefined;
             frost = 0;
             rooted = 0;
             revealedSecrets.clear();

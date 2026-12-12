@@ -197,9 +197,12 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         const rank = room.kind === 'gauntlet' ? 'quickened' : configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
         const relicSource = room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind];
         const offerPool = relicSource ? (realmFloor?.offerPools?.[relicSource] ?? relicSource) : undefined;
+        const patronShrine = generation >= 8 && chapter && room.kind === 'shrine' && offerPool === relicSource &&
+            (relicSource === 'divine' || relicSource === 'covenant');
         const shopAdjustment = room.kind === 'shop' ? rngStream(floorSeed, `shop-quote:${room.id}`).int(5) - 2 : undefined;
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
-            geometry, configuration: configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment, boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss : undefined });
+            geometry, configuration: configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
+            ...(patronShrine ? { patrons: true } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss : undefined });
     }
     const condition = (realmFloor?.condition ?? selectFloorCondition)(floorSeed);
     return Object.freeze({ seed, number, realm, chapter, biome, condition, start: start.id, boss: boss.id, rooms: Object.freeze(rooms) });

@@ -1,3 +1,7 @@
+## v0.43.0 — Divine Favor and Jötunn Covenants
+
+The Divine Vow and Jötunn Covenant each have three exclusive relics. The current catalog contains 227 functional relics, seven heroes, 66 regular enemies, 23 bosses, five transformations, ten challenges, and three story endings.
+
 ## v0.42.0 — The Debt of Gjöll
 
 The Shore of Náströnd adds ten authored encounter plans, three combat layouts, one guardian arena, three regular enemies, one boss, and 13 relics. The current catalog contains 221 functional relics, seven heroes, 66 regular enemies, 23 bosses, five transformations, ten challenges, and three story endings, including the shorter Lower Ferry ending.

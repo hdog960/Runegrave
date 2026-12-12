@@ -1,3 +1,10 @@
+## v0.43.0 — Divine Favor and Jötunn Covenants
+
+- All 489 Node tests passed. Tests cover eligibility, disjoint pools, reproducible divine rolls, donation guarantees, Mortal container limits, and valid pledge backups. A 4,320-floor comparison matched the older campaign layouts against v0.42.0.
+- Chromium and WebKit 26.5 each used both patron paths in fresh profiles. They verified the donation guarantee and the silver or Mortal container cost, rejected the rival patron, restored the shrine save, and completed the two promises through real combat or prop destruction.
+- Chromium also completed both pledges at 600 × 320. The grip showed the immediate price and relic chance, and Pause showed the full promise before accepting the offering.
+- Both engines upgraded two v0.42 descents with the prior HTTP assets still fresh. Both saves reopened offline, and Eira continued from Frost Crossing into Helheim.
+
 ## v0.42.0 — The Debt of Gjöll
 
 - All 485 Node tests passed. The saved-generation comparison matched 5,040 existing floor graphs against v0.41.0. A 240-seed Shore sweep found all ten encounter plans and three combat layouts. A separate simulation spawned and cleared 100 distinct Shore configurations using direct damage to exercise the room transitions.

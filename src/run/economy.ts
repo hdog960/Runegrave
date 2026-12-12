@@ -2,6 +2,7 @@ import type { RelicSource } from '../content/relicRegistry.js';
 import type { SeededRng } from '../core/rng.js';
 import { SUPPLY_CAPACITY } from './supplies.js';
 import type { ProtectionKind } from '../health/protection.js';
+import { DIVINE_PRICE, isPatronAction, PATRON_ACTIONS } from './patrons.js';
 
 type Resource='silver'|'key'|'bomb';
 type EconomyWallet=Readonly<Record<Resource,number>&{donated:number}>;
@@ -22,7 +23,9 @@ export const STATION_TERMS = {
   lightwell:{label:'LIGHTWELL',rune:'ᛋ',ink:'#eddba1',price:0,currency:'silver',limit:1,
     gift:{kind:'spirit',units:2},hint:'FREE · ONE SPIRIT HEART'},
   'root-bargain':{label:'ROOT BARGAIN',rune:'ᛒ',ink:'#b7cf9d',price:1,currency:'bomb',limit:1,
-    gift:{kind:'bone',units:2},hint:'1 BOMB FOR 1 FILLED BONE HEART'}
+    gift:{kind:'bone',units:2},hint:'1 BOMB FOR 1 FILLED BONE HEART'},
+  'divine-vow':{label:'DIVINE VOW',rune:'ᛋ',ink:'#f3dca7',price:DIVINE_PRICE,currency:'silver',limit:1,hint:'OFFER SILVER TO THE GODS'},
+  'jotunn-pledge':{label:'JÖTUNN COVENANT',rune:'ᚦ',ink:'#c2addc',price:0,currency:'silver',limit:1,hint:'TRADE A MORTAL CONTAINER'}
 } as const satisfies Record<string,Terms>;
 export type EconomyAction=keyof typeof STATION_TERMS;
 export type EconomyStation=Readonly<{action:EconomyAction;uses:number}>;
@@ -31,7 +34,10 @@ const STATIONS_BY_SOURCE:Readonly<Partial<Record<RelicSource,readonly EconomyAct
   shop:['restock','exchange'],divine:['donation'],secret:['beggar'],covenant:['bronze','iron'],
   light:['lightwell'],growth:['root-bargain']
 };
-export const stationsFor=(source?:RelicSource):readonly EconomyAction[]=>source?STATIONS_BY_SOURCE[source]??[]:[];
+export function stationsFor(source?:RelicSource,patrons=false):readonly EconomyAction[] {
+  const ordinary=source?STATIONS_BY_SOURCE[source]??[]:[];
+  return patrons?[...ordinary,...PATRON_ACTIONS]:ordinary;
+}
 
 export function shopPrice(base:number,adjustment:number,donated:number):number {
   return Math.max(1,base+adjustment-(donated>=DONATION_DISCOUNT_THRESHOLD?3:0));
@@ -45,6 +51,7 @@ export type EconomyTransaction=Readonly<{ok:false;message:string}|{
 /** Quote the complete exchange before applying any of its costs or rewards. */
 export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:SeededRng,freeRestock=false):EconomyTransaction {
   const {action,uses}=station;
+  if(isPatronAction(action))return {ok:false,message:'APPROACH THE PATRON TO SWEAR A VOW'};
   const terms:Terms=STATION_TERMS[action];
   const price=action==='restock'&&freeRestock?0:terms.price;
   if(uses>=terms.limit)return {ok:false,message:'THIS OFFER HAS BEEN USED'};

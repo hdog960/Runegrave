@@ -22,6 +22,7 @@ import { isBrew } from './consumables.js';
 import { RunLoadout } from './loadout.js';
 import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
+import { isPatronOath } from './patrons.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = (value, min = -1000, max = 1000) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
@@ -75,7 +76,7 @@ function parseDrops(value, room) {
         }
         else if (kind === 'station') {
             const station = entry.station;
-            if (!record(station) || !isEconomyAction(station.action) || !stationsFor(room.relicSource).includes(station.action) ||
+            if (!record(station) || !isEconomyAction(station.action) || !stationsFor(room.relicSource, room.patrons).includes(station.action) ||
                 stationActions.has(station.action))
                 return;
             const limit = STATION_TERMS[station.action].limit;
@@ -164,6 +165,9 @@ export function parseRunSnapshot(value) {
             return;
         if (value.donated !== undefined && (!whole(value.donated, 0, DONATION_LIMIT) || value.donated % STATION_TERMS.donation.price !== 0))
             return;
+        const patronOath = value.patronOath;
+        if (patronOath !== undefined && (generation < 8 || value.realm || value.challenge || !isPatronOath(patronOath)))
+            return;
         const ability = CHARACTER_CATALOG[value.character ?? 'wayfarer'].ability;
         if (value.aim !== undefined && (!vector(value.aim) || Math.hypot(value.aim.x, value.aim.y) > 1.001))
             return;
@@ -194,6 +198,8 @@ export function parseRunSnapshot(value) {
             return;
         const health = new MortalHearts();
         health.restore(value.health);
+        if (patronOath && patronOath.entryHits > health.state.hits)
+            return;
         if (health.state.dead !== (value.outcome === 'dead'))
             return;
         new FirstSoulInventory().restore(value.inventory);

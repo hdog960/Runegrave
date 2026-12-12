@@ -27,6 +27,7 @@ import { RunLoadout, type LoadoutSave } from './loadout.js';
 import type { RoomDrop } from './lootArt.js';
 import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, stationsFor, STATION_TERMS } from './economy.js';
+import { isPatronOath, type PatronOath } from './patrons.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
 export type RunSnapshot = Readonly<{
@@ -36,7 +37,7 @@ export type RunSnapshot = Readonly<{
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
   chamberSeconds:number; chamberContacts:number;
   tactics?:CharacterAbilitySave; aim?:Vec2;
-  veteran?:boolean; donated?:number;
+  veteran?:boolean; donated?:number; patronOath?:PatronOath;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
@@ -82,7 +83,7 @@ function parseDrops(value:unknown,room:FloorRoom):RoomDrop[]|undefined {
       drops.push({...common,kind,chest:entry.chest as keyof typeof CHESTS});
     }else if(kind==='station'){
       const station=entry.station;
-      if(!record(station)||!isEconomyAction(station.action)||!stationsFor(room.relicSource).includes(station.action)||
+      if(!record(station)||!isEconomyAction(station.action)||!stationsFor(room.relicSource,room.patrons).includes(station.action)||
         stationActions.has(station.action))return;
       const limit=STATION_TERMS[station.action].limit;
       if(!whole(station.uses,0,limit)||entry.collected!==(station.uses===limit))return;
@@ -145,6 +146,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
     if(value.donated!==undefined&&(!whole(value.donated,0,DONATION_LIMIT)||value.donated%STATION_TERMS.donation.price!==0))return;
+    const patronOath=value.patronOath;
+    if(patronOath!==undefined&&(generation<8||value.realm||value.challenge||!isPatronOath(patronOath)))return;
     const ability=CHARACTER_CATALOG[value.character??'wayfarer'].ability;
     if(value.aim!==undefined&&(!vector(value.aim)||Math.hypot(value.aim.x,value.aim.y)>1.001))return;
     if(value.tactics!==undefined){
@@ -166,6 +169,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&
       !campaignEndingFor({outcome:'complete',floorNumber,generation,boss:room.boss,branch:value.branch}))return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);
+    if(patronOath&&patronOath.entryHits>health.state.hits)return;
     if(health.state.dead!==(value.outcome==='dead'))return;
     new FirstSoulInventory().restore(value.inventory as RuneResource);
     new RunSupplies().restore(value.supplies as SupplySnapshot);

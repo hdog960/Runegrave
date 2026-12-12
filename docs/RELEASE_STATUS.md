@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.43.0 — Divine Favor and Jötunn Covenants
+
+Eligible campaign shrines offer two competing pledges. Divine Favor uses donations to improve a seeded relic chance and rewards unwounded battles with Spirit protection. The Jötunn trade a relic for a Mortal Heart container and return one after the hero breaks two props. Each patron draws from its own three-relic pool. The pledge, progress, reward, and used station save with the active descent.
+
 ## v0.42.0 — The Debt of Gjöll
 
 A saved Hel’s Dominion ending opens the Lower Ferry after Hel on a new descent through the Ashen Vault. The original ending door remains available. Náströnd has spectral tide hazards, its own encounters, and exclusive hoard and covenant rewards. Defeating the Oath-Eater records the new route and awards The Ferryman’s Debt. Existing descents keep their saved floor generation.

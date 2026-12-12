@@ -24,9 +24,9 @@ test('a saved Helheim ending opens the Sky Stair in generation six and older lay
   assert.equal(campaignEdges('ashen-vault', 5).length, 1);
   assert.throws(() => createFloorGraph(seed, 3, undefined, 5, 'asgard'), /branch/);
   for (const floor of [1, 2, 3]) {
-    assert.deepEqual(createFloorGraph(seed, floor), createFloorGraph(seed, floor, undefined, 5));
+    assert.deepEqual(createFloorGraph(seed, floor, undefined, 6), createFloorGraph(seed, floor, undefined, 5));
   }
-  assert.deepEqual(createFloorGraph(seed, 2, undefined, FLOOR_GENERATION, 'frost-crossing'),
+  assert.deepEqual(createFloorGraph(seed, 2, undefined, 6, 'frost-crossing'),
     createFloorGraph(seed, 2, undefined, 5, 'frost-crossing'));
   const ending = { outcome: 'complete', floorNumber: 4, generation: FLOOR_GENERATION, branch: 'asgard', boss: 'odins-echo' };
   assert.equal(campaignEndingFor(ending), 'throne-of-asgard');

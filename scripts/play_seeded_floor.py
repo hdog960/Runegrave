@@ -27,6 +27,7 @@ arguments.add_argument('--require-special',action='store_true')
 arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
+arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swear and fulfill a patron promise in a fresh campaign.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -38,6 +39,8 @@ if options.require_asgard and (options.realm or options.challenge):
     arguments.error('--require-asgard needs the main campaign.')
 if options.require_lower_ferry and (options.realm or options.challenge or options.require_asgard):
     arguments.error('--require-lower-ferry needs the main campaign.')
+if options.require_patron and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry):
+    arguments.error('--require-patron needs the main campaign.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -487,6 +490,90 @@ def play_lower_ferry(page,seed):
     print('Saved both endings and started with the Ferryman’s Debt relic.',flush=True)
 
 
+def play_patron(page,seed,patron):
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    start=state(page)['id']
+    door(page,rooms[start]['forward'])
+    divine=patron=='divine'
+    action='divine-vow' if divine else 'jotunn-pledge'
+    rejected='jotunn-pledge' if divine else 'divine-vow'
+    label='DIVINE VOW' if divine else 'JÖTUNN COVENANT'
+    pledged=False
+    progress=page.locator('[data-patron-status]')
+    for depth in range(1,9):
+        room=rooms[state(page)['id']]
+        assert room['depth']==depth
+        fight(page)
+        prop=state(page).get('prop')
+        if prop and prop['hp']>0 and (prop['kind']=='crate' or (pledged and not divine)):
+            navigate(page,prop['point'],'prop')
+            if prop['kind']=='wardstone':
+                hero=state(page)
+                assert hero['supplies']['bombs']>0
+                page.keyboard.press('b')
+                assert state(page)['bombState']=='fuse'
+                step(page,ms=1030)
+            else:
+                for _ in range(8):
+                    hero=state(page)
+                    if not hero['prop']['hp']:
+                        break
+                    step(page,aim=[prop['point']['x']-hero['x'],prop['point']['y']-hero['y']],ms=400)
+            step(page,ms=20)
+            assert not state(page)['prop']['hp']
+        for kind in ('relic','silver','heart','spirit','bone','cursed','bomb'):
+            loot(page,kind)
+        shrine=next(((direction,rooms[target]) for direction,target in room['doors'].items() if rooms[target].get('patrons')),None)
+        if shrine and not pledged:
+            direction,venue=shrine
+            door(page,direction)
+            if divine:
+                before,after=use_station(page,'donation')
+                assert after['donated']==before['donated']+5
+            station=named_drop(page,'station',{'action':action,'uses':0})
+            navigate(page,station,'offer')
+            hint=page.locator('[data-relic-effect]').inner_text()
+            assert 'RELIC GUARANTEED' in hint,hint
+            page.locator('#pause-btn').click()
+            assert ('WITHOUT A WOUND' if divine else 'BREAK 2 PROPS') in progress.inner_text()
+            page.locator('#resume-btn').click()
+            before,after=use_station(page,action)
+            gained=set(after['inventory']['relics'])-set(before['inventory']['relics'])
+            allowed={'eir-votive','sunlit-guard','aegis-of-dawn'} if divine else {'rime-giant-splinter','hewn-hammer','mountain-oath'}
+            assert len(gained)==1 and gained<=allowed,(gained,page.locator('[data-pickup-info]').inner_text())
+            assert after['inventory']['silver']==before['inventory']['silver']-(8 if divine else 0)
+            assert after['health']['containers']==before['health']['containers']-int(not divine)
+            page.locator('#relic-reveal-continue').click()
+            assert progress.text_content().startswith(label) and progress.text_content().endswith('0/2')
+            before,after=use_station(page,rejected)
+            assert before['inventory']==after['inventory'] and before['health']==after['health']
+            assert f'{label} ALREADY SWORN' in page.locator('[data-pickup-info]').inner_text()
+            wait_for_saved_state(page,'the exclusive patron oath','''async ([seed,patron]) => {
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{const {run}=await readRun(db,runSlot(seed));return run?.current?.patronOath?.patron===patron;}
+              finally{db.close();}
+            }''',arg=[seed,patron])
+            page.reload()
+            page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=venue['id'])
+            install_floor_tools(page,seed,None)
+            assert progress.text_content().startswith(label)
+            door(page,next(iter(venue['doors'])))
+            pledged=True
+        if pledged and progress.text_content().endswith('2/2'):
+            wait_for_saved_state(page,'the fulfilled promise','''async ([seed,patron]) => {
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{const {run}=await readRun(db,runSlot(seed));return run?.current?.patronOath?.patron===patron&&run.current.patronOath.progress===2;}
+              finally{db.close();}
+            }''',arg=[seed,patron])
+            print(f'Swore the {label}, rejected the rival patron, restored the shrine save, and fulfilled the promise through play.',flush=True)
+            return
+        door(page,room['forward'])
+    raise AssertionError((patron,progress.text_content()))
+
+
 def prepare_campaign_route(page,seed):
     page.bring_to_front()
     start=page.locator('#guide-start-btn')
@@ -689,6 +776,11 @@ try:
             raise SystemExit(0)
         if options.require_lower_ferry:
             play_lower_ferry(page,SEED)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_patron:
+            play_patron(page,SEED,options.require_patron)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)
