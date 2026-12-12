@@ -33,6 +33,7 @@ import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, q
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep, type ArtifactStep } from '../run/artifactQuest.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+import { isReversalPlate, RARE_ROOMS, runeOrder } from '../run/rareRooms.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS, type TransformationId } from '../content/transformations.js';
@@ -54,11 +55,11 @@ import { objectiveText } from '../platform/firstRunGuide.js';
 import { directionForChamber, EXIT_DIRECTIONS, EXIT_LABELS, type ExitDirection } from '../run/wayfinding.js';
 import { RunDiscoveries } from '../run/codex.js';
 import { CAMPAIGN_ENDINGS, CAMPAIGN_ENDING_IDS, campaignEndingFor, campaignEndingIn, campaignFloorCount, type CampaignEndingId } from '../run/campaign.js';
-import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, OPPOSITE_DOOR, type FloorGeneration, type FloorRoom } from '../run/floorGraph.js';
+import { createFloorGraph, isBattleRoom, isCrackedChamber, FLOOR_GENERATION, OPPOSITE_DOOR, type FloorGeneration, type FloorRoom } from '../run/floorGraph.js';
 import { FLOOR_DOOR_RADIUS, placeFloorDoors, type FloorDoor } from '../run/floorDoors.js';
 import { CHAMBER_PAD_RADIUS, ROOM_VARIANTS, fitRoomFrame, makeChamberWorld, placeChamberPads } from '../run/roomGeometry.js';
 import { gauntletPadFlags } from '../run/specialChambers.js';
-import { paintGauntletPads, paintTrialMarks } from './specialChamberArt.js';
+import { paintGauntletPads, paintRareChamber, paintTrialMarks } from './specialChamberArt.js';
 import { midgardSite, paintMidgard } from './midgardArt.js';
 import { CHESTS, RunSupplies, chamberSupplies, chestConsumable, treasureChest } from '../run/supplies.js';
 import { TALISMANS, RunLoadout, chamberEquipment, type Equipment } from '../run/loadout.js';
@@ -344,7 +345,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const missingRelic=drops.some(d=>d.kind==='relic'&&!d.offer&&!d.collected);
     const offerAvailable=drops.some(d=>(d.offer||d.station)&&!d.collected);
     const service=floorRoom?.kind==='shop'||floorRoom?.kind==='shrine'||floorRoom?.kind==='forge'||floorRoom?.kind==='altar';
-    const th=floorRoom?.kind==='artifact-archive'?{label:'GJÖLL ARCHIVE',detail:offerAvailable?'APPROACH THE LOOM · USE':'RETURN TO THE HALLS',tone:'calm',fraction:0}
+    const rare=floorRoom?.rare;
+    const reversal=rare==='reversal'?reversalHint():undefined;
+    const th=rare?{label:RARE_ROOMS[rare].name.toUpperCase(),detail:reversal??(missingRelic?'CLAIM · RETURN':offerAvailable?'APPROACH THE OFFERING · USE':'GO TO THE DOOR'),tone:'calm',fraction:0}
+      :floorRoom?.kind==='artifact-archive'?{label:'GJÖLL ARCHIVE',detail:offerAvailable?'APPROACH THE LOOM · USE':'RETURN TO THE HALLS',tone:'calm',fraction:0}
       :floorRoom?.kind==='secret'?{label:'HIDDEN CACHE',detail:floorRoom.artifact?'SEARCH THE CACHE · USE':'USE CHEST',tone:'calm',fraction:0}
       :service?{label:floorRoom!.kind==='altar'?'SACRIFICE ALTAR':RELIC_SOURCE_LABELS[floorRoom!.relicSource!],
         detail:offerAvailable?(floorRoom!.kind==='altar'?'APPROACH THE ALTAR · USE':'APPROACH THE OFFERING · USE'):'GO TO THE DOOR',tone:'calm',fraction:0}
@@ -463,7 +467,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const doorChoices=floorRoom&&exitOpen&&visibleDoors.length>1
       ?visibleDoors.map(door=>`${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction)?'KEY':floorDoorLabel(door.direction)}`).join(' · ')
       :undefined;
-    setRootData('roomPhase',doorChoices??(service&&offerAvailable?'APPROACH THE OFFERING · PRESS USE':
+    setRootData('roomPhase',doorChoices??reversal??(service&&offerAvailable?'APPROACH THE OFFERING · PRESS USE':
       challenge&&mode==='crypt'&&!exitOpen?'CLEAR THREE WAVES · DEFEAT THE GUARDIAN':
       floorRoom?.kind==='secret'?'USE CHEST · RETURN THROUGH THE DOOR':mode==='treasure'
       ?(missingRelic?'CLAIM THE GOLD RELIC':'RETURN THROUGH THE DOOR')
@@ -664,6 +668,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floorRoom?.kind==='miniboss'||floorRoom?.kind==='gauntlet')paintTrialMarks(g!,world,floorRoom.kind==='gauntlet');
     if(forms.includes('muspel'))paintEmberWake(g!,wake);
     const source=floorRoom?.relicSource;
+    if(floorRoom?.rare)paintRareChamber(g!,world,floorRoom.rare);
     if(floorRoom?.kind==='artifact-archive'){
       const loom=drops.find(drop=>drop.station?.action==='woven-thread');
       paintGjollLoom(g!,loom?.x??W*.5,(loom?.y??H*.5)-9,artifactProgress==='woven-thread');
@@ -741,12 +746,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(destination.kind==='altar')return 'ALTAR';
     if(destination.kind==='oath-arena')return 'OATH PORTAL';
     if(destination.kind==='artifact-archive')return 'GJÖLL ARCHIVE';
+    if(destination.rare)return RARE_ROOMS[destination.rare].door;
     if(destination.kind==='boss')return 'BOSS';
     return direction===floorRoom!.forward?'DEEPER':'BACK';
   }
   function concealedPassage(direction:ExitDirection):string|undefined {
     const id=floorRoom?.doors[direction];
-    return id&&floor?.rooms[id]?.kind==='secret'&&!revealedSecrets.has(id)?id:undefined;
+    return id&&isCrackedChamber(floor?.rooms[id])&&!revealedSecrets.has(id)?id:undefined;
   }
   function needsHoardKey(direction:ExitDirection):boolean {
     const target=floorRoom?.doors[direction];
@@ -1057,7 +1063,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(drop.kind==='chest'||drop.kind==='gear'||drop.station||drop.offer||!nearDrop(actor,drop))continue;
       if(floorRoom&&drop.kind==='heart'&&!health.canHeal)continue;
       drop.collected=true;
-      if(drop.kind==='relic'&&drop.relic)bindRelic(drop);
+      if(drop.kind==='relic'&&drop.relic){
+        bindRelic(drop);
+        checkpoint();
+      }
       else if(drop.kind==='silver'){const gained=inventory.collectSilver(drop.amount+talismanBonus('silver'));feedback.add(drop,'silver',gained);if(pickupInfo)pickupInfo.textContent=`+${gained} SILVER`;}
       else if(drop.kind==='heart'){const restored=health.heal(drop.amount+talismanBonus('heal'));feedback.add(drop,'heal',restored);if(pickupInfo)pickupInfo.textContent=restored?`HEALED ${restored/2} HEART · MORE HEALTH`:'HEART PICKUP · ALREADY FULL';}
       else if(isHeartPickup(drop.kind)){
@@ -1091,9 +1100,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       updateText(pickupInfo,'PROTECTION ALREADY FULL');return false;
     }
     let stock:RoomDrop|undefined,stockToReplace:RoomDrop|undefined;
-    if(station.action==='restock'){
-      stockToReplace=drops.find(item=>item.offer?.source==='shop'&&!item.collected);
-      if(stockToReplace&&!seer){
+    if(station.action==='restock'||station.action==='wyrd-reroll'){
+      stockToReplace=drops.find(item=>item.offer?.source===floorRoom?.relicSource&&!item.collected);
+      if(station.action==='wyrd-reroll'&&!stockToReplace){
+        updateText(pickupInfo,'TWIST THE STRAND BEFORE CLAIMING ITS RELIC');return false;
+      }
+      if(station.action==='restock'&&stockToReplace&&!seer){
         updateText(pickupInfo,'BUY THE CURRENT RELIC BEFORE RESTOCKING');return false;
       }
       stock=newOffering(`:${quote.uses}`,world!.width*.51,(world!.minY+world!.maxY)/2-38,stockToReplace?.relic?.id);
@@ -1114,6 +1126,27 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     updateText(pickupInfo,quote.message);
     emitState();checkpoint();
     return true;
+  }
+  function reversalHint():string {
+    const order=runeOrder(Boolean(floorRoom?.reverseRunes));
+    const remaining=order.filter(action=>!drops.some(drop=>drop.station?.action===action&&drop.collected));
+    return remaining.length?`STEP · ${remaining.map(action=>action==='sun-plate'?'SUN':'MOON').join(' → ')}`:'RUNES ALIGNED · RETURN';
+  }
+  function stepReversal(previous:Vector2):void {
+    if(floorRoom?.rare!=='reversal'||health.state.dead)return;
+    const plate=drops.find(drop=>!drop.collected&&isReversalPlate(drop.station?.action)&&
+      Math.hypot(previous.x-drop.x,previous.y-drop.y)>=14&&Math.hypot(actor.x-drop.x,actor.y-drop.y)<14);
+    if(!plate)return;
+    const [first,second]=runeOrder(Boolean(floorRoom.reverseRunes));
+    const action=plate.station!.action;
+    if(action===second&&!drops.some(drop=>drop.station?.action===first&&drop.collected)){
+      updateText(pickupInfo,reversalHint());return;
+    }
+    plate.station={action,uses:1};
+    plate.collected=true;
+    if(action===second)bindRelic({...plate,kind:'relic',relic:RELIC_REGISTRY.require('moon-counterweight'),station:undefined});
+    else updateText(pickupInfo,reversalHint());
+    emitState();checkpoint();
   }
   function useArtifact(drop:RoomDrop,step:ArtifactStep):boolean {
     const ward=Object.values(floor!.rooms).find(room=>room.kind==='combat'&&propKindAt(room.depth)==='wardstone');
@@ -1442,6 +1475,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       else placeDrops();
     }
     collectDrops();
+    stepReversal(previous);
     // Waystones follow the current position instead of pointing toward the
     // location where the hero happened to stand when the door first opened.
     // Recompute at a bounded rate, not on every 120-Hz physics step.

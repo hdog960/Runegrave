@@ -14,6 +14,7 @@ import { drawRelicCrest, RELIC_CRESTS } from './relicCrests.js';
 import { PICKUP_RADIUS, paintSagaPlinth, paintPickupBoundary, pickupBand, type PlinthId } from './sagaPlinthArt.js';
 import { RELIC_SOURCE_LABELS } from './relicPools.js';
 import { STATION_TERMS, type EconomyStation } from './economy.js';
+import { isReversalPlate } from './rareRooms.js';
 /** Mechanics-accurate small engravings: exact values from the eight functional relics. */
 export const RELIC_PEDESTAL_BONUS=Object.freeze(Object.fromEntries(
   RELIC_REGISTRY.forPool('first-soul').map(item=>[item.id,item.visuals.pedestal])
@@ -26,6 +27,14 @@ export type RoomDrop = {id:string;kind:'relic'|'silver'|'heart'|'key'|'bomb'|'ch
 function paintEconomyStation(g:CanvasRenderingContext2D,drop:RoomDrop,station:EconomyStation):void {
   const terms=STATION_TERMS[station.action];
   g.save();g.translate(Math.round(drop.x),Math.round(drop.y));
+  if(isReversalPlate(station.action)){
+    g.fillStyle='#252a33';g.strokeStyle=terms.ink;g.lineWidth=1.5;
+    g.beginPath();g.ellipse(0,0,16,11,0,0,Math.PI*2);g.fill();g.stroke();
+    g.beginPath();g.ellipse(0,0,12,7,0,0,Math.PI*2);g.stroke();
+    g.fillStyle=terms.ink;g.textAlign='center';g.font='bold 11px Georgia,serif';g.fillText(terms.rune,0,4);
+    g.font='bold 7px system-ui,sans-serif';g.fillText(terms.label,0,-15);
+    g.restore();return;
+  }
   g.fillStyle='#182726';g.fillRect(-13,-3,26,12);
   g.strokeStyle=terms.ink;g.lineWidth=1.5;g.strokeRect(-13,-3,26,12);
   g.beginPath();g.moveTo(-12,-3);g.lineTo(-7,-11);g.lineTo(7,-11);g.lineTo(12,-3);g.stroke();

@@ -1,6 +1,13 @@
+## v0.47.0 — Rare Chambers
+
+- All 502 Node tests passed. The new cases inspect 1,200 floor graphs, backtracking, hidden chart entries, both rune orders, the Wyrd price, and saved disclosure and plate state. All 9,671 sampled older graphs matched v0.46.
+- Chromium and WebKit used normal controls to complete all four rooms. Seeds `rare-197`, `rare-126`, `rare-68`, and `rare-664` cover the Wyrd reroll, Rune Reversal, the crawlspace, and the hidden trader. Both engines reloaded the partial rune sequence, checked each reward and reopened the completed rooms after returning to the trunk.
+- The crawlspace exposed a delay before passive relic pickups were saved. Bound floor relics now trigger an immediate checkpoint. Both engines verified Burrow Iron survived a reload from inside the crawlspace.
+- Both engines passed the full browser audit and preserved two descents through the approved v0.46 update, including an offline Frost Crossing continuation.
+
 ## v0.46.0 — Einherjar Gauntlet
 
-- All 499 Node tests passed, including seeded Gauntlet geometry, battle order, time formatting and save validation. The ten earlier trials still spawn and clear all three waves. The 9,670 sampled older campaign, side descent, and challenge graphs matched v0.45.
+- All 499 Node tests passed, including seeded Gauntlet geometry, battle order, time formatting and save validation. The ten earlier trials still spawn and clear all three waves.
 - Chromium and WebKit ran `python scripts/play_seeded_floor.py --require-gauntlet` from fresh profiles. Both earned the Ember Watch clear, saved and restored the paused timer during the first guardian, cleared all three battles, verified the reward pool and Codex mark, and retained the best time after a slower replay.
 - Both engines passed the full browser audit and an approved two-tab update from v0.45. Eira continued her earlier Frost Crossing route and saved offline.
 

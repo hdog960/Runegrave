@@ -16,6 +16,7 @@ import { SPECIAL_RELICS } from './specialRelics.js';
 import { HEL_RELICS, NASTROND_RELICS } from './helRelics.js';
 import { ASGARD_RELICS } from './asgardRelics.js';
 import { PATRON_RELICS } from './patronRelics.js';
+import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { SYNERGY_RELICS } from './synergyRelics.js';
 
 export type RelicId = string;
@@ -23,13 +24,13 @@ export const RELIC_ART_IDS = ['wyrd-fang','skald-drum','storm-feather','hugin-le
 export type RelicArtId = typeof RELIC_ART_IDS[number];
 export type RelicVisualMark = 'fang'|'rhythm'|'feather'|'lens'|'anchor'|'shield'|'thread'|'hoard';
 const FIRST_FLOOR_POOLS = ['first-soul','rootvault','hoard'] as const;
-export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty','forge','light','growth','miniboss','gauntlet'] as const;
+export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covenant','specialty','forge','light','growth','miniboss','gauntlet','wyrd'] as const;
 export type RelicSource = typeof RELIC_SOURCES[number];
 export const isRelicSource=(value:unknown):value is RelicSource=>typeof value==='string'&&RELIC_SOURCES.some(source=>source===value);
 export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard','hel-chambers','hel-hoard',
   'causeway-chambers','throne-chambers','asgard-hoard','asgard-throne-hoard','asgard-shrine',
   'nastrond-chambers','nastrond-hoard','nastrond-covenant','divine-favor','jotunn-covenant','altar-offering','altar-oath-prize',
-  'artifact-archive','ending',...RELIC_SOURCES] as const;
+  'artifact-archive','wyrd-stock','reversed-runes','buried-spoils','veiled-stock','ending',...RELIC_SOURCES] as const;
 const RELIC_FORMS = ['torque','compass','knife','skein','spur','lantern','pendant','spindle','pin','brooch','crown','bell'] as const;
 export type RelicInk = Readonly<{form:typeof RELIC_FORMS[number];color:string}>;
 export type RelicPool = typeof RELIC_POOLS[number];
@@ -174,6 +175,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...NASTROND_RELICS,
   ...ASGARD_RELICS,
   ...PATRON_RELICS,
+  ...RARE_ROOM_RELICS,
   ...SPECIAL_RELICS,
   ...SAGA_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',

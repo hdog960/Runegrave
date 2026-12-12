@@ -1,3 +1,52 @@
+const RARE_INK = {
+    wyrd: { rune: 'ᛈ', line: '#c1a5d5', shade: '#352d49' },
+    reversal: { rune: 'ᛊ ᛇ', line: '#e1c28b', shade: '#403a4d' },
+    crawlspace: { rune: 'ᚦ', line: '#ada581', shade: '#2d3431' },
+    'veiled-trader': { rune: 'ᚠ', line: '#d3ad83', shade: '#443838' }
+};
+export function paintRareChamber(g, world, id) {
+    const { width, minY, maxY } = world, { rune, line, shade } = RARE_INK[id];
+    g.save();
+    g.translate(width / 2, minY + 10);
+    g.fillStyle = shade;
+    g.strokeStyle = line;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-44, -8);
+    g.lineTo(44, -8);
+    g.lineTo(33, 15);
+    g.lineTo(-33, 15);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = line;
+    g.textAlign = 'center';
+    g.font = 'bold 13px Georgia,serif';
+    g.fillText(rune, 0, 8);
+    for (const side of [-1, 1])
+        for (let index = 0; index < 6; index++) {
+            const x = side * (58 + index * 9), y = side * (index % 3) * 2;
+            g.fillStyle = shade;
+            g.fillRect(x - 4, y - 3, 8, 7);
+            g.fillStyle = line;
+            g.fillRect(x - 3, y - 2, 6, 1);
+        }
+    if (id === 'wyrd' || id === 'veiled-trader') {
+        g.strokeStyle = shade;
+        g.lineWidth = 4;
+        g.beginPath();
+        g.moveTo(-58, maxY - minY - 31);
+        g.quadraticCurveTo(0, maxY - minY - 7, 58, maxY - minY - 31);
+        g.stroke();
+        g.strokeStyle = line;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(-58, maxY - minY - 31);
+        g.quadraticCurveTo(0, maxY - minY - 7, 58, maxY - minY - 31);
+        g.stroke();
+    }
+    g.restore();
+}
 export function paintTrialMarks(g, world, gauntlet) {
     const { width, minY, maxY } = world, ink = gauntlet ? '#d79976' : '#d5b894';
     g.save();

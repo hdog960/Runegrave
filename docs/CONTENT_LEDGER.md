@@ -1,3 +1,7 @@
+## v0.47.0 — Rare Chambers
+
+Four authored special layouts house the Wyrd Chamber, Rune Reversal, Buried Crawlspace, and Veiled Trader. Six exclusive relics bring the catalog to 238. Seven heroes, 66 regular enemies, 24 bosses, five transformations, 11 challenges, and three story endings are playable.
+
 ## v0.46.0 — Einherjar Gauntlet
 
 Einherjar Gauntlet adds one playable challenge with three consecutive arenas and an exclusive permanent relic unlock. The catalog reaches 232 functional relics, seven heroes, 66 regular enemies, 24 bosses, five transformations, 11 challenges, and three story endings.

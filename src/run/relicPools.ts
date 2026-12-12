@@ -10,7 +10,7 @@ export type RelicEligibility = Readonly<{floor:number;character:CharacterId;vete
   challenges?:readonly ChallengeId[]}>;
 export const RELIC_SOURCE_LABELS:Readonly<Record<RelicSource,string>>={
   treasure:'HOARD',boss:'GUARDIAN',shop:'MERCHANT',secret:'SECRET CACHE',divine:'DIVINE SHRINE',covenant:'COVENANT',
-  specialty:'RANK TROPHY',forge:'FORGE',light:'LIGHTWELL',growth:'GROVE SHRINE',miniboss:'CHAMPION TROPHY',gauntlet:'GAUNTLET PRIZE'
+  specialty:'RANK TROPHY',forge:'FORGE',light:'LIGHTWELL',growth:'GROVE SHRINE',miniboss:'CHAMPION TROPHY',gauntlet:'GAUNTLET PRIZE',wyrd:'WYRD RELIC'
 };
 const QUALITY_WEIGHTS=[8,7,6,5,4] as const;
 

@@ -1,11 +1,12 @@
 import { floorCondition } from '../run/floorConditions.js';
-import type { FloorGraph, FloorRoom } from '../run/floorGraph.js';
+import { requiresReveal, type FloorGraph, type FloorRoom } from '../run/floorGraph.js';
+import { RARE_ROOMS } from '../run/rareRooms.js';
 
 const GLYPH:Readonly<Record<FloorRoom['kind'],string>>={
-  start:'ᛟ',combat:'·',boss:'ᛏ',shop:'ᚠ',shrine:'ᛉ',secret:'ᚱ',treasure:'ᛞ',forge:'ᚲ',miniboss:'ᚦ',gauntlet:'ᚾ',altar:'ᚺ','oath-arena':'ᛇ','artifact-archive':'ᛗ'
+  start:'ᛟ',combat:'·',boss:'ᛏ',shop:'ᚠ',shrine:'ᛉ',secret:'ᚱ',treasure:'ᛞ',forge:'ᚲ',miniboss:'ᚦ',gauntlet:'ᚾ',altar:'ᚺ','oath-arena':'ᛇ','artifact-archive':'ᛗ',rare:'ᛈ'
 };
 const LABEL:Readonly<Record<FloorRoom['kind'],string>>={
-  start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard',forge:'Forge',miniboss:'Miniboss',gauntlet:'Gauntlet',altar:'Sacrifice Altar','oath-arena':'Oath Portal','artifact-archive':'Gjöll Archive'
+  start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard',forge:'Forge',miniboss:'Miniboss',gauntlet:'Gauntlet',altar:'Sacrifice Altar','oath-arena':'Oath Portal','artifact-archive':'Gjöll Archive',rare:'Rare chamber'
 };
 type ChartNode=Readonly<{room:FloorRoom;current:boolean;visited:boolean;foreseen?:boolean}>;
 export function floorChartNodes(floor:FloorGraph,current:string,visited:ReadonlySet<string>,revealed:ReadonlySet<string>,foresight=false,archiveOpen=false):ChartNode[] {
@@ -24,7 +25,7 @@ export function floorChartNodes(floor:FloorGraph,current:string,visited:Readonly
   }
   return [...reachable].flatMap(id=>{
     const room=floor.rooms[id];
-    return !room||(room.kind==='secret'||room.kind==='oath-arena')&&!revealed.has(id)||room.kind==='artifact-archive'&&!archiveOpen?[]:
+    return !room||requiresReveal(room)&&!revealed.has(id)||room.kind==='artifact-archive'&&!archiveOpen?[]:
       [{room,current:id===current,visited:visited.has(id),foreseen:foresight&&!visited.has(id)}];
   });
 }
@@ -45,7 +46,7 @@ export function paintFloorChart(element:HTMLElement,nodes:readonly ChartNode[]):
     marker.style.gridColumn=String(x);marker.style.gridRow=String(y);
     marker.dataset.chartRoom=current?'current':visited?'visited':'unexplored';
     marker.textContent=current?'◆':visited||foreseen?GLYPH[room.kind]:'?';
-    marker.title=current?'Current chamber':visited||foreseen?LABEL[room.kind]:'Unexplored door';
+    marker.title=current?'Current chamber':visited||foreseen?(room.rare?RARE_ROOMS[room.rare].name:LABEL[room.kind]):'Unexplored door';
     marker.setAttribute('aria-label',marker.title);
     element.append(marker);
     if(!visited&&!foreseen)continue;

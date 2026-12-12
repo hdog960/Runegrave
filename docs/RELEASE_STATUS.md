@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.47.0 — Rare Chambers
+
+Rootvault, the Ashen Vault and the Halls of Hel can roll one of four rare side chambers. Wyrd stock, ordered floor runes, a concealed crawlspace and a hidden merchant each have their own rewards. Discovery, puzzle progress, purchases and relics persist through save and reload.
+
 ## v0.46.0 — Einherjar Gauntlet
 
 Clearing Ember Watch opens a separate timed trial against the Tithe Keeper, Rime Thegn, and Runebound Jarless. The active clock and arenas save with the trial. Completing it earns the Einherjar Brooch for future descents, a Saga Codex mark, and a personal best for that hero. The main campaign and First Soul keep their own progress.

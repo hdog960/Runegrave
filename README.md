@@ -1,3 +1,7 @@
+## v0.47.0 development candidate — Rare Chambers
+
+New descents can uncover four rare side rooms in Rootvault, the Ashen Vault, and the Halls of Hel. The Wyrd Chamber lets you pay six silver to replace an unclaimed relic. Rune Reversal asks you to step on two floor runes in the shown order. Search cracked masonry for the Buried Crawlspace and the Veiled Trader.
+
 ## v0.46.0 development candidate — Einherjar Gauntlet
 
 Clear **Ember Watch** to open the **Einherjar Gauntlet** in Challenges. Three guardians defend consecutive arenas. The timer starts on entering the first arena and stops when the final guardian falls. Aim for **0:45**. Defeating all three unlocks the Einherjar Brooch for future descents and saves your best time for the hero you used.

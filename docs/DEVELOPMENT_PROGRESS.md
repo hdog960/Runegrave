@@ -112,6 +112,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.44 Sacrifice Altars | Locally verified on the route branch | Both browsers paid all three costs in fresh runs, settled a restored oath in combat, earned the silver fallback, and defeated the Stone Witness to claim its prize through the rare portal. 494 Node tests passed. |
 | v0.45 The Gjöll Archive | Locally verified on the route branch | Both browsers found the Root Imprint, broke the Ashen Vault wardstone, collected the spindle, restored the archive loom, and finished Hel’s Dominion. They reloaded all three artifact checkpoints. 497 Node tests passed. |
 | v0.46 Einherjar Gauntlet | Locally verified on the route branch | Both browsers earned entry, restored a paused clock and in-progress arena, cleared three guardians, unlocked the Brooch, and retained the fastest time after a slower run. 499 Node tests passed. |
+| v0.47 Rare Chambers | Locally verified on the route branch | Both browsers completed the Wyrd reroll, both Rune Reversal plates, the bomb-revealed crawlspace, and the hidden trader, then restored the saves and returned to the cleared rooms. 502 Node tests passed. |
 
 ## Open qualification
 
@@ -123,7 +124,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.47, Rare Rooms. Add discoverable Wyrd bargains, rune reversal puzzles, crawlspaces, and hidden merchants, each with seeded placement and saved outcomes. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.48, Route, Roster, and Relic Expansion. Add Nótt, Brokkr and Mimir’s Echo, build the functional relic total from 238 to 300, and requalify all three endings. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

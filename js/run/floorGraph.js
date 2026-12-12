@@ -20,6 +20,7 @@ import { ALFHEIM_ENCOUNTERS, VANAHEIM_ENCOUNTERS } from './forestChambers.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION } from './artifactQuest.js';
+import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes } from './rareRooms.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
 };
@@ -53,6 +54,12 @@ export function isBattleRoom(room) {
 export function readFloorSeed(parameters, key = 'seed') {
     const seed = parameters.get(key)?.trim();
     return seed && seed.length <= MAX_SEED_LENGTH ? seed : undefined;
+}
+export function isCrackedChamber(room) {
+    return room?.kind === 'secret' || Boolean(room?.rare && RARE_ROOMS[room.rare].concealed);
+}
+export function requiresReveal(room) {
+    return room?.kind === 'oath-arena' || isCrackedChamber(room);
 }
 function shuffle(values, rng) {
     const result = [...values];
@@ -189,17 +196,30 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             addRoom(altar, host.exits[altarStream.int(host.exits.length)], 'oath-arena', altar.depth);
         }
     }
+    if (generation >= RARE_ROOM_GENERATION && (chapter === 'rootvault' || chapter === 'ashen-vault' || chapter === 'halls-of-hel')) {
+        const rare = drawRareRoom(floorSeed);
+        if (rare) {
+            const options = trunk.flatMap(room => EXIT_DIRECTIONS.filter(direction => available(room, direction)).map(direction => ({ room, direction })));
+            const discovered = options.filter(({ room }) => room.depth >= 2 && room.depth <= 7);
+            const candidates = discovered.length ? discovered : options.length ? options : [{ room: start, direction: 'west' }];
+            const host = candidates[rngStream(floorSeed, 'rare-room:layout').int(candidates.length)];
+            addRoom(host.room, host.direction, 'rare', host.room.depth).rare = rare;
+        }
+    }
     const roomWithoutRelic = rewards.int(COMBAT_ROOMS);
     const rooms = {};
     const rankOrder = rngStream(floorSeed, 'descent:enemy-ranks').int(2) === 0 ?
         ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
     const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop',
         shrine: realmFloor?.shrine ?? (entryRewards ? 'divine' : 'covenant'), forge: 'forge', miniboss: 'miniboss', gauntlet: 'gauntlet',
-        altar: undefined, 'oath-arena': 'miniboss', 'artifact-archive': undefined };
+        altar: undefined, 'oath-arena': 'miniboss', 'artifact-archive': undefined, rare: undefined };
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
         let geometry;
+        const rare = room.rare ? RARE_ROOMS[room.rare] : undefined;
+        if (rare)
+            geometry = rare.geometry;
         if (room === boss)
             geometry = realmFloor?.arena;
         if (room.kind === 'oath-arena')
@@ -217,6 +237,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             geometries.splice(geometries.indexOf(geometry), 1);
         }
         let relic;
+        if (room.rare === 'crawlspace')
+            relic = RELIC_REGISTRY.require('burrow-iron');
         if (room === treasure)
             relic = hoard;
         else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
@@ -224,16 +246,17 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         }
         const configuration = chapter === 'ashen-vault' && room.kind === 'combat' && encounter && geometry ? ASHEN_ROOMS.find(candidate => candidate.encounter.id === encounter.id && candidate.geometry === geometry) : undefined;
         const rank = room.kind === 'gauntlet' ? 'quickened' : configuration && room.depth === 5 ? rankOrder[0] : configuration && room.depth === 8 ? rankOrder[1] : undefined;
-        const relicSource = room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind];
-        const offerPool = room.kind === 'oath-arena' ? 'altar-oath-prize' : relicSource ? (realmFloor?.offerPools?.[relicSource] ?? relicSource) : undefined;
+        const relicSource = rare?.source ?? (room.kind === 'start' || room.kind === 'combat' ? (rank && room.depth === 5 ? 'specialty' : undefined) : venue[room.kind]);
+        const offerPool = rare?.pool ?? (room.kind === 'oath-arena' ? 'altar-oath-prize' : relicSource ? (realmFloor?.offerPools?.[relicSource] ?? relicSource) : undefined);
         const patronShrine = generation >= 8 && chapter && room.kind === 'shrine' && offerPool === relicSource &&
             (relicSource === 'divine' || relicSource === 'covenant');
-        const shopAdjustment = room.kind === 'shop' ? rngStream(floorSeed, `shop-quote:${room.id}`).int(5) - 2 : undefined;
+        const shopAdjustment = relicSource === 'shop' ? rngStream(floorSeed, `shop-quote:${room.id}`).int(5) - 2 : undefined;
         const artifact = generation < ARTIFACT_GENERATION ? undefined : room.kind === 'artifact-archive' ? 'woven-thread' :
             room.kind !== 'secret' ? undefined : chapter === 'rootvault' ? 'root-imprint' : chapter === 'ashen-vault' ? 'etched-spindle' : undefined;
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
             geometry, configuration: configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
-            ...(patronShrine ? { patrons: true } : {}), ...(artifact ? { artifact } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss :
+            ...(patronShrine ? { patrons: true } : {}), ...(artifact ? { artifact } : {}),
+            ...(room.rare === 'reversal' && reversedRunes(floorSeed) ? { reverseRunes: true } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss :
                 room.kind === 'oath-arena' ? 'stone-witness' : undefined });
     }
     const condition = (realmFloor?.condition ?? selectFloorCondition)(floorSeed);

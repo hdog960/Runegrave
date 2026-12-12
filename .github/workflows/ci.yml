@@ -48,6 +48,10 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-altar silver --seed altar-silver-24
       - run: python scripts/play_seeded_floor.py --require-artifacts
       - run: python scripts/play_seeded_floor.py --require-gauntlet
+      - run: python scripts/play_seeded_floor.py --require-rare wyrd --seed rare-197
+      - run: python scripts/play_seeded_floor.py --require-rare reversal --seed rare-126
+      - run: python scripts/play_seeded_floor.py --require-rare crawlspace --seed rare-68
+      - run: python scripts/play_seeded_floor.py --require-rare veiled-trader --seed rare-664
       - uses: actions/upload-artifact@v4
         if: always()
         with:

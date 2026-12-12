@@ -37,7 +37,7 @@ test('5,000 seeds give reproducible, connected floors with real reciprocal cardi
     assert.equal(reachable(graph).size, rooms.length, seed);
     assert.ok(reachable(graph, treasure[0].id).has(graph.boss), seed);
     assert.equal(new Set(rooms.filter(room => room.kind === 'combat').map(room => room.encounter.id)).size, 8, seed);
-    assert.equal(new Set(rooms.filter(room => room.relic).map(room => room.relic.id)).size, 8, seed);
+    assert.equal(new Set(rooms.filter(room => room.relic&&!room.rare).map(room => room.relic.id)).size, 8, seed);
     for (const room of rooms) {
       for (const [direction, id] of Object.entries(room.doors)) {
         const neighbor = graph.rooms[id];

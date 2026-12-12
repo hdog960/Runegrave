@@ -41,7 +41,13 @@ const NASTROND_VARIANTS = {
 const NASTROND_ARENA = {
     'tally-stone-arena': { shape: 'wide', title: 'Tally Stone', weight: 1, fixtures: [[.30, .41, 28, 33], [.72, .62, 28, 33]], sockets: [] }
 };
-export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA };
+const RARE_VARIANTS = {
+    'wyrd-knot': { shape: 'double', title: 'Wyrd Chamber', weight: 1, fixtures: [[.35, .37, 28, 27], [.64, .37, 28, 27], [.50, .72, 38, 24]], sockets: [] },
+    'twin-rune-steps': { shape: 'standard', title: 'Rune Reversal', weight: 1, fixtures: [[.47, .26, 47, 18], [.52, .72, 46, 19]], sockets: [] },
+    'buried-crawlspace': { shape: 'long', title: 'Buried Crawlspace', weight: 1, fixtures: [[.40, .33, 31, 35], [.53, .55, 36, 27], [.72, .75, 19, 35]], sockets: [] },
+    'veiled-market': { shape: 'wide', title: 'Veiled Trader', weight: 1, fixtures: [[.29, .25, 46, 19], [.68, .46, 18, 34], [.29, .74, 46, 19]], sockets: [] }
+};
+export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA, ...RARE_VARIANTS };
 export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
 export const SPECIAL_GEOMETRY_IDS = Object.keys(SPECIAL_VARIANTS);
 export const ASGARD_GEOMETRY_IDS = Object.keys(ASGARD_VARIANTS);

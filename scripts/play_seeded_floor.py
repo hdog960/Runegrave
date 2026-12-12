@@ -31,6 +31,7 @@ arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swea
 arguments.add_argument('--require-altar',choices=['portal','silver'],help='Pay all three sacrifice costs in a fresh campaign.')
 arguments.add_argument('--require-artifacts',action='store_true',help='Assemble the artifacts and open the Gjöll Archive from a fresh profile.')
 arguments.add_argument('--require-gauntlet',action='store_true',help='Earn entry to the Einherjar Gauntlet and clear it from a fresh profile.')
+arguments.add_argument('--require-rare',choices=['wyrd','reversal','crawlspace','veiled-trader'],help='Discover and complete a seeded rare chamber.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -50,6 +51,8 @@ if options.require_artifacts and (options.realm or options.challenge or options.
     arguments.error('--require-artifacts needs a fresh main campaign.')
 if options.require_gauntlet and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar or options.require_artifacts):
     arguments.error('--require-gauntlet runs the Ember Watch and Einherjar sequence.')
+if options.require_rare and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar or options.require_artifacts or options.require_gauntlet):
+    arguments.error('--require-rare needs the main campaign.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -852,6 +855,92 @@ def play_einherjar(page,url):
     print(f'Earned entry, restored the paused timer, defeated three guardians, and unlocked the Einherjar Brooch in {result.split()[-1]}.',flush=True)
 
 
+def play_rare_chamber(page,seed,kind):
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    venue=next(room for room in rooms.values() if room.get('rare')==kind)
+    back,host=next(iter(venue['doors'].items()))
+    direction=next(direction for direction,target in rooms[host]['doors'].items() if target==venue['id'])
+    door(page,rooms[state(page)['id']]['forward'])
+    while True:
+        room=rooms[state(page)['id']]
+        fight(page)
+        for kind_of_loot in ('relic','silver','heart','spirit','cursed','bone','bomb','key'):
+            loot(page,kind_of_loot)
+        if kind=='veiled-trader' and room['depth']==2:
+            equip_consumable(page,'paths-scroll')
+        if room['id']==host:
+            break
+        door(page,room['forward'])
+    if kind=='crawlspace':
+        assert 'CRAWLSPACE' not in page.locator('[data-run-status]').inner_text()
+        door(page,direction,'near')
+        before=state(page)['supplies']['bombs']
+        page.keyboard.press('b')
+        assert state(page)['bombState']=='fuse'
+        retreat={'west':[1,0],'east':[-1,0],'north':[0,1],'south':[0,-1]}
+        step(page,move=retreat[direction],ms=280)
+        step(page,ms=750)
+        assert state(page)['secretRevealed']==1 and state(page)['supplies']['bombs']==before-1
+        assert state(page)['id']==host
+    if kind=='veiled-trader':
+        assert 'TRADER' not in page.locator('[data-run-status]').inner_text()
+        before=state(page)['supplies']['bombs']
+        page.keyboard.press('f')
+        assert state(page)['secretRevealed']==1 and state(page)['supplies']['bombs']==before
+    door(page,direction)
+    if kind=='wyrd':
+        before,after=use_station(page,'wyrd-reroll')
+        original=next(drop['relic']['id'] for drop in before['drops'] if drop.get('offer') and not drop['collected'])
+        replacement=next(drop['relic']['id'] for drop in after['drops'] if drop.get('offer') and not drop['collected'])
+        assert original!=replacement and after['inventory']['silver']==before['inventory']['silver']-6
+        relic=claim_offer(page,'wyrd')
+        assert relic==replacement
+    elif kind=='reversal':
+        first,second=('moon-plate','sun-plate') if venue.get('reverseRunes') else ('sun-plate','moon-plate')
+        wrong=named_drop(page,'station',{'action':second,'uses':0})
+        navigate(page,wrong,'offer')
+        assert len([drop for drop in state(page)['drops'] if drop.get('station') and drop['collected']])==0
+        assert 'STEP' in page.locator('[data-pickup-info]').inner_text()
+        navigate(page,named_drop(page,'station',{'action':first,'uses':0}),'offer')
+        assert 'moon-counterweight' not in state(page)['inventory']['relics']
+        wait_for_saved_state(page,'the first rune plate','''async ([seed,first]) => {
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{const {run}=await readRun(db,runSlot(seed));return run?.current?.currentDrops.some(drop=>drop.station?.action===first&&drop.collected);}
+          finally{db.close();}
+        }''',arg=[seed,first])
+        page.reload()
+        page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=venue['id'])
+        install_floor_tools(page,seed,None)
+        navigate(page,named_drop(page,'station',{'action':second,'uses':0}),'offer')
+        relic='moon-counterweight'
+        assert relic in state(page)['inventory']['relics']
+        if page.locator('#relic-reveal-continue').is_visible():
+            page.locator('#relic-reveal-continue').click()
+    elif kind=='crawlspace':
+        relic='burrow-iron'
+        loot(page,'relic')
+        assert relic in state(page)['inventory']['relics']
+    else:
+        relic=claim_offer(page,'shop')
+        assert relic in ('veiled-lantern','smugglers-ring')
+    wait_for_saved_state(page,'the rare chamber and its reward','''async ([seed,id,relic]) => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {run}=await readRun(db,runSlot(seed));return run?.current?.room===id&&run.current.inventory.relics.includes(relic);}
+      finally{db.close();}
+    }''',arg=[seed,venue['id'],relic])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=venue['id'])
+    install_floor_tools(page,seed,None)
+    assert relic in state(page)['inventory']['relics']
+    door(page,back)
+    door(page,direction)
+    assert not any(drop.get('relic') and drop['relic']['id']==relic and not drop['collected'] for drop in state(page)['drops'])
+    print(f'Found {kind}, earned {relic}, and restored the room and reward through reload and backtracking.',flush=True)
+
+
 def prepare_campaign_route(page,seed):
     page.bring_to_front()
     start=page.locator('#guide-start-btn')
@@ -1075,6 +1164,11 @@ try:
             raise SystemExit(0)
         if options.require_gauntlet:
             play_einherjar(page,url)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_rare:
+            play_rare_chamber(page,SEED,options.require_rare)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

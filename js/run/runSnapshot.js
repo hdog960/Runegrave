@@ -15,7 +15,7 @@ import { FROST_DURATION } from '../health/frost.js';
 import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
-import { createFloorGraph, isBattleRoom } from './floorGraph.js';
+import { createFloorGraph, isBattleRoom, requiresReveal } from './floorGraph.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { parseDiscoveries } from './codex.js';
 import { isBrew } from './consumables.js';
@@ -25,6 +25,7 @@ import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './
 import { isPatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep } from './artifactQuest.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
+import { runeOrder } from './rareRooms.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = (value, min = -1000, max = 1000) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
@@ -93,6 +94,12 @@ function parseDrops(value, room) {
         else
             return;
         ids.add(id);
+    }
+    if (room.rare === 'reversal') {
+        const [first, second] = runeOrder(Boolean(room.reverseRunes));
+        const pressed = (action) => drops.some(drop => drop.station?.action === action && drop.collected);
+        if (pressed(second) && !pressed(first))
+            return;
     }
     return drops;
 }
@@ -220,17 +227,17 @@ export function parseRunSnapshot(value) {
             return;
         new RunSupplies().restore(value.supplies);
         new RunLoadout().restore(value.loadout);
-        if (!Array.isArray(value.revealed) || value.revealed.length > 2 || value.revealed.some(id => typeof id !== 'string' ||
-            floor.rooms[id]?.kind !== 'secret' && floor.rooms[id]?.kind !== 'oath-arena'))
+        if (!Array.isArray(value.revealed) || value.revealed.length > Object.keys(floor.rooms).length || new Set(value.revealed).size !== value.revealed.length ||
+            value.revealed.some(id => typeof id !== 'string' || !requiresReveal(floor.rooms[id])))
             return;
-        if ((room.kind === 'secret' || room.kind === 'oath-arena') && !value.revealed.includes(room.id))
+        if (requiresReveal(room) && !value.revealed.includes(room.id))
             return;
         if (value.visited !== undefined) {
             const { visited, revealed } = value;
             if (!Array.isArray(visited) || visited.length > Object.keys(floor.rooms).length || new Set(visited).size !== visited.length ||
                 !visited.includes(room.id) || visited.some(id => typeof id !== 'string' || !floor.rooms[id] ||
                 floor.rooms[id]?.kind === 'artifact-archive' && !hasArtifact(artifactProgress, 'etched-spindle') ||
-                (floor.rooms[id]?.kind === 'secret' || floor.rooms[id]?.kind === 'oath-arena') && !revealed.includes(id)))
+                requiresReveal(floor.rooms[id]) && !revealed.includes(id)))
                 return;
         }
         if (!Array.isArray(value.cleared) || value.cleared.length > Object.keys(floor.rooms).length || !Array.isArray(value.propHp) || value.propHp.length > 8)

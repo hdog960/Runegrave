@@ -19,7 +19,7 @@ import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
 import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
-import { createFloorGraph, isBattleRoom, type FloorGeneration, type FloorRoom } from './floorGraph.js';
+import { createFloorGraph, isBattleRoom, requiresReveal, type FloorGeneration, type FloorRoom } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { parseDiscoveries, type DiscoverySave } from './codex.js';
 import { isBrew, type BrewId } from './consumables.js';
@@ -30,6 +30,7 @@ import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './
 import { isPatronOath, type PatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep, type ArtifactStep } from './artifactQuest.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
+import { runeOrder } from './rareRooms.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
 export type RunSnapshot = Readonly<{
@@ -96,6 +97,11 @@ function parseDrops(value:unknown,room:FloorRoom):RoomDrop[]|undefined {
       drops.push({...common,kind});
     }else return;
     ids.add(id);
+  }
+  if(room.rare==='reversal'){
+    const [first,second]=runeOrder(Boolean(room.reverseRunes));
+    const pressed=(action:unknown)=>drops.some(drop=>drop.station?.action===action&&drop.collected);
+    if(pressed(second)&&!pressed(first))return;
   }
   return drops;
 }
@@ -184,15 +190,15 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(inventory.state.relics.includes('gjoll-weave')!==(artifactProgress==='woven-thread'))return;
     new RunSupplies().restore(value.supplies as SupplySnapshot);
     new RunLoadout().restore(value.loadout as LoadoutSave);
-    if(!Array.isArray(value.revealed)||value.revealed.length>2||value.revealed.some(id=>typeof id!=='string'||
-      floor.rooms[id]?.kind!=='secret'&&floor.rooms[id]?.kind!=='oath-arena'))return;
-    if((room.kind==='secret'||room.kind==='oath-arena')&&!value.revealed.includes(room.id))return;
+    if(!Array.isArray(value.revealed)||value.revealed.length>Object.keys(floor.rooms).length||new Set(value.revealed).size!==value.revealed.length||
+      value.revealed.some(id=>typeof id!=='string'||!requiresReveal(floor.rooms[id])))return;
+    if(requiresReveal(room)&&!value.revealed.includes(room.id))return;
     if(value.visited!==undefined){
       const {visited,revealed}=value;
       if(!Array.isArray(visited)||visited.length>Object.keys(floor.rooms).length||new Set(visited).size!==visited.length||
         !visited.includes(room.id)||visited.some(id=>typeof id!=='string'||!floor.rooms[id]||
           floor.rooms[id]?.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle')||
-          (floor.rooms[id]?.kind==='secret'||floor.rooms[id]?.kind==='oath-arena')&&!revealed.includes(id)))return;
+          requiresReveal(floor.rooms[id])&&!revealed.includes(id)))return;
     }
     if(!Array.isArray(value.cleared)||value.cleared.length>Object.keys(floor.rooms).length||!Array.isArray(value.propHp)||value.propHp.length>8)return;
     const cleared:Array<[string,RoomDrop[]]>=[];

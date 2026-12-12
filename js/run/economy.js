@@ -2,10 +2,14 @@ import { SUPPLY_CAPACITY } from './supplies.js';
 import { DIVINE_PRICE, isPatronAction, PATRON_ACTIONS } from './patrons.js';
 import { SACRIFICE_LIMIT } from './sacrificeAltar.js';
 import { ARTIFACT_STATIONS, isArtifactStep } from './artifactQuest.js';
+import { isReversalPlate, REVERSAL_PLATES } from './rareRooms.js';
 export const DONATION_LIMIT = 15;
 export const DONATION_DISCOUNT_THRESHOLD = 10;
 export const STATION_TERMS = {
     ...ARTIFACT_STATIONS,
+    'wyrd-reroll': { label: 'TWIST STRAND', rune: 'ᛈ', ink: '#c9b2e1', price: 6, currency: 'silver', limit: 1, hint: '6 SILVER · REPLACE THE UNCLAIMED RELIC' },
+    'sun-plate': { label: 'SUN PLATE', rune: 'ᛊ', ink: '#eac381', price: 0, currency: 'silver', limit: 1, hint: 'STEP ON THE FLOOR RUNE' },
+    'moon-plate': { label: 'MOON PLATE', rune: 'ᛇ', ink: '#bdc8ed', price: 0, currency: 'silver', limit: 1, hint: 'STEP ON THE FLOOR RUNE' },
     restock: { label: 'RESTOCK', rune: 'ᚱ', ink: '#e6be91', price: 5, currency: 'silver', limit: 1, hint: '5 SILVER · DRAW NEW STOCK' },
     exchange: { label: 'EXCHANGE', rune: 'ᛃ', ink: '#d0b996', price: 1, currency: 'bomb', limit: 1, key: 1, hint: '1 BOMB FOR 1 KEY' },
     donation: { label: 'DONATE', rune: 'ᛟ', ink: '#c7dda7', price: 5, currency: 'silver', limit: 3, donation: 5, hint: '5 SILVER EACH · DISCOUNT AT 10' },
@@ -32,6 +36,10 @@ export function stationsFor(source, patrons = false) {
 export function roomStations(room) {
     if (room.kind === 'altar')
         return ['sacrifice'];
+    if (room.rare === 'wyrd')
+        return ['wyrd-reroll'];
+    if (room.rare === 'reversal')
+        return REVERSAL_PLATES;
     const regular = stationsFor(room.relicSource, room.patrons);
     return room.artifact ? [...regular, room.artifact] : regular;
 }
@@ -41,6 +49,8 @@ export function shopPrice(base, adjustment, donated) {
 /** Quote the complete exchange before applying any of its costs or rewards. */
 export function quoteStation(station, wallet, rng, freeRestock = false) {
     const { action, uses } = station;
+    if (isReversalPlate(action))
+        return { ok: false, message: 'STEP ON THE FLOOR RUNE' };
     if (isPatronAction(action) || isArtifactStep(action) || action === 'sacrifice')
         return { ok: false, message: 'READ THE OFFER AT THE STATION' };
     const terms = STATION_TERMS[action];

@@ -76,9 +76,9 @@ test('campaign relic pools contain 40 functional relics and every Ashen relic is
   assert.equal(new Set(mechanics).size,pool.length);
   const seen=new Set(),hoards=new Set();
   for(let seed=0;seed<1_000;seed++){
-    const first=Object.values(createFloorGraph(`deep-relics-${seed}`).rooms).flatMap(room=>room.relic?[room.relic.id]:[]);
+    const first=Object.values(createFloorGraph(`deep-relics-${seed}`).rooms).flatMap(room=>room.relic&&!room.rare?[room.relic.id]:[]);
     const second=Object.values(createFloorGraph(`deep-relics-${seed}`,2).rooms);
-    const found=second.flatMap(room=>room.relic?[room.relic.id]:[]);
+    const found=second.flatMap(room=>room.relic&&!room.rare?[room.relic.id]:[]);
     assert.equal(new Set([...first,...found]).size,16);
     for(const id of found)seen.add(id);
     hoards.add(second.find(room=>room.kind==='treasure').relic.id);
