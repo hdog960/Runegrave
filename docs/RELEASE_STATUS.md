@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.51 — Retry storage during backup import and update
+
+Backup import and update approval can reopen an interrupted storage connection. When storage becomes writable, the active checkpoint saves before the update reloads. An interruption that persists still offers Export.
+
 ## v0.40.50 — Reconnect when storage closes during play
 
 Save Now can reopen a storage connection that closed during play. If the saved checkpoint has changed since the interruption, the save panel offers to export the open run before reloading.

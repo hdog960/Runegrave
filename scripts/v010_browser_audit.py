@@ -672,7 +672,9 @@ def check_imported_route_hints(browser, base):
 
 
 def check_save_after_storage_returns(browser, base):
-    for existing in (False,True):
+    backup=None
+    for case in ('fresh','existing','import'):
+        existing=case=='existing'
         context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
         try:
             context.add_init_script("""(() => {
@@ -710,33 +712,44 @@ def check_save_after_storage_returns(browser, base):
             page.goto(url+'&storage-probe')
             check_floor(page)
             assert page.locator('canvas').get_attribute('data-character')=='eira'
-            if not existing:
+            if case=='fresh':
                 enter_first_room(page)
             page.locator('#pause-btn').click()
             panel=page.locator('#run-save-panel')
             panel.locator('summary').click()
             assert panel.locator('[data-save-status]').text_content().startswith('Storage unavailable.')
             page.evaluate('window.blockStartupStorage=false')
-            panel.locator('#save-run-btn').click()
-            page.wait_for_function("""existing => {
-              const status=document.querySelector('#run-save-panel [data-save-status]').textContent;
-              return status.startsWith(existing?'A saved run is available on this device.':'Run saved on this device.');
-            }""",arg=existing,timeout=5000)
+            if case=='import':
+                assert backup
+                panel.locator('#import-run-file').set_input_files(
+                    {'name':'eira-recovered.json','mimeType':'application/json','buffer':backup})
+                expected='Run imported. Your previous save is backed up.'
+            else:
+                panel.locator('#save-run-btn').click()
+                expected='A saved run is available on this device.' if existing else 'Run saved on this device.'
+            page.wait_for_function("""expected => document.querySelector(
+              '#run-save-panel [data-save-status]').textContent.startsWith(expected)""",arg=expected,timeout=5000)
             recorded=saved_record()
             assert recorded and recorded['current']['room']=='1,0'
-            if existing:
+            if case=='fresh':
+                with page.expect_download() as download:
+                    panel.locator('#export-run-btn').click()
+                backup=Path(download.value.path()).read_bytes()
+            elif existing:
                 assert recorded==before
                 assert page.locator('canvas').get_attribute('data-floor-room')=='0,0'
                 with page.expect_download() as download:
                     panel.locator('#export-run-btn').click()
-                backup=json.loads(Path(download.value.path()).read_bytes())
-                assert backup['run']['room']=='0,0'
+                payload=json.loads(Path(download.value.path()).read_bytes())
+                assert payload['run']['room']=='0,0'
+            else:
+                assert recorded['previous']['room']=='0,0'
             page.goto(url)
             check_floor(page,room='1,0')
             assert page.locator('canvas').get_attribute('data-character')=='eira'
         finally:
             context.close()
-    print(f'{engine}: Save Now reconnected after launch, saved a fresh side descent, and protected an existing campaign.',
+    print(f'{engine}: Save Now and Import reconnected after launch and protected earlier saved progress.',
           flush=True)
 
 

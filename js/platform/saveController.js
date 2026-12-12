@@ -104,6 +104,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let fingerprint = restore && !needsRecovery ? JSON.stringify(restore) : '';
     let portableBackup;
     let progressUpdates;
+    let reconnecting;
     function watchProgress() {
         if (!db || progressUpdates || typeof BroadcastChannel === 'undefined')
             return;
@@ -136,6 +137,10 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         watchProgress();
         await refreshProgress();
         return true;
+    }
+    function connectForSave(reason) {
+        reconnecting ??= retryStorage(reason).finally(() => { reconnecting = undefined; });
+        return reconnecting;
     }
     function storageDisconnected(error, connection) {
         if (!(error instanceof DOMException) || error.name !== 'InvalidStateError')
@@ -246,6 +251,15 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         });
         return writeTail;
     }
+    async function saveWithRetry(explicit = false) {
+        const retry = storageRetry;
+        if (retry && !await connectForSave(retry))
+            return false;
+        const saved = await save(explicit);
+        if (!saved && !retry && storageRetry === 'connection' && await connectForSave('connection'))
+            return save(explicit);
+        return saved;
+    }
     function backupContents() {
         const run = controls?.snapshot();
         if (!run)
@@ -294,14 +308,9 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         controls = stage;
         const saveButton = document.querySelector('#save-run-btn');
         saveButton?.addEventListener('click', async () => {
-            const retry = storageRetry;
             saveButton.disabled = true;
             try {
-                if (retry && !await retryStorage(retry))
-                    return;
-                const saved = await save(true);
-                if (!saved && !retry && storageRetry === 'connection' && await retryStorage('connection'))
-                    await save(true);
+                await saveWithRetry(true);
             }
             finally {
                 saveButton.disabled = false;
@@ -336,7 +345,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                     saveText(`Open the replay with seed “${run.seed}” to import this backup.`);
                     return;
                 }
-                await save();
+                await saveWithRetry();
                 const previous = preserveRecord ? undefined : preImportCheckpoint ?? controls?.snapshot();
                 if (!controls?.restore(run))
                     throw new Error('The snapshot does not match play state');
@@ -351,7 +360,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 const repairing = preserveRecord && canRepairRecord;
                 if (repairing)
                     preserveRecord = false;
-                const result = await save(true);
+                const result = await saveWithRetry(true);
                 const imported = repairing ? 'Run imported. The saved checkpoint was repaired.' : 'Run imported. Your previous save is backed up.';
                 saveText(result ? imported : 'Run imported for this session. Export it to keep progress.');
             }
@@ -406,7 +415,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         beforeSwitch,
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },
         beforeUpdate: async () => {
-            if (await save())
+            if (await saveWithRetry())
                 return true;
             if (backupCoversCurrent())
                 return true;

@@ -105,6 +105,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let fingerprint=restore&&!needsRecovery?JSON.stringify(restore):'';
   let portableBackup:RunBackup|undefined;
   let progressUpdates:BroadcastChannel|undefined;
+  let reconnecting:Promise<boolean>|undefined;
 
   function watchProgress():void {
     if(!db||progressUpdates||typeof BroadcastChannel==='undefined')return;
@@ -137,6 +138,11 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     watchProgress();
     await refreshProgress();
     return true;
+  }
+
+  function connectForSave(reason:StorageRetry):Promise<boolean>{
+    reconnecting??=retryStorage(reason).finally(()=>{reconnecting=undefined;});
+    return reconnecting;
   }
 
   function storageDisconnected(error:unknown,connection:IDBDatabase):boolean {
@@ -232,6 +238,13 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     });
     return writeTail;
   }
+  async function saveWithRetry(explicit=false):Promise<boolean>{
+    const retry=storageRetry;
+    if(retry&&!await connectForSave(retry))return false;
+    const saved=await save(explicit);
+    if(!saved&&!retry&&storageRetry==='connection'&&await connectForSave('connection'))return save(explicit);
+    return saved;
+  }
   function backupContents():RunBackup|undefined {
     const run=controls?.snapshot();
     if(!run)return;
@@ -272,13 +285,9 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     controls=stage;
     const saveButton=document.querySelector<HTMLButtonElement>('#save-run-btn');
     saveButton?.addEventListener('click',async()=>{
-      const retry=storageRetry;
       saveButton.disabled=true;
-      try{
-        if(retry&&!await retryStorage(retry))return;
-        const saved=await save(true);
-        if(!saved&&!retry&&storageRetry==='connection'&&await retryStorage('connection'))await save(true);
-      }finally{saveButton.disabled=false;}
+      try{await saveWithRetry(true);}
+      finally{saveButton.disabled=false;}
     });
     document.querySelector('#export-run-btn')?.addEventListener('click',exportBackup);
     document.querySelector<HTMLInputElement>('#import-run-file')?.addEventListener('change',async event=>{
@@ -306,7 +315,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
           saveText(`Open the replay with seed “${run.seed}” to import this backup.`);
           return;
         }
-        await save();
+        await saveWithRetry();
         const previous=preserveRecord?undefined:preImportCheckpoint??controls?.snapshot();
         if(!controls?.restore(run))throw new Error('The snapshot does not match play state');
         preImportCheckpoint=previous;
@@ -318,7 +327,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         // Let normal saves retry if the first repair write is interrupted.
         const repairing=preserveRecord&&canRepairRecord;
         if(repairing)preserveRecord=false;
-        const result=await save(true);
+        const result=await saveWithRetry(true);
         const imported=repairing?'Run imported. The saved checkpoint was repaired.':'Run imported. Your previous save is backed up.';
         saveText(result?imported:'Run imported for this session. Export it to keep progress.');
       }catch{saveText('This file could not be imported. Current play was preserved.');}
@@ -364,7 +373,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     beforeSwitch,
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
     beforeUpdate:async()=>{
-      if(await save())return true;
+      if(await saveWithRetry())return true;
       if(backupCoversCurrent())return true;
       requestBackup('Export this run before applying the update.');
       return false;

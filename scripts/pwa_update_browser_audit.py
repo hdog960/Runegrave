@@ -20,14 +20,17 @@ arguments.add_argument('--delayed-install-notice',action='store_true',
 arguments.add_argument('--resume-after-update',choices=['visibilitychange','pageshow'],
                        help='Return the second tab after it missed both worker notifications.')
 arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
-arguments.add_argument('--blocked-save',action='store_true',
+storage_options=arguments.add_mutually_exclusive_group()
+storage_options.add_argument('--blocked-save',action='store_true',
                        help='Interrupt saving, export the active checkpoint, and restore it after updating.')
+storage_options.add_argument('--closed-save',action='store_true',
+                       help='Close the live connection before Update saves a changed checkpoint.')
 options=arguments.parse_args()
 miss_waiting_notice=options.missed_update_notice or bool(options.resume_after_update)
 if miss_waiting_notice and not options.two_tabs:
     arguments.error('The missed-notice cases require --two-tabs.')
-if options.blocked_save and not options.frost_crossing:
-    arguments.error('--blocked-save uses the cleared guardian fixture from --frost-crossing.')
+if (options.blocked_save or options.closed_save) and not options.frost_crossing:
+    arguments.error('Interrupted saves use the cleared guardian fixture from --frost-crossing.')
 roots=[options.current.resolve(),options.candidate.resolve()]
 for root in roots:
     if not (root/'sw.js').is_file():
@@ -121,6 +124,18 @@ def approve_update(page,old_version):
     page.wait_for_function('navigator.serviceWorker.controller')
     return page.locator('.status-version').inner_text()
 
+def move_before_update(page):
+    page.locator('#resume-btn').click()
+    canvas=page.locator('#gameplay-canvas')
+    starting_x=float(canvas.get_attribute('data-actor-x'))
+    page.keyboard.down('a')
+    try:
+        page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX<x-2",arg=starting_x)
+    finally:
+        page.keyboard.up('a')
+    page.locator('#pause-btn').click()
+    return starting_x,float(canvas.get_attribute('data-actor-x'))
+
 def back_up_after_interrupted_update(page,old_version):
     page.evaluate("""() => {
       const original=IDBDatabase.prototype.transaction;
@@ -131,15 +146,7 @@ def back_up_after_interrupted_update(page,old_version):
     }""")
     panel=page.locator('#run-save-panel')
     panel.evaluate('panel=>panel.open=false')
-    page.locator('#resume-btn').click()
-    canvas=page.locator('#gameplay-canvas')
-    starting_x=float(canvas.get_attribute('data-actor-x'))
-    page.keyboard.down('a')
-    try:
-        page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX<x-2",arg=starting_x)
-    finally:
-        page.keyboard.up('a')
-    page.locator('#pause-btn').click()
+    starting_x,_=move_before_update(page)
     page.locator('#apply-update').click()
     page.locator('#run-save-panel[open]').wait_for(state='visible')
     assert 'Export this run' in panel.locator('[data-save-status]').inner_text()
@@ -230,6 +237,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
             browser=browser_type.launch(headless=True,args=['--no-sandbox'] if options.engine=='chromium' else [])
             context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
             page=context.new_page()
+            if options.closed_save:
+                page.add_init_script("""(() => {
+                  const open=IDBFactory.prototype.open;
+                  IDBFactory.prototype.open=function(name,...args){
+                    const request=open.call(this,name,...args);
+                    if(name==='runegrave-progress')request.addEventListener('success',()=>{
+                      window.auditGameDb??=request.result;
+                    });
+                    return request;
+                  };
+                })()""")
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
             seed='first-descent'
@@ -301,8 +319,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 check_restored(tab,tab_save)
 
             interrupted=back_up_after_interrupted_update(page,old_version) if options.blocked_save else None
+            expected_x=None
+            if options.closed_save:
+                page.evaluate('window.auditGameDb.close()')
+                _,expected_x=move_before_update(page)
             new_version=approve_update(page,old_version)
             check_restored(page,old_save)
+            if expected_x is not None:
+                old_save=snapshot(page,old_save['seed'],old_save['character'])
+                assert abs(old_save['actor']['x']-expected_x)<.01
+                tabs[0]=(page,url,old_save)
+                print('Update reconnected and saved the changed checkpoint before reloading.',flush=True)
             if interrupted:
                 backup,expected=interrupted
                 page.locator('#pause-btn').click()

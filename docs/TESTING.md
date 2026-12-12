@@ -1,3 +1,8 @@
+## v0.40.51 — Retry storage during backup import and update
+
+- Chromium and WebKit 26.5 closed the running game's database connection, moved Eira, and approved an update. The game reconnected and saved her new position before reloading. Both engines still offered Export and recovered the checkpoint when writes stayed blocked.
+- Importing a matching backup after storage recovered at startup saved the imported room and kept the pre-import checkpoint. All 474 Node tests passed, and both browsers preserved their runs through the approved offline update from v0.40.50.
+
 ## v0.40.50 — Reconnect when storage closes during play
 
 - Chromium and WebKit 26.5 closed Runegrave's live IndexedDB connection after saving the antechamber. Save Now reopened the connection and saved the next room. Reload reopened the new checkpoint.
