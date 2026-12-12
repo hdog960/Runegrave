@@ -125,6 +125,13 @@ export class FirstSoulInventory {
         this.silver += gained;
         return gained;
     }
+    giveRelic(id, recipient) {
+        if (recipient === this || this.reflection === id || !this.has(id) || !recipient.canAcquire(id))
+            return false;
+        this.owned.delete(id);
+        recipient.owned.add(id);
+        return true;
+    }
     spendSilver(amount) {
         if (!Number.isSafeInteger(amount) || amount < 1)
             throw new RangeError('Invalid silver cost');

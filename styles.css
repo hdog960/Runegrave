@@ -381,3 +381,10 @@ html[data-local-coop] :is(.handheld,.rotate-message,.size-warning){display:none}
 .coop-footer div{display:grid;gap:3px}
 .coop-footer div:first-child{color:#d9c99f;white-space:nowrap}
 @media(max-height:400px){.coop-shell{gap:5px}.coop-footer{gap:6px}.coop-lobby p{margin-bottom:8px}}
+.coop-config{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.coop-config label{display:flex;align-items:center;gap:6px}
+.coop-players{grid-template-columns:repeat(var(--coop-size,2),minmax(0,1fr))}
+.coop-players [data-coop-player][hidden]{display:none}
+.coop-players [data-coop-player]:nth-child(3){border-color:#df9fa6}
+.coop-players [data-coop-player]:nth-child(4){border-color:#b3b7ed}
+@media(max-width:750px){.coop-players [data-coop-player]{display:grid;gap:2px;padding:4px 6px}.coop-players [data-coop-player][hidden]{display:none}.coop-players strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

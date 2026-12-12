@@ -79,6 +79,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-forsaken-hoard
       - run: python scripts/play_seeded_floor.py --fractured-combat hroth
       - run: python scripts/local_coop_browser_audit.py
+      - run: python scripts/four_player_browser_audit.py
       - run: python scripts/play_seeded_floor.py --fractured-combat dagr
       - run: python scripts/play_seeded_floor.py --fractured-combat runa
       - run: python scripts/play_seeded_floor.py --fractured-combat fen

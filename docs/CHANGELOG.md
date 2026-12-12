@@ -1,3 +1,8 @@
+## v0.75.0 — Four-Seat Local Co-op
+
+- Choose two to four local seats. One keyboard and up to three gamepads work together. A full gamepad party also works. Disconnect pauses the party while its seat reconnects.
+- In a cleared room, spend shared silver to revive a nearby ally or gift the latest relic with G or the top face button. A gift transfers the relic without replaying its pickup effect. Enemy waves and the Warden scale to party size.
+
 ## v0.74.0 — Local Co-op Foundations
 
 - Local Co-op opens from Pause. On a desktop browser, one keyboard player and one standard gamepad player can choose four starting heroes for a shared Rootvault descent.

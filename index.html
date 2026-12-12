@@ -277,10 +277,16 @@
       <a data-coop-return href="./">Return to campaign</a>
     </header>
     <form class="coop-lobby">
-      <p>Two players share one Rootvault descent on a desktop browser.</p>
+      <p>Two to four players share one Rootvault descent on a desktop browser.</p>
+      <div class="coop-config">
+        <label>Party size <select data-coop-size><option>2</option><option>3</option><option>4</option></select></label>
+        <label><input data-coop-keyboard type="checkbox" checked> Player 1 uses keyboard</label>
+      </div>
       <div class="coop-seat-options">
-        <label>Player 1 · Keyboard<select data-coop-hero></select><small>WASD move · IJKL fire · E use</small></label>
-        <label>Player 2 · Gamepad<select data-coop-hero></select><small>Left stick move · Right stick fire · Bottom button use</small></label>
+        <label><span data-coop-seat-name></span><select data-coop-hero></select><small></small></label>
+        <label><span data-coop-seat-name></span><select data-coop-hero></select><small></small></label>
+        <label hidden><span data-coop-seat-name></span><select data-coop-hero></select><small></small></label>
+        <label hidden><span data-coop-seat-name></span><select data-coop-hero></select><small></small></label>
       </div>
       <p data-coop-join role="status"></p>
       <button data-coop-start type="submit" disabled>Begin descent</button>
@@ -289,6 +295,8 @@
       <div class="coop-players">
         <div data-coop-player><strong></strong><span data-coop-health></span><small data-coop-inventory></small></div>
         <div data-coop-player><strong></strong><span data-coop-health></span><small data-coop-inventory></small></div>
+        <div data-coop-player hidden><strong></strong><span data-coop-health></span><small data-coop-inventory></small></div>
+        <div data-coop-player hidden><strong></strong><span data-coop-health></span><small data-coop-inventory></small></div>
       </div>
       <canvas id="coop-canvas" tabindex="-1" aria-label="Shared Rootvault combat arena"></canvas>
       <footer class="coop-footer">

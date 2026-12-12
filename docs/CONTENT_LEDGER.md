@@ -1,3 +1,7 @@
+## v0.75.0 — Four-Seat Local Co-op
+
+- Local Co-op supports a selectable two-to-four-seat party, four standard hero kits, scaled enemies and boss, shared healing and revival, and nearby relic gifting.
+
 ## v0.74.0 — Local Co-op Foundations
 
 - A separate four-chamber co-op Rootvault course supports two seats and four selectable standard kits. It uses existing encounter and item catalogs.

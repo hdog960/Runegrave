@@ -39,7 +39,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=DIST)) as se
             page.evaluate('axes=>window.localPad.axes=axes', axes)
 
         def snapshot():
-            return page.locator('[data-coop-player]').evaluate_all(
+            return page.locator('[data-coop-player]:visible').evaluate_all(
                 "players=>players.map(p=>({...p.dataset,x:+p.dataset.x,y:+p.dataset.y,shots:+p.dataset.shots}))")
 
         seed = 'coop-campaign-return'
@@ -49,6 +49,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=DIST)) as se
         guide = page.locator('#guide-start-btn')
         if guide.is_visible():
             guide.click()
+        page.wait_for_function('Boolean(navigator.serviceWorker?.controller)')
         original_room = canvas.get_attribute('data-floor-room')
         page.locator('#pause-btn').click()
         entry = page.locator('[data-local-coop-entry]')
@@ -58,7 +59,6 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=DIST)) as se
         page.wait_for_url('**mode=local-coop**')
         params = parse_qs(urlsplit(page.url).query)
         assert params['return-seed'] == [seed], params
-        page.goto(page.url + '&seed=coop-inputs')
         lobby = page.locator('[data-coop-start]')
         assert lobby.is_disabled()
         page.evaluate('window.localPad.connected=true')

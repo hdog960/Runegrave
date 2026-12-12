@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.75.0 — Four-Seat Local Co-op
+
+Local Co-op supports two to four inputs in desktop browsers. Shared silver buys revival between fights, and players can give relics to nearby allies. Physical gamepad and mobile reviews remain open. The next milestone is the Crown of Yggdrasil route.
+
 ## v0.74.0 — Local Co-op Foundations
 
 Local Co-op supports a keyboard and one standard gamepad in a desktop browser. The two players share a chamber, keep separate gear and health, and spend shared silver. The next milestone is four-seat local co-op. Physical gamepads, installed mobile and owner visual reviews are open.

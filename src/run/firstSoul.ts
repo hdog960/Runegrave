@@ -123,6 +123,12 @@ export class FirstSoulInventory {
     this.silver+=gained;
     return gained;
   }
+  giveRelic(id:RelicId,recipient:FirstSoulInventory):boolean {
+    if(recipient===this||this.reflection===id||!this.has(id)||!recipient.canAcquire(id))return false;
+    this.owned.delete(id);
+    recipient.owned.add(id);
+    return true;
+  }
   spendSilver(amount:number):boolean {
     if(!Number.isSafeInteger(amount)||amount<1)throw new RangeError('Invalid silver cost');
     if(this.silver<amount)return false;

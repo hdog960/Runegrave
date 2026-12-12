@@ -140,6 +140,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.72 Fractured Dagr, Dusk and Runa | Locally verified on the route branch | Dusk fought while Dagr took a real hit. Runa paid for a revival, survived lethal damage once and retained the spent rite through reload. All 569 Node tests passed. |
 | v0.73 Fractured Hroth and full roster | Locally verified on the route branch | 34 heroes. Both browsers restored the braced hammer and landed the directional strike. All 572 Node tests passed. |
 | v0.74 Local Co-op Foundations | Locally verified on the route branch | Separate keyboard and virtual gamepad inputs in Chromium and WebKit. One shared arena, independent inventory and health, shared silver and a scaled Warden. All 575 Node tests passed. |
+| v0.75 Four-Seat Local Co-op | Locally verified on the route branch | Both browsers cleared all four chambers through four simulated standard controllers. Reconnect, exterior HUD, revival and relic gifting were verified. All 576 Node tests passed. |
 
 ## Open qualification
 
@@ -151,7 +152,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.75, four-seat local co-op. Qualify controller reconnect, revival, relic gifting and a complete course win with four independent inputs. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.76, the Crown of Yggdrasil. Verify the added Asgard fork, three reversed chapters and Odin Unbound. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

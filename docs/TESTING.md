@@ -1,3 +1,9 @@
+## v0.75.0 — Four-Seat Local Co-op
+
+- All 576 Node tests passed. The two-seat and four-seat fixtures checked independent movement, separate health, shared silver, revival, relic transfer, group exits and the scaled boss. All 56,665 sampled solo graphs and both preceding Hoard layouts matched v0.74.
+- Chromium and WebKit cleared all four chambers and the Warden using four simulated standard gamepads. Both verified independent movement and shots, reconnect recovery and exterior HUD placement at 600 × 320. Both also passed the keyboard plus gamepad and campaign-return test. Physical controllers and mobile hardware remain unverified.
+- Both full solo browser audits passed. Both approved two-tab updates precached all 237 modules and continued Frost Crossing offline.
+
 ## v0.74.0 — Local Co-op Foundations
 
 - All 575 Node tests passed. The co-op tests independently damaged each player, bound an exclusive relic, spent shared silver, checked the gate at each transition and defeated the scaled Warden. All 56,665 sampled solo graphs and both preceding Hoard layouts matched v0.73.

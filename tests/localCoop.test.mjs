@@ -68,3 +68,39 @@ test('hostile projectiles can hit the second hero without draining the first her
   assert.equal(second.health.state.hits,1);
   assert.equal(second.health.state.units,9);
 });
+
+test('four seats revive one fallen ally and gift a relic without replaying its pickup',()=>{
+  const party=new LocalCoop('four-seat-rootvault',['wayfarer','eira','skadi','brynja']);
+  const [one,two,three,four]=party.players;
+  assert.equal(party.players.length,4);
+  assert.equal(new Set(party.players.map(player=>player.inventory)).size,4);
+  const initial=party.players.map(player=>player.health.state.containers);
+  assert.deepEqual(initial,[3,5,2,4]);
+  for(let tick=0;tick<30&&party.phase==='combat';tick++){
+    for(const foe of party.encounter.enemies.filter(foe=>foe.alive))party.encounter.hitAt(foe,0,100,{x:0,y:0},[]);
+    party.step(1/120,[idle,idle,idle,idle]);
+  }
+  assert.equal(party.phase,'gate');
+  assert.equal(party.silver,8);
+  four.health.hurt(24,'lost-seat');
+  assert.equal(four.health.state.dead,true);
+  four.point={x:one.point.x+8,y:one.point.y};
+  assert.ok(party.use(0));
+  assert.equal(four.health.state.units,4);
+  assert.equal(party.silver,2);
+  two.inventory.acquire('shieldroot',two.health);
+  const held=three.health.state.units;
+  three.point={x:two.point.x+7,y:two.point.y};
+  one.point={x:one.point.x-60,y:one.point.y};
+  four.point={x:four.point.x-54,y:four.point.y};
+  assert.ok(party.gift(1));
+  assert.deepEqual(three.inventory.state.relics,['shieldroot']);
+  assert.deepEqual(two.inventory.state.relics,[]);
+  assert.equal(three.health.state.units,held);
+  assert.equal(party.silver,2);
+  for(const player of party.players)player.health.hurt(24,'party-fall');
+  for(let tick=0;tick<125;tick++)four.health.step(1/120);
+  four.health.hurt(24,'last-seat');
+  party.step(1/120,[idle,idle,idle,idle]);
+  assert.equal(party.phase,'defeat');
+});

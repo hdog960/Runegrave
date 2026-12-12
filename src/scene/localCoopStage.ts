@@ -5,7 +5,7 @@ import { drawEncounter } from '../enemies/enemyArt.js';
 import type { InputSnapshot } from '../input/twinStick.js';
 import { normalizeStick } from '../input/vector.js';
 import { FixedStepClock } from '../physics/fixedStep.js';
-import { COOP_HEROES, COOP_HEALING_PRICE, LocalCoop, type CoopHero } from '../run/localCoop.js';
+import { COOP_HEROES, COOP_HEALING_PRICE, COOP_REVIVAL_PRICE, LocalCoop, type CoopHero } from '../run/localCoop.js';
 import { fitRoomFrame } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
 import { paintBrynja } from './brynjaArt.js';
@@ -13,10 +13,13 @@ import { paintCharacter } from './characterArt.js';
 import { paintMidgard } from './midgardArt.js';
 import { drawWayfarer } from './sanctuaryArt.js';
 
-const COLORS=['#f1cb82','#b8dcd0'] as const;
-const KEYBOARD_CODES=new Set(['KeyW','KeyA','KeyS','KeyD','KeyI','KeyJ','KeyK','KeyL','KeyE','Escape']);
+const COLORS=['#f1cb82','#b8dcd0','#df9fa6','#b3b7ed'] as const;
+const KEYBOARD_CODES=new Set(['KeyW','KeyA','KeyS','KeyD','KeyI','KeyJ','KeyK','KeyL','KeyE','KeyG','Escape']);
 const ZERO={x:0,y:0};
 const IDLE:InputSnapshot={move:ZERO,aim:ZERO,firing:false,paused:false};
+
+type PadBinding={seat:number;index:number;buttons:readonly boolean[];neutral:boolean};
+const buttonsFor=(pad:Gamepad)=>[0,3,9].map(index=>Boolean(pad.buttons[index]?.pressed));
 
 function standardPads():Gamepad[]{
   try{
@@ -34,23 +37,39 @@ export function mountLocalCoop(root:HTMLElement,returnHref:string):void {
   const join=element<HTMLElement>('[data-coop-join]');
   const pause=element<HTMLButtonElement>('[data-coop-pause]'),again=element<HTMLButtonElement>('[data-coop-again]');
   const silver=element<HTMLElement>('[data-coop-silver]'),stageLabel=element<HTMLElement>('[data-coop-chapter]');
+  const size=element<HTMLSelectElement>('[data-coop-size]');
+  const keyboard=element<HTMLInputElement>('[data-coop-keyboard]');
   const fields=Array.from(lobby.querySelectorAll<HTMLSelectElement>('[data-coop-hero]'));
   const sheets=Array.from(root.querySelectorAll<HTMLElement>('[data-coop-player]'));
   element<HTMLAnchorElement>('[data-coop-return]').href=returnHref;
   const banner=document.getElementById('pwa-update');
   if(banner)element<HTMLElement>('.coop-header').append(banner);
   element<HTMLElement>('[data-coop-help]').textContent=
-    `Gather at the gate after each fight. Use near the relic to claim it, or spend ${COOP_HEALING_PRICE} shared silver to heal.`;
+    `Gather at the gate. Use to claim relics, heal for ${COOP_HEALING_PRICE}, or revive a nearby ally for ${COOP_REVIVAL_PRICE} silver. Gift gives a nearby ally your latest relic.`;
   const clock=new FixedStepClock(),keys=new Set<string>();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let party:LocalCoop|undefined,previous=0,paused=false,padIndex:number|undefined;
-  let padUse=false,padMenu=false;
-  let time=0;
+  let party:LocalCoop|undefined,previous=0,paused=false;
+  let hasKeyboard=true,time=0;
+  let bindings:PadBinding[]=[];
 
   for(const select of fields){
     for(const hero of COOP_HEROES)select.add(new Option(CHARACTER_CATALOG[hero].short,hero));
   }
-  fields[1]!.value='eira';
+  fields[1]!.value='eira';fields[2]!.value='skadi';fields[3]!.value='brynja';
+  const padCount=()=>Number(size.value)-Number(keyboard.checked);
+
+  function updateLobby(pads:readonly Gamepad[]):void {
+    const seats=Number(size.value);
+    fields.forEach((field,index)=>{
+      const row=field.closest('label')!;
+      row.hidden=index>=seats;
+      text(row.querySelector('[data-coop-seat-name]')!,`Player ${index+1} · ${index===0&&keyboard.checked?'Keyboard':'Gamepad'}`);
+      text(row.querySelector('small')!,index===0&&keyboard.checked?
+        'WASD move · IJKL fire · E use · G gift':'Left stick move · Right stick fire · Bottom use · Top gift');
+    });
+    start.disabled=pads.length<padCount();
+    text(join,start.disabled?`Connect ${padCount()} standard gamepads and press a button on each.`:`${padCount()} gamepads ready.`);
+  }
 
   function readKeyboard():InputSnapshot {
     const axis=(positive:string,negative:string)=>Number(keys.has(positive))-Number(keys.has(negative));
@@ -125,42 +144,65 @@ export function mountLocalCoop(root:HTMLElement,returnHref:string):void {
 
   function setPaused(value:boolean,message?:string):void {
     paused=value;keys.clear();clock.reset();previous=0;
+    for(const binding of bindings)binding.neutral=false;
     show(message);
   }
 
   function begin(event:SubmitEvent):void {
     event.preventDefault();
-    const pad=standardPads()[0];
-    if(!pad)return;
-    padIndex=pad.index;padUse=Boolean(pad.buttons[0]?.pressed);padMenu=Boolean(pad.buttons[9]?.pressed);
+    const pads=standardPads(),needed=padCount(),seats=Number(size.value);
+    if(pads.length<needed)return;
+    hasKeyboard=keyboard.checked;
+    bindings=pads.slice(0,needed).map((pad,index)=>({
+      index:pad.index,seat:index+Number(hasKeyboard),buttons:buttonsFor(pad),neutral:false
+    }));
     party=new LocalCoop(new URLSearchParams(location.search).get('seed')?.slice(0,80)||
-      crypto.getRandomValues(new Uint32Array(2)).join('-'),fields.map(field=>field.value as CoopHero));
+      crypto.getRandomValues(new Uint32Array(2)).join('-'),fields.slice(0,seats).map(field=>field.value as CoopHero));
+    root.style.setProperty('--coop-size',String(seats));
+    sheets.forEach((sheet,index)=>sheet.hidden=index>=seats);
     lobby.hidden=true;game.hidden=false;setPaused(false);
     canvas.focus();draw();
+  }
+
+  function resolvePads(pads:readonly Gamepad[]):(Gamepad|undefined)[] {
+    const claimed=new Set(bindings.map(binding=>binding.index));
+    return bindings.map(binding=>{
+      const current=pads.find(pad=>pad.index===binding.index);
+      if(current)return current;
+      const spare=paused?pads.find(pad=>!claimed.has(pad.index)):undefined;
+      if(!spare)return;
+      claimed.add(spare.index);
+      binding.index=spare.index;binding.neutral=false;binding.buttons=buttonsFor(spare);
+      return spare;
+    });
   }
 
   function update(ms:number):void {
     requestAnimationFrame(update);
     const gamepads=standardPads();
-    if(!party){
-      start.disabled=!gamepads.length;
-      text(join,gamepads.length?'Gamepad ready.':'Connect a standard gamepad, then press one of its buttons.');
-      return;
-    }
-    const pad=gamepads.find(candidate=>candidate.index===padIndex)??(paused?gamepads[0]:undefined);
-    if(!pad){
+    if(!party){updateLobby(gamepads);return;}
+    const pads=resolvePads(gamepads);
+    if(pads.some(pad=>!pad)){
       if(!paused)setPaused(true,'Gamepad disconnected. Reconnect it to resume.');
       return;
     }
-    if(pad.index!==padIndex){padIndex=pad.index;padUse=true;padMenu=true;}
-    const use=Boolean(pad.buttons[0]?.pressed),menu=Boolean(pad.buttons[9]?.pressed);
-    if(menu&&!padMenu&&!document.hidden)setPaused(!paused);
-    if(use&&!padUse&&!paused)party.use(1);
-    padUse=use;padMenu=menu;
-    if(!paused&&!document.hidden){
+    const inputs=party.players.map(()=>IDLE);
+    if(hasKeyboard)inputs[0]=readKeyboard();
+    const pressed=pads.map(pad=>buttonsFor(pad!));
+    if(!document.hidden&&pressed.some((buttons,index)=>buttons[2]&&!bindings[index]!.buttons[2]))setPaused(!paused);
+    bindings.forEach((binding,index)=>{
+      const pad=pads[index]!, [use,gift,menu]=pressed[index]!;
+      if(!paused){
+        if(use&&!binding.buttons[0])party!.use(binding.seat);
+        if(gift&&!binding.buttons[1])party!.gift(binding.seat);
+      }
+      binding.buttons=[use??false,gift??false,menu??false];
       const move=normalizeStick(pad.axes[0]??0,pad.axes[1]??0,1,.16);
       const aim=normalizeStick(pad.axes[2]??0,pad.axes[3]??0,1,.16);
-      const inputs=[readKeyboard(),{...IDLE,move,aim,firing:aim.x!==0||aim.y!==0}];
+      if(move.x===0&&move.y===0&&aim.x===0&&aim.y===0)binding.neutral=true;
+      if(binding.neutral)inputs[binding.seat]={...IDLE,move,aim,firing:aim.x!==0||aim.y!==0};
+    });
+    if(!paused&&!document.hidden){
       clock.advance(previous?Math.max(0,(ms-previous)/1000):0,dt=>party!.step(dt,inputs));
       if(!reduced.matches)time=ms/1000;
     }
@@ -171,7 +213,7 @@ export function mountLocalCoop(root:HTMLElement,returnHref:string):void {
 
   lobby.addEventListener('submit',begin);
   pause.addEventListener('click',()=>{
-    if(paused&&!standardPads().length){show('Reconnect the gamepad to resume.');return;}
+    if(paused&&resolvePads(standardPads()).some(pad=>!pad)){show('Reconnect the gamepads to resume.');return;}
     setPaused(!paused);canvas.focus();
   });
   again.addEventListener('click',()=>{
@@ -182,8 +224,9 @@ export function mountLocalCoop(root:HTMLElement,returnHref:string):void {
     if(!party||!KEYBOARD_CODES.has(event.code)||event.altKey||event.metaKey||event.ctrlKey||event.target instanceof HTMLSelectElement)return;
     event.preventDefault();
     if(event.code==='Escape'&&!event.repeat){pause.click();return;}
-    if(paused)return;
+    if(paused||!hasKeyboard)return;
     if(event.code==='KeyE'&&!event.repeat)party.use(0);
+    else if(event.code==='KeyG'&&!event.repeat)party.gift(0);
     else keys.add(event.code);
   });
   window.addEventListener('keyup',event=>keys.delete(event.code));
