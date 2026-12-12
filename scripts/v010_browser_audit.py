@@ -89,9 +89,7 @@ def enter_first_room(page):
     assert page.locator('html').get_attribute('data-door-ready') == 'false'
 
 
-def check_two_thumb_controls(page):
-    canvas=page.locator('#gameplay-canvas')
-    start_x=float(canvas.get_attribute('data-actor-x'))
+def press_two_thumbs(page):
     page.evaluate("""() => {
       for (const [selector,pointerId] of [['#move-rune-disc',201],['#aim-rune-disc',202]]) {
         const pad=document.querySelector(selector),box=pad.getBoundingClientRect();
@@ -99,6 +97,12 @@ def check_two_thumb_controls(page):
           bubbles:true,cancelable:true,clientX:box.left+box.width*.86,clientY:box.top+box.height*.5}));
       }
     }""")
+
+
+def check_two_thumb_controls(page):
+    canvas=page.locator('#gameplay-canvas')
+    start_x=float(canvas.get_attribute('data-actor-x'))
+    press_two_thumbs(page)
     page.wait_for_function("""x => {
       const canvas=document.querySelector('#gameplay-canvas').dataset;
       return +canvas.actorX>x+1&&+canvas.boltCount>0;
@@ -118,6 +122,36 @@ def check_two_thumb_controls(page):
     assert page.evaluate('window.stageFrameRequests')==frames
     page.locator('#resume-btn').click()
     page.wait_for_function("tick => +document.querySelector('#gameplay-canvas').dataset.physicsTick>+tick",arg=tick)
+
+
+def check_hidden_display_interruption(page):
+    canvas=page.locator('#gameplay-canvas')
+    landscape=page.viewport_size
+    for width,height,warning in ((390,844,'.rotate-message'),(568,320,'.size-warning')):
+        press_two_thumbs(page)
+        assert page.locator('#move-rune-disc').get_attribute('data-held')=='true'
+        assert page.locator('#aim-rune-disc').get_attribute('data-held')=='true'
+        page.set_viewport_size({'width':width,'height':height})
+        page.locator(warning).wait_for(state='visible')
+        page.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+        tick=canvas.get_attribute('data-physics-tick')
+        frames=page.evaluate('window.stageFrameRequests')
+        position=[canvas.get_attribute(f'data-actor-{axis}') for axis in ('x','y')]
+        shots=canvas.get_attribute('data-shots')
+        page.keyboard.press('Escape')
+        page.evaluate('new Promise(resolve=>setTimeout(resolve,150))')
+        assert canvas.get_attribute('data-physics-tick')==tick,(width,height,'hidden physics advanced')
+        assert page.evaluate('window.stageFrameRequests')==frames,(width,height,'hidden frame requested')
+        assert page.locator('#move-rune-disc').get_attribute('data-held')=='false'
+        assert page.locator('#aim-rune-disc').get_attribute('data-held')=='false'
+        page.set_viewport_size(landscape)
+        page.locator('#pause-overlay').wait_for(state='visible')
+        assert canvas.get_attribute('data-physics-tick')==tick
+        page.locator('#resume-btn').click()
+        page.wait_for_function("tick=>+document.querySelector('canvas').dataset.physicsTick>+tick+12",arg=tick)
+        assert position==[canvas.get_attribute(f'data-actor-{axis}') for axis in ('x','y')]
+        assert canvas.get_attribute('data-shots')==shots
+    print(f'{engine}: portrait and narrow landscape released both thumbs and stopped combat until Resume.',flush=True)
 
 
 def stop_origin(server,worker):
@@ -599,6 +633,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             page.goto(base + '?seed=first-descent')
             check_floor(page)
             check_two_thumb_controls(page)
+            check_hidden_display_interruption(page)
             page.wait_for_function('''async () => navigator.serviceWorker.controller &&
                 !!await caches.match('./js/run/floorGraph.js') && !!await caches.match('./js/run/floorDoors.js') &&
                 !!await caches.match('./js/run/roomGeometry.js') && !!await caches.match('./js/scene/chamberScenery.js') &&
@@ -706,7 +741,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             page.locator('#saga-codex-panel > summary').click()
             page.locator('#codex-category').select_option('foes')
             page.wait_for_function("document.querySelector('#codex-entries strong')")
+            page.set_viewport_size({'width':390,'height':844})
             page.goto(base + '?mode=first-soul')
+            page.locator('.rotate-message').wait_for(state='visible')
+            page.evaluate('new Promise(resolve=>setTimeout(resolve,150))')
+            assert page.evaluate('window.stageFrameRequests')==0
+            page.set_viewport_size({'width':844,'height':390})
             page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.room === 'practice'")
             assert page.locator('#gameplay-canvas').get_attribute('data-floor-seed') is None
             page.wait_for_function("Number(document.querySelector('#gameplay-canvas').dataset.physicsTick)>0")

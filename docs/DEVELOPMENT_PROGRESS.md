@@ -63,6 +63,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.23 Campaign hints after restore | Locally verified on the route branch | The pause menu tracks route choices still ahead. Chromium and WebKit restored an older campaign, a Frost Crossing checkpoint, and the original Rootvault run through the backup menu and reload. 470 Node tests passed. |
 | v0.40.23 Offline update on a branch | Locally verified on the route branch | Chromium and WebKit upgraded Eira from v0.40.22 in Frost Crossing. A fresh tab reopened her checkpoint with the origin down, and the next Helheim checkpoint saved offline. |
 | v0.40.24 Named campaign doors | Locally verified on the route branch | Ashen Stair and Frost Pass each show their names and directions after the Rootvault guardian. Chromium and WebKit checked both signs and the footer in three landscape sizes. Chromium finished Frost Crossing through Helheim, and 470 Node tests passed. |
+| v0.40.25 Pause when the play area is hidden | Locally verified on the route branch | Chromium and WebKit released both sticks and stopped combat in portrait and narrow landscape. Both resumed without unintended movement or firing. 470 Node tests passed. |
 
 ## Open qualification
 

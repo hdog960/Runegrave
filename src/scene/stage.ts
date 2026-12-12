@@ -97,13 +97,14 @@ type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:Character
   completedChallenges?:()=>readonly ChallengeId[]}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
-export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=()=>({move:ZERO,aim:ZERO,firing:false,paused:false}),onDeath:()=>void=()=>{},seeds?:FloorSeeds){
+export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=()=>({move:ZERO,aim:ZERO,firing:false,paused:false}),onDeath:()=>void=()=>{},seeds?:FloorSeeds,onViewportLost:()=>void=()=>{}){
   const parent=canvas.parentElement,g=canvas.getContext('2d',{alpha:false});
   if(!parent||!g)throw new Error('Runegrave requires a dedicated center-only canvas');
   const random=rngStream('runegrave-v0.04','visual-floor');
   const embers=Array.from({length:22},()=>({x:random.next()*WIDTH,y:random.next()*320,s:1+random.next()*2,pace:.6+random.next()*.8}));
   const clock=new FixedStepClock();
   let raf=0,lastTime=0,lastFrameMs=-Infinity,paused=false,initialized=false,stopped=false;
+  let hasViewport=false;
   let walking:Vector2=ZERO,firing=false,world:CollisionWorld|undefined,combat:SoulboltCombat|undefined,trial:EmberTrial|undefined;
   let character=seeds?.character??'wayfarer';
   const challengeId=seeds?.challenge;
@@ -498,11 +499,24 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(heartLine){const label=`Mortal Hearts ${description}`;if(heartLine.getAttribute('aria-label')!==label)heartLine.setAttribute('aria-label',label);}
   }
   function resize(){
-    const bounds=parent!.getBoundingClientRect();if(bounds.width<1||bounds.height<1)return;
+    const bounds=parent!.getBoundingClientRect();
+    if(bounds.width<1||bounds.height<1){
+      if(hasViewport){
+        hasViewport=false;
+        resetFrameClock();syncFrameSchedule();
+        onViewportLost();
+      }
+      return;
+    }
     const next=stageMetrics(bounds.width,bounds.height,window.devicePixelRatio||1);
     // CSS can briefly report implausible dimensions during orientation changes. Avoid spawning into clipped geometry.
     if(next.cameraHeight<148)return;
+    const previousMetrics=metrics;
     metrics=next;
+    hasViewport=true;
+    syncFrameSchedule();
+    if(previousMetrics?.pixelWidth===next.pixelWidth&&previousMetrics.pixelHeight===next.pixelHeight&&
+      previousMetrics.cameraHeight===next.cameraHeight)return;
     canvas.width=next.pixelWidth;canvas.height=next.pixelHeight;
     setCanvasData('cameraWidth',next.cameraWidth.toFixed(2));setCanvasData('cameraHeight',next.cameraHeight.toFixed(2));
     // Authored chambers keep their collision and combat state when the display is resized.
@@ -1305,7 +1319,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     emitState();
     return true;
   }
-  const frameIsActive=()=>!stopped&&!document.hidden&&!paused&&!dead&&!complete;
+  const frameIsActive=()=>hasViewport&&!stopped&&!document.hidden&&!paused&&!dead&&!complete;
   function resetFrameClock(){clock.reset();lastFrameMs=-Infinity;}
   function cancelFrame(){
     if(raf)cancelAnimationFrame(raf);
@@ -1423,7 +1437,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     return true;
   }
   const observer=new ResizeObserver(resize);observer.observe(parent);
-  resize();syncFrameSchedule();
+  resize();
   const onOrientation=()=>{resetFrameClock();resize();};
   const onVisibility=()=>{
     resetFrameClock();

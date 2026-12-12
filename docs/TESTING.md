@@ -1,3 +1,9 @@
+## v0.40.25 — Pause when the play area is hidden
+
+- All 470 Node tests passed. Chromium and WebKit 26.5 switched to portrait and to a 568 × 320 landscape with both sticks held. The hidden stage stopped requesting frames and advancing physics. Both browsers released the sticks, kept the pause menu open on return, and resumed with no unintended movement or firing.
+- Both engines also opened First Soul offline in portrait, verified that it requested no game frames while hidden, and played it after switching to landscape.
+- Chromium finished Frost Crossing through Helheim. The approved update from v0.40.24 kept both open runs and preserved the Frost Crossing checkpoint through an offline restart in both engines.
+
 ## v0.40.24 — Named campaign doors
 
 - All 470 Node tests passed. Chromium and WebKit 26.5 verified that Ashen Stair and Frost Pass appeared beside the correct direction arrows at 600 × 320, 667 × 375, and 844 × 390. Both names fit their canvas plaques at the intended font width.

@@ -147,7 +147,7 @@ export class TwinStickControls {
     }
     keydown(event) {
         const key = event.key.toLowerCase();
-        if (this.dead)
+        if (this.dead || !this.pauseButton.getClientRects().length)
             return;
         if (key === 'escape' || key === 'p') {
             if (event.repeat)

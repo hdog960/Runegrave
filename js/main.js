@@ -73,7 +73,7 @@ function begin(session) {
         initial: session?.restore?.seed ?? newSeed(), next: newSeed, character: session?.character, saved: session?.restore,
         onRestoreFailure: session?.restoreFailure, hasCampaignVictory: session?.hasCampaignVictory, challenge: challengeId, realm: realmId,
         completedChallenges: session?.completedChallenges, hasEndingVictory: session?.hasEndingVictory, routeProgress: session?.routeProgress
-    });
+    }, () => controls.pauseForInterruption());
     installFirstRunGuide(controls, !session?.restore);
     installRelicDiscovery(controls);
     const running = stage;
@@ -293,6 +293,8 @@ document.querySelector('#restart-btn')?.addEventListener('click', () => {
         controls.setDead(false);
 });
 window.addEventListener('keydown', event => {
+    if (!canvas.getClientRects().length)
+        return;
     const key = event.key.toLowerCase();
     if (!event.repeat && !event.target?.matches('input,select,textarea') && !firstSoul) {
         if (key === 'b')

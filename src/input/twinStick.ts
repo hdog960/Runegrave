@@ -108,14 +108,14 @@ export class TwinStickControls {
     pad.style.setProperty('--stick-x','0%');pad.style.setProperty('--stick-y','0%');
     pad.dataset.directionGlyph='·';pad.style.setProperty('--stick-strength','0');this.refreshStatus();
   }
-  private pauseForInterruption(){
+  pauseForInterruption(){
     if(this.destroyed||this.dead)return;
     if(this.paused){this.clearTransient();return;}
     this.setPaused(true);
   }
   private keydown(event:KeyboardEvent){
     const key=event.key.toLowerCase();
-    if(this.dead)return;
+    if(this.dead||!this.pauseButton.getClientRects().length)return;
     if(key==='escape'||key==='p'){if(event.repeat)return;event.preventDefault();this.setPaused(!this.paused);return;}
     const el=event.target as HTMLElement | null;
     if(el?.matches('input,select,textarea,button'))return;

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.25 — Pause when the play area is hidden
+
+Rotating into portrait or shrinking below the supported landscape width releases the thumb controls and pauses combat. When the game is visible again, Resume continues the same run with neutral movement and aim. First Soul comparison mode follows the same interruption behavior.
+
 ## v0.40.24 — Named campaign doors
 
 The guardian room signs and footer use the same destination names. When both routes are open in Rootvault, Ashen Stair and Frost Pass are labeled with their directions. The plaques widen for longer names, and the footer gives route choices larger text.
