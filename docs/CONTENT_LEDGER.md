@@ -1,3 +1,7 @@
+## v0.69.0 — Broken Fates
+
+- 500 relics, 27 heroes, 180 regular enemies, 70 guardians, at least 3,500 verified room combinations, 14 transformations, 25 curated challenges, five major endings, and two Hoard modes.
+
 ## v0.68.0 — Forsaken Hoard and the Wyrd Well
 
 - The Forsaken Hoard adds a four-phase guardian and four relics, including the Forsaken Claw and three donation rewards. The cumulative catalog has 428 relics, 27 heroes, 180 regular enemies, 70 guardians, 11 transformations, 20 curated challenges, four story endings and two Hoard modes.

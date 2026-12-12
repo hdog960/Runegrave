@@ -23,14 +23,14 @@ import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,428);
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,500);
   assert.equal(Object.keys(CHARACTER_CATALOG).filter(id=>!id.startsWith('fractured-')).length,17);
   assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,180);
   assert.equal(BOSS_IDS.length,70);
-  assert.equal(TRANSFORMATION_IDS.length,11);
-  assert.equal(CHALLENGE_IDS.length,20);
+  assert.equal(TRANSFORMATION_IDS.length,14);
+  assert.equal(CHALLENGE_IDS.length,25);
   const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);
-  assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,6);
+  assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,8);
   const hired=arenas.flatMap(challenge=>challenge.waves.flat());
   assert.ok(ARENA_ENEMY_IDS.every(foe=>hired.includes(foe)));
   for(const id of CHALLENGE_IDS){
@@ -42,7 +42,7 @@ test('world content counts include the Lower Ferry and arena foes appear in play
   }
 });
 
-test('at least 2,700 actual encounter and layout combinations spawn, clear, and have reachable exits',()=>{
+test('at least 3,500 actual encounter and layout combinations spawn, clear, and have reachable exits',()=>{
   const configurations=new Map();
   const foes=new Set();
   const locations=[[1],[2],[3],[2,undefined,'frost-crossing'],[3,undefined,'asgard'],[4,undefined,'asgard'],[4,undefined,'gjoll-below'],[3,undefined,'serpents-coil'],[4,undefined,'serpents-coil'],
@@ -56,7 +56,7 @@ test('at least 2,700 actual encounter and layout combinations spawn, clear, and 
       if(!configurations.has(key))configurations.set(key,room);
     }
   }
-  assert.ok(configurations.size>=2700,`${configurations.size} distinct playable rooms`);
+  assert.ok(configurations.size>=3500,`${configurations.size} distinct playable rooms`);
   assert.ok([...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES)].every(enemy=>foes.has(enemy)));
   for(const room of configurations.values()){
     const world=makeChamberWorld(room.geometry),doors=placeFloorDoors(world,Object.keys(room.doors));

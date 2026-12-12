@@ -31,7 +31,7 @@ import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan } from '../run/firstSoul.js';
 import { drawRoomDrops, paintRelicVenue, paintRoomSigil, nearDrop } from '../run/lootArt.js';
-import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
+import { drawRelicFromPool, eligibleRelics, forgeStock, relicOfferPrice, RELIC_SOURCE_LABELS } from '../run/relicPools.js';
 import { shopPrice, quoteStation, roomStations, STATION_TERMS } from '../run/economy.js';
 import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, quotePatron } from '../run/patrons.js';
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
@@ -229,8 +229,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 return;
             }
             for (const id of CAMPAIGN_ENDING_IDS) {
-                if (completedEndings.has(id) || seeds.hasEndingVictory?.(id))
-                    inventory.acquire(CAMPAIGN_ENDINGS[id].reward, health);
+                const ending = CAMPAIGN_ENDINGS[id];
+                if (generation >= ending.minGeneration && (completedEndings.has(id) || seeds.hasEndingVictory?.(id)))
+                    inventory.acquire(ending.reward, health);
             }
         }
         activateTransformations();
@@ -402,7 +403,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(useButton?.querySelector('small') ?? null, character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked' ? (tactics.shieldRaised ? 'LOWER' : 'RAISE') :
                 canSwitchShadow() ? hero.movement.activeBody === 'echo' ? 'RETURN' : character === 'fractured-mimir' ? 'PROJECT' : 'SHIFT' : fracturedAction?.button ?? 'USE');
         const form = forms[0];
-        updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? 'BOTH FORMS BOUND' : TRANSFORMATIONS[form].short);
+        updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? `${forms.length} FORMS BOUND` : TRANSFORMATIONS[form].short);
         const rules = floorRules();
         updateText(conditionLabel, frost > 0 ? 'FROST SLOWED' : rooted > 0 ? 'ROOT SNARE' : rules.label);
         const tone = frost > 0 || rooted > 0 ? 'curse' : rules.kind;
@@ -1269,8 +1270,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             drops.push({ id: `${room.id}:relic`, kind: 'relic', x: width * .5, y: middleY, relic: room.relic, amount: 1, collected: false });
         const { relicSource: source, offerPool } = room;
         if (source === 'forge' && offerPool) {
-            for (const [index, relic] of eligibleRelics(offerPool, relicEligibility()).entries()) {
-                drops.push({ id: `${room.id}:forge:${relic.id}`, kind: 'relic', x: width * (.34 + index * .32), y: middleY - 16,
+            const stock = forgeStock(offerPool, relicEligibility(), rngStream(floor.seed, `forge:stock:${room.id}`));
+            for (const [index, relic] of stock.entries()) {
+                const x = generation >= 29 ? (index + 1) / (stock.length + 1) : .34 + index * .32;
+                drops.push({ id: `${room.id}:forge:${relic.id}`, kind: 'relic', x: width * x, y: middleY - 16,
                     relic, amount: 1, collected: false, offer: { source, price: relicOfferPrice(source, relic) } });
             }
         }
@@ -2268,7 +2271,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const previous = actor;
         frost = Math.max(0, frost - dt);
         rooted = Math.max(0, rooted - dt);
-        const speed = archetype.speed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted);
+        const formSpeed = forms.includes('stormstride') ? 1.14 : 1;
+        const speed = archetype.speed * formSpeed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted);
         const previousKills = encounter?.snapshot.kills ?? 0;
         const tide = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current : ZERO;
         actor = hero.movement.step(physicalWorld, actor, { x: walking.x * speed, y: walking.y * speed }, dt, flying, tide);

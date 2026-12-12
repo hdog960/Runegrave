@@ -20,7 +20,13 @@ export const TRANSFORMATIONS = {
     gilded: { name: 'Gilded Carapace', short: 'GILDED FORM', required: 3,
         description: 'Gain half a Golden Heart after each combat clear.' },
     threadbearer: { name: 'Threadbearer', short: 'THREADBEARER FORM', required: 3,
-        description: 'Receive half an Eternal Heart on entering the next campaign floor.' }
+        description: 'Receive half an Eternal Heart on entering the next campaign floor.' },
+    ferryman: { name: 'Gjöll Ferryman', short: 'FERRYMAN FORM', required: 3,
+        description: 'Collect one more silver per pickup. Soulbolts carry Spectral.' },
+    oathkeeper: { name: 'Oathkeeper', short: 'OATHKEEPER FORM', required: 3,
+        description: 'Gain half an Oath Heart after every combat clear.' },
+    stormstride: { name: 'Stormstride', short: 'STORMSTRIDE FORM', required: 3,
+        description: 'Move 14% faster. Soulbolts carry Lightning.' }
 };
 export const TRANSFORMATION_IDS = Object.keys(TRANSFORMATIONS);
 export const isTransformation = (value) => typeof value === 'string' && Object.hasOwn(TRANSFORMATIONS, value);

@@ -1,9 +1,10 @@
 import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES } from '../content/bossCatalog.js';
+import { FORSAKEN_HOARD } from '../content/challenges.js';
 import { rngStream } from '../core/rng.js';
 import { DEEP_REALM_GENERATION } from './deepRealmChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
+const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
 export const FLOOR_GENERATION = FLOOR_GENERATIONS.at(-1);
 export const isFloorGeneration = (value) => FLOOR_GENERATIONS.some(generation => generation === value);
 export const CAMPAIGN_ENDINGS = {
@@ -37,6 +38,13 @@ export const CAMPAIGN_ENDINGS = {
         arrival: 'A second landing waits below Gjöll. The dead brought here have paid the fare many times over.',
         revelation: 'The Oath-Eater bound the unpaid fares to the dead themselves. Each crossing drew their souls back to the shore.',
         epilogue: 'You break the tally stone. The ferryman carries his last passengers across without asking what they owe.'
+    },
+    'dragons-reckoning': {
+        challenge: FORSAKEN_HOARD, minGeneration: 29, boss: 'forsaken-fafnir',
+        name: 'Dragon’s Reckoning', reward: 'dragons-heirloom',
+        arrival: 'You hear a bell beneath the gold. Fáfnir waits between you and the bell rope.',
+        revelation: 'Under Fáfnir’s hoard you find a bell cast from the silver once paid to free the dead. He had swallowed its clapper, and every oath made over the hoard tightened around his heart.',
+        epilogue: 'You ring the bell with its lost clapper. The last oath breaks, and the dead who paid into the hoard hear their names again.'
     }
 };
 export const HELS_DOMINION = CAMPAIGN_ENDINGS['hels-dominion'];
@@ -73,14 +81,23 @@ export function campaignFloorCount(generation, branch) {
     return campaignPath(generation, branch).length;
 }
 export function campaignEndingIn(chapter, generation, branch) {
-    const ending = CAMPAIGN_ENDING_IDS.find(id => CAMPAIGN_ENDINGS[id].chapter === chapter && generation >= CAMPAIGN_ENDINGS[id].minGeneration);
+    const ending = CAMPAIGN_ENDING_IDS.find(id => {
+        const definition = CAMPAIGN_ENDINGS[id];
+        return 'chapter' in definition && definition.chapter === chapter && generation >= definition.minGeneration;
+    });
     if (ending && chapter && campaignEdges(chapter, generation, branch).every(edge => edge.branch))
         return ending;
 }
 export function campaignEndingFor(run) {
-    if (run.outcome !== 'complete' || run.realm || run.challenge)
+    if (run.outcome !== 'complete' || run.realm)
         return;
     const generation = run.generation ?? 1;
+    if (run.challenge) {
+        const ending = CAMPAIGN_ENDINGS['dragons-reckoning'];
+        if (run.challenge === ending.challenge && generation >= ending.minGeneration && run.boss === ending.boss)
+            return 'dragons-reckoning';
+        return;
+    }
     const chapter = campaignChapter(run.floorNumber ?? 1, generation, run.branch);
     const id = campaignEndingIn(chapter, generation, run.branch);
     if (id && CAMPAIGN_ENDINGS[id].boss === run.boss)

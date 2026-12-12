@@ -52,7 +52,7 @@ test('Wyrd rerolls cost six silver, while pressure runes are movement-only',()=>
   assert.equal(quoteStation({...station,uses:1},wallet,roll).ok,false);
   assert.equal(quoteStation({action:'sun-plate',uses:0},wallet,roll).ok,false);
   assert.equal(quoteStation({action:'moon-plate',uses:0},wallet,roll).ok,false);
-  assert.equal(RELIC_REGISTRY.forPool('wyrd-stock').length,2);
+  assert.equal(RELIC_REGISTRY.forPool('wyrd-stock').length,3);
   assert.equal(RELIC_REGISTRY.forPool('veiled-stock').length,2);
 });
 

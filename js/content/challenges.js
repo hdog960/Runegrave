@@ -117,6 +117,40 @@ export const CHALLENGES = {
         waves: [['sun-disc', 'gilt-javelin'], ['bridge-engine', 'meridian-steed'], ['sky-fetch', 'constellation-keeper']],
         boss: 'meridian-sentinel', art: 'fs-12', starterRelic: 'sunward-skein', arenaRelic: 'tax-of-the-span', reward: 'Storm Braid', bombs: 2,
         gear: [{ slot: 'active', id: 'thunder-stone', charge: 2 }]
+    },
+    'ash-tribute': {
+        name: 'Ash Tribute', risk: 'Lava vents punish a slow retreat. The landing shrine is closed.',
+        seed: 'trial-ash-tribute', geometry: 'furnace-crossing', condition: 'furnace-heat', theme: 'muspelheim',
+        waves: [['red-flue', 'sparkscribe'], ['coal-galloper', 'ash-hound'], ['grate-confessor', 'coal-galloper']],
+        boss: 'flint-marshal', art: 'fs-03', starterRelic: 'ash-anchor', arenaRelic: 'kiln-fork', reward: 'Toller’s Pin',
+        bombs: 3, shrineLocked: true, gear: [{ slot: 'consumable', id: 'shelter-rune' }]
+    },
+    'sunfall-gambit': {
+        name: 'Sunfall Gambit', risk: 'Asta has two Mortal Hearts. Alfheim light mends half a Heart after battle.',
+        seed: 'trial-sunfall-gambit', geometry: 'cairn-wheel', condition: 'dawn-mending', theme: 'alfheim', hero: 'asta', hearts: 2,
+        waves: [['glint-wasp', 'glass-finch'], ['sun-loom', 'light-thief'], ['daybreak-elk', 'glint-wasp', 'sun-loom']],
+        boss: 'golden-hart', art: 'fs-17', starterRelic: 'dawn-votive', arenaRelic: 'heartwood-acorn', reward: 'Sunfall Weave',
+        bombs: 1, gear: [{ slot: 'consumable', id: 'red-draught' }]
+    },
+    'icebound-hunt': {
+        name: 'Icebound Hunt', risk: 'Whiteout hides the edges. A Quickened Rime Rider guards the final wave.',
+        seed: 'trial-icebound-hunt', geometry: 'door-of-rime', condition: 'whiteout', theme: 'niflheim', rank: 'quickened',
+        waves: [['white-shear', 'ice-midge'], ['rime-sarcophagus', 'winter-vesper'], ['rime-rider', 'white-shear']],
+        boss: 'winter-cairn', art: 'fs-16', starterRelic: 'rime-compass', arenaRelic: 'rime-silhouette', reward: 'Icebound Spindle', bombs: 2
+    },
+    'wyrd-ledger': {
+        name: 'Wyrd Ledger', risk: 'The arena relic stays hidden until bound. Start with the Ward Knot and five Mortal Hearts.',
+        seed: 'trial-wyrd-ledger', geometry: 'wyrd-knot', condition: 'blind-runes', hearts: 5,
+        waves: [['root-lantern', 'draugr'], ['burial-singer', 'archer'], ['vault-hammer', 'barrow-rider', 'root-lantern']],
+        boss: 'lintel-wight', art: 'fs-23', starterRelic: 'ember-dice', arenaRelic: 'drowned-spangle', reward: 'Ledger’s Shuttle',
+        bombs: 1, gear: [{ slot: 'active', id: 'ward-knot' }]
+    },
+    'coil-canticle': {
+        name: 'Coil Canticle', risk: 'Changing currents sweep the chamber. The last wave includes an Ironclad Silt Serpent.',
+        seed: 'trial-coil-canticle', geometry: 'chain-crossing', condition: 'serpent-current', theme: 'serpent',
+        waves: [['gut-piper', 'venom-weir'], ['jaw-turbine', 'gut-piper'], ['silt-serpent', 'jaw-turbine', 'venom-weir']],
+        boss: 'jaws-warden', art: 'fs-25', starterRelic: 'ferry-signet', arenaRelic: 'passage-knot', reward: 'Coil Canticle Ring',
+        bombs: 2, rank: 'ironclad'
     }
 };
 export const CHALLENGE_IDS = Object.keys(CHALLENGES).filter(id => !isHoardTrial(id));

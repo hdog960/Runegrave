@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.69.0 — Broken Fates
+
+Defeat Forsaken Fáfnir to earn Dragon’s Reckoning and take the Heirloom into a future campaign. Five new curated trials and three new transformation sets mark the 500-relic checkpoint. The next milestone is Fractured Lokk and Fractured Asta. Owner device and visual reviews are open.
+
 ## v0.68.0 — Forsaken Hoard and the Wyrd Well
 
 The Forsaken Hoard opens for a hero after winning Hoard Trials. Both modes save separately and offer the Wyrd Well in their third market. The Well tracks lifetime contributions and grants reward eligibility at 10, 20 and 30 silver. Owner device and Gate B reviews are open.

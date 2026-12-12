@@ -83,8 +83,11 @@ function recordProgress(previous:PermanentProgress,snapshot:RunSnapshot,savedAt:
     return completed&&!profile.realmVictories?.[realm]?{...profile,
       realmVictories:{...profile.realmVictories,[realm]:attempt}}:profile;
   }
+  const ending=campaignEndingFor(snapshot);
+  const newEnding=ending&&!profile.endingVictories?.[ending]?ending:undefined;
   if(challenge){
     if(!completed)return profile;
+    if(newEnding)profile={...profile,endingVictories:{...profile.endingVictories,[newEnding]:attempt}};
     const challengeVictories=profile.challengeVictories?.[challenge]?profile.challengeVictories:
       {...profile.challengeVictories,[challenge]:attempt};
     const best=profile.einherjarBest?.[character];
@@ -97,8 +100,6 @@ function recordProgress(previous:PermanentProgress,snapshot:RunSnapshot,savedAt:
   const victories=profile.victories&&typeof profile.victories==='object'?profile.victories:{};
   const newVictory=completed&&!Object.hasOwn(victories,attempt);
   const newAshen=!profile.ashenClears?.[character]&&clearedAshenVault(snapshot);
-  const ending=campaignEndingFor(snapshot);
-  const newEnding=ending&&!profile.endingVictories?.[ending]?ending:undefined;
   const newRoute=branch&&completed&&!profile.routeVictories?.[branch];
   if(newVictory||newAshen||newEnding||newRoute)return {...profile,
     routeVictories:newRoute?{...profile.routeVictories,[branch]:attempt}:profile.routeVictories,

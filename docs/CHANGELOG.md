@@ -1,3 +1,9 @@
+## v0.69.0 — Broken Fates
+
+- Earn Dragon’s Reckoning by defeating Forsaken Fáfnir in a new descent. The ending records in the Codex and awards the Dragon’s Heirloom for later campaigns.
+- The Ferryman pays bonus silver, Oathkeeper grants protection after combat, and Stormstride improves walking speed. Five trials offer distinct rules and trophies.
+- The forge rotates its special upgrades around the two familiar offerings, and Ember Dice can appear in the rare Wyrd Chamber.
+
 ## v0.68.0 — Forsaken Hoard and the Wyrd Well
 
 - Clear Hoard Trials with a hero to earn that hero’s Forsaken Hoard. Faster foes, tighter silver and a new four-phase Fáfnir guard the Forsaken Claw.

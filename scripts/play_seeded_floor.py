@@ -34,12 +34,13 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-broken-fates-forms',action='store_true',help='Exercise the Ferryman, Oathkeeper and Stormstride through game input.')
 arguments.add_argument('--require-deep-forms',action='store_true',help='Exercise three new forms from a prepared campaign checkpoint.')
 arguments.add_argument('--require-elite-hunt',action='store_true',help='Restore a two-charge warning and clear the new optional guardian.')
 arguments.add_argument('--deep-guardian',help='Clear the specified Rootvault or side-realm guardian and save progress.')
 arguments.add_argument('--require-reality',action='store_true',help='Recast, reflect, and rewrite a battle in a real seeded descent.')
 arguments.add_argument('--require-oath-heart',action='store_true',help='Trade for Oath Hearts, set off retaliation, and restore the spent protection.')
-arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwatch','still-winter','last-breath','bell-and-thunder'],help='Earn entry to a character trial and win it with its assigned hero.')
+arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwatch','still-winter','last-breath','bell-and-thunder','sunfall-gambit'],help='Earn entry to a character trial and win it with its assigned hero.')
 arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','ivar','dagr','runa','hroth'],help='Earn a newly added standard hero and exercise the starting ability.')
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
@@ -1244,7 +1245,10 @@ def verify_hoard_trials(page,harder=False,donate=False):
     fight(page)
     assert state(page)['encounter']['bossDefeated']
     door(page,'north')
-    assert page.locator('#clear-heading').inner_text()==('FORSAKEN HOARD CLEARED' if harder else 'HOARD TRIALS CLEARED')
+    assert page.locator('#clear-heading').inner_text()==('Dragon’s Reckoning' if harder else 'HOARD TRIALS CLEARED')
+    if harder:
+        assert 'lost clapper' in page.locator('#ending-epilogue').inner_text()
+        assert 'DRAGON’S HEIRLOOM' in page.locator('#ending-reward').inner_text()
     wait_for_saved_state(page,'the Hoard victory and earned relic','''async ([seed,mode,reward,donated])=>{
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const {eligibleRelics}=await import('./js/run/relicPools.js');
@@ -1252,6 +1256,11 @@ def verify_hoard_trials(page,harder=False,donate=False):
       try{
         const {run,progress}=await readRun(db,runSlot(seed,'wayfarer',mode));
         const unlocked=Object.keys(progress.challengeVictories??{});
+        const attempt=run?.current?.attempt;
+        if(mode==='forsaken-hoard'&&(!attempt||progress.endingVictories?.['dragons-reckoning']!==attempt||
+          !progress.codex?.marks?.wayfarer?.includes('ending:dragons-reckoning')||
+          !progress.codex?.history?.some(result=>result.attempt===attempt&&result.ending==='dragons-reckoning')||
+          Object.hasOwn(progress.victories,attempt)))return false;
         return run?.current?.outcome==='complete'&&unlocked.includes(mode)&&
           eligibleRelics('specialty',{floor:3,character:'wayfarer',generation:28,owned:[],veteran:false,challenges:unlocked,wyrdDonated:progress.wyrdWell?.total})
             .some(item=>item.id===reward)&&(!donated||
@@ -1262,6 +1271,12 @@ def verify_hoard_trials(page,harder=False,donate=False):
     page.locator('#return-to-campaign').click()
     page.wait_for_function("document.querySelector('canvas').dataset.challenge==='' && document.querySelector('canvas').dataset.floorRoom==='0,0'")
     assert page.url==original
+    if harder:
+        origin=page.evaluate('location.origin')
+        page.goto(origin+'/?seed=dragon-heirloom-fresh')
+        page.wait_for_function("document.querySelector('canvas').dataset.floorSeed==='dragon-heirloom-fresh'"
+                               " && document.querySelector('canvas').dataset.floorRoom==='0,0'")
+        assert 'dragons-heirloom' in state(page)['inventory']['relics']
     print(f'{mode} restored its separate warmup checkpoint, defeated {boss}, earned {reward}, and returned to the original campaign.',flush=True)
 
 
@@ -1374,6 +1389,76 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_broken_fates_forms(page,base):
+    seed='broken-fates-forms'
+    page.goto(base+'/__forms_checkpoint')
+    page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const floor=createFloorGraph(seed);
+      const snapshot={attempt:seed,seed,floorNumber:1,generation:FLOOR_GENERATION,room:floor.start,
+        outcome:'running',actor:{x:130,y:116},world:{x:420,y:235},health:new MortalHearts(6).exportSave(),
+        inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},
+        revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+      const relics=['ferry-signet','bent-oarlock','well-of-voices','threshold-clasp','sentry-signet','bond-peg',
+        'skybound-sash','blue-cloud-ring','rain-in-the-ash'];
+      const db=await openRunDatabase();
+      try{
+        for(const [variant,kit] of [['plain',[]],['forms',relics]]){
+          const id=seed+'-'+variant;
+          const run=parseRunSnapshot({...snapshot,attempt:id,seed:id,inventory:{...snapshot.inventory,relics:kit}});
+          if(!run)throw new Error('Invalid transformation checkpoint');
+          await writeRun(db,runSlot(id),0,run);
+        }
+      }finally{db.close();}
+    }''',seed)
+    speed={}
+    for variant in ('plain','forms'):
+        run_seed=f'{seed}-{variant}'
+        page.goto(f'{base}/?seed={run_seed}')
+        page.wait_for_function("seed=>document.querySelector('canvas').dataset.floorSeed===seed",arg=run_seed)
+        if page.locator('#guide-start-btn').is_visible():
+            page.locator('#guide-start-btn').click()
+        install_floor_tools(page,run_seed,None)
+        before=state(page)
+        step(page,move=(1,0),ms=125)
+        after=state(page)
+        speed[variant]=(after['x']-before['x'])/(after['physicsTick']-before['physicsTick'])
+        step(page,ms=25)
+    assert 1.1 < speed['forms']/speed['plain'] < 1.18,speed
+    forms={'ferryman','oathkeeper','stormstride'}
+    assert forms<=set(state(page)['transformations'])
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,rooms[state(page)['id']]['forward'])
+    fight(page)
+    assert state(page)['protection']['oath']==1
+    assert 'spectral' in elemental_seen,elemental_seen
+    assert 'lightning' in elemental_seen,elemental_seen
+    before=state(page)
+    pile=next(drop for drop in before['drops'] if drop['kind']=='silver' and not drop['collected'])
+    loot(page,'silver')
+    assert state(page)['inventory']['silver']==before['inventory']['silver']+pile['amount']+1
+    room=state(page)['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the Oathkeeper’s quarter','''async ([seed,room])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed));
+        return run?.current?.room===room&&run.current.health.protection.oath===1;
+      }finally{db.close();}
+    }''',[run_seed,room])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert forms<=set(state(page)['transformations'])
+    assert state(page)['protection']['oath']==1
+    print('Stormstride increased walking speed, the Ferryman collected bonus silver, and Oathkeeper protection survived reload.',flush=True)
 
 
 def clear_unlock_realm(page,seed,realm,expected_guardian=None):
@@ -2332,9 +2417,9 @@ def play_rare_chamber(page,seed,kind):
 
 def play_character_trial(page,base,seed,trial):
     subjects={'hearth-shift':'eira','counterwatch':'brynja','still-winter':'skadi',
-              'last-breath':'runa','bell-and-thunder':'hroth'}
+              'last-breath':'runa','bell-and-thunder':'hroth','sunfall-gambit':'asta'}
     rewards={'hearth-shift':'hearth-ribbon','counterwatch':'counter-seal','still-winter':'stilled-spiral',
-             'last-breath':'wake-covenant','bell-and-thunder':'storm-braid'}
+             'last-breath':'wake-covenant','bell-and-thunder':'storm-braid','sunfall-gambit':'sunfall-weave'}
     hero=subjects[trial]
     if hero in ('brynja','skadi'):
         install_floor_tools(page,seed,None)
@@ -2344,7 +2429,7 @@ def play_character_trial(page,base,seed,trial):
         assert state(page)['chapter']=='halls-of-hel'
     elif hero=='runa':
         play_serpents_coil(page,base,seed,'wayfarer')
-    elif hero=='hroth':
+    elif hero in ('hroth','asta'):
         play_standard_hero(page,base,seed,hero)
     page.locator('#pause-btn').click()
     page.locator('#challenge-panel > summary').click()
@@ -2360,7 +2445,7 @@ def play_character_trial(page,base,seed,trial):
     kit=state(page)
     assert kit['character']==hero
     carries={'eira':('talisman','balm-pin'),'brynja':('active','ward-knot'),
-             'skadi':('consumable','shelter-rune'),'runa':('consumable','violet-brew'),'hroth':('active','thunder-stone')}
+             'skadi':('consumable','shelter-rune'),'runa':('consumable','violet-brew'),'hroth':('active','thunder-stone'),'asta':('consumable','red-draught')}
     slot,item=carries[hero]
     assert kit['loadout'][slot]['id']==item
     if hero=='hroth':
@@ -2386,7 +2471,8 @@ def play_character_trial(page,base,seed,trial):
       const db=await openRunDatabase();
       try{
         const {run,progress}=await readRun(db,runSlot(seed,hero,id));
-        const choice={floor:3,character:hero,generation:17,owned:[],veteran:true,challenges:Object.keys(progress.challengeVictories)};
+        const {FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+        const choice={floor:3,character:hero,generation:FLOOR_GENERATION,owned:[],veteran:true,challenges:Object.keys(progress.challengeVictories)};
         const eligible=character=>eligibleRelics('specialty',{...choice,character}).some(item=>item.id===reward);
         return run?.current?.outcome==='complete'&&progress.challengeVictories?.[id]===run.current.attempt&&
           progress.codex?.marks?.[hero]?.includes(`challenge:${id}`)&&eligible(hero)&&!eligible('wayfarer');
@@ -2849,6 +2935,11 @@ try:
             assert not errors,errors
             browser.close()
             raise SystemExit(0)
+        if options.require_broken_fates_forms:
+            verify_broken_fates_forms(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.require_deep_forms:
             verify_deep_forms(page,base)
             assert not errors,errors
@@ -3111,16 +3202,16 @@ try:
             door(page,'south' if 'north' in room['doors'] else 'north')
             assert page.locator('#trial-clear-overlay').is_visible()
             assert 'Unlocked' in page.locator('#clear-summary').inner_text()
-            wait_for_saved_state(page,f'the {options.challenge} victory','''async ([seed,challenge]) => {
+            wait_for_saved_state(page,f'the {options.challenge} victory','''async ([seed,challenge,hero]) => {
               const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
               const db=await openRunDatabase();
               try{
-                const {run,progress}=await readRun(db,runSlot(seed,'wayfarer',challenge));
+                const {run,progress}=await readRun(db,runSlot(seed,hero,challenge));
                 const campaign=await readRun(db,runSlot(seed));
                 return run?.current?.outcome==='complete'&&progress.challengeVictories?.[challenge]===run.current.attempt
                   &&!Object.keys(progress.victories).length&&!campaign.run;
               }finally{db.close();}
-            }''',arg=[SEED,options.challenge])
+            }''',arg=[SEED,options.challenge,state(page)['character']])
             if options.require_roster and options.challenge=='ember-watch':
                 page.locator('#trial-new-run-btn').click()
                 choose_character(page,'ulf')

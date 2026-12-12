@@ -84,6 +84,27 @@ export function paintTransformation(g:CanvasRenderingContext2D,at:Vec2,forms:rea
     g.beginPath();g.moveTo(-21,8);g.lineTo(-19,-6);g.lineTo(-12,-13);g.moveTo(12,-13);g.lineTo(19,-6);g.lineTo(21,8);g.stroke();
     g.fillStyle='#b3864a';g.fillRect(-20,1,6,8);g.fillRect(14,1,6,8);
   }
+  if(forms.includes('ferryman')){
+    g.strokeStyle='#99c9c1';g.lineWidth=2;
+    g.beginPath();g.moveTo(-22,12);g.lineTo(-16,18);g.quadraticCurveTo(3,27,20,14);g.stroke();
+    g.strokeStyle='#b09368';g.beginPath();g.moveTo(-22,12);g.lineTo(-13,-18);g.stroke();
+    g.fillStyle='#d3dfaa';g.fillRect(-15,-21,6,6);
+  }
+  if(forms.includes('oathkeeper')){
+    g.fillStyle='#95694c';g.strokeStyle='#e7ad71';g.lineWidth=1.3;
+    for(const side of [-1,1]){
+      g.beginPath();g.moveTo(11*side,-8);g.lineTo(20*side,-9);g.lineTo(22*side,3);
+      g.lineTo(16*side,11);g.lineTo(12*side,5);g.closePath();g.fill();g.stroke();
+    }
+  }
+  if(forms.includes('stormstride')){
+    g.strokeStyle='#aabfff';g.lineWidth=1.5;
+    for(const side of [-1,1]){
+      const offset=moving&&!reduced?Math.round(Math.sin(time*10)*2):0;
+      g.beginPath();g.moveTo(side*7,7);g.lineTo(side*18,9+offset);g.lineTo(side*14,13+offset);
+      g.lineTo(side*24,13+offset);g.stroke();
+    }
+  }
   if(forms.includes('threadbearer')){
     g.strokeStyle='#e4c1c1';g.lineWidth=1.4;
     g.beginPath();g.moveTo(-14,-13);g.bezierCurveTo(22,-14,-20,12,16,12);

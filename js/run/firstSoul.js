@@ -121,8 +121,9 @@ export class FirstSoulInventory {
             throw new RangeError('Invalid silver pickup');
         const bonus = this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'collect-silver')
             .reduce((sum, hook) => sum + hook.amount, 0);
-        this.silver += base + bonus;
-        return base + bonus;
+        const gained = base + bonus + (this.transformations().includes('ferryman') ? 1 : 0);
+        this.silver += gained;
+        return gained;
     }
     spendSilver(amount) {
         if (!Number.isSafeInteger(amount) || amount < 1)
@@ -149,12 +150,19 @@ export class FirstSoulInventory {
             health.grantProtection('bone', 1);
         if (forms.includes('gilded'))
             health.grantProtection('golden', 1);
+        if (forms.includes('oathkeeper'))
+            health.grantProtection('oath', 1);
     }
     profile() { return relicCombatProfile(this.relics, this.baseProfile); }
     infusions() {
         const elements = [...this.relics.flatMap(relic => relic.infusions ?? []), ...this.synergies().flatMap(pair => pair.infusions ?? [])];
-        if (this.transformations().includes('frostblood'))
+        const forms = this.transformations();
+        if (forms.includes('frostblood'))
             elements.push({ element: 'ice', stacks: 1 });
+        if (forms.includes('ferryman'))
+            elements.push({ element: 'spectral', stacks: 1 });
+        if (forms.includes('stormstride'))
+            elements.push({ element: 'lightning', stacks: 1 });
         return elements;
     }
     projectileRules() {

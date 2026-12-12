@@ -1,3 +1,9 @@
+## v0.69.0 — Broken Fates
+
+- All 562 Node tests passed. All 47,060 sampled earlier floor graphs matched v0.68, including the previously shipped Hoard layouts in a separate comparison. The world audit spawned and cleared at least 3,500 room configurations and checked their exits.
+- Both browsers earned Dragon’s Reckoning after clearing the normal and Forsaken Hoards, saved both Well contributions, and received the Heirloom in a fresh campaign. Both exercised the three transformations in prepared inventories and verified Stormstride’s speed, Ferryman silver and saved Oathkeeper protection.
+- Chromium cleared Ash Tribute and bought both standard forge upgrades in Svartalfheim. WebKit earned Asta, cleared Sunfall Gambit with her, reopened the result and verified its earned reward. Both full browser audits passed with exterior controls and First Soul. Both approved two-tab updates installed 231 modules and resumed Frost Crossing offline.
+
 ## v0.68.0 — Forsaken Hoard and the Wyrd Well
 
 - All 558 Node tests passed. All 45,140 sampled earlier floor graphs matched v0.67.

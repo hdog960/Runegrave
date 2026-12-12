@@ -36,6 +36,19 @@ export function drawRelicFromPool(pool:RelicPool,context:RelicEligibility,rng:Se
   return eligible.length?pickWeighted(eligible,relicPoolWeight,rng):undefined;
 }
 
+export function forgeStock(pool:RelicPool,context:RelicEligibility,rng:SeededRng):RelicDefinition[] {
+  const available=eligibleRelics(pool,context);
+  if((context.generation??0)<29||available.length<=4)return available;
+  const staples=available.filter(relic=>relic.id==='dwarf-forged-edge'||relic.id==='quenched-rivet');
+  const rotation=available.filter(relic=>!staples.includes(relic));
+  while(staples.length<4&&rotation.length){
+    const choice=pickWeighted(rotation,relicPoolWeight,rng);
+    rotation.splice(rotation.indexOf(choice),1);
+    staples.push(choice);
+  }
+  return staples;
+}
+
 export function relicOfferPrice(source:RelicSource,relic:RelicDefinition):number {
   if(source==='shop')return 10+relic.quality*4;
   if(source==='covenant')return 6+relic.quality*3;

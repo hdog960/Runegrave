@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FORM_TAGS } from '../dist/js/content/transformations.js';
+import { FORM_TAGS, TRANSFORMATION_IDS } from '../dist/js/content/transformations.js';
 import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
 import { activeTransformations, countTransformations, airborneWorld, EmberWake } from '../dist/js/run/transformations.js';
 import { FirstSoulInventory } from '../dist/js/run/firstSoul.js';
@@ -46,7 +46,7 @@ test('the three new forms change healing, Bone protection and Soulbolt targeting
 test('both transformation sets require three distinct canonical relics and survive inventory restore',()=>{
   for(const [id,tags] of Object.entries(FORM_TAGS))assert.deepEqual(item(id).forms,tags);
   const labeled=['ash-anchor','ember-torque','forge-chime','storm-feather','opal-seal','glimmer-horn'].map(item);
-  assert.deepEqual(countTransformations([labeled[0],labeled[0],labeled[1]]),{muspel:2,valkyrie:0,norn:0,helbound:0,storm:0,rootkeeper:0,runic:0,allseeing:0,frostblood:0,gilded:0,threadbearer:0});
+  assert.deepEqual(countTransformations([labeled[0],labeled[0],labeled[1]]),Object.fromEntries(TRANSFORMATION_IDS.map(id=>[id,id==='muspel'?2:0])));
   assert.deepEqual(activeTransformations(labeled.slice(0,2)),[]);
   assert.deepEqual(activeTransformations(labeled.slice(0,3)),['muspel']);
   assert.deepEqual(activeTransformations(labeled.toReversed()),['muspel','valkyrie']);

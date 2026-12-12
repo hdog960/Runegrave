@@ -58,7 +58,7 @@ test('every authored fork and ending is reachable from a new profile',()=>{
   const traversed=new Set([...completed.values()].flat().map(step=>step.branch));
   traversed.delete(undefined);
   assert.deepEqual(traversed,new Set(branches),'Forks reachable on completed routes after available wins');
-  const endingIds=Object.keys(CAMPAIGN_ENDINGS).filter(id=>generation>=CAMPAIGN_ENDINGS[id].minGeneration);
+  const endingIds=Object.keys(CAMPAIGN_ENDINGS).filter(id=>'chapter' in CAMPAIGN_ENDINGS[id]&&generation>=CAMPAIGN_ENDINGS[id].minGeneration);
   assert.deepEqual(Object.keys(progress.endingVictories).sort(),endingIds.sort(),'Endings reachable after available wins');
 
   const layouts=new Set();
