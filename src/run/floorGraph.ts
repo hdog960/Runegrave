@@ -1,5 +1,5 @@
 import { CAMPAIGN_CHAPTERS, campaignChapter, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
-import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, ROOTVAULT_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES,
+import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES,
   type BossId } from '../content/bossCatalog.js';
 import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
@@ -10,7 +10,7 @@ import { drawSpecialChambers } from './specialChambers.js';
 import { HEL_CHAMBERS } from './helChambers.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
-import { CAMPAIGN_ENDINGS, campaignEndingIn, campaignFloorSeed, FLOOR_GENERATION, type FloorGeneration } from './campaign.js';
+import { campaignFloorSeed, campaignGuardian, drawGuardian, FLOOR_GENERATION, type FloorGeneration } from './campaign.js';
 import { selectAlfheimCondition, selectFloorCondition, selectForgeCondition, selectNiflheimCondition, selectVanaheimCondition,
   type FloorConditionId } from './floorConditions.js';
 import { challengeDefinition, isChallenge, type ChallengeId } from '../content/challenges.js';
@@ -116,7 +116,6 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   }
   const realm=isPlayableRealm(scenario)?scenario:undefined;
   if(scenario&&(!realm||number!==1))throw new RangeError('Invalid realm floor');
-  const ending=campaignEndingIn(chapter);
   const biome=chapter?CAMPAIGN_CHAPTERS[chapter].biome:realm??'midgard';
   const floorSeed=realm?`${seed}::${realm}`:campaignFloorSeed(seed,number,generation,branch);
   const layout = rngStream(floorSeed, 'descent:layout');
@@ -164,12 +163,9 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     if (previous.kind === 'combat') trunk.push(previous);
   }
   const boss = previous;
-  const expansion=rngStream(floorSeed,'descent:boss-alt').int(12);
-  const realmBosses=realmFloor?.bosses;
-  const bossId=ending?CAMPAIGN_ENDINGS[ending].boss:
-    realmBosses?realmBosses[rngStream(floorSeed,`${biome}:boss`).int(realmBosses.length)]!:
-    number===1?(generation>=2&&expansion<4?ROOTVAULT_BOSSES[3+expansion]!:
-    ROOTVAULT_BOSSES[rngStream(floorSeed,'descent:boss').int(3)]!):'ash-vowguard';
+  const bossId=chapter?campaignGuardian(chapter,floorSeed,generation):
+    realmFloor?.bosses?drawGuardian(floorSeed,`${biome}:boss`,realmFloor.bosses):undefined;
+  if(!bossId)throw new RangeError('Floor has no guardian');
 
   // At least the topmost or bottommost combat room has a free outer edge.
   const branches = trunk.flatMap(room => EXIT_DIRECTIONS.filter(d => available(room, d)).map(direction => ({room, direction})));
@@ -196,7 +192,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     const forge=choices[sanctuaryStream.int(choices.length)]!;
     addRoom(forge.room,forge.direction,'forge',forge.room.depth);
   }
-  const specials=!scenario&&generation>=4?drawSpecialChambers(floorSeed,number):undefined;
+  const specials=chapter&&generation>=4?drawSpecialChambers(floorSeed,chapter):undefined;
   if(specials){
     const specialLayout=rngStream(floorSeed,'special-chamber-doors');
     for(const kind of ['miniboss','gauntlet'] as const){

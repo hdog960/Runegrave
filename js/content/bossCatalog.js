@@ -319,7 +319,9 @@ export const BOSS_CATALOG = {
 };
 export const BOSS_IDS = Object.keys(BOSS_CATALOG);
 export const DEFAULT_BOSS = 'rootbound-warden';
-export const ROOTVAULT_BOSSES = ['rootbound-warden', 'cinder-jarl', 'barrow-bell', 'fen-oath', 'winter-cairn', 'forge-marshal', 'cairn-seer'];
+export const ROOTVAULT_BASE_BOSSES = ['rootbound-warden', 'cinder-jarl', 'barrow-bell'];
+export const ROOTVAULT_ALTERNATE_BOSSES = ['fen-oath', 'winter-cairn', 'forge-marshal', 'cairn-seer'];
+export const ROOTVAULT_BOSSES = [...ROOTVAULT_BASE_BOSSES, ...ROOTVAULT_ALTERNATE_BOSSES];
 export const NIFLHEIM_BOSSES = ['rime-thegn', 'mist-idol'];
 export const SVARTALFHEIM_BOSSES = ['foundry-engine', 'ore-reeve'];
 export const ALFHEIM_BOSSES = ['golden-hart'];

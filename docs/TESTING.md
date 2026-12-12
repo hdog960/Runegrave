@@ -1,3 +1,11 @@
+## v0.40.7 — Chapter guardians
+
+- 458 Node tests passed. A direct comparison with v0.40.6 matched all 3,810 floor graphs across campaign generations, both routes, side realms, and challenges. The comparison included all main guardians, champions, and gauntlets.
+- A disposable route inserted a fourth chapter using existing content. Save validation accepted a checkpoint after Garmr in the third chapter and accepted Hel's ending after the fourth guardian. The Halls of Hel also kept its optional arena in the new position.
+- Chromium cleared both optional gauntlets, Tithe Keeper, and the Runebound Jarless in the same run that finished the Ashen Vault route to Helheim. Frost Crossing also cleared after resuming its save. The input, backup, offline recovery, and First Soul comparison audit passed.
+- Chromium and Linux WebKit preserved the current save through an approved v0.40.6 to v0.40.7 update and an offline reload.
+- Linux WebKit restored an active Rime Thegn checkpoint and its Frost Crossing branch. The complete Frost Crossing replay remains open in WebKit after the Linux browser process closed during combat.
+
 ## v0.40.6 — Realm offering pools
 
 - 456 Node tests passed. The compatibility comparison matched 1,910 floor graphs and 11,700 seeded draws against v0.40.5 across campaign generations, both routes, side realms, and challenges.

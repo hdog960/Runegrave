@@ -2,6 +2,7 @@ import type { BossId } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import type { FirstRoom } from './firstSoul.js';
 import { SPECIAL_GEOMETRY_IDS } from './roomGeometry.js';
+import type { CampaignChapter } from './routeGraph.js';
 
 export const SPECIAL_GUARDIANS=['tithe-keeper','hearth-pursuer','grave-bailiff','runebound-jarless'] as const satisfies readonly BossId[];
 const GAUNTLET_WAVES:readonly FirstRoom['waves'][]=[
@@ -20,15 +21,26 @@ export const SPECIAL_GAUNTLETS:readonly FirstRoom[]=GAUNTLET_WAVES.map((waves,in
   rune:'ᚾ',accent:'#ebac84',waves,strength:1+Math.floor(index/3)
 }));
 
-export function drawSpecialChambers(seed:string,floor:number){
+type ChapterSpecials=Readonly<{gauntlets:readonly FirstRoom[];guardian:BossId;elite?:BossId}>;
+const [rootvaultChampion,ashenChampion,helheimChampion,eliteChampion]=SPECIAL_GUARDIANS;
+const ashenSpecials={gauntlets:SPECIAL_GAUNTLETS.slice(3,6),guardian:ashenChampion,elite:eliteChampion};
+const CHAPTER_SPECIALS:Readonly<Partial<Record<CampaignChapter,ChapterSpecials>>>={
+  rootvault:{gauntlets:SPECIAL_GAUNTLETS.slice(0,3),guardian:rootvaultChampion},
+  'ashen-vault':ashenSpecials,
+  'frost-crossing':ashenSpecials,
+  'halls-of-hel':{gauntlets:SPECIAL_GAUNTLETS.slice(6,9),guardian:helheimChampion,elite:eliteChampion}
+};
+
+export function drawSpecialChambers(seed:string,chapter:CampaignChapter){
+  const config=CHAPTER_SPECIALS[chapter];
+  if(!config)return;
   const rng=rngStream(seed,'special-chambers');
-  const gauntlet=3*(floor-1)+rng.int(3);
-  const baseBoss=SPECIAL_GUARDIANS[floor-1]!;
-  const boss=floor>=2&&rng.int(3)===0?SPECIAL_GUARDIANS[3]:baseBoss;
+  const gauntlet=config.gauntlets[rng.int(config.gauntlets.length)]!;
+  const boss=config.elite&&rng.int(3)===0?config.elite:config.guardian;
   const geometries=[...SPECIAL_GEOMETRY_IDS];
   const guardianGeometry=geometries.splice(rng.int(geometries.length),1)[0]!;
   return {
-    gauntlet:{encounter:SPECIAL_GAUNTLETS[gauntlet]!,geometry:geometries[rng.int(geometries.length)]!},
+    gauntlet:{encounter:gauntlet,geometry:geometries[rng.int(geometries.length)]!},
     guardian:{boss,geometry:guardianGeometry}
   };
 }

@@ -331,8 +331,9 @@ export const BOSS_CATALOG = {
 export type BossId = keyof typeof BOSS_CATALOG;
 export const BOSS_IDS = Object.keys(BOSS_CATALOG) as BossId[];
 export const DEFAULT_BOSS:BossId = 'rootbound-warden';
-export const ROOTVAULT_BOSSES =
-  ['rootbound-warden','cinder-jarl','barrow-bell','fen-oath','winter-cairn','forge-marshal','cairn-seer'] as const satisfies readonly BossId[];
+export const ROOTVAULT_BASE_BOSSES = ['rootbound-warden','cinder-jarl','barrow-bell'] as const satisfies readonly BossId[];
+export const ROOTVAULT_ALTERNATE_BOSSES = ['fen-oath','winter-cairn','forge-marshal','cairn-seer'] as const satisfies readonly BossId[];
+export const ROOTVAULT_BOSSES = [...ROOTVAULT_BASE_BOSSES,...ROOTVAULT_ALTERNATE_BOSSES] as const;
 export const NIFLHEIM_BOSSES=['rime-thegn','mist-idol'] as const satisfies readonly BossId[];
 export const SVARTALFHEIM_BOSSES=['foundry-engine','ore-reeve'] as const satisfies readonly BossId[];
 export const ALFHEIM_BOSSES=['golden-hart'] as const satisfies readonly BossId[];

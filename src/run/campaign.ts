@@ -1,4 +1,5 @@
-import type { BossId } from '../content/bossCatalog.js';
+import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES, type BossId } from '../content/bossCatalog.js';
+import { rngStream } from '../core/rng.js';
 import type { RunSnapshot } from './runSnapshot.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignPath, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 
@@ -21,6 +22,30 @@ export const HELS_DOMINION=CAMPAIGN_ENDINGS['hels-dominion'];
 export type CampaignEndingId=keyof typeof CAMPAIGN_ENDINGS;
 export const CAMPAIGN_ENDING_IDS=Object.keys(CAMPAIGN_ENDINGS) as CampaignEndingId[];
 export const isCampaignEnding=(id:unknown):id is CampaignEndingId=>typeof id==='string'&&Object.hasOwn(CAMPAIGN_ENDINGS,id);
+
+export function drawGuardian(floorSeed:string,stream:string,bosses:readonly BossId[]):BossId {
+  return bosses[rngStream(floorSeed,stream).int(bosses.length)]!;
+}
+
+function rootvaultGuardian(floorSeed:string,generation:FloorGeneration):BossId {
+  if(generation>=2){
+    const roll=rngStream(floorSeed,'descent:boss-alt').int(12);
+    const alternate=ROOTVAULT_ALTERNATE_BOSSES[roll];
+    if(alternate)return alternate;
+  }
+  return drawGuardian(floorSeed,'descent:boss',ROOTVAULT_BASE_BOSSES);
+}
+
+const CHAPTER_GUARDIANS:Readonly<Record<CampaignChapter,(floorSeed:string,generation:FloorGeneration)=>BossId>>={
+  rootvault:rootvaultGuardian,
+  'ashen-vault':()=>'ash-vowguard',
+  'frost-crossing':floorSeed=>drawGuardian(floorSeed,'niflheim:boss',NIFLHEIM_BOSSES),
+  'halls-of-hel':()=>HELS_DOMINION.boss
+};
+
+export function campaignGuardian(chapter:CampaignChapter,floorSeed:string,generation:FloorGeneration):BossId {
+  return CHAPTER_GUARDIANS[chapter](floorSeed,generation);
+}
 
 export function campaignFloorCount(generation:FloorGeneration,branch?:CampaignBranch):number {
   return campaignPath(generation,branch).length;

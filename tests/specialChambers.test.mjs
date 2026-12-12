@@ -10,7 +10,7 @@ import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
 import { SPECIAL_GEOMETRY_IDS, makeChamberWorld, placeChamberPads } from '../dist/js/run/roomGeometry.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
-import { gauntletPadFlags, SPECIAL_GAUNTLETS, SPECIAL_GUARDIANS } from '../dist/js/run/specialChambers.js';
+import { drawSpecialChambers, gauntletPadFlags, SPECIAL_GAUNTLETS, SPECIAL_GUARDIANS } from '../dist/js/run/specialChambers.js';
 
 test('each new chapter places two optional arena branches while old saved layouts retain their graph',()=>{
   const bosses=new Set(),gauntlets=new Set(),geometries=new Set();
@@ -66,6 +66,16 @@ test('every new geometry supports reciprocal doors, telegraphed spikes, and real
   assert.deepEqual(gauntletPadFlags(.6,0),{warning:true,active:false});
   assert.deepEqual(gauntletPadFlags(1.85,0),{warning:false,active:true});
   assert.deepEqual(gauntletPadFlags(2.2,0),{warning:false,active:false});
+});
+
+test('Frost Crossing shares the Ashen Vault optional arenas and uses its own seeded layout',()=>{
+  const seed='frost-arena-audit';
+  assert.deepEqual(drawSpecialChambers(seed,'frost-crossing'),drawSpecialChambers(seed,'ashen-vault'));
+  const crossing=createFloorGraph(seed,2,undefined,5,'frost-crossing');
+  const ash=createFloorGraph(seed,2,undefined,5);
+  const gauntlet=Object.values(crossing.rooms).find(room=>room.kind==='gauntlet');
+  assert.ok(['gauntlet-4','gauntlet-5','gauntlet-6'].includes(gauntlet.encounter.id));
+  assert.notDeepEqual(crossing.rooms,ash.rooms);
 });
 
 test('both battles round trip in their active rooms and a miniboss never grants a campaign exit',()=>{

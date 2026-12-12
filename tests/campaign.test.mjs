@@ -30,6 +30,21 @@ test('campaign uses three reproducible floors and preserves the original first-f
   assert.notDeepEqual(first.rooms,second.rooms);
 });
 
+test('seeded guardian identities follow the chapter and preserve older saves',()=>{
+  for(const [seed,number,generation,branch,expected] of [
+    ['ice-2',1,1,undefined,'barrow-bell'],
+    ['ice-2',1,2,undefined,'fen-oath'],
+    ['guardian-3',1,5,undefined,'rootbound-warden'],
+    ['first-descent',2,5,undefined,'ash-vowguard'],
+    ['first-descent',2,5,'frost-crossing','rime-thegn'],
+    ['ice-2',2,5,'frost-crossing','mist-idol'],
+    ['ice-2',3,5,'frost-crossing','hel']
+  ]){
+    const floor=createFloorGraph(seed,number,undefined,generation,branch);
+    assert.equal(floor.rooms[floor.boss].boss,expected);
+  }
+});
+
 test('Ashen Vault credit follows the chapters the current run has passed',()=>{
   assert.equal(clearedAshenVault({floorNumber:2,generation:5}),false);
   assert.equal(clearedAshenVault({floorNumber:3,generation:5}),true);

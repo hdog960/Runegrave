@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.7 — Chapter guardians
+
+The chapter selects its guardian and optional arenas. Rootvault's older and newer guardian rosters follow their existing seeded draws. A longer route can use its own sequence of guardians and choose where to include a champion or gauntlet.
+
 ## v0.40.6 — Realm offering pools
 
 The generated room supplies the relic pool for draws, purchases, and save validation. A realm can choose a pool while reusing the venue's actions and prices. Existing saves derive their pools from the same room seeds and require no migration.
