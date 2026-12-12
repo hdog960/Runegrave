@@ -135,6 +135,16 @@ const HEROES={
     cells:['..t.s..s.t....','..sttss.tts...','...stfftss....','..ttffpftts...','...sfpffs..t..','...sst.ts..t..',
       '..sptpps..tt..','..tspptssst...','...stppptt....','..tspppps.....','.tspptpts.....','..stppts......',
       '..spptss......','...ss.s.......','....t.........'],palette:{s:'#30334f',p:'#605c7e',f:'#d6c3cf',t:'#d9e9c9'},light:'#e5fccc'
+  },
+  'fractured-ulf':{
+    cells:['..t..s..t.....','..stsss.ts....','...sftfs......','..sftfftss....','...sfffpps.t..','..sttpss..ttt.',
+      '.sptppps.stt..','sppptsppsttt..','.sptpptpstt...','..sppptpps....','..sppppps.....','.sptpppsps....',
+      '..sppspss.....','..ss..sss.....','...ss...s.....'],palette:{s:'#38243c',p:'#884b54',f:'#d4916e',t:'#f2ba89'},light:'#ffc696'
+  },
+  'fractured-nott':{
+    cells:['......s.......','....ssts......','...stppts.....','..stffptts....','...sftfs...t..','...sftps..tt..',
+      '..sppsfs..tft.','..stpfpssttt..','.sppstppstt...','..sptppps.....','...sppps......','..sppsp.s.....',
+      '...ss.sss.....','...ss..ss.....','....s...s.....'],palette:{s:'#252638',p:'#575779',f:'#bcafce',t:'#d6d3f9'},light:'#e3d9ff'
   }
 } as const;
 

@@ -74,8 +74,11 @@ export class HeroMovement {
     return moveCircle(this.airborne||flying?airborneWorld(world):world,point,
       {x:velocity.x*scale+ambient.x,y:velocity.y*scale+ambient.y},dt,HERO_RADIUS);
   }
-  switchBodies(world:CollisionWorld,current:Vec2):Vec2|undefined {
-    if(!this.twin||!this.resting||this.delay>0||!isPositionFree(world,this.resting,HERO_RADIUS))return;
+  get activeBody():HeroBodiesSave['active'] {return this.active;}
+  get bodyReady():boolean {return !!this.resting&&this.delay===0;}
+  switchBodies(world:CollisionWorld,current:Vec2,forcedReturn=false):Vec2|undefined {
+    if(!this.twin||!this.resting||!isPositionFree(world,this.resting,HERO_RADIUS)||
+      (forcedReturn?this.active!=='echo':this.delay>0))return;
     const next=this.resting;
     this.resting={...current};this.active=this.active==='body'?'echo':'body';this.delay=this.twin.switchSeconds;
     return {...next};

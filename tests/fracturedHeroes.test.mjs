@@ -158,3 +158,45 @@ test('Sigrun moves in bounded spectral pulses, respects walls, and retains recov
   assert.ok(actor.x<=world.width-9);
   assert.equal(parseRunSnapshot({...saved,spectralStep:.2,character:'sigrun'}),undefined);
 });
+
+test('Fractured Ulf surges after four wounds and restores that surge independently of standard Ulf',()=>{
+  const id='fractured-ulf',systems=createHeroSystems(id,true),{tactics}=systems;
+  const standard=createHeroSystems('ulf',true).tactics;
+  for(let wound=0;wound<4;wound++){
+    tactics.wounded();standard.wounded();
+    assert.equal(tactics.surging,wound===3);
+  }
+  assert.ok(tactics.boost(false)>standard.boost(false));
+  assert.equal(standard.surging,false);
+  const saved=snapshot({id,systems});
+  const restored=parseRunSnapshot(saved);
+  assert.ok(restored);
+  const other=createHeroSystems(id,true);
+  other.restore(restored);
+  assert.ok(other.tactics.surging);
+  for(let step=0;step<80;step++)other.tactics.step(1/120,false);
+  assert.equal(other.tactics.surging,false);
+  assert.equal(other.tactics.exportSave().rage,2);
+  assert.equal(parseRunSnapshot({...saved,character:'ulf'}),undefined);
+});
+
+test('Nótt maintains separate body positions and can return to the real body when the shadow breaks',async()=>{
+  const {makeRootvaultWorld}=await import('../dist/js/physics/world.js');
+  const id='fractured-nott',systems=createHeroSystems(id,true),{movement}=systems;
+  const world={...makeRootvaultWorld(420,285),solids:[]};
+  const actor={x:100,y:110},shadow={x:155,y:110};
+  movement.reset(shadow);
+  assert.deepEqual(movement.switchBodies(world,actor),shadow);
+  assert.equal(movement.activeBody,'echo');
+  const moved=movement.step(world,shadow,{x:60,y:0},1/120);
+  assert.ok(moved.x>shadow.x);
+  const saved={...snapshot({id,systems}),bodies:movement.save(),shadowIntegrity:1};
+  const parsed=parseRunSnapshot(saved);
+  assert.ok(parsed);
+  const other=createHeroSystems(id,true).movement;
+  assert.ok(other.restore(world,parsed.bodies));
+  assert.deepEqual(other.switchBodies(world,moved,true),actor);
+  assert.equal(other.activeBody,'body');
+  assert.equal(parseRunSnapshot({...saved,shadowIntegrity:0}),undefined);
+  assert.equal(parseRunSnapshot({...saved,character:'nott'}),undefined);
+});

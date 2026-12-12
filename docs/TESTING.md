@@ -1,3 +1,8 @@
+## v0.64.0 — Fractured Ulf and Nótt
+
+- All 550 Node tests passed. Both full browser audits passed, measuring the health rails for all 25 heroes at 600 × 320. Both approved PWA updates preserved two saves and continued to Helheim offline. All 37,460 sampled earlier floor graphs matched v0.63.
+- Chromium exercised Ulf’s four actual wounds, forced movement and recovery after reload in a prepared earned profile. WebKit switched Nótt’s independent positions, dispersed the shadow with two real Soulshots and restored the physical body and spent shadow in a prepared earned profile.
+
 ## v0.63.0 — Fractured Hrafn and Sigrun
 
 - All 548 Node tests passed. All 35,540 sampled earlier floor graphs matched v0.62.

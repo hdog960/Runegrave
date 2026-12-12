@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.64.0 — Fractured Ulf and Nótt
+
+Fractured Ulf surges after four wounds. Fractured Nótt has a second body under the same controls. Use switches to the shadow and back. Two Soulshots disperse the shadow for the chamber.
+
 ## v0.63.0 — Fractured Hrafn and Sigrun
 
 Fractured Hrafn may spend his foresight to change the next battle’s reward. Fractured Sigrun crosses low scenery in dashes with a recovery between them. Both abilities carry through a saved checkpoint.

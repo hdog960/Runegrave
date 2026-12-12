@@ -2,7 +2,7 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep'|'berserk'|'shadowbody';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
   cursed?:number;starterRelic?:string;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
@@ -73,14 +73,20 @@ export const CHARACTER_CATALOG = {
     description:'See an unvisited chamber and its relic. Use a quiet space to change that reward and lose foresight for the rest of this floor.'},
   'fractured-sigrun':{name:'Fractured Sigrun',short:'Fractured Sigrun',hearts:2,bone:0,spirit:3,speed:114,ability:'spectralstep',
     profile:{damage:2,cooldown:.27,speed:305,range:298,knockback:9},
-    description:'Hold movement to fly in pulses. Each spectral dash ignores low scenery and recovers before the next dash.'}
+    description:'Hold movement to fly in pulses. Each spectral dash ignores low scenery and recovers before the next dash.'},
+  'fractured-ulf':{name:'Fractured Ulf',short:'Fractured Ulf',hearts:4,bone:0,spirit:0,cursed:2,speed:105,ability:'berserk',
+    profile:{damage:2.2,cooldown:.31,speed:246,range:236,knockback:15},
+    description:'Wounds build a stronger frenzy. At four stacks, Ulf surges in the direction he aims before regaining his footing.'},
+  'fractured-nott':{name:'Fractured Nótt',short:'Fractured Nótt',hearts:2,bone:0,spirit:2,speed:105,ability:'shadowbody',
+    profile:{damage:1.86,cooldown:.27,speed:296,range:258,knockback:10},
+    description:'Use to switch between Nótt and an independent shadow. The shadow passes through foes, but two Soulshots send it back to its body.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean;gjoll?:boolean;forge?:boolean;einherjar?:boolean;
-  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean
+  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean;fracturedUlf?:boolean;fracturedNott?:boolean
 }>;
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
@@ -109,6 +115,8 @@ export function availableCharacters(victories:Readonly<Record<string,string>>,
   if(milestones.fracturedBrynja)playable.push('fractured-brynja');
   if(milestones.fracturedHrafn)playable.push('fractured-hrafn');
   if(milestones.fracturedSigrun)playable.push('fractured-sigrun');
+  if(milestones.fracturedUlf)playable.push('fractured-ulf');
+  if(milestones.fracturedNott)playable.push('fractured-nott');
   return playable;
 }
 

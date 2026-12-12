@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
-arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun'],help='Exercise the earned precision or hand-shield kit through combat controls.')
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott'],help='Exercise the earned precision or hand-shield kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
@@ -802,6 +802,12 @@ def play_fractured_combat(page,base,kind):
     if kind=='sigrun':
         spectral_sigrun(page,seed,hero)
         return
+    if kind=='ulf':
+        frenzy_ulf(page,seed,hero)
+        return
+    if kind=='nott':
+        twin_nott(page,seed,hero)
+        return
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
     readout=page.locator('[data-character-ability]')
@@ -933,6 +939,95 @@ def spectral_sigrun(page,seed,hero):
     step(page,move=(1,0),ms=300)
     assert state(page)['x']>rest['x']+24
     print('Sigrun dashed, stopped during recovery, and resumed the cycle from a restored checkpoint.',flush=True)
+
+
+def approach_archer(page,keep_distance=100):
+    current=state(page)
+    enemy=next(enemy for enemy in current['encounter']['enemies'] if enemy['alive'])
+    return page.evaluate('''([current,foe,distance])=>{
+      const {walkableRoute,physicalWorld}=window.floorTools;
+      if(Math.hypot(current.x-foe.x,current.y-foe.y)<=distance)return null;
+      const route=walkableRoute(physicalWorld(current),current,foe);
+      const point=route[Math.min(4,route.length-1)];
+      return point?[point.x-current.x,point.y-current.y]:null;
+    }''',[current,enemy,keep_distance])
+
+
+def frenzy_ulf(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[state(page)['id']]['forward'])
+    ability=page.locator('[data-character-ability]')
+    assert ability.inner_text()=='FRENZY 0/4'
+    for _ in range(440):
+        if ability.inner_text()=='FRENZY SURGE':
+            break
+        assert not state(page)['health']['dead']
+        step(page,move=approach_archer(page),ms=70)
+    assert ability.inner_text()=='FRENZY SURGE',(state(page)['health'],state(page)['encounter']['shots'])
+    assert state(page)['health']['hits']>=4
+    before=state(page)
+    step(page,aim=(1,0),ms=90)
+    after=state(page)
+    assert ((after['x']-before['x'])**2+(after['y']-before['y'])**2)**.5>5
+    room=after['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Ulf’s active surge','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed,hero))).run?.current?.tactics.surge>0;}
+      finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert ability.inner_text()=='FRENZY SURGE'
+    step(page,ms=680)
+    assert ability.inner_text().startswith('FRENZY ') and ability.inner_text()!='FRENZY SURGE'
+    print('Ulf took four real wounds, surged without movement input, and recovered from the saved surge.',flush=True)
+
+
+def twin_nott(page,seed,hero):
+    use=page.locator('#use-supply-btn')
+    ability=page.locator('[data-character-ability]')
+    body=state(page)
+    assert 'SHIFT' in use.inner_text()
+    use.click()
+    shadow=state(page)
+    assert ability.inner_text()=='SHADOW · 2/2'
+    assert abs(shadow['x']-body['x'])>20
+    step(page,move=(0,1),ms=220)
+    step(page,ms=220)
+    use.click()
+    assert ability.inner_text()=='SHADOW READY'
+    assert abs(state(page)['x']-body['x'])<2 and abs(state(page)['y']-body['y'])<2
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[body['id']]['forward'])
+    physical=state(page)
+    use.click()
+    assert ability.inner_text()=='SHADOW · 2/2'
+    for _ in range(340):
+        if ability.inner_text()=='SHADOW DISPERSED':
+            break
+        step(page,move=approach_archer(page),ms=65)
+    assert ability.inner_text()=='SHADOW DISPERSED',(state(page)['health'],state(page)['encounter']['shots'])
+    assert abs(state(page)['x']-physical['x'])<3 and abs(state(page)['y']-physical['y'])<3
+    assert state(page)['health']['units']==physical['health']['units']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Nótt’s dispersed shadow','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const current=(await readRun(db,runSlot(seed,hero))).run?.current;
+        return current?.shadowIntegrity===0&&current.bodies.active==='body';
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=physical['id'])
+    assert ability.inner_text()=='SHADOW DISPERSED'
+    print('Nótt moved her shadow independently, returned to her body after two hostile shots, and reopened that save.',flush=True)
 
 
 def verify_fractured_rewards(page,base):

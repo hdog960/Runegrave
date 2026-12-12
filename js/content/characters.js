@@ -68,7 +68,13 @@ export const CHARACTER_CATALOG = {
         description: 'See an unvisited chamber and its relic. Use a quiet space to change that reward and lose foresight for the rest of this floor.' },
     'fractured-sigrun': { name: 'Fractured Sigrun', short: 'Fractured Sigrun', hearts: 2, bone: 0, spirit: 3, speed: 114, ability: 'spectralstep',
         profile: { damage: 2, cooldown: .27, speed: 305, range: 298, knockback: 9 },
-        description: 'Hold movement to fly in pulses. Each spectral dash ignores low scenery and recovers before the next dash.' }
+        description: 'Hold movement to fly in pulses. Each spectral dash ignores low scenery and recovers before the next dash.' },
+    'fractured-ulf': { name: 'Fractured Ulf', short: 'Fractured Ulf', hearts: 4, bone: 0, spirit: 0, cursed: 2, speed: 105, ability: 'berserk',
+        profile: { damage: 2.2, cooldown: .31, speed: 246, range: 236, knockback: 15 },
+        description: 'Wounds build a stronger frenzy. At four stacks, Ulf surges in the direction he aims before regaining his footing.' },
+    'fractured-nott': { name: 'Fractured Nótt', short: 'Fractured Nótt', hearts: 2, bone: 0, spirit: 2, speed: 105, ability: 'shadowbody',
+        profile: { damage: 1.86, cooldown: .27, speed: 296, range: 258, knockback: 10 },
+        description: 'Use to switch between Nótt and an independent shadow. The shadow passes through foes, but two Soulshots send it back to its body.' }
 };
 export const isCharacter = (value) => typeof value === 'string' && Object.hasOwn(CHARACTER_CATALOG, value);
 export const brynjaUnlocked = (bosses) => bosses.includes('ash-vowguard');
@@ -118,6 +124,10 @@ export function availableCharacters(victories, victor = {}, ashenClears = [], mi
         playable.push('fractured-hrafn');
     if (milestones.fracturedSigrun)
         playable.push('fractured-sigrun');
+    if (milestones.fracturedUlf)
+        playable.push('fractured-ulf');
+    if (milestones.fracturedNott)
+        playable.push('fractured-nott');
     return playable;
 }
 export function grantCharacterProtection(character, health) {

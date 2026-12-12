@@ -5,7 +5,9 @@ export const FRACTURED_HEROES = {
     'fractured-skadi': { minGeneration: 22, standard: 'skadi', endingReward: 'skadis-needle', rules: { releaseWindow: { opens: .29, closes: .55, multiplier: 1.65 } } },
     'fractured-brynja': { minGeneration: 22, standard: 'brynja', endingReward: 'brynjas-rim', rules: {} },
     'fractured-hrafn': { minGeneration: 23, standard: 'hrafn', endingReward: 'hrafns-omen', rules: {} },
-    'fractured-sigrun': { minGeneration: 23, standard: 'sigrun', endingReward: 'sigruns-spur', rules: { travel: 'spectral-step' } }
+    'fractured-sigrun': { minGeneration: 23, standard: 'sigrun', endingReward: 'sigruns-spur', rules: { travel: 'spectral-step' } },
+    'fractured-ulf': { minGeneration: 24, standard: 'ulf', endingReward: 'ulfs-clasp', rules: {} },
+    'fractured-nott': { minGeneration: 24, standard: 'nott', endingReward: 'notts-lantern', rules: { twinBodies: { switchSeconds: .35 } } }
 };
 export function isFracturedHero(id) {
     return typeof id === 'string' && Object.hasOwn(FRACTURED_HEROES, id);

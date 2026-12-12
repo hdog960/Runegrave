@@ -1,3 +1,9 @@
+## v0.64.0 — Fractured Ulf and Nótt
+
+- Fractured Ulf gains damage with each wound. At four stacks his frenzy surges along his aim, then recedes.
+- Fractured Nótt can switch between two room positions with Use. Two hostile Soulshots disperse her shadow and return control to the body. Separate positions and remaining protection save with the descent.
+- Both counterparts have unique appearances and earn a starter relic from their own Hel’s Dominion mark.
+
 ## v0.63.0 — Fractured Hrafn and Sigrun
 
 - Fractured Hrafn can preview the next unvisited battle's relic and trade his floor foresight for another prize. The saved change leaves the battle and its doors in place.

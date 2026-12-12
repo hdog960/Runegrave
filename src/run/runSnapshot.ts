@@ -4,7 +4,7 @@ import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { challengeDefinition, CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
-import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, SHIELD_REFLECT_SECONDS, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS, type CharacterAbilitySave } from '../combat/characterTactics.js';
+import { FOCUS_SECONDS, FRENZY_CAP, BERSERK_CAP, SURGE_SECONDS, FRENZY_SECONDS, GUARD_COOLDOWN, SHIELD_REFLECT_SECONDS, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
@@ -22,7 +22,7 @@ import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, requiresReveal, type FloorGeneration, type FloorRoom } from './floorGraph.js';
 import { applyForetelling, type Foretelling } from './foretelling.js';
-import { createHeroSystems, SPECTRAL_STEP_PERIOD } from './heroSystems.js';
+import { createHeroSystems, SPECTRAL_STEP_PERIOD, type HeroBodiesSave } from './heroSystems.js';
 import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { parseDiscoveries, type DiscoverySave } from './codex.js';
@@ -50,7 +50,7 @@ export type RunSnapshot = Readonly<{
   tactics?:CharacterAbilitySave; aim?:Vec2;
   veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
   featherSpent?:true;
-  realityRewrite?:RealityRewrite;foretelling?:Foretelling;spectralStep?:number;
+  realityRewrite?:RealityRewrite;foretelling?:Foretelling;spectralStep?:number;bodies?:HeroBodiesSave;shadowIntegrity?:number;
   revivalPact?:RevivalPact; spectralSeconds?:number;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
@@ -186,8 +186,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       if(!record(tactics)||!finite(tactics.focus,0,ability==='focus'?FOCUS_SECONDS:0)||
         !finite(tactics.guardCooldown,0,ability==='guard'?GUARD_COOLDOWN:0)||
         typeof tactics.counter!=='boolean'||ability!=='guard'&&tactics.counter)return;
-      if(tactics.rage!==undefined&&!whole(tactics.rage,0,ability==='frenzy'?FRENZY_CAP:0)||
-        tactics.rageTime!==undefined&&!finite(tactics.rageTime,0,ability==='frenzy'?FRENZY_SECONDS:0)||
+      if(tactics.rage!==undefined&&!whole(tactics.rage,0,ability==='berserk'?BERSERK_CAP:ability==='frenzy'?FRENZY_CAP:0)||
+        tactics.rageTime!==undefined&&!finite(tactics.rageTime,0,ability==='frenzy'||ability==='berserk'?FRENZY_SECONDS:0)||
         Boolean(tactics.rage)!==Boolean(tactics.rageTime))return;
       if(tactics.mirrorShots!==undefined&&(ability!=='mirror'||!whole(tactics.mirrorShots,0,2))||
         tactics.woundedRoom!==undefined&&(ability!=='forgefire'||tactics.woundedRoom!==true)||
@@ -197,8 +197,16 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
         tactics.revivalUsed!==undefined&&(ability!=='revenant'||tactics.revivalUsed!==true)||
         tactics.stormShots!==undefined&&(ability!=='stormcall'||!whole(tactics.stormShots,0,STORM_SHOTS))||
         tactics.shieldRaised!==undefined&&(ability!=='shieldhand'||tactics.shieldRaised!==true)||
-        tactics.shieldRecovery!==undefined&&(ability!=='shieldhand'||!finite(tactics.shieldRecovery,0,SHIELD_REFLECT_SECONDS)))return;
+        tactics.shieldRecovery!==undefined&&(ability!=='shieldhand'||!finite(tactics.shieldRecovery,0,SHIELD_REFLECT_SECONDS))||
+        tactics.surge!==undefined&&(ability!=='berserk'||tactics.rage!==BERSERK_CAP||!finite(tactics.surge,Number.MIN_VALUE,SURGE_SECONDS)))return;
     }
+    if(value.bodies!==undefined){
+      const bodies=value.bodies;
+      if(value.character!=='fractured-nott'||!record(bodies)||!vector(bodies.resting)||
+        !finite(bodies.resting.x,0,value.world.x)||!finite(bodies.resting.y,0,value.world.y)||
+        (bodies.active!=='body'&&bodies.active!=='echo')||!finite(bodies.delay,0,.35)||
+        !whole(value.shadowIntegrity,0,2)||bodies.active==='echo'&&!value.shadowIntegrity)return;
+    }else if(value.shadowIntegrity!==undefined)return;
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1))return;
     const artifactProgress=value.artifactProgress;

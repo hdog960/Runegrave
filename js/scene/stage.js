@@ -158,6 +158,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let featherSpent = false;
     let realityRewrite;
     let foretelling;
+    let shadowIntegrity = 2;
     let spectralSeconds = 0;
     let frost = 0;
     let rooted = 0;
@@ -172,7 +173,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const airborne = () => hero.movement.airborne || forms.includes('valkyrie');
     const shotInfusions = () => {
         const infusions = [...inventory.infusions()];
-        if ((character === 'sigrun' || character === 'fractured-sigrun') || spectralSeconds > 0)
+        if (character === 'sigrun' || character === 'fractured-sigrun' || hero.movement.activeBody === 'echo' || spectralSeconds > 0)
             infusions.push({ element: 'spectral', stacks: 1 });
         const twilight = tactics.twilightElement;
         if (twilight)
@@ -378,10 +379,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const charge = combat?.charging ?? 0;
         const fracturedAction = availableFracturedAction();
         const forecastRoom = character === 'fractured-hrafn' && floor && !foretelling ? nextForetellingRoom(floor, visited, realityRewrite?.room) : undefined;
-        const fateStatus = character === 'fractured-hrafn' ? (foretelling ? 'FORESIGHT SPENT' : 'FORESIGHT') : undefined;
+        const fateStatus = character === 'fractured-hrafn' ? (foretelling ? 'FORESIGHT SPENT' : 'FORESIGHT') :
+            character === 'fractured-nott' ? shadowIntegrity === 0 ? 'SHADOW DISPERSED' : hero.movement.activeBody === 'echo' ? `SHADOW · ${shadowIntegrity}/2` : 'SHADOW READY' : undefined;
         updateText(characterAbility, fracturedAction?.label ?? fateStatus ?? hero.movement.spectralReadout ?? combat?.precisionReadout ?? (charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout));
         if (isFracturedHero(character))
-            updateText(useButton?.querySelector('small') ?? null, character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked' ? (tactics.shieldRaised ? 'LOWER' : 'RAISE') : fracturedAction?.button ?? 'USE');
+            updateText(useButton?.querySelector('small') ?? null, character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked' ? (tactics.shieldRaised ? 'LOWER' : 'RAISE') :
+                canSwitchShadow() ? hero.movement.activeBody === 'echo' ? 'RETURN' : 'SHIFT' : fracturedAction?.button ?? 'USE');
         const form = forms[0];
         updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? 'BOTH FORMS BOUND' : TRANSFORMATIONS[form].short);
         const rules = floorRules();
@@ -769,6 +772,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const movement = combat?.getMovementWorld() || world;
         if (!isPositionFree(movement, actor))
             actor = safeSpawn(movement, actor);
+        if (character === 'fractured-nott') {
+            const bodies = hero.movement.save();
+            if (bodies)
+                hero.movement.restore(movement, { ...bodies, resting: safeSpawn(movement, bodies.resting) });
+            else
+                startShadow(movement);
+        }
         trial = mode === 'practice' ? createTrial(world) : undefined;
         if (previous && trial)
             trial.restoreState(previous);
@@ -962,12 +972,20 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         // Keep the real invulnerable actor visible with an authentic scar pose.
         const visibleForms = (character === 'sigrun' || character === 'fractured-sigrun') && !forms.includes('valkyrie') ? [...forms, 'valkyrie'] : forms;
         paintTransformation(g, actor, visibleForms, time, Math.hypot(walking.x, walking.y) > .15, reduced.matches);
+        const resting = hero.movement.save()?.resting;
+        if (resting && shadowIntegrity > 0) {
+            const restingIsShadow = hero.movement.activeBody === 'body';
+            g.save();
+            g.globalAlpha = restingIsShadow ? .48 : .72;
+            paintCharacter(g, 'fractured-nott', resting, time, ZERO, lastAim, false, reduced.matches, 0, restingIsShadow);
+            g.restore();
+        }
         if (character === 'fractured-brynja' && tactics.shieldRaised)
             paintFracturedShield(g, actor, lastAim);
         if (character === 'brynja')
             paintBrynja(g, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace);
         else if (character !== 'wayfarer')
-            paintCharacter(g, character, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace, tactics.twilightElement === 'spectral');
+            paintCharacter(g, character, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace, tactics.twilightElement === 'spectral' || hero.movement.activeBody === 'echo');
         else
             drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
         paintBoundRuneHalo(g, actor, inventory.state.relics, time, reduced.matches);
@@ -1132,6 +1150,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             motionTrails.observeEnemies(encounter.snapshot.enemies);
         }
         attachCombat(world);
+        if (character === 'fractured-nott')
+            startShadow(propWorld ?? combat?.getMovementWorld() ?? world);
         if (mode === 'treasure' && !roomRewardPlaced)
             placeFloorDrops();
         else if (roomRewardPlaced) {
@@ -1442,6 +1462,33 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         combat?.setInfusions(shotInfusions());
         combat?.setProjectileRules(inventory.projectileRules());
         return activated;
+    }
+    function startShadow(physical) {
+        const resting = safeSpawn(physical, { x: actor.x + (actor.x < physical.width / 2 ? 42 : -42), y: actor.y });
+        hero.movement.reset(resting);
+        shadowIntegrity = 2;
+    }
+    function canSwitchShadow() {
+        if (character !== 'fractured-nott' || !hero.movement.bodyReady || shadowIntegrity === 0)
+            return false;
+        return hero.movement.activeBody === 'echo' || encounter?.snapshot.phase === 'locked' ||
+            !closestDrop(27, drop => drop.kind === 'chest' || drop.kind === 'gear' || Boolean(drop.offer || drop.station));
+    }
+    function switchShadow(forced = false) {
+        if (!world)
+            return false;
+        const physical = propWorld ?? combat?.getMovementWorld() ?? world;
+        const next = hero.movement.switchBodies(physical, actor, forced);
+        if (!next)
+            return false;
+        actor = next;
+        walking = ZERO;
+        firing = false;
+        combat?.setInfusions(shotInfusions());
+        updateText(pickupInfo, forced ? 'SHADOW DISPERSED' : hero.movement.activeBody === 'echo' ? 'SHADOW AWAKE' : 'BODY AWAKE');
+        emitState();
+        checkpoint();
+        return true;
     }
     function availableFracturedAction() {
         if (!floorRoom || !isFracturedHero(character) || !floorDoorsOpen() ||
@@ -1884,6 +1931,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function useNearbySupply() {
         if (!floorRoom || !world || paused || dead || complete)
             return false;
+        if (canSwitchShadow() && switchShadow())
+            return true;
         if (character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked') {
             tactics.switchShield();
             emitState();
@@ -2135,7 +2184,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             einherjarTicks++;
         if (floor && discoveries.seconds < 999_999)
             discoveries.seconds += dt;
-        walking = input.move;
+        walking = tactics.surging ? lastAim : input.move;
         firing = input.firing && !tactics.shieldRaised;
         const serpentDoorReady = inSerpent() && floorDoorsOpen();
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
@@ -2146,7 +2195,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const speed = archetype.speed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted);
         const previousKills = encounter?.snapshot.kills ?? 0;
         const tide = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current : ZERO;
-        actor = hero.movement.step(physicalWorld, actor, { x: input.move.x * speed, y: input.move.y * speed }, dt, flying, tide);
+        actor = hero.movement.step(physicalWorld, actor, { x: walking.x * speed, y: walking.y * speed }, dt, flying, tide);
         const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * speed * dt;
         tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
@@ -2217,7 +2266,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (forms.includes('muspel'))
             wake.step(dt, previous, moving && encounter?.snapshot.phase === 'locked', burnWake);
-        const defend = character === 'fractured-brynja' ? (source, shotDamage) => {
+        const defend = hero.movement.activeBody === 'echo' ? (_source, shotDamage) => {
+            if (shotDamage !== undefined && shadowIntegrity > 0 && --shadowIntegrity === 0)
+                switchShadow(true);
+            return true;
+        } : character === 'fractured-brynja' ? (source, shotDamage) => {
             const defense = tactics.shieldContact(actor, lastAim, source, shotDamage !== undefined);
             if (!defense)
                 return false;
@@ -2320,7 +2373,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 sparks.splice(i, 1);
         }
         if (floorRoom) {
-            const door = floorDoorsOpen() && floorDoors.find(({ point, direction }) => {
+            const door = hero.movement.activeBody === 'body' && floorDoorsOpen() && floorDoors.find(({ point, direction }) => {
                 if (!floorDoorAvailable(direction) || needsHoardKey(direction) || concealedPassage(direction) ||
                     Math.hypot(actor.x - point.x, actor.y - point.y) >= FLOOR_DOOR_RADIUS)
                     return false;
@@ -2440,6 +2493,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return;
         if (encounter)
             discoveries.observe(encounter.enemies);
+        const bodies = hero.movement.save();
         const propHp = new Map(restoredPropHp);
         for (const [id, prop] of roomProps)
             propHp.set(id, prop.hp);
@@ -2450,7 +2504,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
             einherjarTicks: einherjar ? einherjarTicks : undefined,
-            revivalPact, realityRewrite, foretelling, spectralStep: hero.movement.pulseState, featherSpent: featherSpent || undefined, spectralSeconds: spectralSeconds || undefined,
+            revivalPact, realityRewrite, foretelling, spectralStep: hero.movement.pulseState,
+            bodies, shadowIntegrity: bodies ? shadowIntegrity : undefined, featherSpent: featherSpent || undefined, spectralSeconds: spectralSeconds || undefined,
             heat: inMuspelheim() ? heat : undefined,
             challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
@@ -2518,6 +2573,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const scaleX = currentWorld.width / snapshot.world.x, scaleY = currentWorld.height / snapshot.world.y;
         const scaled = (point) => ({ x: point.x * scaleX, y: point.y * scaleY });
         actor = safeSpawn(airborne() ? airborneWorld(physical) : physical, scaled(snapshot.actor));
+        if (snapshot.bodies) {
+            const resting = safeSpawn(physical, scaled(snapshot.bodies.resting));
+            hero.movement.restore(physical, { ...snapshot.bodies, resting });
+            shadowIntegrity = snapshot.shadowIntegrity ?? 2;
+            combat?.setInfusions(shotInfusions());
+        }
         if (snapshot.encounter) {
             if (!encounter) {
                 const boss = !!room.boss;
@@ -2714,6 +2775,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             firing = false;
             attachCombat(world);
             actor = safeSpawn(combat?.getMovementWorld() || world, actor);
+            if (character === 'fractured-nott')
+                startShadow(combat?.getMovementWorld() ?? world);
             trial = createTrial(world);
             if (deathOverlay)
                 deathOverlay.hidden = true;

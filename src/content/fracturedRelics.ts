@@ -26,5 +26,8 @@ export const FRACTURED_RELICS:readonly RelicDefinition[]=[
   crafted('fractured-hrafn','hrafns-omen','Hrafn’s Omen','divine','Your Fractured victory grants one silver and half a Spirit Heart after combat.',
     {hooks:[clear('bonus-silver',1),clear('spirit',1)]},4),
   crafted('fractured-sigrun','sigruns-spur','Sigrun’s Spur','divine','Your Fractured victory grants faster Spectral Soulbolts that seek enemies.',
-    {projectiles:[rune('homing')],infusions:[imbue('spectral')],modifiers:[scale('speed',1.14)]},4)
+    {projectiles:[rune('homing')],infusions:[imbue('spectral')],modifiers:[scale('speed',1.14)]},4),
+  crafted('fractured-ulf','ulfs-clasp','Ulf’s Clasp','forge','Your Fractured victory grants a Cursed Heart and stronger Soulbolts.',
+    {hooks:[gain('cursed',2)],modifiers:[add('damage',.42)]},4),
+  crafted('fractured-nott','notts-lantern','Nótt’s Lantern','divine','Your Fractured victory grants a Knot Raven companion.',{familiar:'raven'},4)
 ];

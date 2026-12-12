@@ -2,13 +2,15 @@ export const FOCUS_SECONDS = .42;
 export const GUARD_COOLDOWN = 2.6;
 export const FRENZY_SECONDS = 5.5;
 export const FRENZY_CAP = 3;
+export const BERSERK_CAP = 4;
+export const SURGE_SECONDS = .57;
 export const HUNT_SECONDS = 3.5;
 export const STORM_SHOTS = 3;
 export const SHIELD_REFLECT_SECONDS = .42;
 const SHIELD_ARC_COS = Math.cos(44 * Math.PI / 180);
 export const REVENANT_SECONDS = 6;
 const fresh = () => ({ focus: 0, guardCooldown: 0, counter: false, rage: 0, rageTime: 0, mirrorShots: 0, woundedRoom: false, huntTime: 0,
-    boneClears: 0, dusk: false, revivalUsed: false, stormShots: 0, shieldRaised: false, shieldRecovery: 0 });
+    boneClears: 0, dusk: false, revivalUsed: false, stormShots: 0, shieldRaised: false, shieldRecovery: 0, surge: 0 });
 export class CharacterTactics {
     ability;
     revivalUnits;
@@ -22,6 +24,11 @@ export class CharacterTactics {
             this.state.focus = moving ? 0 : Math.min(FOCUS_SECONDS, this.state.focus + dt);
         if (this.ability === 'guard')
             this.state.guardCooldown = Math.max(0, this.state.guardCooldown - dt);
+        if (this.state.surge > 0) {
+            this.state.surge = Math.max(0, this.state.surge - dt);
+            if (this.state.surge === 0)
+                this.state.rage = Math.min(2, this.state.rage);
+        }
         if (this.state.shieldRecovery > 0)
             this.state.shieldRecovery = Math.max(0, this.state.shieldRecovery - dt);
         if (this.state.huntTime > 0)
@@ -47,6 +54,8 @@ export class CharacterTactics {
             return 1.5;
         if (this.ability === 'frenzy')
             return 1 + this.state.rage * .22;
+        if (this.ability === 'berserk')
+            return 1 + this.state.rage * .32;
         return 1;
     }
     fired() {
@@ -90,9 +99,13 @@ export class CharacterTactics {
     wounded() {
         if (this.ability === 'forgefire')
             this.state.woundedRoom = true;
-        if (this.ability !== 'frenzy')
+        if (this.ability !== 'frenzy' && this.ability !== 'berserk')
             return;
-        this.state.rage = Math.min(FRENZY_CAP, this.state.rage + 1);
+        const limit = this.ability === 'berserk' ? BERSERK_CAP : FRENZY_CAP;
+        const before = this.state.rage;
+        this.state.rage = Math.min(limit, before + 1);
+        if (this.ability === 'berserk' && before < limit && this.state.rage === limit)
+            this.state.surge = SURGE_SECONDS;
         this.state.rageTime = FRENZY_SECONDS;
     }
     roomStarted() { this.state.woundedRoom = false; }
@@ -111,7 +124,8 @@ export class CharacterTactics {
     }
     felledHostile() { if (this.ability === 'hunt')
         this.state.huntTime = HUNT_SECONDS; }
-    get movementFactor() { return this.state.huntTime > 0 ? 1.22 : 1; }
+    get surging() { return this.state.surge > 0; }
+    get movementFactor() { return this.surging ? 1.34 : this.state.huntTime > 0 ? 1.22 : 1; }
     get twilightElement() {
         if (this.ability === 'twilight')
             return this.state.dusk ? 'spectral' : 'fire';
@@ -131,6 +145,10 @@ export class CharacterTactics {
             return 'FIVE RELIC SLOTS';
         if (this.ability === 'hearthprice')
             return 'RITUAL MENDING ONLY';
+        if (this.ability === 'berserk')
+            return this.surging ? 'FRENZY SURGE' : `FRENZY ${this.state.rage}/${BERSERK_CAP}`;
+        if (this.ability === 'shadowbody')
+            return 'SHADOW BODY';
         if (this.ability === 'precision')
             return 'HOLD AIM TO CHARGE';
         if (this.ability === 'shieldhand')
@@ -170,17 +188,17 @@ export class CharacterTactics {
         return 'FATEBREAKER';
     }
     exportSave() {
-        const { focus, guardCooldown, counter, rage, rageTime, mirrorShots, woundedRoom, huntTime, boneClears, dusk, revivalUsed, stormShots, shieldRaised, shieldRecovery } = this.state;
+        const { focus, guardCooldown, counter, rage, rageTime, mirrorShots, woundedRoom, huntTime, boneClears, dusk, revivalUsed, stormShots, shieldRaised, shieldRecovery, surge } = this.state;
         return { focus, guardCooldown, counter, rage, rageTime, mirrorShots: mirrorShots || undefined, woundedRoom: woundedRoom || undefined,
             huntTime: huntTime || undefined, boneClears: boneClears || undefined, dusk: dusk || undefined, revivalUsed: revivalUsed || undefined,
-            stormShots: stormShots || undefined, shieldRaised: shieldRaised || undefined, shieldRecovery: shieldRecovery || undefined };
+            stormShots: stormShots || undefined, shieldRaised: shieldRaised || undefined, shieldRecovery: shieldRecovery || undefined, surge: surge || undefined };
     }
     restore(state) {
         if (!state) {
             this.state = fresh();
             return;
         }
-        const { focus, guardCooldown, counter, rage = 0, rageTime = 0, mirrorShots = 0, woundedRoom = false, huntTime = 0, boneClears = 0, dusk = false, revivalUsed = false, stormShots = 0, shieldRaised = false, shieldRecovery = 0 } = state;
-        this.state = { focus, guardCooldown, counter, rage, rageTime, mirrorShots, woundedRoom, huntTime, boneClears, dusk, revivalUsed, stormShots, shieldRaised, shieldRecovery };
+        const { focus, guardCooldown, counter, rage = 0, rageTime = 0, mirrorShots = 0, woundedRoom = false, huntTime = 0, boneClears = 0, dusk = false, revivalUsed = false, stormShots = 0, shieldRaised = false, shieldRecovery = 0, surge = 0 } = state;
+        this.state = { focus, guardCooldown, counter, rage, rageTime, mirrorShots, woundedRoom, huntTime, boneClears, dusk, revivalUsed, stormShots, shieldRaised, shieldRecovery, surge };
     }
 }

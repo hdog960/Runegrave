@@ -1,3 +1,7 @@
+## v0.64.0 — Fractured Ulf and Nótt
+
+- Two Fractured counterparts bring the roster to 25. Two exclusive earned starter relics bring the total to 413.
+
 ## v0.63.0 — Fractured Hrafn and Sigrun
 
 - Two Fractured counterparts bring the roster to 23 heroes. Two awarded relics bring the total to 411.
