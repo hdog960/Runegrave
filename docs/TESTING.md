@@ -1,3 +1,9 @@
+## v0.40.41 — Open the backup panel when an update cannot save
+
+- Chromium and WebKit 26.5 blocked IndexedDB writes after Eira moved in the Frost Crossing guardian room. Update kept the descent open, expanded Save and Backup, and focused Export. The exported file included the moved checkpoint. With writes still blocked the player approved the update after exporting, imported the backup, and recovered Eira's exact saved position.
+- The two-tab audit used `--blocked-save --frost-crossing` with a disposable newer build. The resulting checkpoints reopened offline and Eira saved the next Helheim checkpoint. Both browsers also passed the missed-notice update path from v0.40.40.
+- All 474 Node tests passed.
+
 ## v0.40.40 — Recover a missed update prompt
 
 - The Chromium audit reproduced a missing prompt on v0.40.39 when the second tab missed the waiting-worker event. With v0.40.40 loaded, Chromium and WebKit 26.5 offered the update when the replacement worker took over. The second tab kept its older build and current descent until its player approved.

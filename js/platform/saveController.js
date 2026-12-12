@@ -271,6 +271,14 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         await refreshProgress();
         return lastProgress;
     }
+    function requestBackup(message) {
+        saveText(message);
+        if (panel?.getClientRects().length) {
+            panel.open = true;
+            panel.scrollIntoView({ block: 'nearest' });
+            panel.querySelector('#export-run-btn')?.focus();
+        }
+    }
     async function beforeSwitch(requireSave = false) {
         if (await save())
             return true;
@@ -278,11 +286,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             return false;
         if (!pendingResults.size || backupCoversResults([...pendingResults.values()]))
             return true;
-        saveText('Export a backup before leaving this descent.');
-        if (panel?.getClientRects().length) {
-            panel.open = true;
-            panel.scrollIntoView({ block: 'nearest' });
-        }
+        requestBackup('Export a backup before leaving this descent.');
         return false;
     }
     return { restore, bind, exportBackup, character, unlocked, codexProgress, routeProgress: () => lastProgress, hasCampaignVictory: () => unlocked.includes('brynja'),
@@ -295,7 +299,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             const current = backupContents();
             if (portableBackup && current && JSON.stringify(current.run) === JSON.stringify(portableBackup.run) && backupCoversResults(current.results))
                 return true;
-            saveText('Export this run before applying the update.');
+            requestBackup('Export this run before applying the update.');
             return false;
         } };
 }

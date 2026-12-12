@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.41 — Open the backup panel when an update cannot save
+
+If Update cannot save the checkpoint, Runegrave opens Save and Backup and focuses Export. A backup of the current checkpoint lets the player proceed with the update and restore the run afterward.
+
 ## v0.40.40 — Recover a missed update prompt
 
 If one tab activates an update before another tab sees it waiting, the second tab still shows the Update button. That tab keeps its current descent open until the player chooses Update.

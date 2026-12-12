@@ -1,6 +1,7 @@
 """Exercise a player-approved service-worker update with a live saved descent."""
 from argparse import ArgumentParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 from socket import create_connection
 from threading import Thread
@@ -15,9 +16,13 @@ arguments.add_argument('--two-tabs',action='store_true')
 arguments.add_argument('--missed-update-notice',action='store_true',
                        help='Make the second tab miss the notification about the waiting worker.')
 arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
+arguments.add_argument('--blocked-save',action='store_true',
+                       help='Interrupt saving, export the active checkpoint, and restore it after updating.')
 options=arguments.parse_args()
 if options.missed_update_notice and not options.two_tabs:
     arguments.error('--missed-update-notice requires --two-tabs.')
+if options.blocked_save and not options.frost_crossing:
+    arguments.error('--blocked-save uses the cleared guardian fixture from --frost-crossing.')
 roots=[options.current.resolve(),options.candidate.resolve()]
 for root in roots:
     if not (root/'sw.js').is_file():
@@ -110,6 +115,39 @@ def approve_update(page,old_version):
     }""",arg=old_version)
     page.wait_for_function('navigator.serviceWorker.controller')
     return page.locator('.status-version').inner_text()
+
+def back_up_after_interrupted_update(page,old_version):
+    page.evaluate("""() => {
+      const original=IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction=function(stores,mode,...args) {
+        if(mode==='readwrite')throw new DOMException('Test write interruption','QuotaExceededError');
+        return original.call(this,stores,mode,...args);
+      };
+    }""")
+    panel=page.locator('#run-save-panel')
+    panel.evaluate('panel=>panel.open=false')
+    page.locator('#resume-btn').click()
+    canvas=page.locator('#gameplay-canvas')
+    starting_x=float(canvas.get_attribute('data-actor-x'))
+    page.keyboard.down('a')
+    try:
+        page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX<x-2",arg=starting_x)
+    finally:
+        page.keyboard.up('a')
+    page.locator('#pause-btn').click()
+    page.locator('#apply-update').click()
+    page.locator('#run-save-panel[open]').wait_for(state='visible')
+    assert 'Export this run' in panel.locator('[data-save-status]').inner_text()
+    assert page.locator('.status-version').inner_text()==old_version
+    export=page.locator('#export-run-btn')
+    assert export.evaluate('button=>button===document.activeElement')
+    with page.expect_download() as download:
+        export.click()
+    backup=download.value.path().read_bytes()
+    expected=json.loads(backup)['run']
+    assert expected['actor']['x']<starting_x-2
+    print('A blocked save opened Save and Backup and exported the advanced checkpoint.',flush=True)
+    return backup,expected
 
 def check_restored(page,original):
     character=original.get('character','wayfarer')
@@ -213,8 +251,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 assert tab.locator('.status-version').inner_text()==old_version
                 check_restored(tab,tab_save)
 
+            interrupted=back_up_after_interrupted_update(page,old_version) if options.blocked_save else None
             new_version=approve_update(page,old_version)
             check_restored(page,old_save)
+            if interrupted:
+                backup,expected=interrupted
+                page.locator('#pause-btn').click()
+                page.locator('#run-save-panel > summary').click()
+                page.locator('#import-run-file').set_input_files(
+                    {'name':'runegrave-save.json','mimeType':'application/json','buffer':backup})
+                page.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent.startsWith('Run imported.')")
+                old_save=expected
+                tabs[0]=(page,url,old_save)
+                check_restored(page,old_save)
+                assert snapshot(page,old_save['seed'],old_save['character'])['actor']==old_save['actor']
+                print('The backup restored the advanced checkpoint after updating with writes still blocked.',flush=True)
             if options.two_tabs:
                 second.wait_for_function("document.documentElement.dataset.auditControllerChanged==='true'")
                 assert second.locator('.status-version').inner_text()==old_version
