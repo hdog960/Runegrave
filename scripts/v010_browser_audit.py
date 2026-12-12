@@ -336,6 +336,55 @@ def check_standard_gamepad(browser, base):
               return +data.actorX<x-1&&+data.shots>shots;
             }""",arg=stopped)
 
+            def press(button):
+                feed()
+                feed(buttons=(button,))
+
+            def focused(selector):
+                return page.locator(selector).evaluate('element=>element===document.activeElement')
+
+            press(9)
+            page.locator('#pause-overlay').wait_for(state='visible')
+            for selector in ('#run-mode-link','#guide-replay-btn','#handed-toggle','#pad-scale'):
+                press(13)
+                assert focused(selector)
+            press(15)
+            assert focused('#pad-scale'),'D-pad Right moved off the size slider instead of adjusting it.'
+            assert page.locator('#pad-scale').input_value()=='105'
+            assert page.evaluate("JSON.parse(localStorage.getItem('runegrave:input:v1')).padScale")==105
+            press(14)
+            assert page.locator('#pad-scale').input_value()=='100'
+            press(13)
+            assert focused('#pad-offset')
+            press(14)
+            assert page.locator('#pad-offset').input_value()=='-3'
+            assert page.evaluate("JSON.parse(localStorage.getItem('runegrave:input:v1')).padOffset")==-3
+            press(13)
+            assert focused('#dead-zone')
+            original=int(page.locator('#dead-zone').input_value())
+            press(15)
+            assert int(page.locator('#dead-zone').input_value())==original+2
+            if query=='?seed=first-descent':
+                press(13)
+                assert focused('#run-ledger > summary')
+                press(13)
+                assert focused('#saga-codex-panel > summary')
+                press(0)
+                press(13)
+                assert focused('#codex-category')
+                press(15)
+                assert focused('#codex-category')
+                assert page.locator('#codex-category').input_value()=='foes'
+                press(14)
+                assert page.locator('#codex-category').input_value()=='items'
+                press(14)
+                assert page.locator('#codex-category').input_value()=='items'
+            press(9)
+            page.locator('#pause-overlay').wait_for(state='hidden')
+            feed()
+            active=position()
+            feed(axes=engaged)
+            page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX>x+1",arg=active[0])
             page.evaluate("""() => {
               window.auditPad=null;
               window.dispatchEvent(new Event('gamepaddisconnected'));
@@ -353,7 +402,7 @@ def check_standard_gamepad(browser, base):
                 page.keyboard.up('a')
         finally:
             context.close()
-    print(f'{engine}: standard gamepad started both modes, moved and fired, navigated Pause, and released safely on disconnect.',flush=True)
+    print(f'{engine}: the gamepad drove combat in both modes, adjusted grips, browsed the Codex, and released safely on disconnect.',flush=True)
 
 
 def check_motion_preference(browser, base):

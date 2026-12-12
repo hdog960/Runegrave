@@ -1,6 +1,7 @@
 import type { TwinStickControls } from './twinStick.js';
 
 type GamepadAction='use'|'item'|'bomb'|'relic';
+const dpad=['up','down','left','right'] as const;
 
 export function installStandardGamepad(controls:TwinStickControls,onAction:(action:GamepadAction)=>void):void {
   if(!navigator.getGamepads)return;
@@ -36,9 +37,9 @@ export function installStandardGamepad(controls:TwinStickControls,onAction:(acti
     previous=pad.buttons.map(button=>button.pressed);
     if(!before)return;
     const pressed=(button:number)=>previous?.[button]&&!before[button];
+    const direction=dpad.find((_,offset)=>pressed(12+offset));
     if(pressed(9))controls.gamepadMenu('pause');
-    else if(pressed(12)||pressed(14))controls.gamepadMenu('previous');
-    else if(pressed(13)||pressed(15))controls.gamepadMenu('next');
+    else if(direction)controls.gamepadMenu(direction);
     else if(pressed(0)){if(!controls.gamepadMenu('accept'))onAction('use');}
     else if(pressed(1)){if(!controls.gamepadMenu('back'))onAction('item');}
     else if((pressed(2)||pressed(3))&&!controls.snapshot.paused)onAction(pressed(2)?'bomb':'relic');

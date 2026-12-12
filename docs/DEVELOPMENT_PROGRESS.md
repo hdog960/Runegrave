@@ -97,6 +97,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.55 Keyboard navigation on results | Locally verified on the route branch | Chromium and WebKit moved focus into victory and defeat, wrapped it within the result, exported backup with Enter, and returned focus to the playfield after restart. First Soul also verified keyboard movement after restart. 474 Node tests passed. |
 | v0.40.56 Motion preferences during viewport redraws | Locally verified on the route branch | Chromium and WebKit kept the paused lighting phase through resize, immediately applied system Reduce Motion, and resumed simulation with static door lighting in the campaign and First Soul. 474 Node tests passed. |
 | v0.40.57 Standard gamepad support | Locally verified on the route branch | Chromium and WebKit injected standard-mapped controls into the shipped browser runtime. The campaign and First Soul verified analog movement and aim, menu navigation, neutral sticks after resume, and keyboard fallback after a disconnect. |
+| v0.40.58 Gamepad settings and Codex categories | Locally verified on the route branch | Chromium and WebKit adjusted grip size, grip height, and dead zone in both modes. The campaign also browsed Codex categories with the gamepad and resumed play. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -125,6 +126,8 @@ The result-screen audit checks automatic focus on a new and a restored result. v
 The v0.40.56 render audit samples the live door lighting in both modes. Viewport, restore, restart, and frame redraws use the same time and motion preference.
 
 The v0.40.57 gamepad audit uses the browser’s standard axes and button positions. The controller selects one connected pad and leaves both touch grips available. Physical controller and standalone qualification remain open.
+
+The v0.40.58 audit traces D-pad focus into the existing sliders and Codex chooser. Controller edits use the same change events and preference storage as the other inputs.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

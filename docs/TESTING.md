@@ -1,3 +1,8 @@
+## v0.40.58 — Adjust settings and Codex categories with the D-pad
+
+- Chromium reproduced D-pad Right moving focus off the size slider. Both Chromium and WebKit 26.5 now adjust size, height, and dead zone in the campaign and First Soul, leave the focused control in place, and persist the changed grip settings. The campaign also changed Codex categories, checked the first category boundary, and resumed play with Menu.
+- All 474 Node tests passed. Both engines preserved two descents through the approved offline update from v0.40.57 and saved Eira’s next Helheim checkpoint.
+
 ## v0.40.57 — Play with a standard gamepad
 
 - Chromium and WebKit 26.5 injected one standard-mapped controller. In the campaign and First Soul, the initial held button kept the guide visible, a fresh press started play, small stick drift stayed within the dead zone, and larger movement and aim inputs drove the hero and fired Soulbolts together.

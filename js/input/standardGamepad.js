@@ -1,3 +1,4 @@
+const dpad = ['up', 'down', 'left', 'right'];
 export function installStandardGamepad(controls, onAction) {
     if (!navigator.getGamepads)
         return;
@@ -37,12 +38,11 @@ export function installStandardGamepad(controls, onAction) {
         if (!before)
             return;
         const pressed = (button) => previous?.[button] && !before[button];
+        const direction = dpad.find((_, offset) => pressed(12 + offset));
         if (pressed(9))
             controls.gamepadMenu('pause');
-        else if (pressed(12) || pressed(14))
-            controls.gamepadMenu('previous');
-        else if (pressed(13) || pressed(15))
-            controls.gamepadMenu('next');
+        else if (direction)
+            controls.gamepadMenu(direction);
         else if (pressed(0)) {
             if (!controls.gamepadMenu('accept'))
                 onAction('use');

@@ -3,7 +3,7 @@ import { ZERO, normalizeStick, combineDirections, clampVector, stickDirectionGly
 export type StickRole='move'|'aim';
 export type InputSnapshot=Readonly<{move:Vector2; aim:Vector2; firing:boolean; paused:boolean}>;
 export type ControlPreferences={leftHanded:boolean;padScale:number;padOffset:number;deadZone:number};
-export type GamepadMenuAction='pause'|'accept'|'back'|'previous'|'next';
+type GamepadMenuAction='pause'|'accept'|'back'|'up'|'down'|'left'|'right';
 export const SETTINGS_KEY='runegrave:input:v1';
 const DEFAULTS:ControlPreferences={leftHanded:false,padScale:100,padOffset:0,deadZone:0.15};
 export function sanitizeSettings(value:unknown):ControlPreferences {
@@ -177,6 +177,27 @@ export class TwinStickControls {
     if(!this.gamepadSticksReady){this.gamepadSticksReady=move===ZERO&&aim===ZERO;return;}
     this.gamepad={move,aim};
   }
+  private adjustGamepadValue(target:HTMLElement|undefined,direction:-1|1):boolean {
+    let changed:boolean;
+    if(target instanceof HTMLInputElement&&target.type==='range'){
+      const before=target.value;
+      if(direction<0)target.stepDown();
+      else target.stepUp();
+      changed=target.value!==before;
+    }else if(target instanceof HTMLSelectElement&&!target.multiple){
+      const before=target.selectedIndex;
+      const options=Array.from(target.options);
+      if(direction<0)options.reverse();
+      const next=options.find(option=>direction*(option.index-before)>0&&!option.matches(':disabled'));
+      if(next)target.selectedIndex=next.index;
+      changed=target.selectedIndex!==before;
+    }else return false;
+    if(changed){
+      target.dispatchEvent(new Event('input',{bubbles:true}));
+      target.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    return true;
+  }
   gamepadMenu(action:GamepadMenuAction):boolean {
     const dialog=this.activeDialog();
     if(action==='pause'){
@@ -196,7 +217,8 @@ export class TwinStickControls {
       target?.click();
       return true;
     }
-    const backwards=action==='previous';
+    if((action==='left'||action==='right')&&this.adjustGamepadValue(targets[current],action==='left'?-1:1))return true;
+    const backwards=action==='up'||action==='left';
     const next=current<0?(backwards?targets.at(-1):targets[0]):
       targets[(current+targets.length+(backwards?-1:1))%targets.length];
     next?.focus();

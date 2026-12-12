@@ -235,6 +235,34 @@ export class TwinStickControls {
         }
         this.gamepad = { move, aim };
     }
+    adjustGamepadValue(target, direction) {
+        let changed;
+        if (target instanceof HTMLInputElement && target.type === 'range') {
+            const before = target.value;
+            if (direction < 0)
+                target.stepDown();
+            else
+                target.stepUp();
+            changed = target.value !== before;
+        }
+        else if (target instanceof HTMLSelectElement && !target.multiple) {
+            const before = target.selectedIndex;
+            const options = Array.from(target.options);
+            if (direction < 0)
+                options.reverse();
+            const next = options.find(option => direction * (option.index - before) > 0 && !option.matches(':disabled'));
+            if (next)
+                target.selectedIndex = next.index;
+            changed = target.selectedIndex !== before;
+        }
+        else
+            return false;
+        if (changed) {
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return true;
+    }
     gamepadMenu(action) {
         const dialog = this.activeDialog();
         if (action === 'pause') {
@@ -257,7 +285,9 @@ export class TwinStickControls {
             target?.click();
             return true;
         }
-        const backwards = action === 'previous';
+        if ((action === 'left' || action === 'right') && this.adjustGamepadValue(targets[current], action === 'left' ? -1 : 1))
+            return true;
+        const backwards = action === 'up' || action === 'left';
         const next = current < 0 ? (backwards ? targets.at(-1) : targets[0]) :
             targets[(current + targets.length + (backwards ? -1 : 1)) % targets.length];
         next?.focus();

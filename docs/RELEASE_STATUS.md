@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.58 — Adjust settings and Codex categories with the D-pad
+
+Use Up and Down to reach a control in Pause. Left and Right adjust grip size, grip height, and thumbstick dead zone while the slider stays focused. They also change the focused Saga Codex category.
+
 ## v0.40.57 — Play with a standard gamepad
 
 The campaign and First Soul accept a standard-mapped browser gamepad for single-player movement, aim, and fire. Menu pauses and resumes. The D-pad and bottom face button navigate and activate visible actions. The campaign also binds its four utility actions to the face buttons. Disconnecting pauses an active run so the player can resume with the keyboard, touch grips, or a reconnected controller.

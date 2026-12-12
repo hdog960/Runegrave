@@ -54,7 +54,7 @@ const modeText = {
     '#guide-advance': 'Clear enemies to open the doors. Choose DEEPER or BOSS to advance, or BACK to revisit a room. USE opens a nearby chest or hoard lock.',
     '#pause-route': 'USE equips gear and opens chests. Active relics recharge after combat. Soulbolts shatter crates. A bomb can break reinforced stones or reveal a passage behind cracked masonry.',
     '#keyboard-guide': 'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F ITEM · ESC PAUSE',
-    '#gamepad-pause-guide': 'GAMEPAD · D-PAD BROWSE · BOTTOM SELECT / USE · LEFT BOMB · TOP RELIC · RIGHT BACK / ITEM · MENU PAUSE / RESUME',
+    '#gamepad-pause-guide': 'GAMEPAD · D-PAD UP/DOWN BROWSE · LEFT/RIGHT ADJUST · BOTTOM SELECT / USE · LEFT FACE BOMB · TOP RELIC · RIGHT FACE BACK / ITEM · MENU PAUSE / RESUME',
     '#clear-heading': 'ROOTVAULT DESCENT CLEARED',
     '#clear-summary': 'The guardian has fallen and you reached the exit.',
     '#run-mode-label': 'SEEDED FLOOR'
