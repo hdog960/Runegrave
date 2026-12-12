@@ -667,3 +667,9 @@ html[data-large-menu-text] :is(.guide-stone .guide-intro,#run-ledger li,#run-led
   .guide-stone {padding:6px 8px}
   .guide-step {padding:3px 5px}
 }
+@media (max-height:280px) and (orientation:landscape) {
+  .central-screen {grid-template-rows:23px minmax(0,1fr) 28px}
+  .screen-footer {padding-block:1px}
+  .run-cue {font-size:10px}
+  .nearby-cue {display:none}
+}
