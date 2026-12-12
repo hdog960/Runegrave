@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.62 — Offer larger menu text
+
+Turn on **Larger Menu Text** in the guide or Pause to enlarge text in menus, the Saga Codex, relic notices, and result screens. The larger panels scroll inside the center display, and the preference survives reload.
+
 ## v0.40.61 — Recover gamepads when the game returns to view
 
 The game suspends controller polling while it is hidden and checks for a controller when it returns to view or gets focus again. The paused descent is ready for a fresh Resume input. If the controller is gone, the full touch layout returns.

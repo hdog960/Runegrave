@@ -20,9 +20,10 @@ test('keyboard axes normalize diagonals and prevent diagonal speed advantage',()
 });
 test('input preferences remain rail-bound and sanitize corrupt persisted values',()=>{
   assert.equal(SETTINGS_KEY,'runegrave:input:v1');
-  const defaults=sanitizeSettings(null);assert.deepEqual(defaults,{leftHanded:false,padScale:100,padOffset:0,deadZone:.15,wideGamepad:false});
-  assert.deepEqual(sanitizeSettings({leftHanded:true,padScale:900,padOffset:999,deadZone:-1,wideGamepad:true}),
-    {leftHanded:true,padScale:110,padOffset:9,deadZone:.08,wideGamepad:true});
+  const defaults=sanitizeSettings(null);
+  assert.deepEqual(defaults,{leftHanded:false,padScale:100,padOffset:0,deadZone:.15,wideGamepad:false,largeMenuText:false});
+  assert.deepEqual(sanitizeSettings({leftHanded:true,padScale:900,padOffset:999,deadZone:-1,wideGamepad:true,largeMenuText:true}),
+    {leftHanded:true,padScale:110,padOffset:9,deadZone:.08,wideGamepad:true,largeMenuText:true});
   assert.deepEqual(sanitizeSettings({leftHanded:'true',padScale:NaN,padOffset:NaN,deadZone:Infinity}),defaults);
 });
 test('UI controls including paused PWA update stay off active game display',()=>{

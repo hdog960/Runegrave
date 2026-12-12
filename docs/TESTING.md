@@ -1,3 +1,8 @@
+## v0.40.62 — Offer larger menu text
+
+- Chromium and WebKit 26.5 enabled larger text from the guide and verified both modes at 600 × 320. The fixtures measured text in guide, Pause, Codex, relic notice, and result panels. They checked scrollable actions, saved preferences, keyboard focus, and gamepad selection.
+- The initial WebKit test exposed horizontal overflow from the file picker. Both browsers then confirmed the larger Save and Backup panel fit within its scroll area. All 474 Node tests passed, and both engines preserved two descents through the offline update from v0.40.61 and saved Eira’s next Helheim checkpoint.
+
 ## v0.40.61 — Recover gamepads when the game returns to view
 
 - Chromium reproduced losing controller input after a tab returned without a new connection event. Chromium and WebKit 26.5 restored the pad on return, kept a held Menu button from resuming play, and accepted a fresh Resume. Both engines also rechecked on a restored-page event and brought back the full touch layout if the pad was gone.

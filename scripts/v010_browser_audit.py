@@ -403,6 +403,12 @@ def check_standard_gamepad(browser, base):
             page.set_viewport_size(viewport)
             page.wait_for_function("width=>document.querySelector('canvas').getBoundingClientRect().width<width+150",arg=original_width)
             check_wide_geometry()
+            press(13)
+            assert focused('#pause-large-menu-text')
+            press(0)
+            assert page.locator('#pause-large-menu-text').is_checked()
+            press(0)
+            assert not page.locator('#pause-large-menu-text').is_checked()
             if query=='?seed=first-descent':
                 press(13)
                 assert focused('#run-ledger > summary')
@@ -596,9 +602,9 @@ def check_keyboard_dialogs(browser, base):
                 assert page.locator('#run-mode-link').get_attribute('href')=='./'
             assert page.locator('[data-guide-move-grip]').inner_text()=='LEFT'
             assert page.locator('[data-guide-aim-grip]').inner_text()=='RIGHT'
-            for key in ('Tab','Shift+Tab','Escape'):
+            for key,target in (('Tab','guide-large-menu-text'),('Shift+Tab','guide-start-btn'),('Escape','guide-start-btn')):
                 page.keyboard.press(key)
-                assert page.locator(':focus').get_attribute('id')=='guide-start-btn'
+                assert page.locator(':focus').get_attribute('id')==target
             page.keyboard.press('Enter')
             assert page.locator(':focus').get_attribute('id')=='gameplay-canvas'
             page.evaluate("""() => window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{
@@ -634,6 +640,66 @@ def check_keyboard_dialogs(browser, base):
             context.close()
     print(f'{engine}: guide, relic notice, and Pause contained keyboard focus, '
           'and both modes returned keyboard movement to the playfield.',flush=True)
+
+
+def check_large_menu_text(browser, base):
+    for query in ('?seed=first-descent','?mode=first-soul'):
+        context=browser.new_context(viewport={'width':600,'height':320},has_touch=True,service_workers='block')
+        try:
+            page=context.new_page()
+            page.goto(base+query)
+            canvas=page.locator('#gameplay-canvas')
+            guide=page.locator('#guide-overlay')
+            guide.wait_for(state='visible')
+            original_canvas=canvas.bounding_box()
+
+            def font(selector):
+                return page.locator(selector).evaluate('element=>parseFloat(getComputedStyle(element).fontSize)')
+
+            def check_menu_fit(selector):
+                assert page.locator(selector).evaluate('element=>element.scrollWidth<=element.clientWidth+1'),selector
+
+            before=font('#guide-intro')
+            page.locator('#guide-large-menu-text').press('Space')
+            assert page.locator('#guide-large-menu-text').is_checked()
+            assert font('#guide-intro')>=14 and font('#guide-intro')>before
+            check_menu_fit('.guide-stone')
+            assert canvas.bounding_box()==original_canvas
+            page.locator('#guide-start-btn').click()
+            page.evaluate("""() => window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{
+              detail:{name:'A relic',rune:'ᛟ',effect:'Increases damage on the first hit against each enemy'}
+            }))""")
+            assert font('#relic-reveal-effect')>=14
+            check_menu_fit('.relic-reveal-stone')
+            page.locator('#relic-reveal-continue').click()
+            page.locator('#pause-btn').click()
+            assert page.locator('#pause-large-menu-text').is_checked()
+            assert font('#pause-route')>=14
+            if query=='?seed=first-descent':
+                page.locator('#saga-codex-panel > summary').click()
+                page.locator('#codex-category').select_option('challenges')
+                page.locator('#codex-entries li').first.wait_for(state='visible')
+                assert font('#codex-category')>=14
+                assert font('#codex-entries li:first-child p')>=14
+                check_menu_fit('#codex-entries')
+                page.locator('#run-save-panel > summary').click()
+                check_menu_fit('#run-save-panel .ledger-contents')
+                assert font('#save-run-btn')>=14
+            check_menu_fit('#pause-overlay .pause-stone')
+            page.locator('#resume-btn').click()
+            assert canvas.bounding_box()==original_canvas
+
+            page.reload()
+            page.locator('#pause-btn').click()
+            assert page.locator('#pause-large-menu-text').is_checked()
+            page.locator('#pause-large-menu-text').uncheck()
+            assert font('#pause-route')<14
+            page.locator('#guide-replay-btn').click()
+            assert not page.locator('#guide-large-menu-text').is_checked()
+            assert font('#guide-intro')==before
+        finally:
+            context.close()
+    print(f'{engine}: larger menu text scrolled within the 600 × 320 layout and persisted in both modes.',flush=True)
 
 
 def check_first_soul_return(browser, base):
@@ -960,6 +1026,7 @@ def check_campaign_terminal_backup(browser, base, fallen):
           return guardian.id;
         }''',arg=[seed,fallen])
         page.add_init_script('''(()=>{
+          localStorage.setItem('runegrave:input:v1',JSON.stringify({largeMenuText:true}));
           window.blockTerminalSave=true;
           const put=IDBObjectStore.prototype.put;
           IDBObjectStore.prototype.put=function(...args){
@@ -986,6 +1053,7 @@ def check_campaign_terminal_backup(browser, base, fallen):
         export='#export-defeat-backup' if fallen else '#export-clear-backup'
         restart='#restart-btn' if fallen else '#trial-new-run-btn'
         check_terminal_keyboard(page,overlay,restart,export)
+        assert page.locator(status).evaluate('element=>parseFloat(getComputedStyle(element).fontSize)>=14')
         assert page.locator(export).is_visible()
         check_terminal_layout(page,overlay,[status,export])
         page.wait_for_function("selector=>document.querySelector(selector).textContent.startsWith('Save unavailable.')",arg=status)
@@ -1988,6 +2056,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 raise SystemExit(0)
             check_grip_boundaries(browser,base)
             check_keyboard_dialogs(browser,base)
+            check_large_menu_text(browser,base)
             check_standard_gamepad(browser,base)
             check_motion_preference(browser,base)
             check_first_soul_defeat_keyboard(browser,base)

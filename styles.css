@@ -312,3 +312,18 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 #codex-entries strong{color:#f0d5a2}
 #codex-entries small{float:right;margin-left:5px;color:#bad2c6;font-size:10px}
 #codex-entries p{font-size:11px}
+
+/* Grow the pause-only menus inside their own scroll area. */
+html[data-large-menu-text] .pause-stone{font-size:.875rem;line-height:1.4;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+html[data-large-menu-text] .pause-stone :is(p,small,a,button,label,summary,select,li,input[type=file],.guide-step,.guide-step strong,.pwa-update){
+  font-size:.875rem;
+  line-height:1.4;
+}
+html[data-large-menu-text] :is(#codex-status,#codex-entries p,#codex-entries small,#relic-reveal-effect){font-size:.875rem}
+html[data-large-menu-text] .guide-stone .guide-warning{font-size:.875rem!important}
+html[data-large-menu-text] .pause-stone h2{font-size:clamp(20px,3.6vw,28px)}
+html[data-large-menu-text] .guide-step,html[data-large-menu-text] .codex-panels{grid-template-columns:minmax(0,1fr)}
+html[data-large-menu-text] .save-import{grid-template-columns:minmax(0,1fr)}
+html[data-large-menu-text] .save-import input{min-width:0}
+html[data-large-menu-text] .pause-settings label,html[data-large-menu-text] .pause-stone :is(a,button,summary){min-height:32px}
+html[data-large-menu-text] .pause-settings input{flex-shrink:0}

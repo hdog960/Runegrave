@@ -1,13 +1,13 @@
 import { ZERO, normalizeStick, combineDirections, clampVector, stickDirectionGlyph } from './vector.js';
 export const SETTINGS_KEY = 'runegrave:input:v1';
-const DEFAULTS = { leftHanded: false, padScale: 100, padOffset: 0, deadZone: 0.15, wideGamepad: false };
+const DEFAULTS = { leftHanded: false, padScale: 100, padOffset: 0, deadZone: 0.15, wideGamepad: false, largeMenuText: false };
 export function sanitizeSettings(value) {
     if (typeof value !== 'object' || !value)
         return { ...DEFAULTS };
     const o = value;
     const clamp = (v, min, max, fallback) => typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
     return { leftHanded: o.leftHanded === true, padScale: clamp(o.padScale, 85, 110, 100), padOffset: clamp(o.padOffset, -9, 9, 0),
-        deadZone: clamp(o.deadZone, .08, .30, .15), wideGamepad: o.wideGamepad === true };
+        deadZone: clamp(o.deadZone, .08, .30, .15), wideGamepad: o.wideGamepad === true, largeMenuText: o.largeMenuText === true };
 }
 function loadSettings() { try {
     return sanitizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'));
@@ -28,6 +28,7 @@ export class TwinStickControls {
     gamepad = { move: ZERO, aim: ZERO };
     gamepadConnected = false;
     gamepadSticksReady = false;
+    menuTextToggles = document.querySelectorAll('[data-menu-text-toggle]');
     paused = false;
     dead = false;
     startAt = performance.now();
@@ -89,6 +90,7 @@ export class TwinStickControls {
         this.listen(offset, 'input', () => this.setPreferences({ padOffset: Number(offset.value) }));
         this.listen(deadZone, 'input', () => this.setPreferences({ deadZone: Number(deadZone.value) / 100 }));
         this.listen(wideGamepad, 'change', () => this.setPreferences({ wideGamepad: wideGamepad.checked }));
+        this.menuTextToggles.forEach(toggle => this.listen(toggle, 'change', () => this.setPreferences({ largeMenuText: toggle.checked })));
         this.applyPreferences();
         this.refreshStatus();
     }
@@ -382,6 +384,8 @@ export class TwinStickControls {
         }
         document.documentElement.dataset.handed = this.prefs.leftHanded ? 'left' : 'standard';
         this.applyGamepadLayout();
+        document.documentElement.toggleAttribute('data-large-menu-text', this.prefs.largeMenuText);
+        this.menuTextToggles.forEach(toggle => { toggle.checked = this.prefs.largeMenuText; });
     }
     refreshStatus() {
         const s = this.snapshot;
