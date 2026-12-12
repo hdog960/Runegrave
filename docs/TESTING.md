@@ -4,6 +4,13 @@
 - In a disposable Chromium and WebKit 26.5 build, both paths finished Hel’s Dominion from valid guardian checkpoints. Ash Watch opened in the paused Rootvault room after the Frost Crossing victory. The new route resumed after reload, with separate stored records for the ending and the route.
 - Chromium and WebKit 26.5 also completed the shipped Frost Crossing path from Niflheim through Helheim and preserved two active runs through the approved v0.40.15 to v0.40.16 update and offline restart. The Chromium controls, backup, offline recovery, and First Soul comparison audit passed.
 
+### Campaign reachability audit
+
+- All 468 Node tests passed. The rebuilt v0.40.16 playable assets matched the previous build byte for byte.
+- The test suite traces each authored fork and ending from a new profile, allowing independently available realm and challenge clears. It records only route and ending victories the campaign can actually reach.
+- Both released paths reached their assigned ending across 80 seeds each. The audit checked guardian door capacity, entry-to-exit movement, and ending credit against the generated final guardian.
+- The fixtures verify a later gate that opens after a route victory, a circular pair of requirements, and an intermediate fork followed by a later ending. A disposable catalog with Frost Crossing locked behind its own victory failed the audit.
+
 ## v0.40.15 — Starting relic transformations
 
 - 464 Node tests passed. The ending catalog test checks that each ending grants a registered relic.
