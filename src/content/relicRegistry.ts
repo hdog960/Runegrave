@@ -13,7 +13,7 @@ import { isChallenge, type ChallengeId } from './challenges.js';
 import { CHALLENGE_RELICS } from './challengeRelics.js';
 import { SAGA_RELICS } from './sagaRelics.js';
 import { SPECIAL_RELICS } from './specialRelics.js';
-import { HEL_RELICS } from './helRelics.js';
+import { HEL_RELICS, NASTROND_RELICS } from './helRelics.js';
 import { ASGARD_RELICS } from './asgardRelics.js';
 import { SYNERGY_RELICS } from './synergyRelics.js';
 
@@ -26,7 +26,8 @@ export const RELIC_SOURCES = ['treasure','boss','shop','secret','divine','covena
 export type RelicSource = typeof RELIC_SOURCES[number];
 export const isRelicSource=(value:unknown):value is RelicSource=>typeof value==='string'&&RELIC_SOURCES.some(source=>source===value);
 export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard','hel-chambers','hel-hoard',
-  'causeway-chambers','throne-chambers','asgard-hoard','asgard-throne-hoard','asgard-shrine','ending',...RELIC_SOURCES] as const;
+  'causeway-chambers','throne-chambers','asgard-hoard','asgard-throne-hoard','asgard-shrine',
+  'nastrond-chambers','nastrond-hoard','nastrond-covenant','ending',...RELIC_SOURCES] as const;
 const RELIC_FORMS = ['torque','compass','knife','skein','spur','lantern','pendant','spindle','pin','brooch','crown','bell'] as const;
 export type RelicInk = Readonly<{form:typeof RELIC_FORMS[number];color:string}>;
 export type RelicPool = typeof RELIC_POOLS[number];
@@ -168,6 +169,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...CHALLENGE_RELICS,
   ...SYNERGY_RELICS,
   ...HEL_RELICS,
+  ...NASTROND_RELICS,
   ...ASGARD_RELICS,
   ...SPECIAL_RELICS,
   ...SAGA_RELICS,

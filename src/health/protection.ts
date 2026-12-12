@@ -33,6 +33,13 @@ export class HeartProtection {
     this[kind]=Math.min(maximum,before+units);
     return this[kind]-before;
   }
+  convertSpiritToCursed(units:number):boolean {
+    if(!Number.isSafeInteger(units)||units<1)throw new RangeError('Expected positive protection units');
+    if(this.spirit<units||this.cursed+units>MAX_CURSED)return false;
+    this.spirit-=units;
+    this.cursed+=units;
+    return true;
+  }
   absorb(amount:number):number {
     const spiritSpent=Math.min(this.spirit,amount);
     this.spirit-=spiritSpent;

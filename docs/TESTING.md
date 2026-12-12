@@ -1,3 +1,10 @@
+## v0.42.0 — The Debt of Gjöll
+
+- All 485 Node tests passed. The saved-generation comparison matched 5,040 existing floor graphs against v0.41.0. A 240-seed Shore sweep found all ten encounter plans and three combat layouts. A separate simulation spawned and cleared 100 distinct Shore configurations using direct damage to exercise the room transitions.
+- Chromium and WebKit 26.5 earned Hel’s Dominion from a fresh profile, opened the Lower Ferry on a new descent, and verified both exit labels in Hel’s guardian room. Both purchased a covenant relic and claimed a hoard relic on the Shore, defeated the Oath-Eater, saved both endings, and received The Ferryman’s Debt on restart.
+- A guardian-room fixture in both browsers took the original ending door with the Lower Ferry available and reached Hel’s Dominion again.
+- Both engines observed a real Spirit-to-Cursed conversion during the warned spectral tide cycle. The converted protection and Shore checkpoint survived an offline restart. Both also preserved two v0.41 saves through the approved update and continued Eira’s Frost Crossing descent into Helheim offline.
+
 ## v0.41.0 — The Throne of Asgard
 
 - All 480 Node tests passed. A sweep of 240 seeds per Asgard chapter found all 20 authored encounter plans and all four combat layouts. A separate simulation spawned and cleared 196 distinct geometry, wave, and strength combinations and confirmed reachable exits for 110 door configurations. The simulation uses direct damage to exercise room transitions. The input-driven browser audit exercises real combat.

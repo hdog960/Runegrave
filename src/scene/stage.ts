@@ -40,8 +40,8 @@ import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../he
 import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
 import { forgeContact, forgeHazardFlags, isPress, placeForgeHazards } from '../health/forgeHazards.js';
 import { paintForgeHazards, paintSvartalfheim } from './svartalfheimArt.js';
-import { deadLightFlags, placeDeadLights } from '../health/helHazards.js';
-import { paintDeadLights, paintHelHall } from './helArt.js';
+import { deadLightFlags, placeDeadLights, placeUndertow, undertowFlags } from '../health/helHazards.js';
+import { paintDeadLights, paintHelHall, paintNastrond, paintUndertow } from './helArt.js';
 import { placeSkySeals, skySealFlags } from '../health/asgardHazards.js';
 import { paintAsgardHall, paintSkySeals } from './asgardArt.js';
 import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
@@ -124,6 +124,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let availableExits:CampaignExitDoor[]=[];
   const floorTotal=()=>scenario?1:campaignFloorCount(generation,branch);
   const inHel=()=>biome()==='helheim';
+  const inNastrond=()=>floor?.chapter==='nastrond-shore';
   const inAsgard=()=>biome()==='asgard';
   const completedEndings=new Set<CampaignEndingId>();
   let challengeUnlocks=seeds?.completedChallenges?.()??[];
@@ -481,7 +482,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     updateText(relicLine,`${relicCount} RELICS`);
     const heading=mode==='practice'?(inNiflheim()?'FROZEN LANDING':inSvartalfheim()?'MINE LANDING':
-      forest==='alfheim'?'SUNLIT GATE':forest?'ROOTED GATE':inHel()?'GJÖLL LANDING':
+      forest==='alfheim'?'SUNLIT GATE':forest?'ROOTED GATE':inNastrond()?'LOWER FERRY LANDING':inHel()?'GJÖLL LANDING':
         inAsgard()&&floor?.chapter?CAMPAIGN_CHAPTERS[floor.chapter].title:'ROOTVAULT ANTECHAMBER'):
       mode==='crypt'?((biome()!=='midgard'||floorRoom?.kind==='gauntlet')&&currentRoom?currentRoom.title:
         floorRoom?.geometry?ROOM_VARIANTS[floorRoom.geometry].title:currentRoom?.title||'FIRST SOUL CHAMBER'):
@@ -580,6 +581,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(inNiflheim())paintNiflheim(g!,world,signature);
       else if(inSvartalfheim())paintSvartalfheim(g!,world,signature);
       else if(forest)paintForest(g!,world,forest,signature);
+      else if(inNastrond())paintNastrond(g!,world,signature,floorRoom.kind==='boss');
       else if(inHel())paintHelHall(g!,world,signature,floorRoom.kind==='boss');
       else if(inAsgard())paintAsgardHall(g!,world,signature,floor?.chapter==='valaskjalf'&&floorRoom.kind==='boss');
       else if(site)paintMidgard(g!,world,site,signature);
@@ -612,6 +614,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     else if(inNiflheim())paintFrostPads(g!,chamberEmbers);
     else if(inSvartalfheim())paintForgeHazards(g!,chamberEmbers);
     else if(forest)paintForestHazards(g!,chamberEmbers,forest);
+    else if(inNastrond())paintUndertow(g!,chamberEmbers);
     else if(inHel())paintDeadLights(g!,chamberEmbers);
     else if(inAsgard())paintSkySeals(g!,chamberEmbers);
     else if(fitted)drawEmberPads(g!,chamberEmbers,time);
@@ -756,6 +759,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     chamberEmbers=room.kind!=='gauntlet'&&inNiflheim()&&combatRoom?placeFrostPads(world,reserved,room.depth>=4):
       inSvartalfheim()&&combatRoom?placeForgeHazards(world,reserved):
       forest&&combatRoom?placeForestHazards(world,reserved,forest):
+      inNastrond()&&combatRoom?placeUndertow(world,reserved,room.kind==='boss'):
       inHel()&&combatRoom&&room.kind!=='gauntlet'?placeDeadLights(world,reserved):
       inAsgard()&&combatRoom?placeSkySeals(world,reserved,floor?.chapter==='valaskjalf'):
       room.geometry?placeChamberPads(room.geometry,world,reserved).map((point,id)=>({
@@ -1244,10 +1248,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       chamberSeconds+=dt;
       const rules=floorRules();
       const gauntlet=floorRoom?.kind==='gauntlet';
+      const undertow=inNastrond()&&!gauntlet;
       const hazardTime=chamberSeconds*((inNiflheim()?rules.frostRate:rules.emberRate)??1);
       for(const pad of chamberEmbers){
         const {active,warning}=gauntlet?gauntletPadFlags(hazardTime,pad.phase):inNiflheim()?frostPadFlags(hazardTime,pad.phase):inSvartalfheim()?forgeHazardFlags(hazardTime,pad):
-          forest?forestHazardFlags(hazardTime,pad.phase,forest):inHel()?deadLightFlags(hazardTime,pad.phase):
+          forest?forestHazardFlags(hazardTime,pad.phase,forest):undertow?undertowFlags(hazardTime,pad.phase):inHel()?deadLightFlags(hazardTime,pad.phase):
           inAsgard()?skySealFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
         pad.active=active&&!roomRewardPlaced;
         pad.warning=warning&&!roomRewardPlaced;
@@ -1260,8 +1265,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
             if(rooted===0)chamberContacts++;
             rooted=ROOT_SNARE_SECONDS;
           }else{
-            const damage=health.hurt(contact,pad.id);
-            if(damage==='hurt'||damage==='dead')chamberContacts++;
+            const damage=health.hurt(contact,pad.id,undertow?'curse-spirit':'normal');
+            if(damage==='hurt'||damage==='dead'||damage==='converted')chamberContacts++;
+            if(damage==='converted'){
+              magicPulse={origin:{...actor},remaining:.24,radius:18,color:'#f5d8ff'};
+              updateText(pickupInfo,'SPECTRAL TIDE · SPIRIT BECAME CURSED');
+            }
           }
         }
       }

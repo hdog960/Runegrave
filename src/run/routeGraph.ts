@@ -9,12 +9,14 @@ export const CAMPAIGN_CHAPTERS={
   'frost-crossing':{title:'Frost Crossing',gate:'FROST PASS',biome:'niflheim',seedSuffix:'campaign-frost-crossing'},
   'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim',seedSuffix:'campaign-floor:3'},
   'shattered-causeway':{title:'The Shattered Causeway',gate:'SKY STAIR',biome:'asgard',seedSuffix:'asgard-causeway'},
-  'valaskjalf':{title:'Valaskjálf',gate:'THRONE GATE',biome:'asgard',seedSuffix:'asgard-throne'}
+  'valaskjalf':{title:'Valaskjálf',gate:'THRONE GATE',biome:'asgard',seedSuffix:'asgard-throne'},
+  'nastrond-shore':{title:'The Shore of Náströnd',gate:'LOWER FERRY',biome:'helheim',seedSuffix:'nastrond-shore'}
 } as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
 const branches={
   'frost-crossing':{name:'Frost Crossing'},
-  asgard:{name:'Asgard Ascent'}
+  asgard:{name:'Asgard Ascent'},
+  'gjoll-below':{name:'Beyond Gjöll'}
 } as const;
 export type CampaignBranch=keyof typeof branches;
 export const CAMPAIGN_BRANCHES:Readonly<Record<CampaignBranch,Readonly<{name:string;parent?:CampaignBranch}>>>=branches;
@@ -39,9 +41,10 @@ export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]
   'ashen-vault':[{to:'halls-of-hel',minGeneration:3},
     {to:'shattered-causeway',branch:'asgard',requires:[{kind:'ending',id:'hels-dominion'}],minGeneration:6}],
   'frost-crossing':[{to:'halls-of-hel',minGeneration:5}],
-  'halls-of-hel':[],
+  'halls-of-hel':[{to:'nastrond-shore',branch:'gjoll-below',requires:[{kind:'ending',id:'hels-dominion'}],minGeneration:7}],
   'shattered-causeway':[{to:'valaskjalf',minGeneration:6}],
-  valaskjalf:[]
+  valaskjalf:[],
+  'nastrond-shore':[]
 };
 
 export const isCampaignBranch=(value:unknown):value is CampaignBranch=>

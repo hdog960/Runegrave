@@ -5,9 +5,9 @@ import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicPool, type RelicSource } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
-import { ASGARD_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
+import { ASGARD_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { drawSpecialChambers } from './specialChambers.js';
-import { HEL_CHAMBERS } from './helChambers.js';
+import { HEL_CHAMBERS, NASTROND_CHAMBERS } from './helChambers.js';
 import { CAUSEWAY_CHAMBERS, THRONE_CHAMBERS } from './asgardChambers.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
@@ -36,6 +36,7 @@ type RealmFloor=Readonly<{
   condition:(floorSeed:string)=>FloorConditionId;
   bosses?:readonly BossId[];
   arena?:RoomGeometryId;
+  geometries?:readonly RoomGeometryId[];
   shrine?:RelicSource;
   forge?:boolean;
   hoardPool?:RelicPool;
@@ -43,9 +44,15 @@ type RealmFloor=Readonly<{
   offerPools?:Readonly<Partial<Record<RelicSource,RelicPool>>>;
 }>;
 const ASGARD_FLOOR={condition:()=>'sky-seals',shrine:'divine',depthBonus:7,hoardPool:'asgard-hoard',
+  geometries:[...ASGARD_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,6)],
   offerPools:{divine:'asgard-shrine'}} as const satisfies Omit<RealmFloor,'encounters'>;
-const THRONE_FLOOR:RealmFloor={...ASGARD_FLOOR,encounters:THRONE_CHAMBERS,depthBonus:8,
-  chamberPool:'throne-chambers',hoardPool:'asgard-throne-hoard',arena:'empty-throne-arena'};
+const CHAPTER_FLOORS:Readonly<Partial<Record<CampaignChapter,RealmFloor>>>={
+  valaskjalf:{...ASGARD_FLOOR,encounters:THRONE_CHAMBERS,depthBonus:8,
+    chamberPool:'throne-chambers',hoardPool:'asgard-throne-hoard',arena:'empty-throne-arena'},
+  'nastrond-shore':{encounters:NASTROND_CHAMBERS,condition:()=>'spectral-tide',shrine:'covenant',depthBonus:8,
+    chamberPool:'nastrond-chambers',hoardPool:'nastrond-hoard',arena:'tally-stone-arena',
+    geometries:[...NASTROND_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,7)],offerPools:{covenant:'nastrond-covenant'}}
+};
 const REALM_FLOORS:Readonly<Record<Exclude<FloorBiome,'midgard'>,RealmFloor>>={
   niflheim:{encounters:NIFLHEIM_ENCOUNTERS,bosses:NIFLHEIM_BOSSES,condition:selectNiflheimCondition,shrine:'divine',depthBonus:2},
   svartalfheim:{encounters:SVARTALFHEIM_ENCOUNTERS,bosses:SVARTALFHEIM_BOSSES,condition:selectForgeCondition,shrine:'divine',forge:true,depthBonus:2},
@@ -127,7 +134,8 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const biome=chapter?CAMPAIGN_CHAPTERS[chapter].biome:realm??'midgard';
   const floorSeed=realm?`${seed}::${realm}`:campaignFloorSeed(seed,number,generation,branch);
   const layout = rngStream(floorSeed, 'descent:layout');
-  const realmFloor=chapter==='valaskjalf'?THRONE_FLOOR:biome==='midgard'?undefined:REALM_FLOORS[biome];
+  const chapterFloor=chapter?CHAPTER_FLOORS[chapter]:undefined;
+  const realmFloor=chapterFloor??(biome==='midgard'?undefined:REALM_FLOORS[biome]);
   const rootvault=chapter==='rootvault';
   const entryRewards=rootvault||realm!==undefined;
   const encounters = [...(realmFloor?.encounters??(rootvault?FIRST_SOUL_ROOMS:
@@ -135,7 +143,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const encounterDepthBonus=realmFloor?.depthBonus??(chapter==='ashen-vault'?2:0);
   const encounterStream = rngStream(floorSeed, 'descent:encounters');
   const geometryStream = rngStream(floorSeed, 'descent:chambers');
-  const geometries:RoomGeometryId[] = biome==='asgard'?[...ASGARD_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,6)]:[...ROOM_GEOMETRY_IDS];
+  const geometries = [...(realmFloor?.geometries??ROOM_GEOMETRY_IDS)];
   const rewards = rngStream(floorSeed, 'descent:rewards');
   const weight=(item:RelicDefinition)=>RARITY_WEIGHTS[item.rarity];
   const hoard = pickWeighted(RELIC_REGISTRY.forPool(realmFloor?.hoardPool??(entryRewards?'hoard':'deep-hoard')),weight,rngStream(floorSeed,'descent:hoard-reward'));

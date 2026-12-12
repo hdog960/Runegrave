@@ -26,6 +26,7 @@ arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
 arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
+arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -35,6 +36,8 @@ if options.require_route and options.realm!='niflheim':
     arguments.error('--require-route needs --realm niflheim.')
 if options.require_asgard and (options.realm or options.challenge):
     arguments.error('--require-asgard needs the main campaign.')
+if options.require_lower_ferry and (options.realm or options.challenge or options.require_asgard):
+    arguments.error('--require-lower-ferry needs the main campaign.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -336,7 +339,7 @@ def install_floor_tools(page, seed, scenario, branch=None):
             }};
         }''',[seed,scenario,branch])
 
-def clear_campaign_chapter(page,chapter,realm,asgard_rewards=None):
+def clear_campaign_chapter(page,chapter,realm,rewards=None):
     landing=state(page)
     assert landing['chapter']==chapter and landing['realm']==realm
     assert bool(landing['midgardSite'])==(realm=='midgard')
@@ -348,22 +351,22 @@ def clear_campaign_chapter(page,chapter,realm,asgard_rewards=None):
         fight(page)
         for kind in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
             loot(page,kind)
-        if asgard_rewards is not None:
+        if rewards is not None:
             for direction,target in room['doors'].items():
                 venue=rooms[target]
-                if venue['kind']=='shrine' and 'shrine' not in asgard_rewards:
-                    assert venue['offerPool']=='asgard-shrine'
+                if venue['kind']=='shrine' and 'shrine' not in rewards:
+                    assert venue['offerPool'] in ('asgard-shrine','nastrond-covenant')
                     door(page,direction)
-                    asgard_rewards['shrine']=claim_offer(page,'divine')
-                elif venue['kind']=='treasure' and 'hoard' not in asgard_rewards:
-                    assert set(venue['relic']['pools'])&{'asgard-hoard','asgard-throne-hoard'}
+                    rewards['shrine']=claim_offer(page,venue['relicSource'])
+                elif venue['kind']=='treasure' and 'hoard' not in rewards:
+                    assert set(venue['relic']['pools'])&{'asgard-hoard','asgard-throne-hoard','nastrond-hoard'}
                     door(page,direction,'near')
                     assert state(page)['supplies']['keys']>0
                     page.keyboard.press('e')
                     door(page,direction)
                     loot(page,'relic')
-                    asgard_rewards['hoard']=venue['relic']['id']
-                    assert asgard_rewards['hoard'] in state(page)['inventory']['relics']
+                    rewards['hoard']=venue['relic']['id']
+                    assert rewards['hoard'] in state(page)['inventory']['relics']
                 else:
                     continue
                 door(page,next(iter(venue['doors'])))
@@ -374,15 +377,19 @@ def clear_campaign_chapter(page,chapter,realm,asgard_rewards=None):
     return guardian
 
 
-def play_asgard(page,seed):
+def earn_hel_ending(page,seed,unlocks):
     install_floor_tools(page,seed,None)
     for chapter,realm in (('rootvault','midgard'),('ashen-vault','midgard'),('halls-of-hel','helheim')):
         guardian=clear_campaign_chapter(page,chapter,realm)
         assert not state(page)['alternateGates']
         door(page,'south' if 'north' in guardian['doors'] else 'north')
     assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
-    page.wait_for_function("document.querySelector('#clear-route-unlocks').textContent.includes('SKY STAIR')",polling=100)
-    print('Earned Hel’s Dominion and its Sky Stair unlock in a fresh profile.',flush=True)
+    page.wait_for_function("gate=>document.querySelector('#clear-route-unlocks').textContent.includes(gate)",arg=unlocks,polling=100)
+    print(f'Earned Hel’s Dominion and its {unlocks} unlock in a fresh profile.',flush=True)
+
+
+def play_asgard(page,seed):
+    earn_hel_ending(page,seed,'SKY STAIR')
 
     page.locator('#trial-new-run-btn').click()
     page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
@@ -429,6 +436,55 @@ def play_asgard(page,seed):
     assert 'empty-throne-seal' in state(page)['inventory']['relics']
     assert state(page)['protection']['bone']==[2]
     print('Bought an Asgard shrine relic, claimed a hoard relic, and received the ending relic in a new descent.',flush=True)
+
+
+def play_lower_ferry(page,seed):
+    earn_hel_ending(page,seed,'LOWER FERRY')
+    page.locator('#trial-new-run-btn').click()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    install_floor_tools(page,seed,None,'gjoll-below')
+    for chapter in ('rootvault','ashen-vault'):
+        guardian=clear_campaign_chapter(page,chapter,'midgard')
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+    clear_campaign_chapter(page,'halls-of-hel','helheim')
+    choices=page.locator('[data-run-status]').inner_text()
+    assert 'ENDING' in choices and 'LOWER FERRY' in choices,choices
+    [ferry]=state(page)['alternateGates']
+    door(page,ferry)
+    wait_for_saved_state(page,'the Shore of Náströnd checkpoint','''async seed => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed));
+        return run?.current?.branch==='gjoll-below'&&run.current.floorNumber===4;
+      }finally{db.close();}
+    }''',arg=seed)
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='nastrond-shore'")
+    install_floor_tools(page,seed,None,'gjoll-below')
+    rewards={}
+    guardian=clear_campaign_chapter(page,'nastrond-shore','helheim',rewards)
+    assert guardian['boss']=='oath-eater'
+    assert set(rewards)=={'shrine','hoard'},rewards
+    door(page,'south' if 'north' in guardian['doors'] else 'north')
+    assert page.locator('#clear-heading').inner_text()=='The Debt of Gjöll'
+    wait_for_saved_state(page,'both Helheim endings and the Lower Ferry route mark','''async seed => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed));
+        const attempt=run?.current?.attempt;
+        return run?.current?.outcome==='complete'&&run.current.boss==='oath-eater'
+          &&progress.endingVictories?.['hels-dominion']&&progress.endingVictories?.['debt-of-gjoll']===attempt
+          &&progress.routeVictories?.['gjoll-below']===attempt&&progress.codex?.marks?.wayfarer?.includes('route:gjoll-below');
+      }finally{db.close();}
+    }''',arg=seed)
+    page.locator('#trial-new-run-btn').click()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    assert 'ferrymans-debt' in state(page)['inventory']['relics']
+    assert state(page)['protection']['cursed']==2
+    print('Took the Lower Ferry alongside the original ending door, claimed both Shore rewards, and won the Oath-Eater fight.',flush=True)
+    print('Saved both endings and started with the Ferryman’s Debt relic.',flush=True)
 
 
 def prepare_campaign_route(page,seed):
@@ -628,6 +684,11 @@ try:
             start_guide.click()
         if options.require_asgard:
             play_asgard(page,SEED)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_lower_ferry:
+            play_lower_ferry(page,SEED)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

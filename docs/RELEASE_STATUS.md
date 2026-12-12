@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.42.0 — The Debt of Gjöll
+
+A saved Hel’s Dominion ending opens the Lower Ferry after Hel on a new descent through the Ashen Vault. The original ending door remains available. Náströnd has spectral tide hazards, its own encounters, and exclusive hoard and covenant rewards. Defeating the Oath-Eater records the new route and awards The Ferryman’s Debt. Existing descents keep their saved floor generation.
+
 ## v0.41.0 — The Throne of Asgard
 
 A saved Hel’s Dominion victory opens the Sky Stair beyond the Ashen Vault guardian in a new descent. The Shattered Causeway and Valaskjálf have their own encounters, floor seals, layouts, guardians, and relic pools. The Asgard ending records the route and story in the Saga Codex and awards the Empty Throne Seal to future descents. Earlier saved descents retain their original floor generation.

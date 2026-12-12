@@ -80,7 +80,13 @@ export const DEPTH_ENEMIES = {
   'broken-valkyrie':{label:'BROKEN VALKYRIE',family:'charger',hp:9,radius:9,speed:37,cost:5,movement:'orbit',action:'dash',
     windup:.94,cooldown:1.63,shotSpeed:118,angles:[-1.15,.4,Math.PI],dashSpeed:184,ink:'#f0e1c4',body:'#665e82'},
   'seat-scribe':{label:'SEAT SCRIBE',family:'archer',hp:7,radius:8,speed:21,cost:4,movement:'retreat',action:'echo',
-    windup:1.09,cooldown:1.68,shotSpeed:139,angles:[-.55,.12,.55],retreatDistance:112,ink:'#f5c87d',body:'#796454'}
+    windup:1.09,cooldown:1.68,shotSpeed:139,angles:[-.55,.12,.55],retreatDistance:112,ink:'#f5c87d',body:'#796454'},
+  'drowned-rower':{label:'DROWNED ROWER',family:'charger',hp:11,radius:10,speed:28,cost:5,movement:'retreat',action:'dash',
+    windup:1.07,cooldown:1.72,shotSpeed:121,angles:[-.62,.36,Math.PI],dashSpeed:179,retreatDistance:74,ink:'#c4dfe4',body:'#536b71'},
+  'brine-vesper':{label:'BRINE VESPER',family:'wisp',hp:6,radius:8,speed:37,cost:3,movement:'orbit',action:'blink',
+    windup:.89,cooldown:1.37,shotSpeed:129,angles:[-.48,.48],blinkCycle:2.9,orbitDirection:-1,ink:'#d4b0e4',body:'#75536a'},
+  'tally-keeper':{label:'TALLY KEEPER',family:'sentinel',hp:10,radius:11,speed:16,cost:5,movement:'retreat',action:'summon',
+    windup:1.17,cooldown:1.81,shotSpeed:107,angles:[-.77,0,.77],summon:'brine-vesper',retreatDistance:91,ink:'#e5c595',body:'#69564c'}
 } as const satisfies Record<string,DepthEnemy>;
 export type DepthEnemyId=keyof typeof DEPTH_ENEMIES;
 export const isDepthEnemy=(value:unknown):value is DepthEnemyId=>typeof value==='string'&&Object.hasOwn(DEPTH_ENEMIES,value);
@@ -90,6 +96,7 @@ export const FOREST_ENEMY_IDS=
   ['sun-moth','prism-spirit','lantern-deer','spore-satyr','root-tangler','briar-boar'] as const satisfies readonly DepthEnemyId[];
 export const HEL_ENEMY_IDS=['oath-collector','river-wight','lament-weaver'] as const satisfies readonly DepthEnemyId[];
 export const ASGARD_ENEMY_IDS=['golden-vigil','broken-valkyrie','seat-scribe'] as const satisfies readonly DepthEnemyId[];
+export const NASTROND_ENEMY_IDS=['drowned-rower','brine-vesper','tally-keeper'] as const satisfies readonly DepthEnemyId[];
 export const ARENA_ENEMY_IDS=[
   'rime-surveyor','white-ram','rime-summoner','ice-midge','slag-gull','ore-tally','stamp-guard','glass-finch',
   'dawn-spear','mirror-satyr','sap-witch','fern-buck','gjoll-reaver','ash-midwife'

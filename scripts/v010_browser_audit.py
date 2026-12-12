@@ -1202,7 +1202,7 @@ def check_campaign_terminal_backup(browser, base, fallen, branch='frost-crossing
     context=browser.new_context(viewport={'width':600,'height':320},is_mobile=True,has_touch=True,service_workers='block')
     try:
         page=context.new_page()
-        seed='campaign-defeat-backup' if fallen else 'asgard-ending-backup' if branch=='asgard' else 'campaign-ending-backup'
+        seed='campaign-defeat-backup' if fallen else f'{branch}-ending-backup' if branch!='frost-crossing' else 'campaign-ending-backup'
         outcome='dead' if fallen else 'complete'
         page.goto(base+'__terminal_backup_probe__')
         room=page.evaluate('''async ([seed,fallen,branch])=>{
@@ -1213,7 +1213,7 @@ def check_campaign_terminal_backup(browser, base, fallen, branch='frost-crossing
           const {makeChamberWorld}=await import('./js/run/roomGeometry.js');
           const {placeFloorDoors}=await import('./js/run/floorDoors.js');
           const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
-          const number=branch==='asgard'?4:3;
+          const number=branch==='frost-crossing'?3:4;
           const floor=createFloorGraph(seed,number,undefined,FLOOR_GENERATION,branch);
           const guardian=floor.rooms[floor.boss];
           const world=guardian.geometry?makeChamberWorld(guardian.geometry):makeRootvaultWorld(420,235);
@@ -1258,6 +1258,8 @@ def check_campaign_terminal_backup(browser, base, fallen, branch='frost-crossing
         page.locator(overlay).wait_for(state='visible')
         if branch=='asgard':
             assert page.locator('#clear-heading').inner_text()=='The Throne of Asgard'
+        elif branch=='gjoll-below':
+            assert page.locator('#clear-heading').inner_text()=='The Debt of Gjöll'
         page.wait_for_function('window.terminalSaveFailed===true')
         status='#defeat-return-save-status' if fallen else '#campaign-return-save-status'
         export='#export-defeat-backup' if fallen else '#export-clear-backup'
@@ -1288,6 +1290,47 @@ def check_campaign_terminal_backup(browser, base, fallen, branch='frost-crossing
         context.close()
 
 
+def check_helheim_ending_door(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        seed='helheim-two-doors'
+        page.goto(base+'__helheim_choice_probe__')
+        room=page.evaluate('''async seed=>{
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {makeRootvaultWorld}=await import('./js/physics/world.js');
+          const {placeFloorDoors}=await import('./js/run/floorDoors.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const floor=createFloorGraph(seed,3),guardian=floor.rooms[floor.boss];
+          const world=makeRootvaultWorld(420,235);
+          const [exit]=placeFloorDoors(world,[guardian.doors.north?'south':'north']);
+          const checkpoint={attempt:seed,seed,generation:FLOOR_GENERATION,floorNumber:3,room:guardian.id,boss:guardian.boss,
+            outcome:'running',actor:exit.arrival,world:{x:world.width,y:world.height},health:new MortalHearts().exportSave(),
+            inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},revealed:[],
+            hoardUnlocked:false,cleared:[[guardian.id,[]]],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+          const db=await openRunDatabase();
+          try{
+            await writeRun(db,runSlot(seed),0,{...checkpoint,attempt:'prior-helheim',outcome:'complete'});
+            await writeRun(db,runSlot(seed),1,checkpoint);
+          }finally{db.close();}
+          return guardian.id;
+        }''',arg=seed)
+        page.goto(base+'?seed='+seed)
+        check_floor(page,seed,room)
+        exits=page.locator('[data-run-status]').inner_text()
+        assert 'ENDING' in exits and 'LOWER FERRY' in exits,exits
+        walk_to_exit(page,room)
+        page.locator('#trial-clear-overlay').wait_for(state='visible')
+        assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+        assert not errors,errors
+        print(f'{engine}: Hel’s Dominion remained playable from its ending door while the Lower Ferry was available.',flush=True)
+    finally:
+        context.close()
+
+
 def check_imported_route_hints(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -1300,8 +1343,9 @@ def check_imported_route_hints(browser, base):
         hint=page.locator('#campaign-route-hint')
         frost_hint='Clear Niflheim to open Frost Crossing after Rootvault.'
         asgard_hint='Reach Hel’s Dominion to open The Shattered Causeway after Ashen Vault.'
+        ferry_hint='Reach Hel’s Dominion to open The Shore of Náströnd after The Halls of Hel.'
         new_run='Newer campaign routes require a new descent.'
-        locked_hint=f'{frost_hint} {asgard_hint}'
+        locked_hint=f'{frost_hint} {asgard_hint} {ferry_hint}'
         assert hint.text_content()==locked_hint
         page.locator('#pause-btn').click()
         page.locator('#run-save-panel > summary').click()
@@ -1312,6 +1356,7 @@ def check_imported_route_hints(browser, base):
         for overrides, chapter, expected in [
             ({'generation':4},'rootvault',new_run),
             ({'generation':5},'rootvault',f'{frost_hint} {new_run}'),
+            ({'generation':6},'rootvault',f'{frost_hint} {asgard_hint} {new_run}'),
             ({'floorNumber':2,'branch':'frost-crossing'},'frost-crossing',''),
             ({},'rootvault',locked_hint),
         ]:
@@ -2284,6 +2329,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_campaign_terminal_backup(browser,base,fallen=True)
             check_campaign_terminal_backup(browser,base,fallen=False)
             check_campaign_terminal_backup(browser,base,fallen=False,branch='asgard')
+            check_campaign_terminal_backup(browser,base,fallen=False,branch='gjoll-below')
+            check_helheim_ending_door(browser,base)
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
             check_damaged_codex(browser,base)

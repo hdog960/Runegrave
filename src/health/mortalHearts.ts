@@ -8,7 +8,7 @@ export const HALF_HEARTS_PER_CONTAINER = 2;
 export const STARTING_MORTAL_CONTAINERS = 3;
 export const DAMAGE_GRACE_SECONDS = 1.0;
 const HEALTH_EPS = 1e-9;
-export type HurtResult = 'ignored' | 'blocked' | 'hurt' | 'dead';
+export type HurtResult = 'ignored' | 'blocked' | 'hurt' | 'dead' | 'converted';
 export type HeartState = Readonly<{
   units:number;maxUnits:number;containers:number;grace:number;dead:boolean;
   hits:number;blocked:number;healed:number;source:string|null;
@@ -44,11 +44,16 @@ export class MortalHearts {
     if(this.grace<HEALTH_EPS)this.grace=0;
   }
   guard():'blocked' {this.blocked++;return 'blocked';}
-  hurt(halfHearts:number,source:string):HurtResult {
+  hurt(halfHearts:number,source:string,kind:'normal'|'curse-spirit'='normal'):HurtResult {
     validateHalfHearts(halfHearts);
     if(!source||source.length>64)throw new Error('Damage needs a specific source');
     if(this.dead)return 'ignored';
     if(this.grace>0)return this.guard();
+    if(kind==='curse-spirit'&&this.shield.convertSpiritToCursed(halfHearts)){
+      this.source=source;
+      this.grace=DAMAGE_GRACE_SECONDS;
+      return 'converted';
+    }
     this.units=Math.max(0,this.units-this.shield.absorb(halfHearts));
     this.hits++;this.source=source;
     if(this.units===0){this.dead=true;this.grace=0;return 'dead';}

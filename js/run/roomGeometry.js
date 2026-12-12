@@ -33,10 +33,19 @@ const ASGARD_ARENAS = {
     'sky-stair-arena': { shape: 'wide', title: 'Sky Stair', weight: 1, fixtures: [[.29, .43, 24, 39], [.69, .62, 24, 39]], sockets: [] },
     'empty-throne-arena': { shape: 'double', title: 'The Empty Throne', weight: 1, fixtures: [[.32, .58, 25, 40], [.68, .58, 25, 40]], sockets: [] }
 };
-export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS };
+const NASTROND_VARIANTS = {
+    'beached-skiff': { shape: 'wide', title: 'Beached Skiff', weight: 6, fixtures: [[.28, .43, 54, 20], [.68, .31, 26, 35], [.73, .73, 43, 17]], sockets: [] },
+    'shore-cut': { shape: 'long', title: 'Shore Cut', weight: 5, fixtures: [[.26, .44, 40, 32], [.68, .63, 37, 24]], sockets: [] },
+    'unpaid-pier': { shape: 'double', title: 'Unpaid Pier', weight: 4, fixtures: [[.29, .30, 60, 26], [.50, .72, 39, 26], [.73, .33, 39, 22]], sockets: [] }
+};
+const NASTROND_ARENA = {
+    'tally-stone-arena': { shape: 'wide', title: 'Tally Stone', weight: 1, fixtures: [[.30, .41, 28, 33], [.72, .62, 28, 33]], sockets: [] }
+};
+export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA };
 export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
 export const SPECIAL_GEOMETRY_IDS = Object.keys(SPECIAL_VARIANTS);
 export const ASGARD_GEOMETRY_IDS = Object.keys(ASGARD_VARIANTS);
+export const NASTROND_GEOMETRY_IDS = Object.keys(NASTROND_VARIANTS);
 export function makeChamberWorld(id) {
     const variant = ROOM_VARIANTS[id];
     const [width, height] = DIMENSIONS[variant.shape];

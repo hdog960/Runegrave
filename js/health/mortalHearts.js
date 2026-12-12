@@ -44,7 +44,7 @@ export class MortalHearts {
             this.grace = 0;
     }
     guard() { this.blocked++; return 'blocked'; }
-    hurt(halfHearts, source) {
+    hurt(halfHearts, source, kind = 'normal') {
         validateHalfHearts(halfHearts);
         if (!source || source.length > 64)
             throw new Error('Damage needs a specific source');
@@ -52,6 +52,11 @@ export class MortalHearts {
             return 'ignored';
         if (this.grace > 0)
             return this.guard();
+        if (kind === 'curse-spirit' && this.shield.convertSpiritToCursed(halfHearts)) {
+            this.source = source;
+            this.grace = DAMAGE_GRACE_SECONDS;
+            return 'converted';
+        }
         this.units = Math.max(0, this.units - this.shield.absorb(halfHearts));
         this.hits++;
         this.source = source;

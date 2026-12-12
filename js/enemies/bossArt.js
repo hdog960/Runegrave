@@ -127,6 +127,12 @@ const NEW_BOSSES = {
             '.scscsffcscccs.', 'sccscccfcscsscs', 'scscscccfsccscs', 'scsscccsfscsscs', 'ssccccccfscccss', '..ssssssfssss..'],
         stone: '#29203a', body: '#665e81', glow: '#fff1c5'
     },
+    'oath-eater': {
+        rows: ['.........ss.f..', '......ssssfsf..', '.....sccffscs..', '....sccfcfcs.s.', '...sscccsccss..',
+            '..ssccsccsccs..', '.scccsssscccs..', 'sccccfssfscccs.', 'ssccfsfsfcfcs..',
+            '.scccfcccfccs..', '..scccsssccs...', '...scccfccs....', '....scccss.....', '.....sss.......'],
+        stone: '#2c2237', body: '#60566c', glow: '#e8b7df'
+    },
     'tithe-keeper': {
         rows: ['......sss......', '.....scfcs.....', '....sccfccs....', '....scfscfs....', '...ssccfcsss...',
             's.sccccscccs.s.', 'sfscfccsccfssc.', 'sssscccsccssss.', '.sccfccscccfcs.', '.scccscccscs...',

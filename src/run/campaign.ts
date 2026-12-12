@@ -4,7 +4,7 @@ import type { RunSnapshot } from './runSnapshot.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS=[1,2,3,4,5,6] as const;
+const FLOOR_GENERATIONS=[1,2,3,4,5,6,7] as const;
 export type FloorGeneration=typeof FLOOR_GENERATIONS[number];
 export const FLOOR_GENERATION=FLOOR_GENERATIONS.at(-1)!;
 export const isFloorGeneration=(value:unknown):value is FloorGeneration=>
@@ -28,6 +28,14 @@ export const CAMPAIGN_ENDINGS={
     arrival:'Odin’s seat is empty. Something still watches the worlds through it.',
     revelation:'The Echo remembers Odin pulling the first root loose to find the fate of the gods. He went below to follow it and left a voice on his throne to answer in his place.',
     epilogue:'You break the seal that binds the voice to the seat. For the first time since Odin left, Asgard can hear what is happening below.'
+  },
+  'debt-of-gjoll':{
+    chapter:'nastrond-shore',minGeneration:7,boss:'oath-eater',
+    name:'The Debt of Gjöll',
+    reward:'ferrymans-debt',
+    arrival:'A second landing waits below Gjöll. The dead brought here have paid the fare many times over.',
+    revelation:'The Oath-Eater bound the unpaid fares to the dead themselves. Each crossing drew their souls back to the shore.',
+    epilogue:'You break the tally stone. The ferryman carries his last passengers across without asking what they owe.'
   }
 } as const satisfies Readonly<Record<string,EndingDefinition>>;
 export const HELS_DOMINION=CAMPAIGN_ENDINGS['hels-dominion'];
@@ -54,7 +62,8 @@ const CHAPTER_GUARDIANS:Readonly<Record<CampaignChapter,(floorSeed:string,genera
   'frost-crossing':floorSeed=>drawGuardian(floorSeed,'niflheim:boss',NIFLHEIM_BOSSES),
   'halls-of-hel':()=>HELS_DOMINION.boss,
   'shattered-causeway':()=>'sky-stair-keeper',
-  valaskjalf:()=>CAMPAIGN_ENDINGS['throne-of-asgard'].boss
+  valaskjalf:()=>CAMPAIGN_ENDINGS['throne-of-asgard'].boss,
+  'nastrond-shore':()=>CAMPAIGN_ENDINGS['debt-of-gjoll'].boss
 };
 
 export function campaignGuardian(chapter:CampaignChapter,floorSeed:string,generation:FloorGeneration):BossId {

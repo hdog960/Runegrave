@@ -13,3 +13,18 @@ const CHAMBERS = [
 export const HEL_CHAMBERS = CHAMBERS.map((room, index) => ({
     ...room, id: `hel-${index + 1}`, family: index % 2 === 0 ? 'FATE' : 'SPIRIT', accent: index % 2 === 0 ? '#c8a6da' : '#96c5c2', artBaseId: index % 2 === 0 ? 'fs-21' : 'fs-16'
 }));
+const SHORE = [
+    { title: 'THE SUNKEN LANDING', rune: 'ᛚ', strength: 1, waves: [['drowned-rower', 'brine-vesper']] },
+    { title: 'THE WET TALLY', rune: 'ᚾ', strength: 1, waves: [['tally-keeper', 'river-wight']] },
+    { title: 'OARS OF THE LOST', rune: 'ᚱ', strength: 2, waves: [['drowned-rower', 'river-wight'], ['brine-vesper']] },
+    { title: 'BENEATH THE QUAY', rune: 'ᚢ', strength: 2, waves: [['brine-vesper', 'brine-vesper'], ['oath-collector']] },
+    { title: 'THE OATH POST', rune: 'ᛏ', strength: 2, waves: [['tally-keeper', 'drowned-rower'], ['brine-vesper']] },
+    { title: 'THE DEAD EDDY', rune: 'ᛁ', strength: 2, waves: [['tally-keeper', 'lament-weaver'], ['river-wight']] },
+    { title: 'LANTERN IN THE REEDS', rune: 'ᛇ', strength: 3, waves: [['brine-vesper', 'lament-weaver'], ['drowned-rower']] },
+    { title: 'CHAINS IN THE SAND', rune: 'ᚲ', strength: 2, waves: [['oath-collector', 'tally-keeper'], ['river-wight', 'brine-vesper']] },
+    { title: 'THE BROKEN OAR', rune: 'ᚺ', strength: 3, waves: [['drowned-rower', 'brine-vesper'], ['drowned-rower', 'river-wight']] },
+    { title: 'STEPS TO THE TALLY STONE', rune: 'ᛞ', strength: 3, waves: [['tally-keeper', 'brine-vesper'], ['oath-collector', 'brine-vesper']] }
+];
+export const NASTROND_CHAMBERS = SHORE.map((room, index) => ({
+    ...room, id: `shore-${index + 1}`, family: 'SPIRIT', accent: '#c6aedb'
+}));

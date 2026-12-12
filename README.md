@@ -1,3 +1,7 @@
+## v0.42.0 development candidate — The Debt of Gjöll
+
+Finish **Hel’s Dominion** and start another descent through the Ashen Vault. After defeating Hel, take the **LOWER FERRY** to the Shore of Náströnd. The spectral tide turns Spirit protection into Cursed protection when it can, and wounds the hero otherwise. Defeat the Oath-Eater to unlock **The Ferryman’s Debt** for future descents.
+
 ## v0.41.0 development candidate — The Throne of Asgard
 
 Finish **Hel’s Dominion**, then begin another descent and clear the Ashen Vault guardian. Take **SKY STAIR** to the Shattered Causeway. Watch for the two strikes from each marked floor seal, trade silver at the Asgard shrine, and face the Sky Stair Keeper and Odin’s Echo. The ending unlocks the **Empty Throne Seal** for future campaigns.

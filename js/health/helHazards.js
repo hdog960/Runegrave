@@ -7,3 +7,11 @@ export function deadLightFlags(seconds, offset) {
 export function placeDeadLights(world, reserved) {
     return placePulsePads(world, reserved, [.43, .67], 17, 'dead-light');
 }
+export function undertowFlags(seconds, offset) {
+    const period = 4.5;
+    const phase = ((seconds + offset) % period + period) % period;
+    return { warning: phase >= .72 && phase < 1.92, active: phase >= 1.92 && phase < 2.58 };
+}
+export function placeUndertow(world, reserved, guardian) {
+    return placePulsePads(world, reserved, guardian ? [.29, .49, .72] : [.37, .68], 18, 'gjoll-undertow');
+}

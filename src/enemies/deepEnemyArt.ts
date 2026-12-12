@@ -61,7 +61,10 @@ const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   'ash-midwife':['...sts...','..scccs..','.stcfcst.','stccsccfs','scctfctcs','scccccccs','.sccccc.s','..s.s.s..'],
   'golden-vigil':['.t.s.s.t.','.stftfts.','.scccccs.','ssstctsss','sttftftts','stccfccts','.sccccc.s','..ss.ss..'],
   'broken-valkyrie':['s...t...s','ss.tft.ss','sctsfs.cs','.fscscfs.','..scccs..','.stcccts.','s.sctcs.s','..ss.ss..'],
-  'seat-scribe':['...sts...','..stfts..','..scccs..','.sccsccs.','sccsftscs','scsfttsss','.sccccc.s','..ss.ss..']
+  'seat-scribe':['...sts...','..stfts..','..scccs..','.sccsccs.','sccsftscs','scsfttsss','.sccccc.s','..ss.ss..'],
+  'drowned-rower':['.....t...','..sssct..','.sfcfs.t.','.sccscts.','sccctcss.','ssctccs..','..scccs..','.ss...ss.'],
+  'brine-vesper':['..f...f..','.sf.s.fs.','sfcsfscfs','.scf.fcs.','..sctcs..','...sts...','....s....','...f.....'],
+  'tally-keeper':['..sttts..','.stcfcfs.','.scccccs.','sstcscsts','scftsftcs','scctsctcs','.sscccss.','s.s...s.s']
 };
 
 export function paintDepthEnemy(g:CanvasRenderingContext2D,enemy:Enemy,time:number,reduced:boolean):void {

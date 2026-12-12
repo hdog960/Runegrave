@@ -11,3 +11,13 @@ export function deadLightFlags(seconds:number,offset:number):Pick<EmberPad,'acti
 export function placeDeadLights(world:CollisionWorld,reserved:readonly Vec2[]):EmberPad[] {
   return placePulsePads(world,reserved,[.43,.67],17,'dead-light');
 }
+
+export function undertowFlags(seconds:number,offset:number):Pick<EmberPad,'active'|'warning'> {
+  const period=4.5;
+  const phase=((seconds+offset)%period+period)%period;
+  return {warning:phase>=.72&&phase<1.92,active:phase>=1.92&&phase<2.58};
+}
+
+export function placeUndertow(world:CollisionWorld,reserved:readonly Vec2[],guardian:boolean):EmberPad[] {
+  return placePulsePads(world,reserved,guardian?[.29,.49,.72]:[.37,.68],18,'gjoll-undertow');
+}

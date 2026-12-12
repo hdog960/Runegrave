@@ -280,6 +280,30 @@ export const BOSS_CATALOG = {
                 ] }
         ]
     },
+    'oath-eater': {
+        name: 'The Oath-Eater', short: 'OATH-EATER', hp: 106, radius: 22, reward: { silver: 46, extra: 'spirit' },
+        phases: [
+            { maxHealth: 1, speed: 15, attacks: [
+                    { id: 'oath-eater-fare', label: 'PAY THE FARE', aim: 'player', windup: 1.13, recovery: .55, cooldown: 1.07,
+                        shots: volley([-.96, -.52, .52, .96], 114), followup: { delay: .5, shots: volley([-.18, .18], 161, 2) } },
+                    { id: 'oath-eater-wreck', label: 'SPLINTERED OAR', aim: 'room', windup: 1.03, recovery: .51, cooldown: 1.05,
+                        shots: [...volley([0, Math.PI], 170, 2), ...volley([-.94, .94, Math.PI - .94, Math.PI + .94], 103)] }
+                ] },
+            { maxHealth: .62, speed: 24, attacks: [
+                    { id: 'oath-eater-current', label: 'CROSSCURRENT', aim: 'lead', windup: 1.05, recovery: .51, cooldown: .98,
+                        shots: volley([-.88, -.44, 0, .44, .88], 126), followup: { delay: .44, shots: volley([-.66, -.22, .22, .66], 163, 2) } },
+                    { id: 'oath-eater-eddy', label: 'THE DEAD EDDY', aim: 'room', windup: .97, recovery: .48, cooldown: .92,
+                        shots: [...ring(9, Math.PI / 9, 102), ...ring(3, 0, 156, 2)] }
+                ] },
+            { maxHealth: .29, speed: 35, attacks: [
+                    { id: 'oath-eater-tally', label: 'UNPAID TALLY', aim: 'lead', windup: .94, recovery: .48, cooldown: .91,
+                        shots: [...volley([-.67, .67], 120), ...volley([0], 185, 2)],
+                        followup: { delay: .36, shots: volley([-.45, -.22, .22, .45, Math.PI], 153) } },
+                    { id: 'oath-eater-return', label: 'THE LAST CROSSING', aim: 'room', windup: 1.01, recovery: .43, cooldown: .88,
+                        shots: ring(7, 0, 133), followup: { delay: .42, shots: ring(7, Math.PI / 7, 152, 2) } }
+                ] }
+        ]
+    },
     'tithe-keeper': {
         name: 'Tithe Keeper', short: 'TITHE KEEPER', hp: 26, radius: 16, reward: { silver: 17, extra: 'bomb' },
         phases: [

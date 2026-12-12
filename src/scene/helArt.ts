@@ -104,3 +104,81 @@ export function paintDeadLights(g:G,lights:readonly EmberPad[]):void {
     g.restore();
   }
 }
+
+export function paintNastrond(g:G,world:CollisionWorld,identity:string,guardian:boolean):void {
+  const {width,height,minY,maxY}=world;
+  const key=`shore:${identity}:${width}:${height}`;
+  let bitmap=floorCache.get(key);
+  if(!bitmap){
+    if(floorCache.size>=20)floorCache.delete(floorCache.keys().next().value!);
+    bitmap=document.createElement('canvas');
+    bitmap.width=Math.ceil(width);bitmap.height=Math.ceil(height);
+    const brush=bitmap.getContext('2d')!;
+    const rng=rngStream(identity,'nastrond-shingle');
+    brush.fillStyle='#161a24';brush.fillRect(0,0,width,height);
+    brush.fillStyle='#393136';brush.fillRect(0,minY,width,maxY-minY);
+    const shelf=(x:number)=>minY+20+Math.sin(x/43)*5+Math.cos(x/96)*10;
+    const slack=(x:number)=>maxY-20+Math.sin(x/57)*8;
+    for(let x=0;x<width;x+=3){
+      const upper=Math.round(shelf(x)),lower=Math.round(slack(x));
+      brush.fillStyle='#26323e';brush.fillRect(x,minY-6,3,upper-minY+6);brush.fillRect(x,lower,3,maxY-lower+7);
+      brush.fillStyle='#526166';brush.fillRect(x,upper-2,3,1);brush.fillRect(x,lower+3,3,1);
+      if(rng.int(4)===0){
+        brush.fillStyle='#3a4856';brush.fillRect(x,upper-8-rng.int(6),5,1);
+      }
+    }
+    for(let row=0,y=minY+15;y<maxY-10;y+=7,row++){
+      for(let x=5+row%2*8;x<width-5;x+=17){
+        if(y<shelf(x)+5||y>slack(x)-3||rng.int(4)===0)continue;
+        brush.fillStyle=rng.int(3)===0?'#685052':'#514147';
+        brush.fillRect(x+rng.int(5),y+rng.int(4),2+rng.int(4),1);
+      }
+    }
+    for(const x of [width*.21,width*.73]){
+      const y=shelf(x)-6;
+      for(let row=0;row<5;row++){
+        brush.fillStyle=row%2===0?'#59494b':'#4c3e46';
+        brush.fillRect(x-19,y+row*5,38,4);
+      }
+      brush.fillStyle='#776062';brush.fillRect(x-20,y,2,24);brush.fillRect(x+18,y,2,24);
+    }
+    if(guardian){
+      const x=width/2,y=minY+7;
+      stone(brush,x-20,y-12,40,18);
+      brush.fillStyle='#ad9d83';
+      for(let offset=-12;offset<=12;offset+=6)brush.fillRect(x+offset,y-8,2,8);
+      brush.fillRect(x-14,y-5,29,1);
+    }
+    for(const body of world.solids){
+      if(body.id.startsWith('wall:'))continue;
+      if(body.kind==='box'){
+        stone(brush,body.x,body.y,body.width,body.height);
+        brush.fillStyle='#827061';brush.fillRect(body.x+3,body.y+3,Math.max(0,body.width-6),2);
+      }else if(body.kind==='circle'){
+        brush.fillStyle='#514955';brush.beginPath();brush.arc(body.x,body.y,body.radius,0,2*Math.PI);brush.fill();
+      }else{
+        brush.lineCap='round';brush.lineWidth=body.radius*2;brush.strokeStyle='#514955';
+        brush.beginPath();brush.moveTo(body.ax,body.ay);brush.lineTo(body.bx,body.by);brush.stroke();
+      }
+    }
+    floorCache.set(key,bitmap);
+  }
+  g.drawImage(bitmap,0,0);
+}
+
+export function paintUndertow(g:G,pools:readonly EmberPad[]):void {
+  for(const {x,y,radius,warning,active} of pools){
+    g.save();
+    g.fillStyle=active?'#b488c995':warning?'#524561b0':'#232936b8';
+    g.strokeStyle=active?'#f5d8ff':warning?'#d9b5ec':'#697588';
+    g.lineWidth=active?2:1;
+    if(warning&&!active)g.setLineDash([4,3]);
+    g.beginPath();g.arc(x,y,radius,0,2*Math.PI);g.fill();g.stroke();
+    g.setLineDash([]);
+    for(const dy of [-3,4]){
+      g.beginPath();g.moveTo(x-9,y+dy);g.lineTo(x-5,y+dy-2);g.lineTo(x,y+dy);
+      g.lineTo(x+5,y+dy-2);g.lineTo(x+9,y+dy);g.stroke();
+    }
+    g.restore();
+  }
+}

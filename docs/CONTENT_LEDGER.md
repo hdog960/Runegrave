@@ -1,3 +1,7 @@
+## v0.42.0 — The Debt of Gjöll
+
+The Shore of Náströnd adds ten authored encounter plans, three combat layouts, one guardian arena, three regular enemies, one boss, and 13 relics. The current catalog contains 221 functional relics, seven heroes, 66 regular enemies, 23 bosses, five transformations, ten challenges, and three story endings, including the shorter Lower Ferry ending.
+
 ## v0.41.0 — The Throne of Asgard
 
 The Shattered Causeway and Valaskjálf add 20 authored encounter plans, four combat layouts, two guardian arenas, three regular enemies, two bosses, and 23 functional relics. The two chapters draw from separate chamber and hoard pools and share an Asgard shrine pool. The ending unlocks the Empty Throne Seal.
