@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.50 — Reconnect when storage closes during play
+
+Save Now can reopen a storage connection that closed during play. If the saved checkpoint has changed since the interruption, the save panel offers to export the open run before reloading.
+
 ## v0.40.49 — Retry storage from Save Now
 
 If Runegrave cannot open storage at launch, Save Now can retry the connection. If it finds an existing checkpoint, the save panel offers to export the current session before reloading.

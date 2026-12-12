@@ -740,6 +740,73 @@ def check_save_after_storage_returns(browser, base):
           flush=True)
 
 
+def check_save_after_connection_closes(browser, base):
+    for advanced in (False,True):
+        context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
+        try:
+            context.add_init_script("""(() => {
+              const open=IDBFactory.prototype.open;
+              IDBFactory.prototype.open=function(name,...args){
+                const request=open.call(this,name,...args);
+                if(name==='runegrave-progress')request.addEventListener('success',()=>{
+                  window.runtimeRunDb??=request.result;
+                });
+                return request;
+              };
+            })()""")
+            first=context.new_page()
+            url=base+'?seed=first-descent'
+            first.goto(url)
+            check_floor(first)
+            first.locator('#pause-btn').click()
+            panel=first.locator('#run-save-panel')
+            panel.locator('summary').click()
+            panel.locator('#save-run-btn').click()
+            first.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent==='Run saved on this device.'")
+            first.evaluate('window.runtimeRunDb.close()')
+            if advanced:
+                second=context.new_page()
+                second.goto(url)
+                check_floor(second)
+                if second.locator('#resume-btn').is_visible():
+                    second.locator('#resume-btn').click()
+                enter_first_room(second)
+                second.locator('#pause-btn').click()
+                second.locator('#run-save-panel > summary').click()
+                second.locator('#save-run-btn').click()
+                second.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent==='Run saved on this device.'")
+
+            def saved_record():
+                return first.evaluate("""async () => {
+                  const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+                  const db=await openRunDatabase();
+                  try{return (await readRun(db,runSlot('first-descent'))).run;}
+                  finally{db.close();}
+                }""")
+
+            before=saved_record()
+            assert before['current']['room']==('1,0' if advanced else '0,0')
+            first.locator('#resume-btn').click()
+            enter_first_room(first)
+            first.locator('#pause-btn').click()
+            panel.locator('#save-run-btn').click()
+            first.wait_for_function("""advanced => {
+              const status=document.querySelector('#run-save-panel [data-save-status]').textContent;
+              return status.startsWith(advanced?'The saved checkpoint changed':'Run saved on this device.');
+            }""",arg=advanced)
+            after=saved_record()
+            if advanced:
+                assert after==before
+            else:
+                assert after['revision']>before['revision'] and after['current']['room']=='1,0'
+            first.reload()
+            check_floor(first,room='1,0')
+        finally:
+            context.close()
+    print(f'{engine}: Save Now reopened a closed connection and preserved a checkpoint advanced by another tab.',
+          flush=True)
+
+
 def check_resumed_save_conflict(browser, base):
     for event in ('visibilitychange','pageshow'):
         context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
@@ -1398,6 +1465,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_backup_repair(browser,base)
             check_backup_slot_guidance(browser,base)
             check_save_after_storage_returns(browser,base)
+            check_save_after_connection_closes(browser,base)
             check_resumed_save_conflict(browser,base)
             check_guardian_gate_labels(browser,base)
             check_imported_route_hints(browser,base)

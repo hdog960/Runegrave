@@ -7,6 +7,7 @@ import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, Sav
 
 type RunControls = Readonly<{snapshot:()=>RunSnapshot|undefined;restore:(snapshot:RunSnapshot)=>boolean}>;
 type RunBackup=Readonly<{run:RunSnapshot;results:readonly RunSnapshot[]}>;
+type StorageRetry='launch'|'connection';
 const RESULTS_BACKUP_SCHEMA=3;
 const MAX_EXPORT_BYTES=1_000_000;
 const unlockedFrom=(progress:PermanentProgress)=>availableCharacters(progress.victories??{},progress.victoryCharacters,
@@ -52,7 +53,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   const profileSlot=runSlot(seed);
   let slot=runSlot(seed,character,challenge,realm);
   let db:IDBDatabase|undefined;
-  let canRetryStorage=false;
+  let storageRetry:StorageRetry|undefined;
   let revision=0;
   let restore:RunSnapshot|undefined;
   let needsRecovery=false;
@@ -91,7 +92,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     saveText(preserveRecord?unavailable:needsRecovery?'Recovered the previous save.':restore?'Run restored.':'This run saves automatically.');
   }catch{
     db?.close();db=undefined;
-    canRetryStorage=true;
+    storageRetry='launch';
     saveText('Storage unavailable. Try Save Now or export a backup.');
   }
   const wins=document.querySelector<HTMLElement>('[data-save-wins]');
@@ -111,15 +112,20 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     progressUpdates.addEventListener('message',()=>void refreshProgress());
   }
 
-  async function retryStorage():Promise<boolean>{
+  async function retryStorage(reason:StorageRetry):Promise<boolean>{
     let connection:IDBDatabase|undefined;
     try{
       connection=await openRunDatabase();
       const {run}=await readRun(connection,slot);
-      canRetryStorage=false;
-      if(run){
+      storageRetry=undefined;
+      if(reason==='launch'&&run){
         connection.close();
         requestBackup('A saved run is available on this device. Export this session before reloading to open that save.');
+        return false;
+      }
+      if(reason==='connection'&&((run?.revision??0)!==revision||run&&run.schema!==RUN_SAVE_SCHEMA)){
+        connection.close();
+        requestBackup('The saved checkpoint changed while storage was unavailable. Export this run before reloading.');
         return false;
       }
       db=connection;
@@ -133,11 +139,23 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     return true;
   }
 
+  function storageDisconnected(error:unknown,connection:IDBDatabase):boolean {
+    if(!(error instanceof DOMException)||error.name!=='InvalidStateError')return false;
+    if(db===connection){
+      connection.close();
+      db=undefined;
+      storageRetry='connection';
+      saveText('Storage disconnected. Try Save Now or export a backup.');
+    }
+    return true;
+  }
+
   async function refreshProgress(checkRevision=false):Promise<void>{
-    if(!db)return;
+    const connection=db;
+    if(!connection)return;
     try{
-      const {run,progress}=await readRun(db,slot);
-      if(checkRevision&&run&&run.revision>revision)protectNewerSave();
+      const {run,progress}=await readRun(connection,slot);
+      if(checkRevision&&db===connection&&run&&run.revision>revision)protectNewerSave();
       lastProgress=progress;
       if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} CAMPAIGN CLEARS RECORDED`;
       const nextUnlocked=unlockedFrom(progress),nextChallenges=challengesFrom(progress);
@@ -150,7 +168,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         window.dispatchEvent(new CustomEvent('runegrave:challenges-completed',{detail:challenges}));
       }
       window.dispatchEvent(new Event('runegrave:progress-refreshed'));
-    }catch{ /* Use the last readable record if storage shuts down. */ }
+    }catch(error){storageDisconnected(error,connection);}
   }
   function refreshOnReturn():void {
     // Check behind pending writes so this tab never mistakes its own save for another tab's.
@@ -162,19 +180,21 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   function protectNewerSave():void {
     db?.close();
     db=undefined;
+    storageRetry=undefined;
     requestBackup('Another tab has a newer save. Export this run to keep its progress, or reload to open the newer save.');
   }
 
   async function commit(snapshot:RunSnapshot,explicit:boolean,priorResults:readonly RunSnapshot[],
     previousCheckpoint?:RunSnapshot):Promise<boolean>{
-    if(!db||preserveRecord)return false;
+    const connection=db;
+    if(!connection||preserveRecord)return false;
     const signature=JSON.stringify(snapshot);
     if(!priorResults.length&&signature===fingerprint){
       if(explicit)saveText('Run saved on this device.');
       return true;
     }
     try{
-      const saved=await writeRun(db,slot,revision,snapshot,needsRecovery,priorResults,previousCheckpoint);
+      const saved=await writeRun(connection,slot,revision,snapshot,needsRecovery,priorResults,previousCheckpoint);
       revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
       saveText('Run saved on this device.');
       if(priorResults.length||snapshot.outcome!=='running'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
@@ -184,7 +204,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       return true;
     }catch(error){
       if(error instanceof SaveConflictError)protectNewerSave();
-      else saveText('Save unavailable. Export this run to keep its progress.');
+      else if(!storageDisconnected(error,connection))saveText('Save unavailable. Export this run to keep its progress.');
       return false;
     }
   }
@@ -252,12 +272,13 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     controls=stage;
     const saveButton=document.querySelector<HTMLButtonElement>('#save-run-btn');
     saveButton?.addEventListener('click',async()=>{
-      if(canRetryStorage){
-        saveButton.disabled=true;
-        try{if(!await retryStorage())return;}
-        finally{saveButton.disabled=false;}
-      }
-      void save(true);
+      const retry=storageRetry;
+      saveButton.disabled=true;
+      try{
+        if(retry&&!await retryStorage(retry))return;
+        const saved=await save(true);
+        if(!saved&&!retry&&storageRetry==='connection'&&await retryStorage('connection'))await save(true);
+      }finally{saveButton.disabled=false;}
     });
     document.querySelector('#export-run-btn')?.addEventListener('click',exportBackup);
     document.querySelector<HTMLInputElement>('#import-run-file')?.addEventListener('change',async event=>{

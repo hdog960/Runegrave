@@ -1,3 +1,8 @@
+## v0.40.50 — Reconnect when storage closes during play
+
+- Chromium and WebKit 26.5 closed Runegrave's live IndexedDB connection after saving the antechamber. Save Now reopened the connection and saved the next room. Reload reopened the new checkpoint.
+- In a second fixture, another tab advanced the saved revision during the interruption. The retry offered Export and left the newer record intact. All 474 Node tests passed. Both browsers also preserved two saves through the offline update from v0.40.49 and saved Eira's next Helheim checkpoint.
+
 ## v0.40.49 — Retry storage from Save Now
 
 - Chromium and WebKit 26.5 started with IndexedDB unavailable. When storage returned, Save Now saved Eira's Niflheim descent to the correct hero, realm, and replay slot. Reload reopened the combat room.

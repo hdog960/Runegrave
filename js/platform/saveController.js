@@ -50,7 +50,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     const profileSlot = runSlot(seed);
     let slot = runSlot(seed, character, challenge, realm);
     let db;
-    let canRetryStorage = false;
+    let storageRetry;
     let revision = 0;
     let restore;
     let needsRecovery = false;
@@ -91,7 +91,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     catch {
         db?.close();
         db = undefined;
-        canRetryStorage = true;
+        storageRetry = 'launch';
         saveText('Storage unavailable. Try Save Now or export a backup.');
     }
     const wins = document.querySelector('[data-save-wins]');
@@ -110,15 +110,20 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         progressUpdates = new BroadcastChannel('runegrave-progress');
         progressUpdates.addEventListener('message', () => void refreshProgress());
     }
-    async function retryStorage() {
+    async function retryStorage(reason) {
         let connection;
         try {
             connection = await openRunDatabase();
             const { run } = await readRun(connection, slot);
-            canRetryStorage = false;
-            if (run) {
+            storageRetry = undefined;
+            if (reason === 'launch' && run) {
                 connection.close();
                 requestBackup('A saved run is available on this device. Export this session before reloading to open that save.');
+                return false;
+            }
+            if (reason === 'connection' && ((run?.revision ?? 0) !== revision || run && run.schema !== RUN_SAVE_SCHEMA)) {
+                connection.close();
+                requestBackup('The saved checkpoint changed while storage was unavailable. Export this run before reloading.');
                 return false;
             }
             db = connection;
@@ -132,12 +137,24 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         await refreshProgress();
         return true;
     }
+    function storageDisconnected(error, connection) {
+        if (!(error instanceof DOMException) || error.name !== 'InvalidStateError')
+            return false;
+        if (db === connection) {
+            connection.close();
+            db = undefined;
+            storageRetry = 'connection';
+            saveText('Storage disconnected. Try Save Now or export a backup.');
+        }
+        return true;
+    }
     async function refreshProgress(checkRevision = false) {
-        if (!db)
+        const connection = db;
+        if (!connection)
             return;
         try {
-            const { run, progress } = await readRun(db, slot);
-            if (checkRevision && run && run.revision > revision)
+            const { run, progress } = await readRun(connection, slot);
+            if (checkRevision && db === connection && run && run.revision > revision)
                 protectNewerSave();
             lastProgress = progress;
             if (wins)
@@ -153,7 +170,9 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             }
             window.dispatchEvent(new Event('runegrave:progress-refreshed'));
         }
-        catch { /* Use the last readable record if storage shuts down. */ }
+        catch (error) {
+            storageDisconnected(error, connection);
+        }
     }
     function refreshOnReturn() {
         // Check behind pending writes so this tab never mistakes its own save for another tab's.
@@ -165,10 +184,12 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     function protectNewerSave() {
         db?.close();
         db = undefined;
+        storageRetry = undefined;
         requestBackup('Another tab has a newer save. Export this run to keep its progress, or reload to open the newer save.');
     }
     async function commit(snapshot, explicit, priorResults, previousCheckpoint) {
-        if (!db || preserveRecord)
+        const connection = db;
+        if (!connection || preserveRecord)
             return false;
         const signature = JSON.stringify(snapshot);
         if (!priorResults.length && signature === fingerprint) {
@@ -177,7 +198,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             return true;
         }
         try {
-            const saved = await writeRun(db, slot, revision, snapshot, needsRecovery, priorResults, previousCheckpoint);
+            const saved = await writeRun(connection, slot, revision, snapshot, needsRecovery, priorResults, previousCheckpoint);
             revision = saved.revision;
             needsRecovery = false;
             preserveRecord = false;
@@ -192,7 +213,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         catch (error) {
             if (error instanceof SaveConflictError)
                 protectNewerSave();
-            else
+            else if (!storageDisconnected(error, connection))
                 saveText('Save unavailable. Export this run to keep its progress.');
             return false;
         }
@@ -273,17 +294,18 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         controls = stage;
         const saveButton = document.querySelector('#save-run-btn');
         saveButton?.addEventListener('click', async () => {
-            if (canRetryStorage) {
-                saveButton.disabled = true;
-                try {
-                    if (!await retryStorage())
-                        return;
-                }
-                finally {
-                    saveButton.disabled = false;
-                }
+            const retry = storageRetry;
+            saveButton.disabled = true;
+            try {
+                if (retry && !await retryStorage(retry))
+                    return;
+                const saved = await save(true);
+                if (!saved && !retry && storageRetry === 'connection' && await retryStorage('connection'))
+                    await save(true);
             }
-            void save(true);
+            finally {
+                saveButton.disabled = false;
+            }
         });
         document.querySelector('#export-run-btn')?.addEventListener('click', exportBackup);
         document.querySelector('#import-run-file')?.addEventListener('change', async (event) => {
