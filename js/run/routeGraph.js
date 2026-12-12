@@ -54,9 +54,22 @@ export function campaignChapter(floor, generation, branch) {
         return step.chapter;
 }
 export function missingRouteRequirements(requirements, progress) {
-    return requirements.filter(requirement => {
-        const { kind, id } = requirement;
-        const attempt = kind === 'realm' ? progress.realmVictories?.[id] : kind === 'challenge' ? progress.challengeVictories?.[id] : progress.endingVictories?.[id];
+    return requirements.filter(({ kind, id }) => {
+        let attempt;
+        switch (kind) {
+            case 'realm':
+                attempt = progress.realmVictories?.[id];
+                break;
+            case 'challenge':
+                attempt = progress.challengeVictories?.[id];
+                break;
+            case 'route':
+                attempt = progress.routeVictories?.[id];
+                break;
+            case 'ending':
+                attempt = progress.endingVictories?.[id];
+                break;
+        }
         return typeof attempt !== 'string' || attempt.length === 0;
     });
 }

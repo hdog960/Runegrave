@@ -1,4 +1,4 @@
-import type { CampaignBranch, RouteProgress } from '../run/routeGraph.js';
+import type { RouteProgress } from '../run/routeGraph.js';
 import type { CharacterId } from '../content/characters.js';
 import type { ChallengeId } from '../content/challenges.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
@@ -15,7 +15,6 @@ const PROFILE_KEY='local';
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
   codex?:CodexProfile;
-  routeVictories?:Readonly<Partial<Record<CampaignBranch,string>>>;
   ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>}> & RouteProgress;
 export const EMPTY_PROGRESS:PermanentProgress={victories:{}};

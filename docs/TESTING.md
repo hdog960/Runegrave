@@ -1,3 +1,9 @@
+## v0.40.16 — Route victory prerequisites
+
+- 465 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.15. The new test checks that an ending record, a different route record, and an empty record leave the route requirement due.
+- In a disposable Chromium and WebKit 26.5 build, both paths finished Hel’s Dominion from valid guardian checkpoints. Ash Watch opened in the paused Rootvault room after the Frost Crossing victory. The new route resumed after reload, with separate stored records for the ending and the route.
+- Chromium and WebKit 26.5 also completed the shipped Frost Crossing path from Niflheim through Helheim and preserved two active runs through the approved v0.40.15 to v0.40.16 update and offline restart. The Chromium controls, backup, offline recovery, and First Soul comparison audit passed.
+
 ## v0.40.15 — Starting relic transformations
 
 - 464 Node tests passed. The ending catalog test checks that each ending grants a registered relic.

@@ -62,6 +62,8 @@ function routeRequirementText({ kind, id }) {
         return `clear ${PLAYABLE_SIDE_REALMS[id].name}`;
     if (kind === 'challenge')
         return `clear ${challengeDefinition(id).name}`;
+    if (kind === 'route')
+        return `complete ${CAMPAIGN_BRANCHES[id].name}`;
     return `reach ${CAMPAIGN_ENDINGS[id].name}`;
 }
 function begin(session) {

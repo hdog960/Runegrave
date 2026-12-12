@@ -56,6 +56,7 @@ const controls=new TwinStickControls(paused=>stage?.setPaused(paused));
 function routeRequirementText({kind,id}:RouteRequirement):string {
   if(kind==='realm')return `clear ${PLAYABLE_SIDE_REALMS[id].name}`;
   if(kind==='challenge')return `clear ${challengeDefinition(id).name}`;
+  if(kind==='route')return `complete ${CAMPAIGN_BRANCHES[id].name}`;
   return `reach ${CAMPAIGN_ENDINGS[id].name}`;
 }
 

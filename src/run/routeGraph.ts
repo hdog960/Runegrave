@@ -18,11 +18,13 @@ export const CAMPAIGN_BRANCHES:Readonly<Record<CampaignBranch,Readonly<{name:str
 export type RouteProgress=Readonly<{
   realmVictories?:Readonly<Partial<Record<PlayableRealmId,string>>>;
   challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>;
+  routeVictories?:Readonly<Partial<Record<CampaignBranch,string>>>;
   endingVictories?:Readonly<Partial<Record<CampaignEndingId,string>>>;
 }>;
 export type RouteRequirement=
   | Readonly<{kind:'realm';id:PlayableRealmId}>
   | Readonly<{kind:'challenge';id:ChallengeId}>
+  | Readonly<{kind:'route';id:CampaignBranch}>
   | Readonly<{kind:'ending';id:CampaignEndingId}>;
 type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:readonly RouteRequirement[];minGeneration?:FloorGeneration}>;
 export type CampaignExitDoor=Readonly<{direction:ExitDirection;edge?:RouteEdge}>;
@@ -77,9 +79,14 @@ export function campaignChapter(floor:number,generation:FloorGeneration,branch?:
 }
 
 export function missingRouteRequirements(requirements:readonly RouteRequirement[],progress:RouteProgress):RouteRequirement[] {
-  return requirements.filter(requirement=>{
-    const {kind,id}=requirement;
-    const attempt=kind==='realm'?progress.realmVictories?.[id]:kind==='challenge'?progress.challengeVictories?.[id]:progress.endingVictories?.[id];
+  return requirements.filter(({kind,id})=>{
+    let attempt:string|undefined;
+    switch(kind){
+      case 'realm': attempt=progress.realmVictories?.[id];break;
+      case 'challenge': attempt=progress.challengeVictories?.[id];break;
+      case 'route': attempt=progress.routeVictories?.[id];break;
+      case 'ending': attempt=progress.endingVictories?.[id];break;
+    }
     return typeof attempt!=='string'||attempt.length===0;
   });
 }

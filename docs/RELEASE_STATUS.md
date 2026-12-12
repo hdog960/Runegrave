@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.16 — Route victory prerequisites
+
+A campaign gate can require completion of a specific route. The hint names that route, and the guardian room checks its saved victory record. A route victory can be combined with realm, challenge, and ending requirements.
+
 ## v0.40.15 — Starting relic transformations
 
 If earned ending relics complete a transformation set, the form and its starting effects are active as soon as the new descent begins. Resuming a save restores the form from its relics and uses the health recorded in that save.

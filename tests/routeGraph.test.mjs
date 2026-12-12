@@ -41,6 +41,18 @@ test('a gate can require a realm clear, a trial victory, and a story ending toge
   assert.deepEqual(missingRouteRequirements(requirements,{...trial,endingVictories:{'hels-dominion':'hel-clear'}}),[]);
 });
 
+test('a route prerequisite uses the specific route victory record',()=>{
+  const frost={kind:'route',id:'frost-crossing'};
+  const onward={to:'ashen-vault',branch:'ash-watch',requires:[frost]};
+  const doors=campaignExitDoors({east:'entry'},[onward]);
+  const main={endingVictories:{'hels-dominion':'main-clear'}};
+  assert.deepEqual(missingRouteRequirements([frost],main),[frost]);
+  assert.deepEqual(availableCampaignExitDoors(doors,main),[]);
+  assert.deepEqual(availableCampaignExitDoors(doors,{...main,routeVictories:{'ash-watch':'ash-clear'}}),[]);
+  assert.deepEqual(availableCampaignExitDoors(doors,{...main,routeVictories:{'frost-crossing':''}}),[]);
+  assert.deepEqual(availableCampaignExitDoors(doors,{...main,routeVictories:{'frost-crossing':'frost-clear'}}),doors);
+});
+
 test('several route gates keep their compass directions as prerequisites are met',()=>{
   const entry={east:'arrival'};
   const [stair,frost]=campaignEdges('rootvault',5);
