@@ -1,3 +1,4 @@
+import { HAMMER_RECOVERY, HAMMER_WINDUP } from './giantHammer.js';
 import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS } from './ashRite.js';
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS } from './fracturedRunes.js';
@@ -451,6 +452,20 @@ export function parseRunSnapshot(value) {
         if (record(spells) && typeof spells.remaining === 'number' && spells.remaining > 0 &&
             (encounter?.phase !== 'locked' || keys.has(room.id)))
             return;
+        const hammer = value.giantHammer;
+        if (hammer !== undefined) {
+            if (value.character !== 'fractured-hroth' || !record(hammer) || !finite(hammer.windup, 0, HAMMER_WINDUP) ||
+                !finite(hammer.recovery, 0, HAMMER_RECOVERY))
+                return;
+            const { direction } = hammer;
+            if (hammer.windup > 0) {
+                if (hammer.recovery !== 0 || !vector(direction) || Math.abs(Math.hypot(direction.x, direction.y) - 1) > .001 ||
+                    encounter?.phase !== 'locked' || keys.has(room.id))
+                    return;
+            }
+            else if (direction !== undefined)
+                return;
+        }
         const pack = value.wolfPack;
         if (pack !== undefined && (value.character !== 'fractured-fen' || !record(pack) || !finite(pack.elapsed, 0, PACK_CHARGE_SECONDS) ||
             !finite(pack.recovery, 0, PACK_RECOVERY) || (pack.target === undefined ? pack.elapsed !== 0 :

@@ -1,3 +1,7 @@
+## v0.73.0 — Fractured Hroth and the Complete Roster
+
+- The 34-hero roster includes 17 standard heroes and all 17 Fractured counterparts. Hroth’s Hammer Pin raises the relic count to 507.
+
 ## v0.72.0 — Fractured Dagr, Dusk and Runa
 
 - Adds Fractured Dagr and Dusk and Fractured Runa, bringing the roster to 33. Twilight Fibula and Runa’s Ash Vial bring the relic count to 506.

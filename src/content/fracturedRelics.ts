@@ -51,5 +51,7 @@ export const FRACTURED_RELICS:readonly RelicDefinition[]=[
   crafted('fractured-dagr','twilight-fibula','Twilight Fibula','divine','Your Fractured victory grants Soulbolts that apply both Fire and Spectral.',
     {infusions:[imbue('fire'),imbue('spectral')]},4),
   crafted('fractured-runa','runas-ash-vial','Runa’s Ash Vial','divine','Your Fractured victory grants half a Cursed Heart and faster Spectral Soulbolts.',
-    {hooks:[gain('cursed',1)],infusions:[imbue('spectral')],modifiers:[scale('speed',1.16)]},4)
+    {hooks:[gain('cursed',1)],infusions:[imbue('spectral')],modifiers:[scale('speed',1.16)]},4),
+  crafted('fractured-hroth','hroths-hammer-pin','Hroth’s Hammer Pin','forge','Your Fractured victory grants harder Lightning Soulbolts with increased reach.',
+    {infusions:[imbue('lightning')],modifiers:[add('damage',.30),scale('range',1.12)]},4)
 ];

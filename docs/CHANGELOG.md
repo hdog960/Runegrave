@@ -1,3 +1,8 @@
+## v0.73.0 — Fractured Hroth and the Complete Roster
+
+- Fractured Hroth aims a giant hammer with Use. The swing holds its direction through a short windup. The outer edge hits harder and applies Lightning. Ranged Soulbolts remain available.
+- Clear Hel’s Dominion as Hroth to unlock his Fractured form. The counterpart earns Hroth’s Hammer Pin.
+
 ## v0.72.0 — Fractured Dagr, Dusk and Runa
 
 - Fractured Dagr and Dusk occupy separate positions and share health. Switch at any time outside the short recovery. Enemies target the resting twin. Dagr fires harder Fire bolts and Dusk moves faster with Spectral bolts.

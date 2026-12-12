@@ -1,3 +1,4 @@
+import { HAMMER_REACH } from '../run/giantHammer.js';
 import type { Vec2 } from '../physics/world.js';
 
 const HEROES={
@@ -185,8 +186,27 @@ const HEROES={
     cells:['....t.........','...stss.......','..sttfts......','..sfttfs...t..','...sffts..tft.','...sstss..ttt.',
       '..spttps.tst..','.sppttpssst...','.sptpptst.t...','..sptpps..t...','..stpptps.t...','.sppptpps.....',
       '.spppspps.....','..sss.sss.....','..ss...ss.....'],palette:{s:'#343044',p:'#6d5586',f:'#bfbdca',t:'#d7bae9'},light:'#f0dbff'
+  },
+  'fractured-hroth':{
+    cells:['...t....t.....','...st..ts.....','..sttttts.....','..sftftts..tt.','..sfftfs...tt.','...stpts...tt.',
+      '..spttps..t...','.sptptpssst...','.sptpptss.t...','..sppppps.t...','..sptptps.t...','..sppppps.....',
+      '.spppspps.....','.sss..sss.....','..ss...ss.....'],palette:{s:'#303343',p:'#637495',f:'#c6a48f',t:'#e9c684'},light:'#f5df9b'
   }
 } as const;
+
+export function paintGiantHammer(g:CanvasRenderingContext2D,at:Vec2,aim:Vec2,braced:boolean,striking:boolean):void {
+  g.save();g.translate(at.x,at.y);g.rotate(Math.atan2(aim.y,aim.x)+(braced?-.58:0));
+  const reach=striking?HAMMER_REACH:braced?38:25;
+  g.fillStyle='#493848';g.fillRect(0,-2,reach-8,4);
+  g.fillStyle='#9db5c4';g.fillRect(reach-17,-10,18,20);
+  g.strokeStyle='#e1c984';g.lineWidth=1.1;
+  g.beginPath();g.moveTo(reach-12,-6);g.lineTo(reach-4,0);g.lineTo(reach-12,6);g.stroke();
+  if(striking){
+    g.globalAlpha=.7;
+    g.beginPath();g.arc(0,0,reach,-.96,.96);g.stroke();
+  }
+  g.restore();
+}
 
 export function paintCharacter(g:CanvasRenderingContext2D,hero:keyof typeof HEROES,point:Vec2,time:number,move:Vec2,
   aim:Vec2,firing:boolean,reduced:boolean,grace:number,dusk=false):void {

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.73.0 — Fractured Hroth and the Complete Roster
+
+Fractured Hroth can wind up a heavy directional swing while keeping ordinary Soulbolts. This completes the 34-hero roster. The next local milestone is the first co-op build. Owner device and visual reviews are open.
+
 ## v0.72.0 — Fractured Dagr, Dusk and Runa
 
 Fractured Dagr and Dusk share Hearts across two positions, and Fractured Runa can bind a revival before combat. The next milestone is Fractured Hroth and the full 34-hero roster. Owner device and visual reviews are open.

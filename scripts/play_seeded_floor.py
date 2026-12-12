@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
-arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta','fen','ivar','dagr','runa'],help='Exercise a Fractured hero’s kit through combat controls.')
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta','fen','ivar','dagr','runa','hroth'],help='Exercise a Fractured hero’s kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--require-forsaken-hoard',action='store_true',help='Earn the harder Hoard, exercise both Wyrd donations, and save both modes.')
@@ -772,7 +772,7 @@ def play_fractured_hero(page,base,seed,standard):
 
 def play_fractured_combat(page,base,kind):
     hero=f'fractured-{kind}'
-    seed='ash-rite-38' if kind=='runa' else 'shield-audit-28'
+    seed='ash-rite-38' if kind in ('runa','hroth') else 'shield-audit-28'
     if kind=='lokk':
         seed=page.evaluate('''async ()=>{
           const {createFloorGraph}=await import('./js/run/floorGraph.js');
@@ -851,6 +851,9 @@ def play_fractured_combat(page,base,kind):
         return
     if kind=='runa':
         revive_runa(page,seed,hero)
+        return
+    if kind=='hroth':
+        swing_hroth(page,seed,hero)
         return
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
@@ -1181,6 +1184,57 @@ def revive_runa(page,seed,hero):
         step(page,move=approach_archer(page,78),ms=70)
     assert page.locator('#death-overlay').is_visible()
     print('Runa paid Mortal health, revived once after losing Cursed protection, restored the resulting Spectral state, then fell on the next lethal blow.',flush=True)
+
+
+def swing_hroth(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[state(page)['id']]['forward'])
+    ability=page.locator('[data-character-ability]')
+    use=page.locator('#use-supply-btn')
+    for _ in range(95):
+        direction=approach_archer(page,62)
+        if not direction:
+            break
+        step(page,move=direction,ms=65)
+    before=state(page)
+    foe=next(foe for foe in before['encounter']['enemies'] if foe['alive'])
+    direction=(foe['x']-before['x'],foe['y']-before['y'])
+    step(page,aim=(-direction[0],-direction[1]),ms=25)
+    step(page,ms=10)
+    assert 'SWING' in use.inner_text()
+    use.click()
+    step(page,ms=300)
+    assert page.locator('[data-pickup-info]').inner_text()=='HAMMER MISSED'
+    assert ability.inner_text()=='HAMMER RECOVERING'
+    step(page,ms=785)
+    for _ in range(70):
+        direction=approach_archer(page,58)
+        if not direction:
+            break
+        step(page,move=direction,ms=65)
+    before=state(page)
+    foe=next(foe for foe in before['encounter']['enemies'] if foe['alive'])
+    step(page,aim=(foe['x']-before['x'],foe['y']-before['y']),ms=25)
+    step(page,ms=10)
+    use.click()
+    assert ability.inner_text()=='HAMMER BRACED'
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Hroth’s hammer windup','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed,hero))).run?.current?.giantHammer?.windup>0;}
+      finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=before['id'])
+    assert ability.inner_text()=='HAMMER BRACED'
+    step(page,ms=300)
+    after=state(page)
+    assert page.locator('[data-pickup-info]').inner_text()=='GIANT HAMMER STRUCK',(before['encounter'],after['encounter'])
+    assert after['encounter']['kills']>0
+    print('Hroth missed when facing away, restored the braced hammer from a save, and landed a real directional strike.',flush=True)
 
 
 def forecast_hrafn(page,seed,hero):

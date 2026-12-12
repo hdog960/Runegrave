@@ -24,5 +24,6 @@ export const FRACTURED_RELICS = [
     crafted('fractured-fen', 'fens-pack-knot', 'Fen’s Pack Knot', 'specialty', 'Your Fractured victory gives Soulbolts Bleed and stronger knockback.', { infusions: [imbue('bleed')], modifiers: [scale('knockback', 1.13)] }, 4),
     crafted('fractured-ivar', 'ivars-oath-ring', 'Ivar’s Oath Ring', 'forge', 'Your Fractured victory grants a Bone Heart and heavier Soulbolts.', { hooks: [gain('bone', 2)], modifiers: [add('damage', .3)] }, 4),
     crafted('fractured-dagr', 'twilight-fibula', 'Twilight Fibula', 'divine', 'Your Fractured victory grants Soulbolts that apply both Fire and Spectral.', { infusions: [imbue('fire'), imbue('spectral')] }, 4),
-    crafted('fractured-runa', 'runas-ash-vial', 'Runa’s Ash Vial', 'divine', 'Your Fractured victory grants half a Cursed Heart and faster Spectral Soulbolts.', { hooks: [gain('cursed', 1)], infusions: [imbue('spectral')], modifiers: [scale('speed', 1.16)] }, 4)
+    crafted('fractured-runa', 'runas-ash-vial', 'Runa’s Ash Vial', 'divine', 'Your Fractured victory grants half a Cursed Heart and faster Spectral Soulbolts.', { hooks: [gain('cursed', 1)], infusions: [imbue('spectral')], modifiers: [scale('speed', 1.16)] }, 4),
+    crafted('fractured-hroth', 'hroths-hammer-pin', 'Hroth’s Hammer Pin', 'forge', 'Your Fractured victory grants harder Lightning Soulbolts with increased reach.', { infusions: [imbue('lightning')], modifiers: [add('damage', .30), scale('range', 1.12)] }, 4)
 ];

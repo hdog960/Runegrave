@@ -2,7 +2,7 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep'|'berserk'|'shadowbody'|'salvage'|'oraclebody'|'masks'|'runespells'|'wolfpack'|'ironcovenant'|'twinlight'|'ashrite';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep'|'berserk'|'shadowbody'|'salvage'|'oraclebody'|'masks'|'runespells'|'wolfpack'|'ironcovenant'|'twinlight'|'ashrite'|'gianthammer';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
   cursed?:number;starterRelic?:string;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
@@ -103,14 +103,17 @@ export const CHARACTER_CATALOG = {
     description:'Use to control Dagr or Dusk. They occupy separate positions and share health. Enemies hunt the inactive twin. Dagr’s Fire bolts hit harder, and Dusk moves faster with Spectral bolts.'},
   'fractured-runa':{name:'Fractured Runa',short:'Fractured Runa',hearts:4,bone:0,spirit:0,cursed:2,speed:103,ability:'ashrite',
     profile:{damage:2.2,cooldown:.30,speed:248,range:265,knockback:11},
-    description:'Use in a quiet spot to offer one Mortal Heart. The rite revives Runa once with three half-hearts and briefly grants Spectral Soulbolts. The next floor renews the rite.'}
+    description:'Use in a quiet spot to offer one Mortal Heart. The rite revives Runa once with three half-hearts and briefly grants Spectral Soulbolts. The next floor renews the rite.'},
+  'fractured-hroth':{name:'Fractured Hroth',short:'Fractured Hroth',hearts:4,bone:1,spirit:0,speed:95,ability:'gianthammer',
+    profile:{damage:1.94,cooldown:.32,speed:258,range:251,knockback:13},
+    description:'Aim and Use to wind up a giant hammer. Swing near enemies, with the outer edge striking harder and applying Lightning. Ordinary Soulbolts still carry your relic effects.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean;gjoll?:boolean;forge?:boolean;einherjar?:boolean;
-  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean;fracturedUlf?:boolean;fracturedNott?:boolean;fracturedBrokkr?:boolean;fracturedMimir?:boolean;fracturedLokk?:boolean;fracturedAsta?:boolean;fracturedFen?:boolean;fracturedIvar?:boolean;fracturedDagr?:boolean;fracturedRuna?:boolean
+  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean;fracturedUlf?:boolean;fracturedNott?:boolean;fracturedBrokkr?:boolean;fracturedMimir?:boolean;fracturedLokk?:boolean;fracturedAsta?:boolean;fracturedFen?:boolean;fracturedIvar?:boolean;fracturedDagr?:boolean;fracturedRuna?:boolean;fracturedHroth?:boolean
 }>;
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
@@ -149,6 +152,7 @@ export function availableCharacters(victories:Readonly<Record<string,string>>,
   if(milestones.fracturedIvar)playable.push('fractured-ivar');
   if(milestones.fracturedDagr)playable.push('fractured-dagr');
   if(milestones.fracturedRuna)playable.push('fractured-runa');
+  if(milestones.fracturedHroth)playable.push('fractured-hroth');
   return playable;
 }
 

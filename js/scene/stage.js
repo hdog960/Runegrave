@@ -13,6 +13,7 @@ import { SoulboltCombat } from '../combat/soulbolts.js';
 import { RuneSalvage, canSalvage } from '../run/runeSalvage.js';
 import { applyForetelling, drawForetelling, nextForetellingRoom } from '../run/foretelling.js';
 import { createHeroSystems } from '../run/heroSystems.js';
+import { GiantHammer, sweepHammer } from '../run/giantHammer.js';
 import { ASH_RITE_SECONDS, AshRite } from '../run/ashRite.js';
 import { IronCovenant, WolfPack } from '../run/fracturedCovenants.js';
 import { lokkMask, runeProfile, RuneSpells } from '../run/fracturedRunes.js';
@@ -29,7 +30,7 @@ import { drawEncounter } from '../enemies/enemyArt.js';
 import { grantCharacterProtection } from '../content/characters.js';
 import { paintFracturedShield } from './fracturedShieldArt.js';
 import { paintBrynja } from './brynjaArt.js';
-import { paintCharacter } from './characterArt.js';
+import { paintCharacter, paintGiantHammer } from './characterArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_CHAMBERS, FIRST_SOUL_RELICS, createFirstSoulRoute, encounterPlan } from '../run/firstSoul.js';
@@ -186,6 +187,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const pack = new WolfPack();
     const covenant = new IronCovenant();
     const ashRite = new AshRite();
+    const hammer = new GiantHammer();
     const duskAwake = () => character === 'fractured-dagr' && hero.movement.activeBody === 'echo';
     let mask;
     const activeRunePower = () => character === 'fractured-asta' ? runeSpells.active : mask;
@@ -259,6 +261,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let chamberProp, propWorld;
     let bomb;
     let magicPulse;
+    let hammerFlash;
     let route = createFirstSoulRoute('first-soul-0001'), roomIndex = -1, currentRoom;
     let attempt = seeds ? newAttempt() : '';
     let pendingRestore = seeds?.saved;
@@ -426,14 +429,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                                 character === 'fractured-fen' ? pack.readout :
                                     character === 'fractured-ivar' ? covenant.readout :
                                         character === 'fractured-dagr' ? duskAwake() ? 'DAGR EXPOSED' : 'DUSK EXPOSED' :
-                                            character === 'fractured-runa' ? ashRite.readout : undefined;
+                                            character === 'fractured-runa' ? ashRite.readout :
+                                                character === 'fractured-hroth' ? hammer.readout : undefined;
         updateText(characterAbility, fracturedAction?.label ?? fateStatus ?? hero.movement.spectralReadout ?? combat?.precisionReadout ?? (charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout));
         if (isFracturedHero(character))
             updateText(useButton?.querySelector('small') ?? null, character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked' ? (tactics.shieldRaised ? 'LOWER' : 'RAISE') :
                 character === 'fractured-asta' && encounter?.snapshot.phase === 'locked' ? 'CAST' :
                     character === 'fractured-fen' && encounter?.snapshot.phase === 'locked' ? (pack.attacking ? 'RECALL' : 'HUNT') :
-                        canSwitchShadow() ? character === 'fractured-dagr' ? 'SHIFT' : hero.movement.activeBody === 'echo' ? 'RETURN' :
-                            character === 'fractured-mimir' ? 'PROJECT' : 'SHIFT' : fracturedAction?.button ?? 'USE');
+                        character === 'fractured-hroth' && encounter?.snapshot.phase === 'locked' ? 'SWING' :
+                            canSwitchShadow() ? character === 'fractured-dagr' ? 'SHIFT' : hero.movement.activeBody === 'echo' ? 'RETURN' :
+                                character === 'fractured-mimir' ? 'PROJECT' : 'SHIFT' : fracturedAction?.button ?? 'USE');
         const form = forms[0];
         updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? `${forms.length} FORMS BOUND` : TRANSFORMATIONS[form].short);
         const rules = floorRules();
@@ -1041,6 +1046,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
         if (character === 'fractured-fen')
             paintWolfPack(g, actor, pack.quarry(encounter), pack.progress);
+        if (character === 'fractured-hroth') {
+            if (hammerFlash)
+                paintGiantHammer(g, hammerFlash.origin, hammerFlash.direction, false, true);
+            else
+                paintGiantHammer(g, actor, hammer.aim ?? lastAim, hammer.braced, false);
+        }
         const runePower = activeRunePower();
         if (runePower) {
             g.save();
@@ -1184,6 +1195,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         heat = 0;
         bomb = undefined;
         magicPulse = undefined;
+        hammerFlash = undefined;
         const reserved = [actor, ...floorDoors.flatMap(door => [door.arrival, door.point])];
         const combatRoom = isBattleRoom(room);
         chamberEmbers = room.kind !== 'gauntlet' && inNiflheim() && combatRoom ? placeFrostPads(world, reserved, room.depth >= 4) :
@@ -1210,8 +1222,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             oathDebt = false;
             updateText(pickupInfo, 'OATH SETTLED · HALF A MORTAL HEART');
         }
-        if (!restoringRun)
+        if (!restoringRun) {
             pack.returnToHero();
+            hammer.stopSwing();
+        }
         if (!roomRewardPlaced && (mode === 'crypt' || mode === 'warden')) {
             if (!restoringRun) {
                 tactics.roomStarted();
@@ -1310,6 +1324,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 runeSpells.roomCleared();
                 bindCombatRunes();
             }
+            if (character === 'fractured-hroth')
+                hammer.stopSwing();
             if (character === 'fractured-ivar') {
                 const verdict = covenant.settle(health);
                 if (verdict) {
@@ -2114,6 +2130,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             checkpoint();
             return true;
         }
+        if (character === 'fractured-hroth' && encounter?.snapshot.phase === 'locked') {
+            if (hoardDelay > 0 || !hammer.wind(lastAim))
+                return false;
+            emitState();
+            checkpoint();
+            return true;
+        }
         if (character === 'fractured-fen' && encounter?.snapshot.phase === 'locked') {
             if (hoardDelay > 0)
                 return false;
@@ -2373,7 +2396,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (character === 'fractured-ivar' && hoardDelay === 0 && encounter?.snapshot.phase === 'locked')
             covenant.step(dt);
         walking = tactics.surging ? lastAim : input.move;
-        firing = input.firing && !tactics.shieldRaised && hoardDelay === 0;
+        firing = input.firing && !tactics.shieldRaised && !hammer.braced && hoardDelay === 0;
         const serpentDoorReady = inSerpent() && floorDoorsOpen();
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
         const flying = airborne();
@@ -2383,7 +2406,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (character === 'fractured-asta' && runeSpells.step(dt))
             bindCombatRunes();
         const formSpeed = (forms.includes('stormstride') ? 1.14 : 1) * (mask?.stride ?? 1) * (duskAwake() ? 1.13 : 1);
-        const speed = archetype.speed * formSpeed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted);
+        const speed = archetype.speed * formSpeed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted) * (hammer.braced ? .68 : 1);
         const previousKills = encounter?.snapshot.kills ?? 0;
         const tide = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current : ZERO;
         actor = hero.movement.step(physicalWorld, actor, { x: walking.x * speed, y: walking.y * speed }, dt, flying, tide);
@@ -2476,6 +2499,19 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 feedback.add(actor, 'shatter');
             return blocked;
         } : undefined;
+        if (hammerFlash) {
+            hammerFlash.seconds -= dt;
+            if (hammerFlash.seconds <= 0)
+                hammerFlash = undefined;
+        }
+        if (character === 'fractured-hroth') {
+            const swing = hammer.step(dt);
+            if (swing && encounter?.snapshot.phase === 'locked') {
+                const hits = sweepHammer(actor, swing, physicalWorld, encounter, inventory.profile(), shotInfusions());
+                hammerFlash = { origin: { ...actor }, direction: swing, seconds: .16 };
+                updateText(pickupInfo, hits ? 'GIANT HAMMER STRUCK' : 'HAMMER MISSED');
+            }
+        }
         if (character === 'fractured-fen')
             pack.step(dt, actor, physicalWorld, encounter);
         squad.step(dt, actor, physicalWorld, encounter);
@@ -2708,7 +2744,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, runeSpells: character === 'fractured-asta' ? runeSpells.save() : undefined,
-            wolfPack: character === 'fractured-fen' ? pack.save() : undefined, ironCovenant: character === 'fractured-ivar' ? covenant.save() : undefined, ashRite: ashRite.save(), veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
+            wolfPack: character === 'fractured-fen' ? pack.save() : undefined, ironCovenant: character === 'fractured-ivar' ? covenant.save() : undefined, ashRite: ashRite.save(),
+            giantHammer: character === 'fractured-hroth' ? hammer.save() : undefined, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
             einherjarTicks: einherjar ? einherjarTicks : undefined, hoardDelay: hoardDelay || undefined, wyrdWellPaid: wyrdWellPaid || undefined,
             revivalPact, realityRewrite, foretelling, spectralStep: hero.movement.pulseState,
             bodies, shadowIntegrity: character === 'fractured-nott' && bodies ? shadowIntegrity : undefined,
@@ -2749,6 +2786,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         pack.restore(snapshot.wolfPack);
         covenant.restore(snapshot.ironCovenant);
         ashRite.restore(snapshot.ashRite);
+        hammer.restore(snapshot.giantHammer);
         veteran = snapshot.veteran ?? false;
         challengeUnlocks = snapshot.challengeUnlocks ?? [];
         donated = snapshot.donated ?? 0;
@@ -2946,6 +2984,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             pack.restore();
             covenant.restore();
             ashRite.restore();
+            hammer.restore();
+            hammerFlash = undefined;
             mask = undefined;
             generation = FLOOR_GENERATION;
             grantStartingKit();

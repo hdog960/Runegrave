@@ -1,3 +1,9 @@
+## v0.73.0 — Fractured Hroth and the Complete Roster
+
+- All 572 Node tests passed, including the complete roster’s 34 distinct starting abilities, 17 counterpart kits, hammer direction, range, cover and recovery. All 54,745 sampled older floor graphs and both preceding Hoard layouts matched v0.72.
+- Both browsers exercised a real miss while facing away, saved during the committed windup, reopened the aimed strike and killed its target. These used prepared earned profiles. Both full browser audits reopened all 34 hero slots and checked the exterior HUD at 600 × 320, including First Soul.
+- Both approved two-tab updates installed all 235 modules and reopened the Frost Crossing checkpoint offline.
+
 ## v0.72.0 — Fractured Dagr, Dusk and Runa
 
 - All 569 Node tests passed, including twin position and arrival ownership and Runa’s paid revival through a mixed pool of Mortal and Cursed Hearts. All 52,825 sampled earlier floor graphs and both shipped Hoard layouts matched v0.71.

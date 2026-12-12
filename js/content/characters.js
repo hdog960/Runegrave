@@ -98,7 +98,10 @@ export const CHARACTER_CATALOG = {
         description: 'Use to control Dagr or Dusk. They occupy separate positions and share health. Enemies hunt the inactive twin. Dagr’s Fire bolts hit harder, and Dusk moves faster with Spectral bolts.' },
     'fractured-runa': { name: 'Fractured Runa', short: 'Fractured Runa', hearts: 4, bone: 0, spirit: 0, cursed: 2, speed: 103, ability: 'ashrite',
         profile: { damage: 2.2, cooldown: .30, speed: 248, range: 265, knockback: 11 },
-        description: 'Use in a quiet spot to offer one Mortal Heart. The rite revives Runa once with three half-hearts and briefly grants Spectral Soulbolts. The next floor renews the rite.' }
+        description: 'Use in a quiet spot to offer one Mortal Heart. The rite revives Runa once with three half-hearts and briefly grants Spectral Soulbolts. The next floor renews the rite.' },
+    'fractured-hroth': { name: 'Fractured Hroth', short: 'Fractured Hroth', hearts: 4, bone: 1, spirit: 0, speed: 95, ability: 'gianthammer',
+        profile: { damage: 1.94, cooldown: .32, speed: 258, range: 251, knockback: 13 },
+        description: 'Aim and Use to wind up a giant hammer. Swing near enemies, with the outer edge striking harder and applying Lightning. Ordinary Soulbolts still carry your relic effects.' }
 };
 export const isCharacter = (value) => typeof value === 'string' && Object.hasOwn(CHARACTER_CATALOG, value);
 export const brynjaUnlocked = (bosses) => bosses.includes('ash-vowguard');
@@ -168,6 +171,8 @@ export function availableCharacters(victories, victor = {}, ashenClears = [], mi
         playable.push('fractured-dagr');
     if (milestones.fracturedRuna)
         playable.push('fractured-runa');
+    if (milestones.fracturedHroth)
+        playable.push('fractured-hroth');
     return playable;
 }
 export function grantCharacterProtection(character, health) {

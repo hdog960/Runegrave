@@ -16,7 +16,8 @@ export const FRACTURED_HEROES = {
     'fractured-fen': { minGeneration: 31, standard: 'fen', endingReward: 'fens-pack-knot', rules: {} },
     'fractured-ivar': { minGeneration: 31, standard: 'ivar', endingReward: 'ivars-oath-ring', rules: {} },
     'fractured-dagr': { minGeneration: 32, standard: 'dagr', endingReward: 'twilight-fibula', rules: { twinBodies: { switchSeconds: TWIN_LIGHT_SWITCH_SECONDS } } },
-    'fractured-runa': { minGeneration: 32, standard: 'runa', endingReward: 'runas-ash-vial', rules: {} }
+    'fractured-runa': { minGeneration: 32, standard: 'runa', endingReward: 'runas-ash-vial', rules: {} },
+    'fractured-hroth': { minGeneration: 33, standard: 'hroth', endingReward: 'hroths-hammer-pin', rules: {} }
 };
 export function isFracturedHero(id) {
     return typeof id === 'string' && Object.hasOwn(FRACTURED_HEROES, id);
