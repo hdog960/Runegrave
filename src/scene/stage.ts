@@ -162,7 +162,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const squad=new FamiliarSquad();
   const knownBrews=new Set<BrewId>();
   const describeConsumable=(id:ConsumableId)=>consumablePresentation(id,floor?.seed??'',knownBrews);
-  const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks});
+  const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks,generation});
   function activateTransformations():TransformationId[] {
     const current=inventory.transformations();
     const activated=current.filter(form=>!forms.includes(form));
@@ -171,6 +171,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     return activated;
   }
   function grantStartingKit(includeEndingRewards=true):void {
+    if('starterRelic' in archetype)inventory.acquire(archetype.starterRelic,health);
     if(challenge){
       inventory.acquire(challenge.starterRelic,health);
       supplies.collect('bomb',challenge.bombs);
@@ -893,11 +894,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function appendStations():void {
     const room=floorRoom!;
     const {width,minY,maxY}=world!;
-    const actions=roomStations(room);
+    const actions=roomStations(room,character);
     for(const [index,action] of actions.entries()){
       const id=`${room.id}:station:${action}`;
       if(drops.some(drop=>drop.id===id))continue;
-      const position=room.kind==='altar'||room.kind==='artifact-archive'?.50:room.patrons?(index+1)/(actions.length+1):index===0?.30:.70;
+      const position=room.kind==='altar'||room.kind==='artifact-archive'?.50:actions.length>2?(index+1)/(actions.length+1):index===0?.30:.70;
       drops.push({id,kind:'station',x:width*position,y:(minY+maxY)/2+21,
         amount:1,collected:false,station:{action,uses:0}});
     }
@@ -1043,6 +1044,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const impactState=()=>({profile:inventory.profile(),heartContainers:health.state.containers,heartUnits:health.state.units,
       healedUnits:health.state.healed,protection:health.protection,silver:inventory.state.silver});
     const before=impactState();
+    const earlierSynergies=new Set(inventory.synergies());
     drop.collected=true;
     if(!inventory.acquire(relic.id,health))return;
     const activated=activateTransformations();
@@ -1053,7 +1055,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     feedback.add(drop,'relic');
     updateText(pickupInfo,`RELIC BOUND: ${relic.description}`);
     const change=[describeRelicImpact(relic.id,before,impactState()),...activated.map(id=>
-      `${TRANSFORMATIONS[id].name} · ${TRANSFORMATIONS[id].description}`)].join(' · ');
+      `${TRANSFORMATIONS[id].name} · ${TRANSFORMATIONS[id].description}`),...inventory.synergies().filter(pair=>!earlierSynergies.has(pair))
+      .map(pair=>`${pair.name} · ${pair.description}`)].join(' · ');
     window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{detail:{name:relic.name,rune:relic.rune,
       effect:relic.description,change}}));
   }
@@ -1088,6 +1091,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function useStation(drop:RoomDrop):boolean {
     const station=drop.station!;
+    if(station.action==='temper'&&inventory.state.relics.includes('brokkr-temper')){
+      updateText(pickupInfo,'SOULBOLTS ALREADY TEMPERED');return false;
+    }
     if(isArtifactStep(station.action))return useArtifact(drop,station.action);
     if(isPatronAction(station.action))return usePatron(drop,station.action);
     if(station.action==='sacrifice')return useSacrifice(drop,station.uses);
@@ -1123,7 +1129,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(stock)drops.push(stock);
     drop.station={action:station.action,uses:quote.uses};
     drop.collected=quote.uses===STATION_TERMS[station.action].limit;
-    updateText(pickupInfo,quote.message);
+    if(station.action==='temper')bindRelic({...drop,kind:'relic',relic:RELIC_REGISTRY.require('brokkr-temper'),station:undefined});
+    else updateText(pickupInfo,quote.message);
     emitState();checkpoint();
     return true;
   }

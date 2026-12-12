@@ -54,7 +54,7 @@ const whole=(value:unknown,min=0,max=100_000):value is number=>finite(value,min,
 const text=(value:unknown,max:number):value is string=>typeof value==='string'&&value.length>0&&value.length<=max;
 const vector=(value:unknown):value is Vec2&Record<string,unknown>=>record(value)&&finite(value.x)&&finite(value.y);
 
-function parseDrops(value:unknown,room:FloorRoom):RoomDrop[]|undefined {
+function parseDrops(value:unknown,room:FloorRoom,hero:CharacterId|undefined,generation:FloorGeneration):RoomDrop[]|undefined {
   if(!Array.isArray(value)||value.length>24)return;
   const ids=new Set<string>();
   const stationActions=new Set<string>();
@@ -70,7 +70,7 @@ function parseDrops(value:unknown,room:FloorRoom):RoomDrop[]|undefined {
       const offer=entry.offer;
       if(offer!==undefined){
         if(!record(offer)||!isRelicSource(offer.source)||!whole(offer.price)||
-          !matchesRoomOffer(room,relic,{source:offer.source,price:offer.price}))return;
+          !matchesRoomOffer(room,relic,{source:offer.source,price:offer.price},generation))return;
         drops.push({...common,kind,relic,offer:{source:offer.source,price:offer.price}});
       }else drops.push({...common,kind,relic});
     }else if(kind==='gear'){
@@ -87,7 +87,7 @@ function parseDrops(value:unknown,room:FloorRoom):RoomDrop[]|undefined {
       drops.push({...common,kind,chest:entry.chest as keyof typeof CHESTS});
     }else if(kind==='station'){
       const station=entry.station;
-      if(!record(station)||!isEconomyAction(station.action)||!roomStations(room).includes(station.action)||
+      if(!record(station)||!isEconomyAction(station.action)||!roomStations(room,hero).includes(station.action)||
         stationActions.has(station.action))return;
       const limit=STATION_TERMS[station.action].limit;
       if(!whole(station.uses,0,limit)||entry.collected!==(station.uses===limit))return;
@@ -207,7 +207,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       if(!Array.isArray(entry)||entry.length!==2||typeof entry[0]!=='string'||keys.has(entry[0]))return;
       const clearedRoom=floor.rooms[entry[0]];
       if(!clearedRoom)return;
-      const drops=parseDrops(entry[1],clearedRoom);
+      const drops=parseDrops(entry[1],clearedRoom,value.character,generation);
       if(!drops)return;
       keys.add(entry[0]);cleared.push([entry[0],drops]);
     }
@@ -215,7 +215,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       const previous=Object.values(floor.rooms).filter(area=>area.boss&&area.depth<room.depth);
       if(previous.some(area=>!keys.has(area.id))||value.outcome==='complete'&&!value.einherjarTicks)return;
     }
-    const currentDrops=parseDrops(value.currentDrops,room);
+    const currentDrops=parseDrops(value.currentDrops,room,value.character,generation);
     if(!currentDrops)return;
     const artifactRoom=Object.values(floor.rooms).find(area=>area.artifact);
     if(artifactRoom?.artifact){

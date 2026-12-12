@@ -32,6 +32,7 @@ arguments.add_argument('--require-altar',choices=['portal','silver'],help='Pay a
 arguments.add_argument('--require-artifacts',action='store_true',help='Assemble the artifacts and open the Gjöll Archive from a fresh profile.')
 arguments.add_argument('--require-gauntlet',action='store_true',help='Earn entry to the Einherjar Gauntlet and clear it from a fresh profile.')
 arguments.add_argument('--require-rare',choices=['wyrd','reversal','crawlspace','veiled-trader'],help='Discover and complete a seeded rare chamber.')
+arguments.add_argument('--require-new-hero',choices=['nott','brokkr','mimir'],help='Earn the hero and prove the starting power or tempering service.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -53,6 +54,8 @@ if options.require_gauntlet and (options.realm or options.challenge or options.r
     arguments.error('--require-gauntlet runs the Ember Watch and Einherjar sequence.')
 if options.require_rare and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar or options.require_artifacts or options.require_gauntlet):
     arguments.error('--require-rare needs the main campaign.')
+if options.require_new_hero and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar or options.require_artifacts or options.require_gauntlet or options.require_rare):
+    arguments.error('--require-new-hero runs the prerequisite for that hero.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -941,6 +944,77 @@ def play_rare_chamber(page,seed,kind):
     print(f'Found {kind}, earned {relic}, and restored the room and reward through reload and backtracking.',flush=True)
 
 
+def play_new_hero(page,base,url,seed,hero):
+    if hero=='nott':
+        play_lower_ferry(page,seed)
+    elif hero=='mimir':
+        play_einherjar(page,url)
+    else:
+        realm='svartalfheim'
+        install_floor_tools(page,seed,realm)
+        guardian=clear_campaign_chapter(page,'',realm)
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+        wait_for_saved_state(page,'the Svartalfheim clear that unlocks Brokkr','''async realm => {
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{const {progress}=await readRun(db,runSlot(undefined));return Boolean(progress.realmVictories?.[realm]);}
+          finally{db.close();}
+        }''',arg=realm)
+    if hero!='nott':
+        page.goto(f'{base}/?{urlencode({"seed":seed})}')
+        page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    choose_character(page,hero)
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    start=state(page)
+    assert start['health']['maxUnits']=={'nott':2,'brokkr':8,'mimir':4}[hero],start['health']
+    if hero=='brokkr':
+        assert start['protection']['bone']
+    else:
+        assert start['protection']['spirit']>0
+    door(page,rooms[start['id']]['forward'])
+    if hero in ('nott','mimir'):
+        relic='shade-loop' if hero=='nott' else 'mimirs-sight'
+        behavior='return' if hero=='nott' else 'homing'
+        for _ in range(4):
+            step(page,aim=[1,0],ms=90)
+            if behavior in state(page)['projectileBehaviors']:
+                break
+        assert behavior in state(page)['projectileBehaviors']
+        fight(page)
+    else:
+        shop=next(room for room in rooms.values() if room['kind']=='shop')
+        host=next(iter(shop['doors'].values()))
+        while True:
+            room=rooms[state(page)['id']]
+            fight(page)
+            for item in ('relic','silver','heart','spirit','cursed','bone'):
+                loot(page,item)
+            if room['id']==host:
+                direction=next(direction for direction,target in room['doors'].items() if target==shop['id'])
+                door(page,direction)
+                break
+            door(page,room['forward'])
+        relic='brokkr-temper'
+        before,after=use_station(page,'temper')
+        assert relic not in before['inventory']['relics'] and relic in after['inventory']['relics']
+        assert after['inventory']['silver']==before['inventory']['silver']-6
+        page.locator('#relic-reveal-continue').click()
+    room=state(page)['id']
+    wait_for_saved_state(page,f'{hero}’s scoped checkpoint with {relic}','''async ([seed,hero,room,relic]) => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {run}=await readRun(db,runSlot(seed,hero));return run?.current?.character===hero
+        &&run.current.room===room&&run.current.inventory.relics.includes(relic);}
+      finally{db.close();}
+    }''',arg=[seed,hero,room,relic])
+    page.reload()
+    page.wait_for_function('''([hero,room])=>{const d=document.querySelector('canvas').dataset;
+      return d.character===hero&&d.floorRoom===room;}''',arg=[hero,room])
+    assert relic in state(page)['inventory']['relics']
+    print(f'Earned {hero}, used the new hero’s powers through normal play, and restored the correct checkpoint.',flush=True)
+
+
 def prepare_campaign_route(page,seed):
     page.bring_to_front()
     start=page.locator('#guide-start-btn')
@@ -1128,7 +1202,9 @@ try:
             campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Clear Niflheim')")
             paused_campaign=prepare_campaign_route(campaign,'first-descent')
         page=opened_page()
-        route_params={'challenge':'einherjar-gauntlet'} if options.require_gauntlet else {'challenge':options.challenge} if options.challenge else {'seed':SEED}
+        route_params={'challenge':'einherjar-gauntlet'} if options.require_gauntlet or options.require_new_hero=='mimir' else {'challenge':options.challenge} if options.challenge else {'seed':SEED}
+        if options.require_new_hero=='brokkr':
+            route_params['realm']='svartalfheim'
         if options.realm:
             route_params['realm']=options.realm
         url=f'{base}/?{urlencode(route_params)}'
@@ -1169,6 +1245,11 @@ try:
             raise SystemExit(0)
         if options.require_rare:
             play_rare_chamber(page,SEED,options.require_rare)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_new_hero:
+            play_new_hero(page,base,url,SEED,options.require_new_hero)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

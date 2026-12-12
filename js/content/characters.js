@@ -20,7 +20,16 @@ export const CHARACTER_CATALOG = {
         description: 'Fly over low scenery and floor traps. Soulbolts mark targets with Spectral energy.' },
     ulf: { name: 'Ulf, the Berserker', short: 'Ulf', hearts: 3, bone: 0, spirit: 0, cursed: 2, speed: 107, ability: 'frenzy',
         profile: { damage: 2.4, cooldown: .29, speed: 247, range: 238, knockback: 16 },
-        description: 'Begin with a Cursed Heart. Each wound builds a damage frenzy up to three stacks.' }
+        description: 'Begin with a Cursed Heart. Each wound builds a damage frenzy up to three stacks.' },
+    nott: { name: 'Nótt, the Shade', short: 'Nótt', hearts: 1, bone: 0, spirit: 3, speed: 114, ability: 'shade', starterRelic: 'shade-loop',
+        profile: { damage: 2.1, cooldown: .28, speed: 296, range: 274, knockback: 9 },
+        description: 'One Mortal Heart and three Spirit halves. Returning Soulbolts mark enemies with Spectral.' },
+    brokkr: { name: 'Brokkr, the Runeforger', short: 'Brokkr', hearts: 4, bone: 1, spirit: 0, speed: 94, ability: 'runeforge',
+        profile: { damage: 2.5, cooldown: .30, speed: 225, range: 241, knockback: 14 },
+        description: 'Begin with a Bone Heart shell. Spend six silver at a merchant to temper your Soulbolts once per descent.' },
+    mimir: { name: 'Mimir’s Echo', short: 'Mimir’s Echo', hearts: 2, bone: 0, spirit: 2, speed: 102, ability: 'oracle', starterRelic: 'mimirs-sight',
+        profile: { damage: 1.9, cooldown: .29, speed: 262, range: 300, knockback: 7 },
+        description: 'Soulbolts turn toward nearby enemies and carry Charm.' }
 };
 export const isCharacter = (value) => typeof value === 'string' && Object.hasOwn(CHARACTER_CATALOG, value);
 export const brynjaUnlocked = (bosses) => bosses.includes('ash-vowguard');
@@ -38,6 +47,12 @@ export function availableCharacters(victories, victor = {}, ashenClears = [], mi
         playable.push('sigrun');
     if (milestones.emberWatch)
         playable.push('ulf');
+    if (milestones.gjoll)
+        playable.push('nott');
+    if (milestones.forge)
+        playable.push('brokkr');
+    if (milestones.einherjar)
+        playable.push('mimir');
     return playable;
 }
 export function grantCharacterProtection(character, health) {

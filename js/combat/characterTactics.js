@@ -73,6 +73,12 @@ export class CharacterTactics {
             return 'SPECTRAL FLIGHT';
         if (this.ability === 'frenzy')
             return this.state.rage ? `FRENZY ${this.state.rage}/${FRENZY_CAP}` : 'FRENZY READY';
+        if (this.ability === 'shade')
+            return 'SPECTRAL RETURN';
+        if (this.ability === 'runeforge')
+            return 'TEMPER AT A MERCHANT';
+        if (this.ability === 'oracle')
+            return 'ORACLE SEEKING';
         return 'FATEBREAKER';
     }
     exportSave() { return { ...this.state }; }

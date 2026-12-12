@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.48.0 — Ten Heroes and 300 Relics
+
+Three earned clears open Nótt, Brokkr, and Mimir’s Echo. Nótt starts with returning Spectral bolts, Brokkr can pay a merchant to temper his bolts, and Mimir’s Echo starts with seeking bolts that build Charm. Newly generated runs draw from the expanded catalog and can bind five named relic pairs. Earlier saves retain their offer pools.
+
 ## v0.47.0 — Rare Chambers
 
 Rootvault, the Ashen Vault and the Halls of Hel can roll one of four rare side chambers. Wyrd stock, ordered floor runes, a concealed crawlspace and a hidden merchant each have their own rewards. Discovery, puzzle progress, purchases and relics persist through save and reload.

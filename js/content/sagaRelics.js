@@ -1,11 +1,11 @@
-const add = (stat, value) => ({ stat, operation: 'add', value });
-const scale = (stat, value) => ({ stat, operation: 'multiply', value });
-const rune = (kind, amount = 1) => ({ kind, amount });
-const imbue = (element, stacks = 1) => ({ element, stacks });
-const gain = (effect, amount) => ({ event: 'acquire', effect, amount });
-const clear = (effect, amount) => ({ event: 'room-clear', effect, amount });
-const silver = (amount) => ({ event: 'collect-silver', effect: 'bonus-silver', amount });
-function relic(id, name, source, description, effects, quality = 3) {
+export const add = (stat, value) => ({ stat, operation: 'add', value });
+export const scale = (stat, value) => ({ stat, operation: 'multiply', value });
+export const rune = (kind, amount = 1) => ({ kind, amount });
+export const imbue = (element, stacks = 1) => ({ element, stacks });
+export const gain = (effect, amount) => ({ event: 'acquire', effect, amount });
+export const clear = (effect, amount) => ({ event: 'room-clear', effect, amount });
+export const silver = (amount) => ({ event: 'collect-silver', effect: 'bonus-silver', amount });
+export function relic(id, name, source, description, effects, quality = 3) {
     const color = source === 'shop' ? '#d8ae78' : source === 'secret' ? '#acd8d5' : source === 'covenant' ? '#dfb4d8' : source === 'divine' ? '#dacfa1' :
         source === 'miniboss' ? '#e4ad87' : source === 'gauntlet' ? '#d5a3a2' : '#b3c6d6';
     const custom = effects.familiar ? { form: 'lantern', color } : effects.forms ? { form: 'skein', color } :

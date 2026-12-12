@@ -5,15 +5,15 @@ import type { FamiliarId } from './familiars.js';
 import type { TransformationId } from './transformations.js';
 
 type Effects=Partial<Pick<RelicDefinition,'modifiers'|'hooks'|'infusions'|'projectiles'|'forms'|'familiar'>>;
-const add=(stat:CombatModifier['stat'],value:number):CombatModifier=>({stat,operation:'add',value});
-const scale=(stat:CombatModifier['stat'],value:number):CombatModifier=>({stat,operation:'multiply',value});
-const rune=(kind:ProjectileModifier['kind'],amount=1):ProjectileModifier=>({kind,amount});
-const imbue=(element:Infusion['element'],stacks=1):Infusion=>({element,stacks});
-const gain=(effect:Extract<RelicHook,{event:'acquire'}>['effect'],amount:number):RelicHook=>({event:'acquire',effect,amount});
-const clear=(effect:Extract<RelicHook,{event:'room-clear'}>['effect'],amount:number):RelicHook=>({event:'room-clear',effect,amount});
-const silver=(amount:number):RelicHook=>({event:'collect-silver',effect:'bonus-silver',amount});
+export const add=(stat:CombatModifier['stat'],value:number):CombatModifier=>({stat,operation:'add',value});
+export const scale=(stat:CombatModifier['stat'],value:number):CombatModifier=>({stat,operation:'multiply',value});
+export const rune=(kind:ProjectileModifier['kind'],amount=1):ProjectileModifier=>({kind,amount});
+export const imbue=(element:Infusion['element'],stacks=1):Infusion=>({element,stacks});
+export const gain=(effect:Extract<RelicHook,{event:'acquire'}>['effect'],amount:number):RelicHook=>({event:'acquire',effect,amount});
+export const clear=(effect:Extract<RelicHook,{event:'room-clear'}>['effect'],amount:number):RelicHook=>({event:'room-clear',effect,amount});
+export const silver=(amount:number):RelicHook=>({event:'collect-silver',effect:'bonus-silver',amount});
 
-function relic(id:string,name:string,source:RelicSource,description:string,effects:Effects,quality=3):RelicDefinition {
+export function relic(id:string,name:string,source:RelicSource,description:string,effects:Effects,quality=3):RelicDefinition {
   const color=source==='shop'?'#d8ae78':source==='secret'?'#acd8d5':source==='covenant'?'#dfb4d8':source==='divine'?'#dacfa1':
     source==='miniboss'?'#e4ad87':source==='gauntlet'?'#d5a3a2':'#b3c6d6';
   const custom:RelicDefinition['visuals']['custom']=effects.familiar?{form:'lantern',color}:effects.forms?{form:'skein',color}:

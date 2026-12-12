@@ -7,7 +7,7 @@ import type { FloorRoom } from './floorGraph.js';
 import type { RelicOffer } from './lootArt.js';
 
 export type RelicEligibility = Readonly<{floor:number;character:CharacterId;veteran:boolean;owned:readonly RelicId[];
-  challenges?:readonly ChallengeId[]}>;
+  challenges?:readonly ChallengeId[];generation?:number}>;
 export const RELIC_SOURCE_LABELS:Readonly<Record<RelicSource,string>>={
   treasure:'HOARD',boss:'GUARDIAN',shop:'MERCHANT',secret:'SECRET CACHE',divine:'DIVINE SHRINE',covenant:'COVENANT',
   specialty:'RANK TROPHY',forge:'FORGE',light:'LIGHTWELL',growth:'GROVE SHRINE',miniboss:'CHAMPION TROPHY',gauntlet:'GAUNTLET PRIZE',wyrd:'WYRD RELIC'
@@ -25,6 +25,7 @@ export function eligibleRelics(pool:RelicPool,context:RelicEligibility):RelicDef
     if(owned.has(relic.id))return false;
     const rule=relic.eligibility;
     return !rule||context.floor>=(rule.minFloor??1)&&(!rule.character||rule.character===context.character)&&
+      (context.generation===undefined||context.generation>=(rule.minGeneration??1))&&
       (!rule.veteran||context.veteran)&&(!rule.exclusiveGroup||!groups.has(rule.exclusiveGroup))&&
       (!rule.challenge||context.challenges?.includes(rule.challenge)===true);
   });
@@ -42,7 +43,8 @@ export function relicOfferPrice(source:RelicSource,relic:RelicDefinition):number
   return 0;
 }
 
-export function matchesRoomOffer(room:Pick<FloorRoom,'relicSource'|'offerPool'>,relic:RelicDefinition,offer:RelicOffer):boolean {
+export function matchesRoomOffer(room:Pick<FloorRoom,'relicSource'|'offerPool'>,relic:RelicDefinition,offer:RelicOffer,generation?:number):boolean {
   return offer.source===room.relicSource&&room.offerPool!==undefined&&relic.pools.includes(room.offerPool)&&
+    (generation===undefined||generation>=(relic.eligibility?.minGeneration??1))&&
     offer.price===relicOfferPrice(offer.source,relic);
 }

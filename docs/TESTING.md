@@ -1,3 +1,9 @@
+## v0.48.0 — Ten Heroes and 300 Relics
+
+- All 505 Node tests passed. The new cases check 62 distinct relic behaviors, ten source pools, all three earned characters, the one-time temper cost, five active relic pairs, and the original reward eligibility for earlier generations. All 10,751 sampled older graphs matched v0.47.
+- Chromium and WebKit used `python scripts/play_seeded_floor.py --require-new-hero nott`, `--require-new-hero brokkr`, and `--require-new-hero mimir` to earn each unlock and restore the hero’s separate save. The Nótt runs completed Hel’s Dominion and The Debt of Gjöll. Both browsers also cleared The Throne of Asgard using `--require-asgard`.
+- Both browsers passed the full audit, preserved two descents through the approved v0.47 update, and saved Eira’s next Frost Crossing chapter offline.
+
 ## v0.47.0 — Rare Chambers
 
 - All 502 Node tests passed. The new cases inspect 1,200 floor graphs, backtracking, hidden chart entries, both rune orders, the Wyrd price, and saved disclosure and plate state. All 9,671 sampled older graphs matched v0.46.

@@ -1,3 +1,7 @@
+## v0.48.0 development candidate — Ten Heroes
+
+Complete **The Debt of Gjöll** to unlock Nótt and her returning Spectral shots. Clear **Svartalfheim** to unlock Brokkr and temper his bolts at a merchant. Clear the **Einherjar Gauntlet** to unlock Mimir’s Echo and his seeking bolts. The relic catalog reaches 300, with new bargains across ten reward pools and five named pair effects.
+
 ## v0.47.0 development candidate — Rare Chambers
 
 New descents can uncover four rare side rooms in Rootvault, the Ashen Vault, and the Halls of Hel. The Wyrd Chamber lets you pay six silver to replace an unclaimed relic. Rune Reversal asks you to step on two floor runes in the shown order. Search cracked masonry for the Buried Crawlspace and the Veiled Trader.

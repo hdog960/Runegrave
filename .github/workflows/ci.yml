@@ -52,6 +52,9 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-rare reversal --seed rare-126
       - run: python scripts/play_seeded_floor.py --require-rare crawlspace --seed rare-68
       - run: python scripts/play_seeded_floor.py --require-rare veiled-trader --seed rare-664
+      - run: python scripts/play_seeded_floor.py --require-new-hero nott
+      - run: python scripts/play_seeded_floor.py --require-new-hero brokkr
+      - run: python scripts/play_seeded_floor.py --require-new-hero mimir
       - uses: actions/upload-artifact@v4
         if: always()
         with:

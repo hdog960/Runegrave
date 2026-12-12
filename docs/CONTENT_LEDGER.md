@@ -1,3 +1,7 @@
+## v0.48.0 — Ten Heroes and 300 Relics
+
+Nótt, Brokkr, and Mimir’s Echo take the standard roster to ten. The 62 added relics bring the catalog to 300. They include three hero items and 59 collectibles in ten existing reward pools. Five relic pairs activate additional shot patterns, damage effects, or post-battle silver. The candidate has 66 regular enemies, 24 bosses, five transformations, 11 challenges, and three story endings.
+
 ## v0.47.0 — Rare Chambers
 
 Four authored special layouts house the Wyrd Chamber, Rune Reversal, Buried Crawlspace, and Veiled Trader. Six exclusive relics bring the catalog to 238. Seven heroes, 66 regular enemies, 24 bosses, five transformations, 11 challenges, and three story endings are playable.

@@ -16,6 +16,7 @@ export function eligibleRelics(pool, context) {
             return false;
         const rule = relic.eligibility;
         return !rule || context.floor >= (rule.minFloor ?? 1) && (!rule.character || rule.character === context.character) &&
+            (context.generation === undefined || context.generation >= (rule.minGeneration ?? 1)) &&
             (!rule.veteran || context.veteran) && (!rule.exclusiveGroup || !groups.has(rule.exclusiveGroup)) &&
             (!rule.challenge || context.challenges?.includes(rule.challenge) === true);
     });
@@ -33,7 +34,8 @@ export function relicOfferPrice(source, relic) {
         return relic.id === 'dwarf-forged-edge' ? 17 : 13;
     return 0;
 }
-export function matchesRoomOffer(room, relic, offer) {
+export function matchesRoomOffer(room, relic, offer, generation) {
     return offer.source === room.relicSource && room.offerPool !== undefined && relic.pools.includes(room.offerPool) &&
+        (generation === undefined || generation >= (relic.eligibility?.minGeneration ?? 1)) &&
         offer.price === relicOfferPrice(offer.source, relic);
 }

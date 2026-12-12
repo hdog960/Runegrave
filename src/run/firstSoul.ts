@@ -10,6 +10,7 @@ import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/rel
 import { applyRelicRewards, relicCombatProfile } from './relicEffects.js';
 import { compileProjectileRules } from '../combat/projectileRules.js';
 import { activeTransformations } from './transformations.js';
+import { activeRelicSynergies } from './relicSynergies.js';
 import type { MortalHearts } from '../health/mortalHearts.js';
 
 type HostileKind = Exclude<EnemyKind,'warden'>|DepthEnemyId;
@@ -92,13 +93,16 @@ export class FirstSoulInventory {
     this.silver+=amount;
   }
   roomCleared(health:MortalHearts){
-    const reward=applyRelicRewards(this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear'),health);
+    const hooks=this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear');
+    const reward=applyRelicRewards([...hooks,...this.synergies().flatMap(pair=>pair.hooks??[])],health);
     this.healed+=reward.healed;
     this.silver+=reward.silver;
   }
   profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
-  infusions(){return this.relics.flatMap(relic=>relic.infusions??[]);}
-  projectileRules(){return compileProjectileRules(this.relics.flatMap(relic=>relic.projectiles??[]));}
+  infusions(){return [...this.relics.flatMap(relic=>relic.infusions??[]),...this.synergies().flatMap(pair=>pair.infusions??[])];}
+  projectileRules(){return compileProjectileRules([...this.relics.flatMap(relic=>relic.projectiles??[]),
+    ...this.synergies().flatMap(pair=>pair.projectiles??[])]);}
+  synergies(){return activeRelicSynergies(this.owned);}
   transformations(){return activeTransformations(this.relics);}
   familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}
   restore({silver,heartsRestored,relics}:RuneResource):void {

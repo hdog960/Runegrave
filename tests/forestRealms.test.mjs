@@ -11,6 +11,7 @@ import { quoteStation, stationsFor } from '../dist/js/run/economy.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
+import { eligibleRelics } from '../dist/js/run/relicPools.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 const forests=[
@@ -37,7 +38,9 @@ test('Alfheim and Vanaheim each use eight local encounters, a distinct guardian 
     assert.ok(foes.every(foe=>observed.has(foe)));
     assert.ok(otherForest.foes.every(foe=>!observed.has(foe)));
     assert.equal(localTemplates.size,10);
-    assert.deepEqual(RELIC_REGISTRY.forPool(source).map(item=>item.id),[relic]);
+    const context={floor:1,character:'wayfarer',veteran:false,owned:[]};
+    assert.deepEqual(eligibleRelics(source,{...context,generation:11}).map(item=>item.id),[relic]);
+    assert.equal(eligibleRelics(source,{...context,generation:12}).length,6);
   }
 });
 

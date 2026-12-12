@@ -80,8 +80,8 @@ test('hero roster unlocks are distinct and existing v0.20 victories continue to 
   assert.deepEqual(availableCharacters(win,{'run-23':'wayfarer'}),['wayfarer','eira','skadi','brynja']);
   assert.deepEqual(availableCharacters(win),['wayfarer','eira','skadi','brynja']);
   const ids=Object.keys(CHARACTER_CATALOG);
-  assert.equal(new Set(ids.map(id=>runSlot('replay',id))).size,7);
-  assert.equal(new Set(ids.map(id=>CHARACTER_CATALOG[id].ability)).size,7);
+  assert.equal(new Set(ids.map(id=>runSlot('replay',id))).size,10);
+  assert.equal(new Set(ids.map(id=>CHARACTER_CATALOG[id].ability)).size,10);
 });
 
 test('Vargr damage depends on motion, Eira actually heals, and Skadi spends focus on the next legal shot',()=>{
