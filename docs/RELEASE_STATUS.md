@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.82.0 — The Last Relics
+
+The 750-relic catalog is locally verified. The next milestone completes 250 enemies. The owner’s visual and controls review, physical-device checks, and public deployment remain open.
+
 ## v0.81.0 — Relics of the Forge
 
 The advanced relic pass is locally verified, including both new attack families, four companions and four charged relics. The next milestone completes the 750-relic catalog. Gate C visual review and physical-device checks remain open.

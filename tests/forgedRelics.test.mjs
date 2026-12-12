@@ -91,9 +91,10 @@ test('forged items stay in eligible source pools and the six active relics valid
 });
 
 test('45 authored synergies require both owned relics and carry through save and real reward events',()=>{
-  assert.equal(RELIC_SYNERGIES.length,45);
-  assert.equal(new Set(RELIC_SYNERGIES.map(item=>item.relics.toSorted().join('/'))).size,45);
-  for(const pair of RELIC_SYNERGIES){
+  const forged=RELIC_SYNERGIES.filter(pair=>pair.relics.every(id=>(RELIC_REGISTRY.get(id)?.eligibility?.minGeneration??1)<=FORGED_RELIC_GENERATION));
+  assert.equal(forged.length,45);
+  assert.equal(new Set(forged.map(item=>item.relics.toSorted().join('/'))).size,45);
+  for(const pair of forged){
     const inventory=new FirstSoulInventory(),health=new MortalHearts(6);
     const [first,second]=pair.relics;
     inventory.acquire(first,health);

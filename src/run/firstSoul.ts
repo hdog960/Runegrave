@@ -181,6 +181,9 @@ export class FirstSoulInventory {
   }
   synergies(){return activeRelicSynergies(this.owned);}
   transformations(){return activeTransformations(this.relics);}
+  economy(effect:'fortune'|'discount'):number {
+    return Math.min(8,this.relics.reduce((total,relic)=>total+(relic.economy?.[effect]??0),0));
+  }
   familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}
   restore({silver,heartsRestored,relics,reflection}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||

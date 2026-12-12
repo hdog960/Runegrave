@@ -5,8 +5,9 @@ export const RELIC_SOURCE_LABELS = {
     specialty: 'RANK TROPHY', forge: 'FORGE', light: 'LIGHTWELL', growth: 'GROVE SHRINE', miniboss: 'CHAMPION TROPHY', gauntlet: 'GAUNTLET PRIZE', wyrd: 'WYRD RELIC'
 };
 const QUALITY_WEIGHTS = [8, 7, 6, 5, 4];
-export function relicPoolWeight(relic) {
-    return RARITY_WEIGHTS[relic.rarity] * QUALITY_WEIGHTS[relic.quality];
+export function relicPoolWeight(relic, fortune = 0) {
+    const rarityBonus = relic.rarity === 'rare' ? 2 : relic.rarity === 'uncommon' ? 1 : 0;
+    return RARITY_WEIGHTS[relic.rarity] * QUALITY_WEIGHTS[relic.quality] + fortune * rarityBonus;
 }
 export function eligibleRelics(pool, context) {
     const owned = new Set(context.owned);
@@ -23,7 +24,7 @@ export function eligibleRelics(pool, context) {
 }
 export function drawRelicFromPool(pool, context, rng) {
     const eligible = eligibleRelics(pool, context);
-    return eligible.length ? pickWeighted(eligible, relicPoolWeight, rng) : undefined;
+    return eligible.length ? pickWeighted(eligible, relic => relicPoolWeight(relic, context.fortune), rng) : undefined;
 }
 export function forgeStock(pool, context, rng) {
     const available = eligibleRelics(pool, context);
@@ -32,7 +33,7 @@ export function forgeStock(pool, context, rng) {
     const staples = available.filter(relic => relic.id === 'dwarf-forged-edge' || relic.id === 'quenched-rivet');
     const rotation = available.filter(relic => !staples.includes(relic));
     while (staples.length < 4 && rotation.length) {
-        const choice = pickWeighted(rotation, relicPoolWeight, rng);
+        const choice = pickWeighted(rotation, relic => relicPoolWeight(relic, context.fortune), rng);
         rotation.splice(rotation.indexOf(choice), 1);
         staples.push(choice);
     }

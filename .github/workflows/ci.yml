@@ -77,6 +77,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-elite-hunt --seed hunter-13
       - run: python scripts/play_seeded_floor.py --require-hoard-trials
       - run: python scripts/play_seeded_floor.py --require-forsaken-hoard
+      - run: python scripts/play_seeded_floor.py --require-last-relics
       - run: python scripts/play_seeded_floor.py --seed forged-boreal-18 --require-forged-relics
       - run: python scripts/play_seeded_floor.py --seed carried-ash-32 --require-talisman
       - run: python scripts/play_seeded_floor.py --require-unwritten-forms

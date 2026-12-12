@@ -226,7 +226,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const squad = new FamiliarSquad();
     const knownBrews = new Set();
     const describeConsumable = (id) => consumablePresentation(id, floor?.seed ?? '', knownBrews);
-    const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks, generation, wyrdDonated: seeds?.wyrdDonated?.() ?? 0 });
+    const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks, generation, wyrdDonated: seeds?.wyrdDonated?.() ?? 0, fortune: inventory.economy('fortune') });
     function activateTransformations() {
         const current = inventory.transformations();
         const activated = current.filter(form => !forms.includes(form));
@@ -287,6 +287,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const floorRules = () => floorCondition(floor?.condition);
     let floorDoors = [];
     let chamberEmbers = [], chamberSeconds = 0, chamberContacts = 0;
+    let chamberWounded = false;
     let clearedRooms = new Map();
     let drops = [], roomRewardPlaced = false;
     const silverCounter = document.querySelector('[data-silver]');
@@ -400,6 +401,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             });
         if (encounter)
             combat.setHostileHitHandler((p, radius, damage, dir, infusions, ignored) => encounter?.hitAt(p, radius, damage, dir, infusions, ignored) || null, () => encounter?.enemies ?? []);
+        combat.setBlastHandler((origin, radius, damage) => {
+            encounter?.shockwave(origin, radius, damage);
+            magicPulse = { origin: { ...origin }, remaining: .21, radius, color: '#e7aa74' };
+        });
         combat.on('shot', () => tactics.fired());
         sparks.length = 0;
         combat.on('impact', e => {
@@ -1216,6 +1221,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         roomRewardPlaced = clearedRooms.has(room.id);
         hoardDelay = hoard && !roomRewardPlaced && isBattleRoom(room) ? HOARD_START_DELAY : 0;
         chamberSeconds = 0;
+        chamberWounded = false;
         frost = 0;
         rooted = 0;
         heat = 0;
@@ -1313,7 +1319,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function quotedOfferPrice(offer) {
         const price = offer.source === 'shop' ? shopPrice(offer.price, floorRoom?.shopAdjustment ?? 0, donated) : offer.price;
         const venue = floorRoom?.kind === 'shrine' ? 'shrine' : offer.source;
-        return talismanPrice(price, venue, equippedTalismanEffects());
+        const adjusted = talismanPrice(price, venue, equippedTalismanEffects());
+        return Math.max(Math.min(adjusted, 1), adjusted - inventory.economy('discount'));
     }
     function newOffering(suffix, x, y, excluded) {
         const room = floorRoom;
@@ -1351,6 +1358,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             rewardTalisman(room.boss ? 'guardian' : 'battle');
             if (room.boss)
                 inventory.rewardEvent('guardian-clear', health);
+            if (!chamberWounded)
+                inventory.rewardEvent('clean-clear', health);
             if (character === 'fractured-asta') {
                 runeSpells.roomCleared();
                 bindCombatRunes();
@@ -2629,6 +2638,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         motionTrails.step(dt, actor, walking);
         if (health.totalUnits < previousHealthUnits) {
+            if (floorRoom && isBattleRoom(floorRoom) && !roomRewardPlaced)
+                chamberWounded = true;
             const hurtSource = health.state.source;
             const sourceEnemy = hurtSource?.startsWith('enemy:') ? encounter?.snapshot.enemies
                 .filter(e => e.alive && (e.variant ?? e.kind) === hurtSource.slice(6))
@@ -2817,7 +2828,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             outcome: complete ? 'complete' : dead ? 'dead' : 'running', actor, world: { x: world.width, y: world.height },
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
-            encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
+            encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts, ...(chamberWounded ? { chamberWounded: true } : {}),
             tactics: tactics.exportSave(), aim: lastAim, runeSpells: character === 'fractured-asta' ? runeSpells.save() : undefined,
             wolfPack: character === 'fractured-fen' ? pack.save() : undefined, ironCovenant: character === 'fractured-ivar' ? covenant.save() : undefined, ashRite: ashRite.save(),
             giantHammer: character === 'fractured-hroth' ? hammer.save() : undefined, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
@@ -2928,6 +2939,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         bomb = snapshot.bomb ? { ...snapshot.bomb, position: safeSpawn(physical, scaled(snapshot.bomb.position)) } : undefined;
         chamberSeconds = snapshot.chamberSeconds;
         chamberContacts = snapshot.chamberContacts;
+        chamberWounded = snapshot.chamberWounded === true;
         frost = snapshot.frost ?? 0;
         rooted = snapshot.rooted ?? 0;
         heat = snapshot.heat ?? 0;
@@ -3048,6 +3060,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             roomIndex = -1;
             currentRoom = undefined;
             gateDirection = 'east';
+            chamberSeconds = 0;
+            chamberContacts = 0;
+            chamberWounded = false;
             squad.restore();
             supplies.reset();
             loadout.reset();

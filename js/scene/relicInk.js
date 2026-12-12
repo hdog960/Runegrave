@@ -12,6 +12,7 @@ const FORMS = {
     crown: [[-4, 3], [-4, -3], [-2, 0], [0, -5], [2, 0], [4, -3], [4, 3]],
     bell: [[-2, -4], [2, -4], [3, -2], [3, 1], [5, 3], [-5, 3], [-3, 1], [-3, -2]]
 };
+const SETTING = [[-4, -4], [0, -6], [4, -4], [-5, 0], [5, 0], [-3, 5], [3, 5]];
 export function paintRelicInk(g, relic, x = 0, y = 0, scale = 2.4) {
     const ink = relic.visuals.custom;
     if (!ink)
@@ -34,5 +35,10 @@ export function paintRelicInk(g, relic, x = 0, y = 0, scale = 2.4) {
     g.textAlign = 'center';
     g.font = '5.4px serif';
     g.fillText(relic.rune, 0, 2, 6);
+    if (ink.inlay) {
+        for (const [bit, [dx, dy]] of SETTING.entries())
+            if (ink.inlay & (1 << bit))
+                g.fillRect(dx - .35, dy - .35, .7, .7);
+    }
     g.restore();
 }

@@ -19,6 +19,7 @@ import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
 import { HOARD_RELICS } from './hoardRelics.js';
+import { LAST_SAGA_RELICS } from './lastSagaRelics.js';
 import { FORGED_RELICS } from './forgedRelics.js';
 import { FORGED_ACTIVES } from './forgedActives.js';
 import { UNWRITTEN_RELICS } from './unwrittenRelics.js';
@@ -50,7 +51,7 @@ export const RELIC_POOLS = [...FIRST_FLOOR_POOLS,'deep-rootvault','deep-hoard','
   'artifact-archive','wyrd-stock','reversed-runes','buried-spoils','veiled-stock','hero-gear',
   'muspel-chambers','muspel-hoard','muspel-shrine','jotun-chambers','jotun-hoard','jotun-shrine','jotun-gate','celestial-quest','serpent-chambers','serpent-hoard','serpent-heart-chambers','serpent-heart-hoard','deeper-oath-cache','reality-reward','fractured-craft','hoard-trade','hoard-prize','crown-chambers','crown-hoard','thread-artifact','thread-chambers','thread-hoard','ending',...RELIC_SOURCES] as const;
 const RELIC_FORMS = ['torque','compass','knife','skein','spur','lantern','pendant','spindle','pin','brooch','crown','bell'] as const;
-export type RelicInk = Readonly<{form:typeof RELIC_FORMS[number];color:string}>;
+export type RelicInk = Readonly<{form:typeof RELIC_FORMS[number];color:string;inlay?:number}>;
 export type RelicPool = typeof RELIC_POOLS[number];
 export const RARITY_WEIGHTS = {common:8,uncommon:4,rare:2} as const;
 export type RelicRarity = keyof typeof RARITY_WEIGHTS;
@@ -59,7 +60,7 @@ export type CombatModifier = Readonly<{stat:keyof CombatProfile;operation:'add'|
 export type RelicHook =
   | Readonly<{event:'acquire';effect:'heal'|'add-container'|'spirit'|'cursed'|'bone'|'bonus-silver';amount:number}>
   | Readonly<{event:'room-clear';effect:'heal'|'spirit'|'cursed'|'bonus-silver';amount:number}>
-  | Readonly<{event:'prop-break'|'chest-open'|'purchase'|'guardian-clear';effect:'heal'|'spirit'|'cursed'|'bone'|'bonus-silver'|'golden'|'rot'|'oath'|'eternal';amount:number}>
+  | Readonly<{event:'prop-break'|'chest-open'|'purchase'|'guardian-clear'|'clean-clear';effect:'heal'|'spirit'|'cursed'|'bone'|'bonus-silver'|'golden'|'rot'|'oath'|'eternal';amount:number}>
   | Readonly<{event:'collect-silver';effect:'bonus-silver';amount:number}>;
 export type RelicDefinition = Readonly<{
   id:RelicId;name:string;rune:string;description:string;quality:number;rarity:RelicRarity;
@@ -71,6 +72,7 @@ export type RelicDefinition = Readonly<{
   projectiles?:readonly ProjectileModifier[];
   forms?:readonly TransformationId[];
   familiar?:FamiliarId;
+  economy?:Readonly<{fortune?:number;discount?:number}>;
   eligibility?:Readonly<{minFloor?:number;minGeneration?:number;wyrdDonated?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string;challenge?:ChallengeId}>;
 }>;
 
@@ -87,7 +89,7 @@ const eventRewards=['heal','spirit','cursed','bone','bonus-silver','golden','rot
 const hookEffects = {
   acquire:['heal','add-container','spirit','cursed','bone','bonus-silver'],
   'room-clear':['heal','spirit','cursed','bonus-silver'], 'collect-silver':['bonus-silver'],
-  'prop-break':eventRewards,'chest-open':eventRewards,'purchase':eventRewards,'guardian-clear':eventRewards
+  'prop-break':eventRewards,'chest-open':eventRewards,'purchase':eventRewards,'guardian-clear':eventRewards,'clean-clear':eventRewards
 } as const;
 const visualMarks:readonly RelicVisualMark[] = ['fang','rhythm','feather','lens','anchor','shield','thread','hoard'];
 const text = (value:unknown) => typeof value==='string'&&Boolean(value.trim());
@@ -99,9 +101,10 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
   });
   assertUniqueIds(ids);
   const items=Object.freeze(definitions.map(definition=>{
-    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks,eligibility,infusions,projectiles,forms,familiar}=definition;
+    const {id,name,rune,description,quality,rarity,pools,visuals,modifiers,hooks,eligibility,infusions,projectiles,forms,familiar,economy}=definition;
     if(![name,rune,description,visuals?.pedestal].every(text)||!RELIC_ART_IDS.includes(visuals.crest)||
-      (visuals.custom?(!RELIC_FORMS.includes(visuals.custom.form)||!/^#[0-9a-f]{6}$/i.test(visuals.custom.color)):
+      (visuals.custom?(!RELIC_FORMS.includes(visuals.custom.form)||!/^#[0-9a-f]{6}$/i.test(visuals.custom.color)||
+        (visuals.custom.inlay!==undefined&&(!Number.isSafeInteger(visuals.custom.inlay)||visuals.custom.inlay<1||visuals.custom.inlay>127))):
         (!visuals.mark||!visualMarks.includes(visuals.mark)))){
       throw new Error(`Missing text or artwork for relic ${id}`);
     }
@@ -109,7 +112,9 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
       !pools.length||new Set(pools).size!==pools.length||pools.some(pool=>!RELIC_POOLS.includes(pool))){
       throw new Error(`Invalid quality, rarity or pool for relic ${id}`);
     }
-    if(!modifiers.length&&!hooks.length&&!infusions?.length&&!projectiles?.length&&!familiar)throw new Error(`Relic ${id} has no effect`);
+    if(!modifiers.length&&!hooks.length&&!infusions?.length&&!projectiles?.length&&!familiar&&!economy)throw new Error(`Relic ${id} has no effect`);
+    if(economy&&(!Object.keys(economy).length||Object.entries(economy).some(([key,value])=>
+      !['fortune','discount'].includes(key)||!Number.isSafeInteger(value)||value<1||value>4)))throw new Error(`Invalid economy on relic ${id}`);
     if(familiar!==undefined&&!isFamiliar(familiar))throw new Error(`Invalid familiar on relic ${id}`);
     if(infusions&&(new Set(infusions.map(infusion=>infusion.element)).size!==infusions.length||
       infusions.some(infusion=>!isElement(infusion.element)||!Number.isSafeInteger(infusion.stacks)||
@@ -141,6 +146,7 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
     return Object.freeze({...definition,pools:Object.freeze([...pools]),
       visuals:Object.freeze({...visuals,custom:visuals.custom&&Object.freeze({...visuals.custom})}),
       eligibility:eligibility&&Object.freeze({...eligibility}),
+      ...(economy?{economy:Object.freeze({...economy})}:{}),
       infusions:infusions&&Object.freeze(infusions.map(infusion=>Object.freeze({...infusion}))),
       projectiles:projectiles&&Object.freeze(projectiles.map(rule=>Object.freeze({...rule}))),
       forms:forms&&Object.freeze([...forms]),
@@ -224,6 +230,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...THREAD_RELICS,
   ...UNWRITTEN_RELICS,
   ...FORGED_RELICS,
+  ...LAST_SAGA_RELICS,
   ...SPECIAL_RELICS,
   ...SAGA_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',

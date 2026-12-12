@@ -41,7 +41,7 @@ export function applyRelicRewards(hooks:readonly RewardHook[],health:MortalHeart
 
 export const materialPools:readonly string[]=['shop','hoard','deep-hoard','rootvault','deep-rootvault'];
 export function isSimpleRelic(relic:RelicDefinition):boolean {
-  return relic.modifiers.length>0&&!relic.hooks.length&&!relic.forms?.length&&!relic.familiar&&
+  return relic.modifiers.length>0&&!relic.economy&&!relic.hooks.length&&!relic.forms?.length&&!relic.familiar&&
     !relic.infusions?.length&&!relic.projectiles?.length&&!relic.eligibility?.exclusiveGroup&&
     relic.pools.some(pool=>materialPools.includes(pool));
 }

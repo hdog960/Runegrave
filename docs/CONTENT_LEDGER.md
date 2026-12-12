@@ -1,3 +1,7 @@
+## v0.82.0 — The Last Relics
+
+- 750 functional relics, with 65 new source entries. 110 authored relic pairs are implemented and checked. The target of 250 authored pairs remains open. 150 talismans remain a separate catalog.
+
 ## v0.81.0 — Relics of the Forge
 
 - 685 total relics, including 56 new passives and four charged relics. Six companions and 45 authored relic pairs. New reward effects work through the ordinary campaign economy, guardian clears and destructible rooms.

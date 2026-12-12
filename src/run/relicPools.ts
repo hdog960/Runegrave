@@ -7,15 +7,16 @@ import type { FloorRoom } from './floorGraph.js';
 import type { RelicOffer } from './lootArt.js';
 
 export type RelicEligibility = Readonly<{floor:number;character:CharacterId;veteran:boolean;owned:readonly RelicId[];
-  challenges?:readonly ChallengeId[];generation?:number;wyrdDonated?:number}>;
+  challenges?:readonly ChallengeId[];generation?:number;wyrdDonated?:number;fortune?:number}>;
 export const RELIC_SOURCE_LABELS:Readonly<Record<RelicSource,string>>={
   treasure:'HOARD',boss:'GUARDIAN',shop:'MERCHANT',secret:'SECRET CACHE',divine:'DIVINE SHRINE',covenant:'COVENANT',
   specialty:'RANK TROPHY',forge:'FORGE',light:'LIGHTWELL',growth:'GROVE SHRINE',miniboss:'CHAMPION TROPHY',gauntlet:'GAUNTLET PRIZE',wyrd:'WYRD RELIC'
 };
 const QUALITY_WEIGHTS=[8,7,6,5,4] as const;
 
-export function relicPoolWeight(relic:RelicDefinition):number {
-  return RARITY_WEIGHTS[relic.rarity]*QUALITY_WEIGHTS[relic.quality]!;
+export function relicPoolWeight(relic:RelicDefinition,fortune=0):number {
+  const rarityBonus=relic.rarity==='rare'?2:relic.rarity==='uncommon'?1:0;
+  return RARITY_WEIGHTS[relic.rarity]*QUALITY_WEIGHTS[relic.quality]!+fortune*rarityBonus;
 }
 
 export function eligibleRelics(pool:RelicPool,context:RelicEligibility):RelicDefinition[] {
@@ -33,7 +34,7 @@ export function eligibleRelics(pool:RelicPool,context:RelicEligibility):RelicDef
 
 export function drawRelicFromPool(pool:RelicPool,context:RelicEligibility,rng:SeededRng):RelicDefinition|undefined {
   const eligible=eligibleRelics(pool,context);
-  return eligible.length?pickWeighted(eligible,relicPoolWeight,rng):undefined;
+  return eligible.length?pickWeighted(eligible,relic=>relicPoolWeight(relic,context.fortune),rng):undefined;
 }
 
 export function forgeStock(pool:RelicPool,context:RelicEligibility,rng:SeededRng):RelicDefinition[] {
@@ -42,7 +43,7 @@ export function forgeStock(pool:RelicPool,context:RelicEligibility,rng:SeededRng
   const staples=available.filter(relic=>relic.id==='dwarf-forged-edge'||relic.id==='quenched-rivet');
   const rotation=available.filter(relic=>!staples.includes(relic));
   while(staples.length<4&&rotation.length){
-    const choice=pickWeighted(rotation,relicPoolWeight,rng);
+    const choice=pickWeighted(rotation,relic=>relicPoolWeight(relic,context.fortune),rng);
     rotation.splice(rotation.indexOf(choice),1);
     staples.push(choice);
   }

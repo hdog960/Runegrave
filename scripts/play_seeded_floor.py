@@ -34,6 +34,7 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-last-relics',action='store_true',help='Verify bursting Soulbolts and the recorded difference between unwounded and wounded clears.')
 arguments.add_argument('--require-forged-relics',action='store_true',help='Fight alongside the Rime Moth and find, use, and save Boreal Pack.')
 arguments.add_argument('--require-talisman',action='store_true',help='Find and exercise Ash Signet, save it and view its Codex record.')
 arguments.add_argument('--require-unwritten-forms',action='store_true',help='Exercise Thorncrown, Ironchorus and Dawnward through game input.')
@@ -1759,6 +1760,67 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_last_relics(page,base):
+    seeds=['unstruck-12','unstruck-40']
+    page.goto(base+'/__last_saga_checkpoints')
+    page.evaluate('''async seeds=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        for(const seed of seeds){
+          const floor=createFloorGraph(seed);
+          const relics=['unstruck-accord','bond-peg','stone-of-broken-suns','wyrd-fang','skald-drum','hugin-lens'];
+          const run=parseRunSnapshot({attempt:seed,seed,floorNumber:1,generation:FLOOR_GENERATION,room:floor.start,
+            outcome:'running',actor:{x:130,y:116},world:{x:420,y:235},health:new MortalHearts(8).exportSave(),
+            inventory:{silver:0,heartsRestored:0,relics},supplies:{keys:0,bombs:0},loadout:{},
+            revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0});
+          if(!run)throw new Error('Invalid last saga checkpoint');
+          await writeRun(db,runSlot(seed),0,run);
+        }
+      }finally{db.close();}
+    }''',seeds)
+    for seed,wounded in zip(seeds,(False,True)):
+        page.goto(f'{base}/?seed={seed}')
+        page.wait_for_function("seed=>document.querySelector('canvas').dataset.floorSeed===seed",arg=seed)
+        install_floor_tools(page,seed,None)
+        rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+        door(page,rooms[state(page)['id']]['forward'])
+        opening=state(page)
+        if wounded:
+            for _ in range(130):
+                step(page,move=approach_archer(page,45),ms=45)
+                if state(page)['health']['hits']>opening['health']['hits']:
+                    break
+            else:
+                raise AssertionError('No natural archer wound in the test chamber.')
+            room=opening['id']
+            page.locator('#pause-btn').click()
+            page.locator('#run-save-panel > summary').click()
+            page.locator('#save-run-btn').click()
+            wait_for_saved_state(page,'a wound in the active room','''async ([seed,room])=>{
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{const run=(await readRun(db,runSlot(seed))).run?.current;return run?.room===room&&run.chamberWounded===true;}
+              finally{db.close();}
+            }''',[seed,room])
+            page.reload()
+            page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+            install_floor_tools(page,seed,None)
+        fight(page)
+        after=state(page)
+        assert 'burst' in projectile_seen,projectile_seen
+        if wounded:
+            assert after['health']['hits']>opening['health']['hits']
+            assert after['protection'].get('oath',0)==0 and after['protection'].get('eternal',0)==0
+        else:
+            assert after['health']['hits']==opening['health']['hits']
+            assert after['protection'].get('oath')==2 and after['protection'].get('eternal')==1
+    print('Both fights fired bursting Soulbolts. The unwounded clear earned Oath and Eternal protection. The second clear remembered its archer wound across reload and gave neither reward.',flush=True)
 
 
 def verify_forged_relics(page,base,seed):
@@ -3747,6 +3809,11 @@ try:
             raise SystemExit(0)
         if options.fractured_hero:
             play_fractured_hero(page,base,SEED,options.fractured_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_last_relics:
+            verify_last_relics(page,base)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

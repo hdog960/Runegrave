@@ -74,6 +74,7 @@ export class SoulboltCombat {
   private sceneryHit:((point:Vec2,radius:number,damage:number)=>Readonly<{id:string;damage:number}>|null)|null=null;
   private hostileHit:((p:Vec2,radius:number,damage:number,direction:Vec2,infusions?:readonly Infusion[],
     ignored?:ReadonlySet<string>)=>string|null)|null=null;
+  private blastHandler?: (point:Vec2,radius:number,damage:number)=>void;
   private hostileTargets?:()=>readonly SoulboltTarget[];
   constructor(private world:CollisionWorld,hero:Vec2,trainingTargets=true){this.targets=trainingTargets?makeTrainingTargets(world,hero):[];}
   setProfile(profile:CombatProfile):void {
@@ -115,6 +116,9 @@ export class SoulboltCombat {
   setHostileHitHandler(handler:((p:Vec2,radius:number,damage:number,direction:Vec2,infusions?:readonly Infusion[],
     ignored?:ReadonlySet<string>)=>string|null)|null,targets?:()=>readonly SoulboltTarget[]):void {
     this.hostileHit=handler;this.hostileTargets=targets;
+  }
+  setBlastHandler(handler:(point:Vec2,radius:number,damage:number)=>void):void {
+    this.blastHandler=handler;
   }
   setSceneryHitHandler(handler:(point:Vec2,radius:number,damage:number)=>Readonly<{id:string;damage:number}>|null):void {
     this.sceneryHit=handler;
@@ -219,10 +223,17 @@ export class SoulboltCombat {
     if(x<this.world.minX||x>this.world.maxX||y<this.world.minY||y>this.world.maxY)return 'boundary';
     if(this.world.solids.some(s=>overlapsSolid({x,y},SOULBOLT_STATS.radius,s)))return 'wall';
   }
+  private burstBolt(bolt:Soulbolt,point:Vec2):void {
+    const flight=bolt.flight;
+    if(!flight?.rules.burst||flight.burst)return;
+    flight.burst=true;
+    this.blastHandler?.(point,26+flight.rules.burst*8,Math.min(7,1+bolt.damage*.30));
+  }
   private strike(b:Soulbolt,point:Vec2,targetId:string,damage:number):boolean {
     this.hits++;
     this.emit({type:'impact',bulletId:b.id,x:point.x,y:point.y,targetId,damage});
     this.splitAt(b,point,targetId);
+    this.burstBolt(b,point);
     const flight=b.flight;
     if(flight&&flight.pierces>0){
       flight.hits.add(targetId);
@@ -257,6 +268,7 @@ export class SoulboltCombat {
       if(collision){
         if(collision==='wall')this.emit({type:'impact',bulletId:b.id,x,y,targetId:null,damage:0});
         this.splitAt(b,b);
+        this.burstBolt(b,b);
         if(flight&&!beam&&!returning&&flight.bounces>0){
           const hitX=this.collisionAt(x,b.y),hitY=this.collisionAt(b.x,y);
           if(hitX||!hitY)b.dx=-b.dx;
@@ -274,6 +286,7 @@ export class SoulboltCombat {
         this.emit({type:'impact',bulletId:b.id,x,y,targetId:prop.id,damage:prop.damage});
         b.x=x;b.y=y;
         this.splitAt(b,b,prop.id);
+        this.burstBolt(b,b);
         b.active=false;
         break;
       }

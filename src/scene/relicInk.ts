@@ -16,6 +16,8 @@ const FORMS:Readonly<Record<RelicInk['form'],readonly Cell[]>>={
   bell:[[-2,-4],[2,-4],[3,-2],[3,1],[5,3],[-5,3],[-3,1],[-3,-2]]
 };
 
+const SETTING:readonly Cell[]=[[-4,-4],[0,-6],[4,-4],[-5,0],[5,0],[-3,5],[3,5]];
+
 export function paintRelicInk(g:CanvasRenderingContext2D,relic:RelicDefinition,x=0,y=0,scale=2.4):void {
   const ink=relic.visuals.custom;
   if(!ink)return;
@@ -27,5 +29,8 @@ export function paintRelicInk(g:CanvasRenderingContext2D,relic:RelicDefinition,x
   g.fillStyle='#25383a';g.fill();
   g.strokeStyle=ink.color;g.lineWidth=.88;g.stroke();
   g.fillStyle=ink.color;g.textAlign='center';g.font='5.4px serif';g.fillText(relic.rune,0,2,6);
+  if(ink.inlay){
+    for(const [bit,[dx,dy]] of SETTING.entries())if(ink.inlay&(1<<bit))g.fillRect(dx-.35,dy-.35,.7,.7);
+  }
   g.restore();
 }

@@ -1,3 +1,9 @@
+## v0.82.0 — The Last Relics
+
+- All 597 Node tests passed, including 750 relics, 110 authored pairs, burst limits, Fortune and unwounded clear effects. All 71,552 previous floor graphs and both generation-39 Hoards matched.
+- Both browsers fired bursting Soulbolts, earned Oath and Eternal protection on a clean clear, and withheld both after a real archer wound that persisted through reload. The full browser runs verified the Reweave backup with both the fallen run and its successor.
+- Both approved two-tab updates installed 257 modules and continued Frost Crossing offline.
+
 ## v0.81.0 — Relics of the Forge
 
 - All 594 Node tests passed, including curved shots, close cleaves, companion targeting, 45 authored relic pairs and all four new active items. All 69,032 earlier floor graphs and both generation-38 Hoards matched v0.80.

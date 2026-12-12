@@ -18,6 +18,7 @@ import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
 import { HOARD_RELICS } from './hoardRelics.js';
+import { LAST_SAGA_RELICS } from './lastSagaRelics.js';
 import { FORGED_RELICS } from './forgedRelics.js';
 import { FORGED_ACTIVES } from './forgedActives.js';
 import { UNWRITTEN_RELICS } from './unwrittenRelics.js';
@@ -50,7 +51,7 @@ const eventRewards = ['heal', 'spirit', 'cursed', 'bone', 'bonus-silver', 'golde
 const hookEffects = {
     acquire: ['heal', 'add-container', 'spirit', 'cursed', 'bone', 'bonus-silver'],
     'room-clear': ['heal', 'spirit', 'cursed', 'bonus-silver'], 'collect-silver': ['bonus-silver'],
-    'prop-break': eventRewards, 'chest-open': eventRewards, 'purchase': eventRewards, 'guardian-clear': eventRewards
+    'prop-break': eventRewards, 'chest-open': eventRewards, 'purchase': eventRewards, 'guardian-clear': eventRewards, 'clean-clear': eventRewards
 };
 const visualMarks = ['fang', 'rhythm', 'feather', 'lens', 'anchor', 'shield', 'thread', 'hoard'];
 const text = (value) => typeof value === 'string' && Boolean(value.trim());
@@ -62,9 +63,10 @@ export function createRelicRegistry(definitions, actives = []) {
     });
     assertUniqueIds(ids);
     const items = Object.freeze(definitions.map(definition => {
-        const { id, name, rune, description, quality, rarity, pools, visuals, modifiers, hooks, eligibility, infusions, projectiles, forms, familiar } = definition;
+        const { id, name, rune, description, quality, rarity, pools, visuals, modifiers, hooks, eligibility, infusions, projectiles, forms, familiar, economy } = definition;
         if (![name, rune, description, visuals?.pedestal].every(text) || !RELIC_ART_IDS.includes(visuals.crest) ||
-            (visuals.custom ? (!RELIC_FORMS.includes(visuals.custom.form) || !/^#[0-9a-f]{6}$/i.test(visuals.custom.color)) :
+            (visuals.custom ? (!RELIC_FORMS.includes(visuals.custom.form) || !/^#[0-9a-f]{6}$/i.test(visuals.custom.color) ||
+                (visuals.custom.inlay !== undefined && (!Number.isSafeInteger(visuals.custom.inlay) || visuals.custom.inlay < 1 || visuals.custom.inlay > 127))) :
                 (!visuals.mark || !visualMarks.includes(visuals.mark)))) {
             throw new Error(`Missing text or artwork for relic ${id}`);
         }
@@ -72,8 +74,10 @@ export function createRelicRegistry(definitions, actives = []) {
             !pools.length || new Set(pools).size !== pools.length || pools.some(pool => !RELIC_POOLS.includes(pool))) {
             throw new Error(`Invalid quality, rarity or pool for relic ${id}`);
         }
-        if (!modifiers.length && !hooks.length && !infusions?.length && !projectiles?.length && !familiar)
+        if (!modifiers.length && !hooks.length && !infusions?.length && !projectiles?.length && !familiar && !economy)
             throw new Error(`Relic ${id} has no effect`);
+        if (economy && (!Object.keys(economy).length || Object.entries(economy).some(([key, value]) => !['fortune', 'discount'].includes(key) || !Number.isSafeInteger(value) || value < 1 || value > 4)))
+            throw new Error(`Invalid economy on relic ${id}`);
         if (familiar !== undefined && !isFamiliar(familiar))
             throw new Error(`Invalid familiar on relic ${id}`);
         if (infusions && (new Set(infusions.map(infusion => infusion.element)).size !== infusions.length ||
@@ -110,6 +114,7 @@ export function createRelicRegistry(definitions, actives = []) {
         return Object.freeze({ ...definition, pools: Object.freeze([...pools]),
             visuals: Object.freeze({ ...visuals, custom: visuals.custom && Object.freeze({ ...visuals.custom }) }),
             eligibility: eligibility && Object.freeze({ ...eligibility }),
+            ...(economy ? { economy: Object.freeze({ ...economy }) } : {}),
             infusions: infusions && Object.freeze(infusions.map(infusion => Object.freeze({ ...infusion }))),
             projectiles: projectiles && Object.freeze(projectiles.map(rule => Object.freeze({ ...rule }))),
             forms: forms && Object.freeze([...forms]),
@@ -194,6 +199,7 @@ const PASSIVE_RELICS = [
     ...THREAD_RELICS,
     ...UNWRITTEN_RELICS,
     ...FORGED_RELICS,
+    ...LAST_SAGA_RELICS,
     ...SPECIAL_RELICS,
     ...SAGA_RELICS,
     { id: 'dwarf-forged-edge', name: 'Dwarf-Forged Edge', rune: 'ᛏ', description: 'Temper your Soulbolts for higher damage and one extra pierce.',

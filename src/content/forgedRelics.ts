@@ -3,7 +3,7 @@ import { add, clear, gain, imbue, relic, rune, scale, silver } from './sagaRelic
 import { FORGED_RELIC_GENERATION } from './forgedActives.js';
 
 const forge=(...spec:Parameters<typeof relic>):RelicDefinition=>({...relic(...spec),eligibility:{minGeneration:FORGED_RELIC_GENERATION}});
-type Reward=Extract<RelicHook,{event:'prop-break'|'chest-open'|'purchase'|'guardian-clear'}>;
+type Reward=Extract<RelicHook,{event:'prop-break'|'chest-open'|'purchase'|'guardian-clear'|'clean-clear'}>;
 const reward=(event:Reward['event'],effect:Reward['effect'],amount=1):Reward=>({event,effect,amount});
 
 export const FORGED_RELICS:readonly RelicDefinition[]=[

@@ -4,7 +4,7 @@ import type { CombatModifier, RelicDefinition, RelicHook, RelicSource } from './
 import type { FamiliarId } from './familiars.js';
 import type { TransformationId } from './transformations.js';
 
-type Effects=Partial<Pick<RelicDefinition,'modifiers'|'hooks'|'infusions'|'projectiles'|'forms'|'familiar'>>;
+type Effects=Partial<Pick<RelicDefinition,'modifiers'|'hooks'|'infusions'|'projectiles'|'forms'|'familiar'|'economy'>>;
 export const add=(stat:CombatModifier['stat'],value:number):CombatModifier=>({stat,operation:'add',value});
 export const scale=(stat:CombatModifier['stat'],value:number):CombatModifier=>({stat,operation:'multiply',value});
 export const rune=(kind:ProjectileModifier['kind'],amount=1):ProjectileModifier=>({kind,amount});

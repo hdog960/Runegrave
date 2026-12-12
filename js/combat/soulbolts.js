@@ -54,6 +54,7 @@ export class SoulboltCombat {
     emitting = false;
     sceneryHit = null;
     hostileHit = null;
+    blastHandler;
     hostileTargets;
     constructor(world, hero, trainingTargets = true) {
         this.world = world;
@@ -105,6 +106,9 @@ export class SoulboltCombat {
     setHostileHitHandler(handler, targets) {
         this.hostileHit = handler;
         this.hostileTargets = targets;
+    }
+    setBlastHandler(handler) {
+        this.blastHandler = handler;
     }
     setSceneryHitHandler(handler) {
         this.sceneryHit = handler;
@@ -250,10 +254,18 @@ export class SoulboltCombat {
         if (this.world.solids.some(s => overlapsSolid({ x, y }, SOULBOLT_STATS.radius, s)))
             return 'wall';
     }
+    burstBolt(bolt, point) {
+        const flight = bolt.flight;
+        if (!flight?.rules.burst || flight.burst)
+            return;
+        flight.burst = true;
+        this.blastHandler?.(point, 26 + flight.rules.burst * 8, Math.min(7, 1 + bolt.damage * .30));
+    }
     strike(b, point, targetId, damage) {
         this.hits++;
         this.emit({ type: 'impact', bulletId: b.id, x: point.x, y: point.y, targetId, damage });
         this.splitAt(b, point, targetId);
+        this.burstBolt(b, point);
         const flight = b.flight;
         if (flight && flight.pierces > 0) {
             flight.hits.add(targetId);
@@ -295,6 +307,7 @@ export class SoulboltCombat {
                 if (collision === 'wall')
                     this.emit({ type: 'impact', bulletId: b.id, x, y, targetId: null, damage: 0 });
                 this.splitAt(b, b);
+                this.burstBolt(b, b);
                 if (flight && !beam && !returning && flight.bounces > 0) {
                     const hitX = this.collisionAt(x, b.y), hitY = this.collisionAt(b.x, y);
                     if (hitX || !hitY)
@@ -320,6 +333,7 @@ export class SoulboltCombat {
                 b.x = x;
                 b.y = y;
                 this.splitAt(b, b, prop.id);
+                this.burstBolt(b, b);
                 b.active = false;
                 break;
             }

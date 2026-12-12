@@ -460,6 +460,8 @@ export function parseRunSnapshot(value) {
             !propHp.some(([id, hp]) => hp === 0 && propKindAt(floor.rooms[id].depth) === 'wardstone'))
             return;
         const battling = isBattleRoom(room);
+        if (value.chamberWounded !== undefined && (value.chamberWounded !== true || !battling))
+            return;
         const encounter = battling ? parseEncounter(value.encounter, room.boss ? 'boss' : 'combat', room.boss) : undefined;
         if (value.encounter && !encounter || !keys.has(room.id) && battling && !encounter ||
             encounter?.phase === 'gate' && !keys.has(room.id) || value.outcome === 'complete' && !keys.has(room.id))

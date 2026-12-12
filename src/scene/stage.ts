@@ -227,7 +227,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const squad=new FamiliarSquad();
   const knownBrews=new Set<BrewId>();
   const describeConsumable=(id:ConsumableId)=>consumablePresentation(id,floor?.seed??'',knownBrews);
-  const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks,generation,wyrdDonated:seeds?.wyrdDonated?.()??0});
+  const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks,generation,wyrdDonated:seeds?.wyrdDonated?.()??0,fortune:inventory.economy('fortune')});
   function activateTransformations():TransformationId[] {
     const current=inventory.transformations();
     const activated=current.filter(form=>!forms.includes(form));
@@ -278,6 +278,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const floorRules=()=>floorCondition(floor?.condition);
   let floorDoors:FloorDoor[]=[];
   let chamberEmbers:EmberPad[]=[], chamberSeconds=0, chamberContacts=0;
+  let chamberWounded=false;
   let clearedRooms=new Map<string,RoomDrop[]>();
   let drops:RoomDrop[]=[],roomRewardPlaced=false;
   const silverCounter=document.querySelector<HTMLElement>('[data-silver]');
@@ -379,6 +380,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(encounter)combat.setHostileHitHandler(
       (p,radius,damage,dir,infusions,ignored)=>encounter?.hitAt(p,radius,damage,dir,infusions,ignored)||null,
       ()=>encounter?.enemies??[]);
+    combat.setBlastHandler((origin,radius,damage)=>{
+      encounter?.shockwave(origin,radius,damage);
+      magicPulse={origin:{...origin},remaining:.21,radius,color:'#e7aa74'};
+    });
     combat.on('shot',()=>tactics.fired());
     sparks.length=0;
     combat.on('impact',e=>{
@@ -1021,7 +1026,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     drops=clearedRooms.get(room.id)??[];
     roomRewardPlaced=clearedRooms.has(room.id);
     hoardDelay=hoard&&!roomRewardPlaced&&isBattleRoom(room)?HOARD_START_DELAY:0;
-    chamberSeconds=0;
+    chamberSeconds=0;chamberWounded=false;
     frost=0;
     rooted=0;
     heat=0;
@@ -1103,7 +1108,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function quotedOfferPrice(offer:RelicOffer):number {
     const price=offer.source==='shop'?shopPrice(offer.price,floorRoom?.shopAdjustment??0,donated):offer.price;
     const venue=floorRoom?.kind==='shrine'?'shrine':offer.source;
-    return talismanPrice(price,venue,equippedTalismanEffects());
+    const adjusted=talismanPrice(price,venue,equippedTalismanEffects());
+    return Math.max(Math.min(adjusted,1),adjusted-inventory.economy('discount'));
   }
   function newOffering(suffix:string,x:number,y:number,excluded?:string):RoomDrop|undefined {
     const room=floorRoom!;
@@ -1136,6 +1142,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       inventory.roomCleared(health);tactics.roomCleared(health);
       rewardTalisman(room.boss?'guardian':'battle');
       if(room.boss)inventory.rewardEvent('guardian-clear',health);
+      if(!chamberWounded)inventory.rewardEvent('clean-clear',health);
       if(character==='fractured-asta'){runeSpells.roomCleared();bindCombatRunes();}
       if(character==='fractured-hroth')hammer.stopSwing();
       if(character==='fractured-ivar'){
@@ -2053,6 +2060,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     motionTrails.step(dt,actor,walking);
     if(health.totalUnits<previousHealthUnits){
+       if(floorRoom&&isBattleRoom(floorRoom)&&!roomRewardPlaced)chamberWounded=true;
        const hurtSource=health.state.source;
        const sourceEnemy=hurtSource?.startsWith('enemy:')?encounter?.snapshot.enemies
          .filter(e=>e.alive&&(e.variant??e.kind)===hurtSource.slice(6))
@@ -2187,7 +2195,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       outcome:complete?'complete':dead?'dead':'running', actor,world:{x:world.width,y:world.height},
       health:health.exportSave(),inventory:inventory.state,supplies:supplies.state,loadout:loadout.state,
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
-      encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
+      encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,...(chamberWounded?{chamberWounded:true as const}:{}),
       tactics:tactics.exportSave(),aim:lastAim,runeSpells:character==='fractured-asta'?runeSpells.save():undefined,
       wolfPack:character==='fractured-fen'?pack.save():undefined,ironCovenant:character==='fractured-ivar'?covenant.save():undefined,ashRite:ashRite.save(),
       giantHammer:character==='fractured-hroth'?hammer.save():undefined,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
@@ -2275,7 +2283,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(drops.some(drop=>!drop.collected))positionFloorDrops();
     }
     bomb=snapshot.bomb?{...snapshot.bomb,position:safeSpawn(physical,scaled(snapshot.bomb.position))}:undefined;
-    chamberSeconds=snapshot.chamberSeconds;chamberContacts=snapshot.chamberContacts;
+    chamberSeconds=snapshot.chamberSeconds;chamberContacts=snapshot.chamberContacts;chamberWounded=snapshot.chamberWounded===true;
     frost=snapshot.frost??0;
     rooted=snapshot.rooted??0;
     heat=snapshot.heat??0;
@@ -2350,6 +2358,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!world||(!dead&&!complete))return false;
       health.reset();grantCharacterProtection(archetype,health);tactics.restore();hero.movement.reset();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;resetFrameClock();
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
+      chamberSeconds=0;chamberContacts=0;chamberWounded=false;
       squad.restore();supplies.reset();loadout.reset();knownBrews.clear();discoveries.restore();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       salvage.restore();runeSpells.restore();pack.restore();covenant.restore();ashRite.restore();hammer.restore();hammerFlash=undefined;mask=undefined;generation=FLOOR_GENERATION;grantStartingKit();
       donated=0;hoardDelay=0;wyrdWellPaid=false;

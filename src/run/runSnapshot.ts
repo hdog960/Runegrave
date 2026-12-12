@@ -55,7 +55,7 @@ export type RunSnapshot = Readonly<{
   actor:Vec2; world:Vec2; health:HeartSave; inventory:RuneResource; supplies:SupplySnapshot; loadout:LoadoutSave;
   revealed:string[]; hoardUnlocked:boolean; cleared:Array<[string,RoomDrop[]]>; currentDrops:RoomDrop[];
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
-  chamberSeconds:number; chamberContacts:number;
+  chamberSeconds:number; chamberContacts:number; chamberWounded?:true;
   tactics?:CharacterAbilitySave; aim?:Vec2; runeSpells?:RuneSpellSave; wolfPack?:WolfPackSave; ironCovenant?:IronCovenantSave;
   veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
   featherSpent?:true;
@@ -375,6 +375,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(artifactRoom?.artifact==='etched-spindle'&&artifactProgress==='etched-spindle'&&
       !propHp.some(([id,hp])=>hp===0&&propKindAt(floor.rooms[id]!.depth)==='wardstone'))return;
     const battling=isBattleRoom(room);
+    if(value.chamberWounded!==undefined&&(value.chamberWounded!==true||!battling))return;
     const encounter=battling?parseEncounter(value.encounter,room.boss?'boss':'combat',room.boss):undefined;
     if(value.encounter&&!encounter||!keys.has(room.id)&&battling&&!encounter||
       encounter?.phase==='gate'&&!keys.has(room.id)||value.outcome==='complete'&&!keys.has(room.id))return;

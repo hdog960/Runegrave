@@ -1,10 +1,10 @@
 import type { Vec2 } from '../physics/world.js';
 
-export const PROJECTILE_LIMITS={homing:4,pierce:4,bounce:3,return:1,charge:1,split:2,beam:1,multishot:4,orbit:1,cleave:1} as const;
+export const PROJECTILE_LIMITS={homing:4,pierce:4,bounce:3,return:1,charge:1,split:2,beam:1,multishot:4,orbit:1,cleave:1,burst:2} as const;
 export type ProjectileRule=keyof typeof PROJECTILE_LIMITS;
 export type ProjectileModifier=Readonly<{kind:ProjectileRule;amount:number}>;
 export type ProjectileRules=Readonly<Record<ProjectileRule,number>>;
-const EMPTY:ProjectileRules={homing:0,pierce:0,bounce:0,return:0,charge:0,split:0,beam:0,multishot:0,orbit:0,cleave:0};
+const EMPTY:ProjectileRules={homing:0,pierce:0,bounce:0,return:0,charge:0,split:0,beam:0,multishot:0,orbit:0,cleave:0,burst:0};
 export const isProjectileRule=(value:unknown):value is ProjectileRule=>typeof value==='string'&&Object.hasOwn(PROJECTILE_LIMITS,value);
 export const CHARGE_MIN=.34;
 export const CHARGE_FULL=.84;
@@ -21,13 +21,13 @@ export function compileProjectileRules(modifiers:readonly ProjectileModifier[]):
 
 export type ProjectileRuntime={
   rules:ProjectileRules;hits:Set<string>;pierces:number;bounces:number;
-  elapsed:number;returning:boolean;split:boolean;
+  elapsed:number;returning:boolean;split:boolean;burst:boolean;
 };
 export function startProjectile(rules:ProjectileRules,ignore?:string):ProjectileRuntime {
-  return {rules,hits:new Set(ignore?[ignore]:[]),pierces:rules.pierce,bounces:rules.bounce,elapsed:0,returning:false,split:false};
+  return {rules,hits:new Set(ignore?[ignore]:[]),pierces:rules.pierce,bounces:rules.bounce,elapsed:0,returning:false,split:false,burst:false};
 }
 export function spawnChildRules(rules:ProjectileRules):ProjectileRules{
-  return {...rules,return:0,charge:0,split:0,beam:0,multishot:0,orbit:0,cleave:0};
+  return {...rules,return:0,charge:0,split:0,beam:0,multishot:0,orbit:0,cleave:0,burst:0};
 }
 export function rotateProjectile(vector:Vec2,radians:number):Vec2 {
   const c=Math.cos(radians),s=Math.sin(radians);
