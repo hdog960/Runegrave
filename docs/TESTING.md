@@ -1,10 +1,16 @@
+## v0.40.8 — Frame scheduling
+
+- 458 Node tests passed. In a 450 ms Chromium sample, the old build ran 27 game callbacks under the guide and pause screens. v0.40.8 ran zero under each. In the active sample, HUD updates fell from 51 to 27 across 27 browser frames, while the fixed-step clock continued at 120 Hz.
+- Chromium cleared the Ashen Vault route through Helheim with both gauntlets and both champions, then started a new run. The viewport, input, backup, offline recovery, and First Soul comparison audit passed in Chromium and WebKit 26.5. The input audit checks that a pause holds the physics tick and stops requesting game frames.
+- WebKit 26.5 through Playwright 1.62 completed Frost Crossing, restored the branch after reload, and recorded its victory. Chromium and WebKit 26.5 preserved the save through an approved v0.40.7 to v0.40.8 update and an offline reload.
+
 ## v0.40.7 — Chapter guardians
 
 - 458 Node tests passed. A direct comparison with v0.40.6 matched all 3,810 floor graphs across campaign generations, both routes, side realms, and challenges. The comparison included all main guardians, champions, and gauntlets.
 - A disposable route inserted a fourth chapter using existing content. Save validation accepted a checkpoint after Garmr in the third chapter and accepted Hel's ending after the fourth guardian. The Halls of Hel also kept its optional arena in the new position.
 - Chromium cleared both optional gauntlets, Tithe Keeper, and the Runebound Jarless in the same run that finished the Ashen Vault route to Helheim. Frost Crossing also cleared after resuming its save. The input, backup, offline recovery, and First Soul comparison audit passed.
 - Chromium and Linux WebKit preserved the current save through an approved v0.40.6 to v0.40.7 update and an offline reload.
-- Linux WebKit restored an active Rime Thegn checkpoint and its Frost Crossing branch. The complete Frost Crossing replay remains open in WebKit after the Linux browser process closed during combat.
+- Linux WebKit restored an active Rime Thegn checkpoint and its Frost Crossing branch. A monitored repeat also completed Frost Crossing after earlier browser-process crashes.
 
 ## v0.40.6 — Realm offering pools
 

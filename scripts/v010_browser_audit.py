@@ -108,8 +108,10 @@ def check_two_thumb_controls(page):
     assert page.locator('#pause-overlay').is_visible()
     assert page.locator('#aim-rune-disc').get_attribute('data-held')=='false'
     tick=canvas.get_attribute('data-physics-tick')
+    frames=page.evaluate('window.stageFrameRequests')
     page.evaluate('new Promise(resolve=>setTimeout(resolve,150))')
     assert canvas.get_attribute('data-physics-tick')==tick
+    assert page.evaluate('window.stageFrameRequests')==frames
     page.locator('#resume-btn').click()
     page.wait_for_function("tick => +document.querySelector('#gameplay-canvas').dataset.physicsTick>+tick",arg=tick)
 
@@ -135,6 +137,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             browser_type=getattr(playwright,engine)
             browser=browser_type.launch(headless=True,args=['--no-sandbox'] if engine=='chromium' else [])
             context = browser.new_context(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True)
+            context.add_init_script('''(() => {
+              window.stageFrameRequests=0;
+              const schedule=window.requestAnimationFrame.bind(window);
+              window.requestAnimationFrame=callback=>{
+                if(callback.name==='tick')window.stageFrameRequests++;
+                return schedule(callback);
+              };
+            })()''')
             page = context.new_page()
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
@@ -297,6 +307,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             page.goto(base + '?mode=first-soul')
             page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.room === 'practice'")
             assert page.locator('#gameplay-canvas').get_attribute('data-floor-seed') is None
+            page.wait_for_function("Number(document.querySelector('#gameplay-canvas').dataset.physicsTick)>0")
             assert not errors, errors
             browser.close()
     finally:

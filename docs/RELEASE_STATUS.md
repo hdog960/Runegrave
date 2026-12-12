@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.8 — Frame scheduling
+
+The game suspends its animation loop when paused, hidden, or finished. It resumes when play returns, including after a save restore or restart. Normal HUD updates run once per browser frame after the fixed-step simulation. The simulation still uses 120 Hz steps.
+
 ## v0.40.7 — Chapter guardians
 
 The chapter selects its guardian and optional arenas. Rootvault's older and newer guardian rosters follow their existing seeded draws. A longer route can use its own sequence of guardians and choose where to include a champion or gauntlet.

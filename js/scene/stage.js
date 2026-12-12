@@ -96,7 +96,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const random = rngStream('runegrave-v0.04', 'visual-floor');
     const embers = Array.from({ length: 22 }, () => ({ x: random.next() * WIDTH, y: random.next() * 320, s: 1 + random.next() * 2, pace: .6 + random.next() * .8 }));
     const clock = new FixedStepClock();
-    let raf = 0, lastTime = 0, lastFrameMs = -Infinity, paused = false, initialized = false;
+    let raf = 0, lastTime = 0, lastFrameMs = -Infinity, paused = false, initialized = false, stopped = false;
     let walking = ZERO, firing = false, world, combat, trial;
     let character = seeds?.character ?? 'wayfarer';
     const challengeId = seeds?.challenge;
@@ -1617,7 +1617,6 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 return;
             }
         }
-        emitState();
     }
     function checkDeath() {
         if (!health.state.dead)
@@ -1635,23 +1634,35 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         emitState();
         return true;
     }
+    const frameIsActive = () => !stopped && !document.hidden && !paused && !dead && !complete;
+    function resetFrameClock() { clock.reset(); lastFrameMs = -Infinity; }
+    function cancelFrame() {
+        if (raf)
+            cancelAnimationFrame(raf);
+        raf = 0;
+    }
+    function syncFrameSchedule() {
+        if (!frameIsActive())
+            cancelFrame();
+        else if (!raf)
+            raf = requestAnimationFrame(tick);
+    }
     function tick(ms) {
-        if (document.hidden) {
-            raf = 0;
-            lastFrameMs = -Infinity;
-            clock.reset();
+        raf = 0;
+        if (!frameIsActive()) {
+            resetFrameClock();
             return;
         }
         const delta = lastFrameMs === -Infinity ? 0 : Math.min(.1, Math.max(0, (ms - lastFrameMs) / 1000));
         lastFrameMs = ms;
-        if (!paused && !dead && !complete) {
-            clock.advance(delta, dt => update(dt));
-            if (ms - lastTime >= 1000 / 45) {
-                lastTime = ms;
-                render(reduced.matches ? 0 : ms / 1000);
-            }
+        const steps = clock.advance(delta, update);
+        if (steps > 0 && !dead && !complete)
+            emitState();
+        if (ms - lastTime >= 1000 / 45) {
+            lastTime = ms;
+            render(reduced.matches ? 0 : ms / 1000);
         }
-        raf = requestAnimationFrame(tick);
+        syncFrameSchedule();
     }
     function saveRun() {
         if (!floor || !floorRoom || !world || pendingRestore)
@@ -1781,28 +1792,23 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         finally {
             restoringRun = false;
+            syncFrameSchedule();
         }
     }
     const observer = new ResizeObserver(resize);
     observer.observe(parent);
     resize();
-    raf = requestAnimationFrame(tick);
-    const onOrientation = () => { clock.reset(); lastFrameMs = -Infinity; resize(); };
+    syncFrameSchedule();
+    const onOrientation = () => { resetFrameClock(); resize(); };
     const onVisibility = () => {
-        clock.reset();
-        lastFrameMs = -Infinity;
+        resetFrameClock();
         if (document.hidden) {
-            if (raf)
-                cancelAnimationFrame(raf);
-            raf = 0;
             walking = ZERO;
             firing = false;
         }
-        else {
+        else
             resize();
-            if (!raf)
-                raf = requestAnimationFrame(tick);
-        }
+        syncFrameSchedule();
     };
     window.addEventListener('orientationchange', onOrientation, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
@@ -1844,8 +1850,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             encounter = undefined;
             paused = false;
             restarts++;
-            clock.reset();
-            lastFrameMs = -Infinity;
+            resetFrameClock();
             roomIndex = -1;
             currentRoom = undefined;
             gateDirection = 'east';
@@ -1904,20 +1909,18 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             emitState();
             render(lastTime);
             checkpoint();
-            if (!raf && !document.hidden)
-                raf = requestAnimationFrame(tick);
+            syncFrameSchedule();
             return true;
         },
         setPaused: (value) => { if (dead || complete)
-            return; paused = value; walking = ZERO; firing = false; clock.reset(); lastFrameMs = -Infinity; if (!value && raf === 0 && !document.hidden)
-            raf = requestAnimationFrame(tick); },
+            return; paused = value; walking = ZERO; firing = false; resetFrameClock(); syncFrameSchedule(); },
         stop: () => {
+            stopped = true;
             observer.disconnect();
             window.removeEventListener('orientationchange', onOrientation);
             document.removeEventListener('visibilitychange', onVisibility);
             chartPanel?.removeEventListener('toggle', refreshChart);
-            if (raf)
-                cancelAnimationFrame(raf);
+            cancelFrame();
         }
     };
 }

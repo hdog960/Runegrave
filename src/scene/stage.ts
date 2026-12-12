@@ -103,7 +103,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const random=rngStream('runegrave-v0.04','visual-floor');
   const embers=Array.from({length:22},()=>({x:random.next()*WIDTH,y:random.next()*320,s:1+random.next()*2,pace:.6+random.next()*.8}));
   const clock=new FixedStepClock();
-  let raf=0,lastTime=0,lastFrameMs=-Infinity,paused=false,initialized=false;
+  let raf=0,lastTime=0,lastFrameMs=-Infinity,paused=false,initialized=false,stopped=false;
   let walking:Vector2=ZERO,firing=false,world:CollisionWorld|undefined,combat:SoulboltCombat|undefined,trial:EmberTrial|undefined;
   let character=seeds?.character??'wayfarer';
   const challengeId=seeds?.challenge;
@@ -1270,7 +1270,6 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(mode==='crypt'){enterRoom('crypt');return;}
       if(mode==='warden'){finishTrial();return;}
     }
-    emitState();
   }
   function checkDeath():boolean {
     if(!health.state.dead)return false;
@@ -1283,15 +1282,25 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     emitState();
     return true;
   }
+  const frameIsActive=()=>!stopped&&!document.hidden&&!paused&&!dead&&!complete;
+  function resetFrameClock(){clock.reset();lastFrameMs=-Infinity;}
+  function cancelFrame(){
+    if(raf)cancelAnimationFrame(raf);
+    raf=0;
+  }
+  function syncFrameSchedule(){
+    if(!frameIsActive())cancelFrame();
+    else if(!raf)raf=requestAnimationFrame(tick);
+  }
   function tick(ms:number){
-    if(document.hidden){raf=0;lastFrameMs=-Infinity;clock.reset();return;}
+    raf=0;
+    if(!frameIsActive()){resetFrameClock();return;}
     const delta=lastFrameMs===-Infinity?0:Math.min(.1,Math.max(0,(ms-lastFrameMs)/1000));
     lastFrameMs=ms;
-    if(!paused&&!dead&&!complete){
-      clock.advance(delta,dt=>update(dt));
-      if(ms-lastTime>=1000/45){lastTime=ms;render(reduced.matches?0:ms/1000);}
-    }
-    raf=requestAnimationFrame(tick);
+    const steps=clock.advance(delta,update);
+    if(steps>0&&!dead&&!complete)emitState();
+    if(ms-lastTime>=1000/45){lastTime=ms;render(reduced.matches?0:ms/1000);}
+    syncFrameSchedule();
   }
   function saveRun():RunSnapshot|undefined {
     if(!floor||!floorRoom||!world||pendingRestore)return;
@@ -1385,15 +1394,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(before)applyRun(before);
       console.warn('Runegrave could not restore this snapshot',error);
       return false;
-    }finally{restoringRun=false;}
+    }finally{restoringRun=false;syncFrameSchedule();}
   }
   const observer=new ResizeObserver(resize);observer.observe(parent);
-  resize();raf=requestAnimationFrame(tick);
-  const onOrientation=()=>{clock.reset();lastFrameMs=-Infinity;resize();};
+  resize();syncFrameSchedule();
+  const onOrientation=()=>{resetFrameClock();resize();};
   const onVisibility=()=>{
-    clock.reset();lastFrameMs=-Infinity;
-    if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;walking=ZERO;firing=false;}
-    else{resize();if(!raf)raf=requestAnimationFrame(tick);}
+    resetFrameClock();
+    if(document.hidden){walking=ZERO;firing=false;}
+    else resize();
+    syncFrameSchedule();
   };
   window.addEventListener('orientationchange',onOrientation,{passive:true});
   document.addEventListener('visibilitychange',onVisibility);
@@ -1419,7 +1429,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     getPathToExit:()=>world&&walkableRoute(world,actor,(floorRoom?floorDoors.find(door=>door.direction===gateDirection)?.point:encounter?.exit||practiceExit)||actor),
     restart:()=>{
       if(!world||(!dead&&!complete))return false;
-      health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;clock.reset();lastFrameMs=-Infinity;
+      health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;resetFrameClock();
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       squad.restore();supplies.reset();loadout.reset();knownBrews.clear();discoveries.restore();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
       grantChallengeKit();grantEndingReward();
@@ -1451,11 +1461,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(deathOverlay)deathOverlay.hidden=true;
       if(completeOverlay)completeOverlay.hidden=true;
       emitState();render(lastTime);checkpoint();
-      if(!raf&&!document.hidden)raf=requestAnimationFrame(tick);
+      syncFrameSchedule();
       return true;
     },
-    setPaused:(value:boolean)=>{if(dead||complete)return;paused=value;walking=ZERO;firing=false;clock.reset();lastFrameMs=-Infinity;if(!value&&raf===0&&!document.hidden)raf=requestAnimationFrame(tick);},
-    stop:()=>{observer.disconnect();window.removeEventListener('orientationchange',onOrientation);document.removeEventListener('visibilitychange',onVisibility);
-      chartPanel?.removeEventListener('toggle',refreshChart);if(raf)cancelAnimationFrame(raf);}
+    setPaused:(value:boolean)=>{if(dead||complete)return;paused=value;walking=ZERO;firing=false;resetFrameClock();syncFrameSchedule();},
+    stop:()=>{stopped=true;observer.disconnect();window.removeEventListener('orientationchange',onOrientation);document.removeEventListener('visibilitychange',onVisibility);
+      chartPanel?.removeEventListener('toggle',refreshChart);cancelFrame();}
   };
 }
