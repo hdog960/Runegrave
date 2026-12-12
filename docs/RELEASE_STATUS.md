@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.15 — Starting relic transformations
+
+If earned ending relics complete a transformation set, the form and its starting effects are active as soon as the new descent begins. Resuming a save restores the form from its relics and uses the health recorded in that save.
+
 ## v0.40.14 — Ending doors and onward routes
 
 A guardian room can offer a story ending and an optional route onward. The ending keeps its doorway when the other route opens. Taking the onward door saves the new route, and reaching its ending records that result in the Saga Codex.

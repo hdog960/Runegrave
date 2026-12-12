@@ -1,3 +1,10 @@
+## v0.40.15 — Starting relic transformations
+
+- 464 Node tests passed. The ending catalog test checks that each ending grants a registered relic.
+- In a three-ending test build, Chromium and WebKit 26.5 started Helbound with one Spirit Heart and two Cursed Hearts. Both verified the same effects on restart and exact health after reload. A campaign already underway kept its saved kit after a new ending was recorded. Side realms, challenges, and First Soul kept their own kits.
+- The same test on v0.40.14 reproduced the missing form and its missing Cursed Heart. The Chromium controls, backup, offline recovery, and First Soul comparison audit passed. Chromium and WebKit 26.5 preserved two active runs through the approved v0.40.14 to v0.40.15 update and an offline restart.
+- Chromium finished `form-8` through Helheim after demonstrating Valkyrie flight and ember wakes. The audit now checks projectile clearance against chamber cover and movement clearance against the active form. WebKit 26.5 completed Frost Crossing and restored the selected route.
+
 ## v0.40.14 — Ending doors and onward routes
 
 - 463 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.13. A test checked that the original ending door keeps its direction after another route opens and that the door count fits the guardian room.

@@ -7,7 +7,7 @@ import { RELIC_REGISTRY } from '../dist/js/content/relicRegistry.js';
 import { deadLightFlags, placeDeadLights } from '../dist/js/health/helHazards.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { isPositionFree } from '../dist/js/physics/world.js';
-import { HELS_DOMINION, campaignEndingFor } from '../dist/js/run/campaign.js';
+import { CAMPAIGN_ENDINGS, HELS_DOMINION, campaignEndingFor } from '../dist/js/run/campaign.js';
 import { FirstSoulInventory } from '../dist/js/run/firstSoul.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
@@ -60,6 +60,14 @@ test('Gjöll lights warn before damage and stay outside approach geometry',()=>{
   for(const light of lights){
     assert.ok(isPositionFree(world,light));
     assert.ok(reserved.every(point=>Math.hypot(point.x-light.x,point.y-light.y)>35));
+  }
+});
+
+test('every ending can grant its starting relic',()=>{
+  for(const ending of Object.values(CAMPAIGN_ENDINGS)){
+    const inventory=new FirstSoulInventory();
+    assert.ok(inventory.acquire(ending.reward,new MortalHearts()),ending.name);
+    assert.deepEqual(inventory.state.relics,[ending.reward]);
   }
 });
 

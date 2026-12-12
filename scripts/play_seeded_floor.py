@@ -138,8 +138,8 @@ def fight(page):
         active=current['loadout'].get('active')
         if active and active['id']=='thunder-stone' and active['charge']==3:
             can_pulse=page.evaluate('''current => {
-              const {physicalWorld,withinRuneBlast}=window.floorTools;
-              const world=physicalWorld(current);
+              const {baseWorld,withinRuneBlast}=window.floorTools;
+              const world=baseWorld(current);
               return current.encounter.enemies.some(e=>e.alive && e.state!=='hidden' && withinRuneBlast(world,current,e,110));
             }''',current)
             if can_pulse:
@@ -148,29 +148,31 @@ def fight(page):
                 thunder_used=True
                 continue
         vector = page.evaluate('''(current) => {
-          const {physicalWorld, isPositionFree, walkableRoute, roomDoors} = window.floorTools;
+          const {baseWorld, physicalWorld, isPositionFree, walkableRoute, roomDoors} = window.floorTools;
           const {x,y,gridHeight,encounter}=current;
           const world=physicalWorld(current);
+          // Flight changes movement clearance. Soulbolts still collide with cover.
+          const shotWorld=baseWorld(current);
           const exits=roomDoors(current);
           const enemies=encounter.enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
-          const clear=(dx,dy,span,radius)=>{
+          const clear=(dx,dy,span,radius,collision=world)=>{
             const slices=Math.max(1,Math.ceil(span/3));
             for(let i=1;i<=slices;i++){
               const q=i/slices;
-              if(!isPositionFree(world,{x:x+dx*span*q,y:y+dy*span*q},radius))return false;
+              if(!isPositionFree(collision,{x:x+dx*span*q,y:y+dy*span*q},radius))return false;
             }
             return true;
           };
           const visible=enemies.find(e=>{
             const len=Math.hypot(e.x-x,e.y-y);
-            return len<270&&clear((e.x-x)/len,(e.y-y)/len,len*.97,3);
+            return len<270&&clear((e.x-x)/len,(e.y-y)/len,len*.97,3,shotWorld);
           });
           const e=visible||enemies[0];
           if(!e)return [null,null];
           const dx=e.x-x,dy=e.y-y,len=Math.hypot(dx,dy);
           const direction=[dx/len,dy/len];
           if(!visible){
-            const route=walkableRoute(world,current,e);
+            const route=walkableRoute(shotWorld,current,e);
             const next=route.slice(1,8).reverse().find(p=>{
               const dx=p.x-x,dy=p.y-y,span=Math.hypot(dx,dy);
               return span>3&&clear(dx/span,dy/span,Math.min(span,12),10);

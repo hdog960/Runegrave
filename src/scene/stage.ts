@@ -147,19 +147,25 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const knownBrews=new Set<BrewId>();
   const describeConsumable=(id:ConsumableId)=>consumablePresentation(id,floor?.seed??'',knownBrews);
   const relicEligibility=()=>({floor:floor!.number,character,veteran,owned:inventory.state.relics,challenges:challengeUnlocks});
-  const grantChallengeKit=()=>{
-    if(!challenge)return;
-    inventory.acquire(challenge.starterRelic,health);
-    supplies.collect('bomb',challenge.bombs);
-  };
-  const grantEndingReward=()=>{
-    if(!seeds||scenario)return;
-    for(const id of CAMPAIGN_ENDING_IDS){
-      if(completedEndings.has(id)||seeds.hasEndingVictory?.(id))inventory.acquire(CAMPAIGN_ENDINGS[id].reward,health);
+  function activateTransformations():TransformationId[] {
+    const current=inventory.transformations();
+    const activated=current.filter(form=>!forms.includes(form));
+    forms=current;
+    if(activated.includes('helbound'))health.grantProtection('cursed',2);
+    return activated;
+  }
+  function grantStartingKit(includeEndingRewards=true):void {
+    if(challenge){
+      inventory.acquire(challenge.starterRelic,health);
+      supplies.collect('bomb',challenge.bombs);
+    }else if(includeEndingRewards&&seeds&&!realmId){
+      for(const id of CAMPAIGN_ENDING_IDS){
+        if(completedEndings.has(id)||seeds.hasEndingVictory?.(id))inventory.acquire(CAMPAIGN_ENDINGS[id].reward,health);
+      }
     }
-  };
-  grantChallengeKit();
-  if(!seeds?.saved)grantEndingReward();
+    activateTransformations();
+  }
+  grantStartingKit(!seeds?.saved);
   let hoardUnsealed=false;
   const revealedSecrets=new Set<string>();
   const roomProps=new Map<string,ChamberProp>();
@@ -923,10 +929,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const before=impactState();
     drop.collected=true;
     if(!inventory.acquire(relic.id,health))return;
-    const updatedForms=inventory.transformations();
-    const activated=updatedForms.filter(form=>!forms.includes(form));
-    forms=updatedForms;
-    if(activated.includes('helbound'))health.grantProtection('cursed',2);
+    const activated=activateTransformations();
     syncFamiliars();
     combat?.setProfile(inventory.profile());
     combat?.setInfusions(shotInfusions());
@@ -1350,6 +1353,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     tactics=new CharacterTactics(archetype.ability);tactics.restore(snapshot.tactics);
     health=new MortalHearts(challenge?.hearts??archetype.hearts);health.restore(snapshot.health);
     inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);inventory.restore(snapshot.inventory);
+    // The save already contains any protection granted on activation.
     forms=inventory.transformations();
     supplies.restore(snapshot.supplies);loadout.restore(snapshot.loadout);
     knownBrews.clear();
@@ -1461,7 +1465,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       health.reset();grantCharacterProtection(archetype,health);tactics.restore();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;resetFrameClock();
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       squad.restore();supplies.reset();loadout.reset();knownBrews.clear();discoveries.restore();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
-      grantChallengeKit();grantEndingReward();
+      grantStartingKit();
       donated=0;
       frost=0;
       rooted=0;

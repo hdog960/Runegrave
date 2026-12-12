@@ -140,23 +140,28 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const knownBrews = new Set();
     const describeConsumable = (id) => consumablePresentation(id, floor?.seed ?? '', knownBrews);
     const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks });
-    const grantChallengeKit = () => {
-        if (!challenge)
-            return;
-        inventory.acquire(challenge.starterRelic, health);
-        supplies.collect('bomb', challenge.bombs);
-    };
-    const grantEndingReward = () => {
-        if (!seeds || scenario)
-            return;
-        for (const id of CAMPAIGN_ENDING_IDS) {
-            if (completedEndings.has(id) || seeds.hasEndingVictory?.(id))
-                inventory.acquire(CAMPAIGN_ENDINGS[id].reward, health);
+    function activateTransformations() {
+        const current = inventory.transformations();
+        const activated = current.filter(form => !forms.includes(form));
+        forms = current;
+        if (activated.includes('helbound'))
+            health.grantProtection('cursed', 2);
+        return activated;
+    }
+    function grantStartingKit(includeEndingRewards = true) {
+        if (challenge) {
+            inventory.acquire(challenge.starterRelic, health);
+            supplies.collect('bomb', challenge.bombs);
         }
-    };
-    grantChallengeKit();
-    if (!seeds?.saved)
-        grantEndingReward();
+        else if (includeEndingRewards && seeds && !realmId) {
+            for (const id of CAMPAIGN_ENDING_IDS) {
+                if (completedEndings.has(id) || seeds.hasEndingVictory?.(id))
+                    inventory.acquire(CAMPAIGN_ENDINGS[id].reward, health);
+            }
+        }
+        activateTransformations();
+    }
+    grantStartingKit(!seeds?.saved);
     let hoardUnsealed = false;
     const revealedSecrets = new Set();
     const roomProps = new Map();
@@ -1142,11 +1147,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         drop.collected = true;
         if (!inventory.acquire(relic.id, health))
             return;
-        const updatedForms = inventory.transformations();
-        const activated = updatedForms.filter(form => !forms.includes(form));
-        forms = updatedForms;
-        if (activated.includes('helbound'))
-            health.grantProtection('cursed', 2);
+        const activated = activateTransformations();
         syncFamiliars();
         combat?.setProfile(inventory.profile());
         combat?.setInfusions(shotInfusions());
@@ -1727,6 +1728,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         health.restore(snapshot.health);
         inventory = new FirstSoulInventory(RELIC_REGISTRY, archetype.profile);
         inventory.restore(snapshot.inventory);
+        // The save already contains any protection granted on activation.
         forms = inventory.transformations();
         supplies.restore(snapshot.supplies);
         loadout.restore(snapshot.loadout);
@@ -1900,8 +1902,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             hoardUnsealed = false;
             bomb = undefined;
             magicPulse = undefined;
-            grantChallengeKit();
-            grantEndingReward();
+            grantStartingKit();
             donated = 0;
             frost = 0;
             rooted = 0;

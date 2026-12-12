@@ -50,6 +50,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.12 Route unlocks in open guardian rooms | Locally verified on the route branch | A Niflheim victory in a second tab reveals Frost Pass in the paused Rootvault guardian room. The hero can choose the route after resuming play. 461 Node tests passed. |
 | v0.40.13 Successive campaign forks | Locally verified on the route branch | A second fork can require an earlier route choice. A browser test took a second fork after Frost Crossing and restored the saved chapter. 462 Node tests passed. |
 | v0.40.14 Ending doors and onward routes | Locally verified on the route branch | A guardian room reserves the ending doorway even when an optional route opens. Ending credit follows the door the player takes. 463 Node tests passed. |
+| v0.40.15 Starting relic transformations | Locally verified on the route branch | Starting relics now activate their completed forms on entry and restart. A browser fixture started Helbound with three earned ending relics and restored the exact health after reload. 464 Node tests passed. |
 
 ## Open qualification
 
