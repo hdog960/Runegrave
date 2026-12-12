@@ -127,14 +127,15 @@ def continue_frost_crossing(page,original,direction):
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='halls-of-hel'")
     finally:
         page.keyboard.up(key)
-    page.wait_for_function('''async ([seed,attempt,character])=>{
+    page.wait_for_function('''async ([seed,attempt,character,generation])=>{
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
       try{
         const {run}=await readRun(db,runSlot(seed,character));
-        return run?.current?.attempt===attempt&&run.current.floorNumber===3&&run.current.branch==='frost-crossing';
+        return run?.current?.attempt===attempt&&run.current.floorNumber===3&&run.current.generation===generation&&
+          run.current.branch==='frost-crossing';
       }finally{db.close();}
-    }''',arg=[original['seed'],original['attempt'],original['character']])
+    }''',arg=[original['seed'],original['attempt'],original['character'],original['generation']])
     continued=snapshot(page,original['seed'],original['character'])
     for key in ('inventory','supplies'):
         assert continued[key]==original[key],key

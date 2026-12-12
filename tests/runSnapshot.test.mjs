@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createFloorGraph } from '../dist/js/run/floorGraph.js';
+import { createFloorGraph, FLOOR_GENERATION } from '../dist/js/run/floorGraph.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 import { decodeRunBackup } from '../dist/js/platform/saveController.js';
 import { RUN_SAVE_SCHEMA, runSlot } from '../dist/js/platform/runSaves.js';
@@ -67,9 +67,29 @@ test('a run backup can carry a validated, distinct victory for the same hero and
   }
 });
 
+test('backups from every shipped campaign generation retain their recorded layout',()=>{
+  const {snapshot}=setup();
+  for(const generation of [1,2,3,4,5]){
+    const branch=generation===5?'frost-crossing':undefined;
+    const floor=createFloorGraph(snapshot.seed,2,undefined,generation,branch);
+    const guardian=floor.rooms[floor.boss];
+    const run={...snapshot,generation,branch,floorNumber:2,room:guardian.id,boss:guardian.boss,
+      encounter:undefined,cleared:[[guardian.id,[]]]};
+    const backup=JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run}));
+    const restored=decodeRunBackup(backup)?.run;
+    assert.equal(restored?.generation,generation);
+    assert.equal(restored.branch,branch);
+    assert.equal(restored.room,guardian.id);
+    assert.equal(restored.boss,guardian.boss);
+  }
+});
+
 test('restore rejects malformed game state before touching the live world',()=>{
   const {snapshot}=setup();
   assert.equal(parseRunSnapshot({...snapshot,room:'missing'}),undefined);
+  for(const generation of [0,2.5,'5',FLOOR_GENERATION+1]){
+    assert.equal(parseRunSnapshot({...snapshot,generation}),undefined);
+  }
   assert.equal(parseRunSnapshot({...snapshot,encounter:undefined}),undefined);
   assert.equal(parseRunSnapshot({...snapshot,actor:{x:NaN,y:1}}),undefined);
   assert.equal(parseRunSnapshot({...snapshot,supplies:{keys:-1,bombs:2}}),undefined);

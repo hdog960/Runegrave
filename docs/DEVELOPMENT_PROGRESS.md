@@ -66,6 +66,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.25 Pause when the play area is hidden | Locally verified on the route branch | Chromium and WebKit released both sticks and stopped combat in portrait and narrow landscape. Both resumed without unintended movement or firing. 470 Node tests passed. |
 | v0.40.26 Repair a damaged save from backup | Locally verified on the route branch | Chromium and WebKit repaired a damaged save in the current format and reopened the imported combat room after reload. A malformed import left the damaged record intact, and a valid import preserved a newer-format record. 470 Node tests passed. |
 | v0.40.27 Chapter encounters and realm venues | Locally verified on the route branch | Ashen Vault retains its encounter difficulty on a later floor, and Svartalfheim keeps its forge in a campaign chapter. A comparison matched 3,810 floors against v0.40.26, and 472 Node tests passed. |
+| v0.40.28 Keep earlier campaign layouts playable | Locally verified on the route branch | The latest and supported floor generations share one list. Chromium and WebKit updated a generation 5 Frost Crossing run to a disposable generation 6 build, reopened it offline, and saved the next chapter on generation 5. 473 Node tests passed. |
 
 ## Open qualification
 

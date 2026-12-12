@@ -1,3 +1,9 @@
+## v0.40.28 — Keep earlier campaign layouts playable
+
+- All 473 Node tests passed. Backups from generations 1 through 5 restored their recorded chapters and guardians, and unsupported generation values were rejected.
+- A disposable build added generation 6 and an extra fork after Frost Crossing. Chromium and WebKit 26.5 updated a generation 5 run, reopened it offline, took its original stair into Helheim, and wrote the next checkpoint on generation 5.
+- Both browsers passed the full save, controls, and First Soul comparison audits against the release build on generation 5.
+
 ## v0.40.27 — Chapter encounters and realm venues
 
 - All 472 Node tests passed. A fixture moved Ashen Vault to the third floor and held its seed fixed to check that its encounters retained their difficulty. A second fixture checked that a Svartalfheim campaign chapter generated a forge with the same offering pool as the side descent.

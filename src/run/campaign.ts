@@ -3,8 +3,12 @@ import { rngStream } from '../core/rng.js';
 import type { RunSnapshot } from './runSnapshot.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 
-export const FLOOR_GENERATION=5;
-export type FloorGeneration=1|2|3|4|typeof FLOOR_GENERATION;
+// Append each new generation so existing checkpoints keep their original layouts.
+const FLOOR_GENERATIONS=[1,2,3,4,5] as const;
+export type FloorGeneration=typeof FLOOR_GENERATIONS[number];
+export const FLOOR_GENERATION=FLOOR_GENERATIONS.at(-1)!;
+export const isFloorGeneration=(value:unknown):value is FloorGeneration=>
+  FLOOR_GENERATIONS.some(generation=>generation===value);
 
 type EndingDefinition=Readonly<{chapter:CampaignChapter;boss:BossId;minGeneration:FloorGeneration;
   name:string;reward:string;arrival:string;revelation:string;epilogue:string}>;

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.28 — Keep earlier campaign layouts playable
+
+New runs take their layout generation from a list that also validates saved runs. Adding a generation keeps earlier campaigns and backups playable on their recorded layouts. This candidate starts new runs on generation 5.
+
 ## v0.40.27 — Chapter encounters and realm venues
 
 Ashen Vault keeps its encounter difficulty if an earlier fork shifts it to a later floor. A Svartalfheim chapter can generate the same forge venue as the Svartalfheim side descent. The existing campaign, realm, and challenge seeds tested against v0.40.26 produced identical floors.

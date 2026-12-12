@@ -1,7 +1,10 @@
 import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
-export const FLOOR_GENERATION = 5;
+// Append each new generation so existing checkpoints keep their original layouts.
+const FLOOR_GENERATIONS = [1, 2, 3, 4, 5];
+export const FLOOR_GENERATION = FLOOR_GENERATIONS.at(-1);
+export const isFloorGeneration = (value) => FLOOR_GENERATIONS.some(generation => generation === value);
 export const CAMPAIGN_ENDINGS = {
     'hels-dominion': {
         chapter: 'halls-of-hel', minGeneration: 3, boss: 'hel',

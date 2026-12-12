@@ -17,9 +17,9 @@ import { ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import type { RuneBomb } from '../combat/runeBomb.js';
 import type { Vec2 } from '../physics/world.js';
 import type { RelicId } from '../content/relicRegistry.js';
-import { campaignEndingFor } from './campaign.js';
+import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
-import { createFloorGraph, isBattleRoom, FLOOR_GENERATION, type FloorGeneration, type FloorRoom } from './floorGraph.js';
+import { createFloorGraph, isBattleRoom, type FloorGeneration, type FloorRoom } from './floorGraph.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { parseDiscoveries, type DiscoverySave } from './codex.js';
 import { isBrew, type BrewId } from './consumables.js';
@@ -140,7 +140,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>3||
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
-    if(generation!==1&&generation!==2&&generation!==3&&generation!==4&&generation!==FLOOR_GENERATION)return;
+    if(!isFloorGeneration(generation))return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
