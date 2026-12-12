@@ -913,7 +913,23 @@ def check_reweave_preserves_defeat(browser, base, page, switch_with_backup=False
     print(f'{engine}: saved the interrupted defeat and new descent together, and recovered both from a backup in a new profile.',flush=True)
 
 
-def check_campaign_return(browser, base, mode, course, fallen=False, reweave=None):
+def stored_side_outcome(page, mode, course):
+    return page.evaluate('''async ([mode,course])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {progress}=await readRun(db,runSlot('first-descent','eira'));
+        const victory=(mode==='realm'?progress.realmVictories:progress.challengeVictories)?.[course];
+        const entries=progress.codex?.history.filter(entry=>entry.attempt==='return-audit')??[];
+        if(!victory&&!entries.length)return 'missing';
+        if(entries.length===1&&entries[0].outcome==='complete'&&victory==='return-audit')return 'complete';
+        if(entries.length===1&&entries[0].outcome==='dead'&&!victory)return 'dead';
+        return 'inconsistent';
+      }finally{db.close();}
+    }''',arg=[mode,course])
+
+
+def check_campaign_return(browser, base, mode, course, fallen=False, reweave=None, return_with_backup=False):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
         check_defeat_checkpoint=fallen and mode=='challenge'
@@ -1042,9 +1058,39 @@ def check_campaign_return(browser, base, mode, course, fallen=False, reweave=Non
             assert 'realm=niflheim' in page.url
             with page.expect_download() as event:
                 page.locator(export_selector).tap()
-            exported=json.loads(Path(event.value.path()).read_bytes())
+            backup=Path(event.value.path()).read_bytes()
+            exported=json.loads(backup)
             assert exported['run']['outcome']==('dead' if fallen else 'complete')
             assert exported['run']['realm']=='niflheim'
+            if return_with_backup:
+                side_url=page.url
+                return_link.tap()
+                page.wait_for_url(base+'?seed=first-descent&character=eira',timeout=5000)
+                check_floor(page,room='1,0')
+                assert page.locator('canvas').get_attribute('data-character')=='eira'
+                assert stored_side_outcome(page,mode,course)=='missing'
+
+                # Import into a fresh slot for the same realm, hero, and seed.
+                page.goto(side_url+'&seed='+checkpoint['seed'])
+                check_floor(page,checkpoint['seed'])
+                page.locator('#pause-btn').tap()
+                page.locator('#run-save-panel > summary').tap()
+                page.locator('#import-run-file').set_input_files({
+                    'name':'niflheim-result.json','mimeType':'application/json','buffer':backup,
+                })
+                page.locator(overlay).wait_for(state='visible')
+                if not fallen:
+                    notice.wait_for(state='visible')
+                return_link.tap()
+                check_floor(page,room='1,0')
+                assert page.locator('canvas').get_attribute('data-character')=='eira'
+                assert stored_side_outcome(page,mode,course)==('dead' if fallen else 'complete')
+                if not fallen:
+                    assert page.locator('#campaign-route-hint').text_content().startswith('Frost Crossing is open')
+                assert not errors,errors
+                print(f'{engine}: returned with the exported Niflheim result and recorded it after importing the backup.',
+                      flush=True)
+                return
             page.evaluate('window.blockSideOutcome=false')
             if not fallen:
                 notice.wait_for(state='visible')
@@ -1060,16 +1106,7 @@ def check_campaign_return(browser, base, mode, course, fallen=False, reweave=Non
         assert page.locator('canvas').get_attribute('data-character')=='eira'
         if mode=='realm' and not fallen:
             assert page.locator('#campaign-route-hint').text_content().startswith('Frost Crossing is open')
-        assert page.evaluate('''async ([mode,course,fallen])=>{
-          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
-          const db=await openRunDatabase();
-          try{
-            const {progress}=await readRun(db,runSlot('first-descent','eira'));
-            const victory=(mode==='realm'?progress.realmVictories:progress.challengeVictories)?.[course];
-            if(!fallen)return victory==='return-audit';
-            return !victory&&progress.codex?.history.some(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead');
-          }finally{db.close();}
-        }''',arg=[mode,course,fallen])
+        assert stored_side_outcome(page,mode,course)==('dead' if fallen else 'complete')
         assert not errors,errors
         outcome='kept the fallen run in the Codex' if fallen else 'saved its reward'
         print(f'{engine}: returned from {course} to the original seeded campaign and {outcome}.',flush=True)
@@ -1124,6 +1161,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_campaign_return(browser,base,'challenge','ember-watch')
             check_campaign_return(browser,base,'realm','niflheim',fallen=True)
             check_campaign_return(browser,base,'challenge','ember-watch',fallen=True)
+            check_campaign_return(browser,base,'realm','niflheim',return_with_backup=True)
+            check_campaign_return(browser,base,'realm','niflheim',fallen=True,return_with_backup=True)
             check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave='save')
             check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave='switch')
             for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:

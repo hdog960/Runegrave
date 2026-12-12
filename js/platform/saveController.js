@@ -188,6 +188,11 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         const backedUp = new Set([portableBackup.run, ...portableBackup.results].map(result => JSON.stringify(result)));
         return results.every(result => backedUp.has(JSON.stringify(result)));
     }
+    function backupCoversCurrent() {
+        const current = backupContents();
+        return !!(portableBackup && current && JSON.stringify(current.run) === JSON.stringify(portableBackup.run)
+            && backupCoversResults(current.results));
+    }
     function exportBackup() {
         const backup = backupContents();
         if (!backup)
@@ -208,6 +213,10 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 5_000);
         portableBackup = backup;
+        if ((realm || challenge) && run.outcome !== 'running' && pendingResults.has(run.attempt)) {
+            saveText('Result exported. Import this backup in this side descent to record it.');
+            return;
+        }
         saveText(results.length ? 'Run and queued results exported.' : 'Run exported.');
     }
     function bind(stage) {
@@ -279,11 +288,15 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             panel.querySelector('#export-run-btn')?.focus();
         }
     }
-    async function beforeSwitch(requireSave = false) {
+    async function beforeSwitch(requireCheckpoint = false) {
         if (await save())
             return true;
-        if (requireSave)
+        if (requireCheckpoint) {
+            if (backupCoversCurrent())
+                return true;
+            saveText('Export a backup before returning to the campaign.');
             return false;
+        }
         if (!pendingResults.size || backupCoversResults([...pendingResults.values()]))
             return true;
         requestBackup('Export a backup before leaving this descent.');
@@ -296,8 +309,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         beforeUpdate: async () => {
             if (await save())
                 return true;
-            const current = backupContents();
-            if (portableBackup && current && JSON.stringify(current.run) === JSON.stringify(portableBackup.run) && backupCoversResults(current.results))
+            if (backupCoversCurrent())
                 return true;
             requestBackup('Export this run before applying the update.');
             return false;

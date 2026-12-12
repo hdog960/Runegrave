@@ -173,7 +173,7 @@ function begin(session) {
         };
         updateCharacters(session.unlocked);
         window.addEventListener('runegrave:characters-unlocked', event => updateCharacters(event.detail));
-        const preserveRun = (option, requireSave = false) => {
+        const preserveRun = (option, requireCheckpoint = false) => {
             let switching = false;
             option.addEventListener('click', event => {
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -182,7 +182,7 @@ function begin(session) {
                 if (switching)
                     return;
                 switching = true;
-                void session.beforeSwitch(requireSave).then(canSwitch => {
+                void session.beforeSwitch(requireCheckpoint).then(canSwitch => {
                     if (canSwitch)
                         window.location.assign(option.href);
                     else

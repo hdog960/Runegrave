@@ -154,14 +154,14 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     };
     updateCharacters(session.unlocked);
     window.addEventListener('runegrave:characters-unlocked',event=>updateCharacters((event as CustomEvent<CharacterId[]>).detail));
-    const preserveRun=(option:HTMLAnchorElement,requireSave=false)=>{
+    const preserveRun=(option:HTMLAnchorElement,requireCheckpoint=false)=>{
       let switching=false;
       option.addEventListener('click',event=>{
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
         if(switching)return;
         switching=true;
-        void session.beforeSwitch(requireSave).then(canSwitch=>{
+        void session.beforeSwitch(requireCheckpoint).then(canSwitch=>{
           if(canSwitch)window.location.assign(option.href);
           else switching=false;
         });

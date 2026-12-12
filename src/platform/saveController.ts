@@ -174,6 +174,11 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     const backedUp=new Set([portableBackup.run,...portableBackup.results].map(result=>JSON.stringify(result)));
     return results.every(result=>backedUp.has(JSON.stringify(result)));
   }
+  function backupCoversCurrent():boolean {
+    const current=backupContents();
+    return !!(portableBackup&&current&&JSON.stringify(current.run)===JSON.stringify(portableBackup.run)
+      &&backupCoversResults(current.results));
+  }
   function exportBackup():void {
     const backup=backupContents();
     if(!backup)return;
@@ -188,6 +193,10 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     link.href=url;link.download='runegrave-save.json';link.click();
     window.setTimeout(()=>URL.revokeObjectURL(url),5_000);
     portableBackup=backup;
+    if((realm||challenge)&&run.outcome!=='running'&&pendingResults.has(run.attempt)){
+      saveText('Result exported. Import this backup in this side descent to record it.');
+      return;
+    }
     saveText(results.length?'Run and queued results exported.':'Run exported.');
   }
   function bind(stage:RunControls):void {
@@ -247,9 +256,13 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       panel.querySelector<HTMLButtonElement>('#export-run-btn')?.focus();
     }
   }
-  async function beforeSwitch(requireSave=false):Promise<boolean>{
+  async function beforeSwitch(requireCheckpoint=false):Promise<boolean>{
     if(await save())return true;
-    if(requireSave)return false;
+    if(requireCheckpoint){
+      if(backupCoversCurrent())return true;
+      saveText('Export a backup before returning to the campaign.');
+      return false;
+    }
     if(!pendingResults.size||backupCoversResults([...pendingResults.values()]))return true;
     requestBackup('Export a backup before leaving this descent.');
     return false;
@@ -260,8 +273,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},
     beforeUpdate:async()=>{
       if(await save())return true;
-      const current=backupContents();
-      if(portableBackup&&current&&JSON.stringify(current.run)===JSON.stringify(portableBackup.run)&&backupCoversResults(current.results))return true;
+      if(backupCoversCurrent())return true;
       requestBackup('Export this run before applying the update.');
       return false;
     }};

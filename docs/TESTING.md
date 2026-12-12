@@ -1,3 +1,8 @@
+## v0.40.42 — Return to the campaign with an exported side result
+
+- Chromium and WebKit 26.5 interrupted the result write after a Niflheim victory and defeat at 600 × 320. Return to Campaign kept the result open until it was exported. With writes still blocked, the second tap restored Eira's original hero, replay seed, and room. The Saga Codex and realm progression only recorded the result after the file was imported and saved. The imported victory unlocked Frost Crossing.
+- All 474 Node tests passed. Both browsers kept their checkpoints through the approved two-tab offline update from v0.40.41 and saved the next Helheim checkpoint.
+
 ## v0.40.41 — Open the backup panel when an update cannot save
 
 - Chromium and WebKit 26.5 blocked IndexedDB writes after Eira moved in the Frost Crossing guardian room. Update kept the descent open, expanded Save and Backup, and focused Export. The exported file included the moved checkpoint. With writes still blocked the player approved the update after exporting, imported the backup, and recovered Eira's exact saved position.

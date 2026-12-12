@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.42 — Return to the campaign with an exported side result
+
+When storage cannot save a side descent's result, Export Backup lets the player return to the original campaign. Import the file in the matching realm or challenge to record the result and grant any reward.
+
 ## v0.40.41 — Open the backup panel when an update cannot save
 
 If Update cannot save the checkpoint, Runegrave opens Save and Backup and focuses Export. A backup of the current checkpoint lets the player proceed with the update and restore the run afterward.
