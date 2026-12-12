@@ -1,7 +1,7 @@
 import { ZERO, normalizeStick, combineDirections, clampVector, stickDirectionGlyph } from './vector.js';
 export const SETTINGS_KEY = 'runegrave:input:v1';
 const DEFAULTS = { leftHanded: false, padScale: 100, padOffset: 0, deadZone: 0.15, wideGamepad: false,
-    largeMenuText: false, highContrastHud: false, hazardMarkers: false };
+    largeMenuText: false, highContrastHud: false, hazardMarkers: false, fewerParticles: false };
 export function sanitizeSettings(value) {
     if (typeof value !== 'object' || !value)
         return { ...DEFAULTS };
@@ -9,7 +9,7 @@ export function sanitizeSettings(value) {
     const clamp = (v, min, max, fallback) => typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
     return { leftHanded: o.leftHanded === true, padScale: clamp(o.padScale, 85, 110, 100), padOffset: clamp(o.padOffset, -9, 9, 0),
         deadZone: clamp(o.deadZone, .08, .30, .15), wideGamepad: o.wideGamepad === true, largeMenuText: o.largeMenuText === true,
-        highContrastHud: o.highContrastHud === true, hazardMarkers: o.hazardMarkers === true };
+        highContrastHud: o.highContrastHud === true, hazardMarkers: o.hazardMarkers === true, fewerParticles: o.fewerParticles === true };
 }
 function loadSettings() { try {
     return sanitizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'));
@@ -84,6 +84,7 @@ export class TwinStickControls {
         const wideGamepad = get('#gamepad-wide');
         const highContrast = get('#high-contrast-hud');
         const hazardMarkers = get('#hazard-markers');
+        const fewerParticles = get('#fewer-particles');
         mirror.checked = this.prefs.leftHanded;
         scale.value = String(this.prefs.padScale);
         offset.value = String(this.prefs.padOffset);
@@ -91,6 +92,7 @@ export class TwinStickControls {
         wideGamepad.checked = this.prefs.wideGamepad;
         highContrast.checked = this.prefs.highContrastHud;
         hazardMarkers.checked = this.prefs.hazardMarkers;
+        fewerParticles.checked = this.prefs.fewerParticles;
         this.listen(mirror, 'change', () => this.setPreferences({ leftHanded: mirror.checked }));
         this.listen(scale, 'input', () => this.setPreferences({ padScale: Number(scale.value) }));
         this.listen(offset, 'input', () => this.setPreferences({ padOffset: Number(offset.value) }));
@@ -98,6 +100,7 @@ export class TwinStickControls {
         this.listen(wideGamepad, 'change', () => this.setPreferences({ wideGamepad: wideGamepad.checked }));
         this.listen(highContrast, 'change', () => this.setPreferences({ highContrastHud: highContrast.checked }));
         this.listen(hazardMarkers, 'change', () => this.setPreferences({ hazardMarkers: hazardMarkers.checked }));
+        this.listen(fewerParticles, 'change', () => this.setPreferences({ fewerParticles: fewerParticles.checked }));
         this.menuTextToggles.forEach(toggle => this.listen(toggle, 'change', () => this.setPreferences({ largeMenuText: toggle.checked })));
         this.applyPreferences();
         this.refreshStatus();
@@ -395,6 +398,7 @@ export class TwinStickControls {
         document.documentElement.toggleAttribute('data-large-menu-text', this.prefs.largeMenuText);
         document.documentElement.toggleAttribute('data-high-contrast-hud', this.prefs.highContrastHud);
         document.documentElement.toggleAttribute('data-hazard-markers', this.prefs.hazardMarkers);
+        document.documentElement.toggleAttribute('data-fewer-particles', this.prefs.fewerParticles);
         this.menuTextToggles.forEach(toggle => { toggle.checked = this.prefs.largeMenuText; });
     }
     refreshStatus() {

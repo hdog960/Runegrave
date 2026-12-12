@@ -639,6 +639,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function render() {
         const time = reduced.matches ? 0 : lastTime / 1000;
+        const fewerParticles = document.documentElement.hasAttribute('data-fewer-particles');
         const forest = forestSite();
         if (!metrics || !world)
             return;
@@ -726,8 +727,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const offering = drops.find(drop => drop.offer);
             paintRelicVenue(g, offering?.x ?? W * .51, offering?.y ?? H * .52, source);
         }
-        motionTrails.paintGround(g, W, H, currentRoom?.family || 'ROOT', reduced.matches);
-        motionTrails.paintDissolves(g, W, H, reduced.matches);
+        if (!fewerParticles) {
+            motionTrails.paintGround(g, W, H, currentRoom?.family || 'ROOT', reduced.matches);
+            motionTrails.paintDissolves(g, W, H, reduced.matches);
+        }
         if (exitTrail.length)
             paintWaystones(g, exitTrail, time);
         if (chamberProp)
@@ -766,7 +769,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             drawBeamTraces(g, combat.beams);
             paintEarnedSoulboltArt(g, combat.bolts, inventory.state.relics, time, reduced.matches);
         }
-        drawCombatSparks(g, sparks);
+        if (!fewerParticles)
+            drawCombatSparks(g, sparks);
         paintFamiliars(g, squad.visible, time, reduced.matches);
         paintSoulboltHeading(g, actor, lastAim, firing, time, reduced.matches);
         feedback.paint(g, W, H);
@@ -782,10 +786,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         else
             drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
         paintBoundRuneHalo(g, actor, inventory.state.relics, time, reduced.matches);
-        for (let i = 0; i < embers.length; i++) {
-            const e = embers[i], y = (e.y - time * 6 * e.pace % 340 + 340) % 340;
-            if (y < H)
-                rect(g, e.x, y, e.s, e.s, i % 3 === 0 ? (site === 'forge' ? '#ed9f60' : '#e9c582') : (site === 'grove' ? '#8cb58b' : '#6d9e94'));
+        if (!fewerParticles) {
+            for (let i = 0; i < embers.length; i++) {
+                const e = embers[i], y = (e.y - time * 6 * e.pace % 340 + 340) % 340;
+                if (y < H)
+                    rect(g, e.x, y, e.s, e.s, i % 3 === 0 ? (site === 'forge' ? '#ed9f60' : '#e9c582') : (site === 'grove' ? '#8cb58b' : '#6d9e94'));
+            }
         }
         if (fitted)
             g.restore();

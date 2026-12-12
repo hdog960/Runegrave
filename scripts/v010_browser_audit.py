@@ -421,6 +421,12 @@ def check_standard_gamepad(browser, base):
             assert page.locator('#hazard-markers').is_checked()
             press(0)
             assert not page.locator('#hazard-markers').is_checked()
+            press(13)
+            assert focused('#fewer-particles')
+            press(0)
+            assert page.locator('#fewer-particles').is_checked()
+            press(0)
+            assert not page.locator('#fewer-particles').is_checked()
             if query=='?seed=first-descent':
                 press(13)
                 assert focused('#run-ledger > summary')
@@ -833,6 +839,73 @@ def check_hazard_markers(browser, base):
     finally:
         context.close()
     print(f'{engine}: optional hazard rings marked warning and active phases in First Soul and Niflheim.',flush=True)
+
+
+def check_fewer_particles(browser, base):
+    for query in ('?mode=first-soul','?seed=first-descent'):
+        context=browser.new_context(viewport={'width':600,'height':320},has_touch=True,service_workers='block')
+        try:
+            page=context.new_page()
+            page.add_init_script("""(() => {
+              window.particlePaints={embers:0,sparks:0,hazard:0};
+              const prototype=CanvasRenderingContext2D.prototype;
+              const rect=prototype.fillRect,stroke=prototype.stroke;
+              prototype.fillRect=function(...args){
+                if(this.canvas.id==='gameplay-canvas'){
+                  const color=this.fillStyle;
+                  if(['#6d9e94','rgb(109, 158, 148)'].includes(color))window.particlePaints.embers++;
+                  if(['#e4d2ac','rgb(228, 210, 172)','#f8f6cd','rgb(248, 246, 205)'].includes(color))window.particlePaints.sparks++;
+                }
+                return rect.apply(this,args);
+              };
+              prototype.stroke=function(...args){
+                if(this.canvas.id==='gameplay-canvas'&&this.lineWidth===1.25&&
+                  ['#fff7da','rgb(255, 247, 218)'].includes(this.strokeStyle))window.particlePaints.hazard++;
+                return stroke.apply(this,args);
+              };
+            })()""")
+            page.goto(base+query)
+            page.locator('#guide-start-btn').click()
+            canvas=page.locator('#gameplay-canvas')
+            initial=int(canvas.get_attribute('data-shots'))
+            page.keyboard.down('k')
+            try:
+                page.wait_for_function("shots=>+document.querySelector('canvas').dataset.shots>shots",arg=initial)
+            finally:
+                page.keyboard.up('k')
+            page.wait_for_function('window.particlePaints.embers>0&&window.particlePaints.sparks>0')
+            page.locator('#pause-btn').click()
+            setting=page.locator('#fewer-particles')
+            assert not setting.is_checked()
+            setting.check()
+            page.locator('#hazard-markers').check()
+            page.evaluate('window.particlePaints={embers:0,sparks:0,hazard:0}')
+            shots=int(canvas.get_attribute('data-shots'))
+            tick=int(canvas.get_attribute('data-physics-tick'))
+            hits=int(canvas.get_attribute('data-hits'))
+            page.locator('#resume-btn').click()
+            page.keyboard.down('k')
+            try:
+                page.wait_for_function("""([shots,tick,hits])=>{
+                  const data=document.querySelector('canvas').dataset;
+                  return +data.shots>shots+2&&+data.boltCount>0&&+data.physicsTick>tick+150&&+data.hits>hits;
+                }""",arg=[shots,tick,hits])
+            finally:
+                page.keyboard.up('k')
+            paint=page.evaluate('window.particlePaints')
+            assert paint['embers']==0 and paint['sparks']==0 and paint['hazard']>0,paint
+            assert canvas.get_attribute('data-heart-units')=='6'
+            page.reload()
+            page.wait_for_function("document.querySelector('canvas').dataset.room==='practice'")
+            page.locator('#pause-btn').click()
+            assert setting.is_checked()
+            assert page.locator('#hazard-markers').is_checked()
+            setting.uncheck()
+            page.locator('#resume-btn').click()
+            page.wait_for_function('window.particlePaints.embers>0')
+        finally:
+            context.close()
+    print(f'{engine}: reduced particles hid embers and impacts while bolts and the hazard signals stayed visible.',flush=True)
 
 
 def check_first_soul_return(browser, base):
@@ -2192,6 +2265,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_large_menu_text(browser,base)
             check_high_contrast_hud(browser,base)
             check_hazard_markers(browser,base)
+            check_fewer_particles(browser,base)
             check_standard_gamepad(browser,base)
             check_motion_preference(browser,base)
             check_first_soul_defeat_keyboard(browser,base)

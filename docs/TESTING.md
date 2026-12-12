@@ -1,3 +1,11 @@
+## v0.40.65 — Offer fewer combat particles
+
+- Chromium and WebKit 26.5 observed original ambient embers and a real practice-target impact. With fewer particles selected, both modes kept firing and recording hits, retained trap markers, and omitted ember and impact painting. Reload preserved the setting, and turning it off restored ambient drawing.
+- All 475 Node tests passed. Both browsers preserved two descents through the approved update from v0.40.64 and saved Eira’s next Helheim checkpoint. Both reopened First Soul offline below the `/Runegrave/` path with their preferences intact.
+- With Hazard Markers and Fewer Combat Particles enabled, Chromium cleared Niflheim against the Rime Thegn, opened Frost Pass in the paused Rootvault guardian room, and finished Frost Crossing through Helheim. Reload restored the branch and its Codex mark.
+- Both browsers approved a direct v0.39.0 update and reopened the saved combat room offline. A separate check started from v0.09.48 built from source at `9a7ec72`. Both browsers kept mirrored grips and the selected disc size and reopened First Soul offline after approval.
+- The GitHub Pages v0.09.48 stage script matched the checked-in static mirror at `9a7ec72`. In local Chromium and WebKit runs of those static files, the practice renderer tried to read the absent combat chamber before the service worker could register. The v0.09.48 rebuild guards that call, and the current route build passed the practice and offline checks.
+
 ## v0.40.64 — Show distinct floor hazard markers
 
 - The renderer test verified the warning ring and vertical mark, the active ring and crossed strokes, and the quiet phase. All 475 Node tests passed.

@@ -558,6 +558,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function render(){
     const time=reduced.matches?0:lastTime/1000;
+    const fewerParticles=document.documentElement.hasAttribute('data-fewer-particles');
     const forest=forestSite();
     if(!metrics||!world)return;
     const W=world.width,H=world.height;
@@ -619,8 +620,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const offering=drops.find(drop=>drop.offer);
       paintRelicVenue(g!,offering?.x??W*.51,offering?.y??H*.52,source);
     }
-    motionTrails.paintGround(g!,W,H,currentRoom?.family||'ROOT',reduced.matches);
-        motionTrails.paintDissolves(g!,W,H,reduced.matches);
+    if(!fewerParticles){
+      motionTrails.paintGround(g!,W,H,currentRoom?.family||'ROOT',reduced.matches);
+      motionTrails.paintDissolves(g!,W,H,reduced.matches);
+    }
     if(exitTrail.length)paintWaystones(g!,exitTrail,time);
     if(chamberProp)paintChamberProp(g!,chamberProp);
     if(floorRoom&&mode!=='complete'){
@@ -646,7 +649,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       drawPracticeTargets(g!,combat.targets,time);drawSoulbolts(g!,combat.bolts,time);drawBeamTraces(g!,combat.beams);
       paintEarnedSoulboltArt(g!,combat.bolts,inventory.state.relics,time,reduced.matches);
     }
-    drawCombatSparks(g!,sparks);
+    if(!fewerParticles)drawCombatSparks(g!,sparks);
     
     paintFamiliars(g!,squad.visible,time,reduced.matches);
     paintSoulboltHeading(g!,actor,lastAim,firing,time,reduced.matches);
@@ -660,9 +663,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     else if(character!=='wayfarer')paintCharacter(g!,character,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace);
     else drawWayfarer(g!,actor.x,actor.y,time,walking.x,walking.y,lastAim.x,lastAim.y,firing,reduced.matches,health.state.grace);
     paintBoundRuneHalo(g!,actor,inventory.state.relics,time,reduced.matches);
-    for(let i=0;i<embers.length;i++){
-      const e=embers[i]!,y=(e.y-time*6*e.pace%340+340)%340;
-      if(y<H)rect(g!,e.x,y,e.s,e.s,i%3===0?(site==='forge'?'#ed9f60':'#e9c582'):(site==='grove'?'#8cb58b':'#6d9e94'));
+    if(!fewerParticles){
+      for(let i=0;i<embers.length;i++){
+        const e=embers[i]!,y=(e.y-time*6*e.pace%340+340)%340;
+        if(y<H)rect(g!,e.x,y,e.s,e.s,i%3===0?(site==='forge'?'#ed9f60':'#e9c582'):(site==='grove'?'#8cb58b':'#6d9e94'));
+      }
     }
     if(fitted)g!.restore();
   }

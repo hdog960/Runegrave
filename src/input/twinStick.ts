@@ -3,18 +3,18 @@ import { ZERO, normalizeStick, combineDirections, clampVector, stickDirectionGly
 export type StickRole='move'|'aim';
 export type InputSnapshot=Readonly<{move:Vector2; aim:Vector2; firing:boolean; paused:boolean}>;
 export type ControlPreferences={leftHanded:boolean;padScale:number;padOffset:number;deadZone:number;wideGamepad:boolean;
-  largeMenuText:boolean;highContrastHud:boolean;hazardMarkers:boolean};
+  largeMenuText:boolean;highContrastHud:boolean;hazardMarkers:boolean;fewerParticles:boolean};
 type GamepadMenuAction='pause'|'accept'|'back'|'up'|'down'|'left'|'right';
 export const SETTINGS_KEY='runegrave:input:v1';
 const DEFAULTS:ControlPreferences={leftHanded:false,padScale:100,padOffset:0,deadZone:0.15,wideGamepad:false,
-  largeMenuText:false,highContrastHud:false,hazardMarkers:false};
+  largeMenuText:false,highContrastHud:false,hazardMarkers:false,fewerParticles:false};
 export function sanitizeSettings(value:unknown):ControlPreferences {
   if(typeof value!=='object'||!value)return {...DEFAULTS};
   const o=value as Partial<ControlPreferences>;
   const clamp=(v:unknown,min:number,max:number,fallback:number)=>typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
   return {leftHanded:o.leftHanded===true,padScale:clamp(o.padScale,85,110,100),padOffset:clamp(o.padOffset,-9,9,0),
     deadZone:clamp(o.deadZone,.08,.30,.15),wideGamepad:o.wideGamepad===true,largeMenuText:o.largeMenuText===true,
-    highContrastHud:o.highContrastHud===true,hazardMarkers:o.hazardMarkers===true};
+    highContrastHud:o.highContrastHud===true,hazardMarkers:o.hazardMarkers===true,fewerParticles:o.fewerParticles===true};
 }
 function loadSettings():ControlPreferences {try {return sanitizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'));}catch{return {...DEFAULTS};}}
 function saveSettings(p:ControlPreferences):void {try {localStorage.setItem(SETTINGS_KEY,JSON.stringify(p));}catch{/* browser storage may be disabled */}}
@@ -76,11 +76,13 @@ export class TwinStickControls {
     const wideGamepad=get<HTMLInputElement>('#gamepad-wide');
     const highContrast=get<HTMLInputElement>('#high-contrast-hud');
     const hazardMarkers=get<HTMLInputElement>('#hazard-markers');
+    const fewerParticles=get<HTMLInputElement>('#fewer-particles');
     mirror.checked=this.prefs.leftHanded;
     scale.value=String(this.prefs.padScale);offset.value=String(this.prefs.padOffset);deadZone.value=String(Math.round(this.prefs.deadZone*100));
     wideGamepad.checked=this.prefs.wideGamepad;
     highContrast.checked=this.prefs.highContrastHud;
     hazardMarkers.checked=this.prefs.hazardMarkers;
+    fewerParticles.checked=this.prefs.fewerParticles;
     this.listen(mirror,'change',()=>this.setPreferences({leftHanded:mirror.checked}));
     this.listen(scale,'input',()=>this.setPreferences({padScale:Number(scale.value)}));
     this.listen(offset,'input',()=>this.setPreferences({padOffset:Number(offset.value)}));
@@ -88,6 +90,7 @@ export class TwinStickControls {
     this.listen(wideGamepad,'change',()=>this.setPreferences({wideGamepad:wideGamepad.checked}));
     this.listen(highContrast,'change',()=>this.setPreferences({highContrastHud:highContrast.checked}));
     this.listen(hazardMarkers,'change',()=>this.setPreferences({hazardMarkers:hazardMarkers.checked}));
+    this.listen(fewerParticles,'change',()=>this.setPreferences({fewerParticles:fewerParticles.checked}));
     this.menuTextToggles.forEach(toggle=>this.listen(toggle,'change',()=>this.setPreferences({largeMenuText:toggle.checked})));
     this.applyPreferences(); this.refreshStatus();
   }
@@ -314,6 +317,7 @@ export class TwinStickControls {
     document.documentElement.toggleAttribute('data-large-menu-text',this.prefs.largeMenuText);
     document.documentElement.toggleAttribute('data-high-contrast-hud',this.prefs.highContrastHud);
     document.documentElement.toggleAttribute('data-hazard-markers',this.prefs.hazardMarkers);
+    document.documentElement.toggleAttribute('data-fewer-particles',this.prefs.fewerParticles);
     this.menuTextToggles.forEach(toggle=>{toggle.checked=this.prefs.largeMenuText;});
   }
   refreshStatus(){

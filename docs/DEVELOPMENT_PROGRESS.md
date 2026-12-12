@@ -1,6 +1,6 @@
 # Runegrave development progress
 
-Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-graphs` worktree serves the v0.39 player review build. Both descend from GitHub `main` at `9a7ec72`. The public Pages release was verified at v0.09.48 when work began.
+Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-graphs` worktree serves the v0.39 player review build. Both descend from GitHub `main` at `9a7ec72`. Public Pages serves v0.09.48, whose static stage script has the startup defect documented in [testing](TESTING.md).
 
 | Milestone | State | Evidence |
 | --- | --- | --- |
@@ -104,6 +104,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.62 Larger menu text | Locally verified on the route branch | Chromium and WebKit checked guide, Pause, relic notice, Codex, and result text at 600 × 320. Larger menus scrolled inside the display, the setting persisted across reload, and keyboard and controller navigation worked. 474 Node tests passed. |
 | v0.40.63 High-contrast HUD | Locally verified on the route branch | Chromium and WebKit measured at least 7:1 contrast for the sampled status, supply, health, and control labels. First Soul verified distinguishable half and empty hearts. Both accessibility preferences persisted offline. 474 Node tests passed. |
 | v0.40.64 Optional floor hazard markers | Locally verified on the route branch | Chromium and WebKit observed distinct opt-in markers during live trap cycles in First Soul and Niflheim. Both passed an approved two-tab update using release-specific module URLs. 475 Node tests passed. |
+| v0.40.65 Optional fewer combat particles | Locally verified on the route branch | Chromium and WebKit observed continued Soulbolt hits and active hazard markers with decorative particle drawing disabled in the campaign and First Soul. Chromium cleared Frost Crossing through Helheim with both options enabled. 475 Node tests passed. |
 
 ## Open qualification
 
@@ -148,6 +149,8 @@ The v0.40.63 contrast fixture samples computed foreground and solid backing colo
 The v0.40.64 hazard markers share the live warning and active flags of each floor hazard. The browser fixture observes the actual rings in First Soul and Niflheim and checks the saved preference.
 
 The initial v0.40.64 WebKit update reproduced a new script loading an older dependency after the second tab approved. The worker now serves a release-specific import map and stylesheet URL for the cached shell.
+
+The v0.40.65 particle fixture measures live Canvas drawing before and after enabling the preference and confirms that targets still take hits.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 
