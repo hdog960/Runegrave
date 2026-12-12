@@ -1,6 +1,11 @@
 import { EINHERJAR_ARENAS, EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
 export const HOARD_TRIAL = 'hoard-trials';
+export const FORSAKEN_HOARD = 'forsaken-hoard';
+export const isHoardTrial = (id) => id === HOARD_TRIAL || id === FORSAKEN_HOARD;
 export const CHALLENGES = {
+    [FORSAKEN_HOARD]: { name: 'Forsaken Hoard', risk: 'Faster waves and tighter silver. A more dangerous Fáfnir guards the last chamber.',
+        seed: 'forsaken-hoard', geometry: 'ring-of-witnesses', condition: 'calm', waves: [['barrow-rider', 'ember-spitter']], boss: 'forsaken-fafnir',
+        art: 'fs-12', starterRelic: 'wyrd-fang', arenaRelic: 'wyrd-bracer', reward: 'Forsaken Claw', bombs: 1 },
     [HOARD_TRIAL]: { name: 'Hoard Trials', risk: 'Three waves of arenas with trading breaks. Defeat Fáfnir.', seed: 'hoard-trials',
         geometry: 'ring-of-witnesses', condition: 'calm', waves: [['draugr', 'ember-spitter']], boss: 'fafnir', art: 'fs-12',
         starterRelic: 'wyrd-fang', arenaRelic: 'wyrd-bracer', reward: 'Fáfnir’s Scale', bombs: 2 },
@@ -114,6 +119,6 @@ export const CHALLENGES = {
         gear: [{ slot: 'active', id: 'thunder-stone', charge: 2 }]
     }
 };
-export const CHALLENGE_IDS = Object.keys(CHALLENGES).filter(id => id !== HOARD_TRIAL);
+export const CHALLENGE_IDS = Object.keys(CHALLENGES).filter(id => !isHoardTrial(id));
 export const isChallenge = (value) => typeof value === 'string' && Object.hasOwn(CHALLENGES, value);
 export const challengeDefinition = (id) => CHALLENGES[id];

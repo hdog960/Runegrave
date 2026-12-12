@@ -117,6 +117,7 @@ export type FloorRoom = Readonly<{
   shopAdjustment?:number;
   hoardSilver?:number;
   hoardWave?:number;
+  wyrdWell?:true;
 }>;
 export function isBattleRoom(room:FloorRoom):boolean {
   return !!room.boss||room.kind==='combat'||room.kind==='gauntlet';
@@ -172,7 +173,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   if(branch&&!chapter)throw new RangeError('Invalid campaign branch');
   if(isChallenge(scenario)){
     if(number!==1||seed!==challengeDefinition(scenario).seed)throw new RangeError('Invalid challenge floor');
-    return createChallengeFloor(scenario);
+    return createChallengeFloor(scenario,generation);
   }
   const realm=isPlayableRealm(scenario)?scenario:undefined;
   if(scenario&&(!realm||number!==1))throw new RangeError('Invalid realm floor');

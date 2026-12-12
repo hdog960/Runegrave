@@ -18,6 +18,7 @@ arguments = ArgumentParser(description=__doc__)
 arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir'],help='Exercise the earned precision or hand-shield kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
+arguments.add_argument('--require-forsaken-hoard',action='store_true',help='Earn the harder Hoard, exercise both Wyrd donations, and save both modes.')
 arguments.add_argument('--require-hoard-trials',action='store_true',help='Fight the Hoard Trials, shop, and clear the High Toll.')
 arguments.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
 arguments.add_argument('--seed', default='first-descent')
@@ -1161,15 +1162,18 @@ def verify_fractured_rewards(page,base):
     print('Both Fractured Codex clears awarded their own starter relic in a new seeded run.',flush=True)
 
 
-def verify_hoard_trials(page):
+def verify_hoard_trials(page,harder=False,donate=False):
+    mode='forsaken-hoard' if harder else 'hoard-trials'
+    boss='forsaken-fafnir' if harder else 'fafnir'
+    reward='forsaken-claw' if harder else 'fafnirs-scale'
     original=page.url
     page.locator('#pause-btn').click()
-    page.locator('[data-hoard-trials]').click()
-    page.wait_for_function("document.querySelector('canvas').dataset.challenge==='hoard-trials'")
+    page.locator('[data-forsaken-hoard]' if harder else '[data-hoard-trials]').click()
+    page.wait_for_function("mode=>document.querySelector('canvas').dataset.challenge===mode",arg=mode)
     if page.locator('#guide-start-btn').is_visible():
         page.locator('#guide-start-btn').click()
     seed=page.locator('canvas').get_attribute('data-floor-seed')
-    install_floor_tools(page,seed,'hoard-trials')
+    install_floor_tools(page,seed,mode)
     start=state(page)
     rooms=page.evaluate('state=>window.floorTools.rooms(state)',start)
     door(page,rooms[start['id']]['forward'])
@@ -1181,15 +1185,15 @@ def verify_hoard_trials(page):
     page.locator('#pause-btn').click()
     page.locator('#run-save-panel > summary').click()
     page.locator('#save-run-btn').click()
-    wait_for_saved_state(page,'the interrupted Hoard warmup','''async seed=>{
+    wait_for_saved_state(page,'the interrupted Hoard warmup','''async ([seed,mode])=>{
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
-      try{return (await readRun(db,runSlot(seed,'wayfarer','hoard-trials'))).run?.current?.hoardDelay>0;}
+      try{return (await readRun(db,runSlot(seed,'wayfarer',mode))).run?.current?.hoardDelay>0;}
       finally{db.close();}
-    }''',seed)
+    }''',[seed,mode])
     page.reload()
     page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
-    install_floor_tools(page,seed,'hoard-trials')
+    install_floor_tools(page,seed,mode)
     assert timer.inner_text().startswith('WAVE IN ')
     for wave in range(1,4):
         arena=rooms[state(page)['id']]
@@ -1205,12 +1209,30 @@ def verify_hoard_trials(page):
         navigate(page,offer,'offer')
         before=state(page)['inventory']
         price=int(page.locator('[data-relic-effect]').inner_text().split()[0])
-        assert price>0 and before['silver']>=price
+        assert price>0
         page.locator('#use-supply-btn').click()
         after=state(page)['inventory']
-        assert after['silver']==before['silver']-price and offer['relic']['id'] in after['relics']
-        page.locator('#relic-reveal-continue').click()
-        if wave==2:
+        if before['silver']>=price:
+            assert after['silver']==before['silver']-price and offer['relic']['id'] in after['relics']
+            page.locator('#relic-reveal-continue').click()
+        else:
+            assert harder and after==before
+        if donate and wave==3:
+            before,after=use_station(page,'wyrd-well')
+            assert after['inventory']['silver']==before['inventory']['silver']-5
+            wait_for_saved_state(page,'the Wyrd Well deposit','''async ([seed,mode,total])=>{
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{
+                const {run,progress}=await readRun(db,runSlot(seed,'wayfarer',mode));
+                return run?.current?.wyrdWellPaid===true&&progress.wyrdWell?.total===total;
+              }finally{db.close();}
+            }''',[seed,mode,10 if harder else 5])
+            page.reload()
+            page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=market['id'])
+            install_floor_tools(page,seed,mode)
+            assert all(drop['collected'] for drop in state(page)['drops'] if drop.get('station',{}).get('action')=='wyrd-well')
+        if wave==2 and not harder:
             door(page,'north')
             fight(page)
             loot(page,'relic')
@@ -1218,27 +1240,29 @@ def verify_hoard_trials(page):
             assert 'high-toll-link' in state(page)['inventory']['relics']
             door(page,'south')
         door(page,market['forward'])
-    assert state(page)['encounter']['bossId']=='fafnir'
+    assert state(page)['encounter']['bossId']==boss
     fight(page)
     assert state(page)['encounter']['bossDefeated']
     door(page,'north')
-    assert page.locator('#clear-heading').inner_text()=='HOARD TRIALS CLEARED'
-    wait_for_saved_state(page,'the Hoard victory and Fáfnir’s Scale','''async seed=>{
+    assert page.locator('#clear-heading').inner_text()==('FORSAKEN HOARD CLEARED' if harder else 'HOARD TRIALS CLEARED')
+    wait_for_saved_state(page,'the Hoard victory and earned relic','''async ([seed,mode,reward,donated])=>{
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const {eligibleRelics}=await import('./js/run/relicPools.js');
       const db=await openRunDatabase();
       try{
-        const {run,progress}=await readRun(db,runSlot(seed,'wayfarer','hoard-trials'));
+        const {run,progress}=await readRun(db,runSlot(seed,'wayfarer',mode));
         const unlocked=Object.keys(progress.challengeVictories??{});
-        return run?.current?.outcome==='complete'&&unlocked.includes('hoard-trials')&&
-          eligibleRelics('specialty',{floor:3,character:'wayfarer',generation:27,owned:[],veteran:false,challenges:unlocked})
-            .some(item=>item.id==='fafnirs-scale');
+        return run?.current?.outcome==='complete'&&unlocked.includes(mode)&&
+          eligibleRelics('specialty',{floor:3,character:'wayfarer',generation:28,owned:[],veteran:false,challenges:unlocked,wyrdDonated:progress.wyrdWell?.total})
+            .some(item=>item.id===reward)&&(!donated||
+            eligibleRelics('specialty',{floor:3,character:'wayfarer',generation:28,owned:[],veteran:false,wyrdDonated:progress.wyrdWell?.total})
+              .some(item=>item.id==='well-obol'));
       }finally{db.close();}
-    }''',seed)
+    }''',[seed,mode,reward,harder and donate])
     page.locator('#return-to-campaign').click()
     page.wait_for_function("document.querySelector('canvas').dataset.challenge==='' && document.querySelector('canvas').dataset.floorRoom==='0,0'")
     assert page.url==original
-    print('Hoard Trials restored a warmup, paid for three upgrades, cleared the High Toll, defeated Fáfnir, and reopened the original campaign.',flush=True)
+    print(f'{mode} restored its separate warmup checkpoint, defeated {boss}, earned {reward}, and returned to the original campaign.',flush=True)
 
 
 def verify_elite_hunt(page,seed):
@@ -2827,6 +2851,15 @@ try:
             raise SystemExit(0)
         if options.require_deep_forms:
             verify_deep_forms(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_forsaken_hoard:
+            page.locator('#pause-btn').click()
+            assert page.locator('[data-forsaken-hoard]').is_hidden()
+            page.locator('#resume-btn').click()
+            verify_hoard_trials(page,donate=True)
+            verify_hoard_trials(page,harder=True,donate=True)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

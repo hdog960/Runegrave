@@ -11,7 +11,7 @@ import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
 import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignPath, campaignRouteGates, type RouteRequirement } from './run/routeGraph.js';
 import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from './content/characters.js';
-import { HOARD_TRIAL, CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
+import { HOARD_TRIAL, FORSAKEN_HOARD, CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PREREQUISITE, einherjarTime, validEinherjarTicks } from './run/einherjar.js';
 import { isPlayableRealm, PLANNED_REALMS, PLAYABLE_SIDE_REALMS } from './content/realmCatalog.js';
 
@@ -76,6 +76,12 @@ function routeRequirementText({kind,id}:RouteRequirement):string {
 }
 
 function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
+  if(!firstSoul&&challengeId===FORSAKEN_HOARD&&!session?.restore&&session&&
+      !session.hasHeroChallenge(session.character,HOARD_TRIAL)){
+    parameters.set('challenge',HOARD_TRIAL);
+    window.location.replace(`?${parameters}`);
+    return;
+  }
   if(challenge?.hero&&session?.character!==challenge.hero){
     window.location.replace(campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer'));
     return;
@@ -90,7 +96,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
     initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,
     onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,realm:realmId,
-    completedChallenges:session?.completedChallenges,hasEndingVictory:session?.hasEndingVictory,hasHeroEnding:session?.hasHeroEnding,routeProgress:session?.routeProgress
+    completedChallenges:session?.completedChallenges,wyrdDonated:session?.wyrdDonated,hasEndingVictory:session?.hasEndingVictory,hasHeroEnding:session?.hasHeroEnding,routeProgress:session?.routeProgress
   },()=>controls.pauseForInterruption());
   installFirstRunGuide(controls,!session?.restore);
   installRelicDiscovery(controls);
@@ -229,6 +235,17 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       retainCampaignOrigin(params);
       hoardEntry.href=`?${params}`;hoardEntry.hidden=false;
       preserveRun(hoardEntry);
+    }
+    const forsakenEntry=document.querySelector<HTMLAnchorElement>('[data-forsaken-hoard]');
+    if(forsakenEntry&&challengeId!==FORSAKEN_HOARD){
+      const params=new URLSearchParams({challenge:FORSAKEN_HOARD});
+      if(session.character!=='wayfarer')params.set('character',session.character);
+      retainCampaignOrigin(params);
+      forsakenEntry.href=`?${params}`;
+      const refreshForsaken=()=>{forsakenEntry.hidden=!session.hasHeroChallenge(session.character,HOARD_TRIAL);};
+      refreshForsaken();
+      window.addEventListener('runegrave:progress-refreshed',refreshForsaken);
+      preserveRun(forsakenEntry);
     }
     document.querySelectorAll<HTMLAnchorElement>('[data-realm-link]').forEach(realmLink=>{
       const id=realmLink.dataset.realmLink;

@@ -5,6 +5,8 @@ import { PLAYABLE_SIDE_REALMS, type PlayableRealmId } from '../content/realmCata
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
 
+import { WYRD_LIMIT } from '../run/wyrdWell.js';
+
 type RunControls = Readonly<{snapshot:()=>RunSnapshot|undefined;restore:(snapshot:RunSnapshot)=>boolean}>;
 type RunBackup=Readonly<{run:RunSnapshot;results:readonly RunSnapshot[];recovery?:RunSnapshot}>;
 type StorageRetry='launch'|'connection';
@@ -221,7 +223,8 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       const saved=await writeRun(connection,slot,revision,snapshot,needsRecovery,priorResults,previousCheckpoint);
       revision=saved.revision;needsRecovery=false;preserveRecord=false;fingerprint=signature;
       saveText('Run saved on this device.');
-      if(priorResults.length||snapshot.outcome!=='running'||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
+      if(priorResults.length||snapshot.outcome!=='running'||snapshot.wyrdWellPaid&&
+        (lastProgress.wyrdWell?.total??0)<WYRD_LIMIT&&!lastProgress.wyrdWell?.attempts.includes(snapshot.attempt)||clearedAshenVault(snapshot)&&(!unlocked.includes('brynja')||character==='wayfarer'&&!unlocked.includes('skadi'))){
         progressUpdates?.postMessage('refresh');
         void refreshProgress();
       }
@@ -399,6 +402,8 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   }
   return {restore,bind,exportBackup,character,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
     einherjarBest:()=>lastProgress.einherjarBest?.[character],
+    wyrdDonated:()=>lastProgress.wyrdWell?.total??0,
+    hasHeroChallenge:(hero:CharacterId,id:ChallengeId)=>lastProgress.codex?.marks?.[hero]?.includes(`challenge:${id}`)??false,
     hasHeroEnding:(hero:CharacterId,id:CampaignEndingId)=>lastProgress.codex?.marks?.[hero]?.includes(`ending:${id}`)??false,
     hasEndingVictory:(id:CampaignEndingId)=>!!lastProgress.endingVictories?.[id],completedChallenges:()=>challenges,
     beforeSwitch,

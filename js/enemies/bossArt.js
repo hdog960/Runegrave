@@ -55,6 +55,10 @@ const NEW_BOSSES = {
     ...CHECKPOINT_BOSS_ART,
     ...DEEP_REALM_BOSS_ART,
     ...ELITE_BOSS_ART,
+    'forsaken-fafnir': { stone: '#39363c', body: '#80594f', glow: '#ffd0a2', rows: [
+            't.t..s...s..t.t', 'stt.ss...ss.tts', '.scssstssscs..', '..sctfctcftcs..', '...scccccccs...',
+            '..sctctctctcs..', '.scccttfttcccs.', 'sctctccfccctcts', '.sctccctccctcs.', '..sctctctctcs..', '...sctcsctcs...', '...sst.s.tss...'
+        ] },
     fafnir: { stone: '#39443b', body: '#817052', glow: '#fae0a2', rows: [
             't..s.......s..t', 'st.sc.....cs.ts', '.sccssstsscccs.', '..stcfctcfcst..', '...stccfcccs...', '..sccctctcccs..',
             '.sccsctftcsccs.', 'sccsccctcccsccs', '.sccctccctcccs.', '..sctctctctcs..', '...sccctcccs...', '...ss.s.s.ss...'

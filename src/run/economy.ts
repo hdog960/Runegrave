@@ -20,6 +20,8 @@ type Terms=Readonly<{
   silver?:number;key?:number;odds?:number;donation?:number;healing?:number;
   gift?:Readonly<{kind:ProtectionKind;units:number}>;
 }>;
+import { WYRD_OFFERING } from './wyrdWell.js';
+
 export const DONATION_LIMIT=15;
 export const DONATION_DISCOUNT_THRESHOLD=10;
 export const STATION_TERMS = {
@@ -44,6 +46,8 @@ export const STATION_TERMS = {
     gift:{kind:'bone',units:2},hint:'1 BOMB FOR 1 FILLED BONE HEART'},
   'divine-vow':{label:'DIVINE VOW',rune:'ᛋ',ink:'#f3dca7',price:DIVINE_PRICE,currency:'silver',limit:1,hint:'OFFER SILVER TO THE GODS'},
   'jotunn-pledge':{label:'JÖTUNN COVENANT',rune:'ᚦ',ink:'#c2addc',price:0,currency:'silver',limit:1,hint:'TRADE A MORTAL CONTAINER'},
+  'wyrd-well':{label:'WYRD WELL',rune:'ᛟ',ink:'#debba9',price:WYRD_OFFERING,currency:'silver',limit:1,
+    hint:'5 SILVER · PERMANENT WYRD OFFERING'},
   'oath-heart':{label:'BLOOD OATH',rune:'ᚺ',ink:'#f0b5a8',price:0,currency:'silver',limit:2,hint:'TRADE ONE MORTAL HEART FOR ONE OATH HEART'},
   sacrifice:{label:'SACRIFICE ALTAR',rune:'ᚺ',ink:'#f0a995',price:0,currency:'silver',limit:SACRIFICE_LIMIT,hint:'OFFER MORTAL HEALTH'}
 } as const satisfies Record<string,Terms>;
@@ -59,7 +63,7 @@ export function stationsFor(source?:RelicSource,patrons=false):readonly EconomyA
   return patrons?[...ordinary,...PATRON_ACTIONS]:ordinary;
 }
 
-export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'|'artifact'|'rare'|'celestial'|'deeperOath'>,hero?:CharacterId):readonly EconomyAction[] {
+export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'|'artifact'|'rare'|'celestial'|'deeperOath'|'wyrdWell'>,hero?:CharacterId):readonly EconomyAction[] {
   if(room.kind==='reality-loom')return ['recast-relic','reflect-relic','rewrite-chamber'];
   if(room.kind==='celestial-sanctuary'&&room.celestial)return [room.celestial];
   if(room.kind==='surety-crypt')return ['silver-surety','mortal-surety'];
@@ -67,7 +71,8 @@ export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'|
   if(room.kind==='altar')return room.deeperOath?['sacrifice','oath-heart']:['sacrifice'];
   if(room.rare==='wyrd')return ['wyrd-reroll'];
   if(room.rare==='reversal')return REVERSAL_PLATES;
-  const regular=stationsFor(room.relicSource,room.patrons);
+  const standard=stationsFor(room.relicSource,room.patrons);
+  const regular:readonly EconomyAction[]=room.wyrdWell?[...standard,'wyrd-well']:standard;
   if(hero==='brokkr'&&room.relicSource==='shop')return [...regular,'temper'];
   return room.artifact?[...regular,room.artifact]:regular;
 }

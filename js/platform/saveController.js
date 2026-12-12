@@ -4,6 +4,7 @@ import { challengeDefinition, isChallenge } from '../content/challenges.js';
 import { PLAYABLE_SIDE_REALMS } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun } from './runSaves.js';
+import { WYRD_LIMIT } from '../run/wyrdWell.js';
 const RESULTS_BACKUP_SCHEMA = 3;
 const MAX_EXPORT_BYTES = 1_000_000;
 const unlockedFrom = (progress) => availableCharacters(progress.victories ?? {}, progress.victoryCharacters, Object.keys(progress.ashenClears ?? {}).filter(isCharacter), {
@@ -227,7 +228,8 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             preserveRecord = false;
             fingerprint = signature;
             saveText('Run saved on this device.');
-            if (priorResults.length || snapshot.outcome !== 'running' || clearedAshenVault(snapshot) && (!unlocked.includes('brynja') || character === 'wayfarer' && !unlocked.includes('skadi'))) {
+            if (priorResults.length || snapshot.outcome !== 'running' || snapshot.wyrdWellPaid &&
+                (lastProgress.wyrdWell?.total ?? 0) < WYRD_LIMIT && !lastProgress.wyrdWell?.attempts.includes(snapshot.attempt) || clearedAshenVault(snapshot) && (!unlocked.includes('brynja') || character === 'wayfarer' && !unlocked.includes('skadi'))) {
                 progressUpdates?.postMessage('refresh');
                 void refreshProgress();
             }
@@ -448,6 +450,8 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     }
     return { restore, bind, exportBackup, character, unlocked, codexProgress, routeProgress: () => lastProgress, hasCampaignVictory: () => unlocked.includes('brynja'),
         einherjarBest: () => lastProgress.einherjarBest?.[character],
+        wyrdDonated: () => lastProgress.wyrdWell?.total ?? 0,
+        hasHeroChallenge: (hero, id) => lastProgress.codex?.marks?.[hero]?.includes(`challenge:${id}`) ?? false,
         hasHeroEnding: (hero, id) => lastProgress.codex?.marks?.[hero]?.includes(`ending:${id}`) ?? false,
         hasEndingVictory: (id) => !!lastProgress.endingVictories?.[id], completedChallenges: () => challenges,
         beforeSwitch,

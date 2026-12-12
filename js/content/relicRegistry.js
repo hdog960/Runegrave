@@ -81,6 +81,7 @@ export function createRelicRegistry(definitions, actives = []) {
         }
         if (eligibility && ((eligibility.minFloor !== undefined && (!Number.isInteger(eligibility.minFloor) || eligibility.minFloor < 1 || eligibility.minFloor > 10)) ||
             (eligibility.minGeneration !== undefined && (!Number.isSafeInteger(eligibility.minGeneration) || eligibility.minGeneration < 1)) ||
+            (eligibility.wyrdDonated !== undefined && ![10, 20, 30].includes(eligibility.wyrdDonated)) ||
             (eligibility.character !== undefined && !isCharacter(eligibility.character)) ||
             (eligibility.challenge !== undefined && !isChallenge(eligibility.challenge)) ||
             (eligibility.veteran !== undefined && typeof eligibility.veteran !== 'boolean') ||

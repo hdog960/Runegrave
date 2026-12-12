@@ -15,7 +15,12 @@ type ChallengeDefinition=Readonly<{
   hero?:CharacterId;gear?:readonly Equipment[];
 }>;
 export const HOARD_TRIAL='hoard-trials' as const;
+export const FORSAKEN_HOARD='forsaken-hoard' as const;
+export const isHoardTrial=(id:unknown):id is typeof HOARD_TRIAL|typeof FORSAKEN_HOARD=>id===HOARD_TRIAL||id===FORSAKEN_HOARD;
 export const CHALLENGES={
+  [FORSAKEN_HOARD]:{name:'Forsaken Hoard',risk:'Faster waves and tighter silver. A more dangerous Fáfnir guards the last chamber.',
+    seed:'forsaken-hoard',geometry:'ring-of-witnesses',condition:'calm',waves:[['barrow-rider','ember-spitter']],boss:'forsaken-fafnir',
+    art:'fs-12',starterRelic:'wyrd-fang',arenaRelic:'wyrd-bracer',reward:'Forsaken Claw',bombs:1},
   [HOARD_TRIAL]:{name:'Hoard Trials',risk:'Three waves of arenas with trading breaks. Defeat Fáfnir.',seed:'hoard-trials',
     geometry:'ring-of-witnesses',condition:'calm',waves:[['draugr','ember-spitter']],boss:'fafnir',art:'fs-12',
     starterRelic:'wyrd-fang',arenaRelic:'wyrd-bracer',reward:'Fáfnir’s Scale',bombs:2},
@@ -130,6 +135,6 @@ export const CHALLENGES={
   }
 } as const satisfies Record<string,ChallengeDefinition>;
 export type ChallengeId=keyof typeof CHALLENGES;
-export const CHALLENGE_IDS=Object.keys(CHALLENGES).filter(id=>id!==HOARD_TRIAL) as ChallengeId[];
+export const CHALLENGE_IDS=Object.keys(CHALLENGES).filter(id=>!isHoardTrial(id)) as ChallengeId[];
 export const isChallenge=(value:unknown):value is ChallengeId=>typeof value==='string'&&Object.hasOwn(CHALLENGES,value);
 export const challengeDefinition=(id:ChallengeId):ChallengeDefinition=>CHALLENGES[id];

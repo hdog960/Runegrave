@@ -1,4 +1,4 @@
-import { FAFNIR } from './hoardBosses.js';
+import { FAFNIR, FORSAKEN_FAFNIR } from './hoardBosses.js';
 import { ELITE_BOSSES } from './eliteBosses.js';
 import { DEEP_REALM_BOSSES } from './deepRealmBosses.js';
 import { CHECKPOINT_BOSSES } from './checkpointBosses.js';
@@ -25,7 +25,7 @@ export const BOSS_CATALOG = {
   ...CHECKPOINT_BOSSES,
   ...DEEP_REALM_BOSSES,
   ...ELITE_BOSSES,
-  fafnir:FAFNIR,
+  fafnir:FAFNIR,'forsaken-fafnir':FORSAKEN_FAFNIR,
   ...MUSPEL_BOSS_DEFINITIONS,
   ...JOTUN_BOSSES,
   ...CELESTIAL_BOSSES,

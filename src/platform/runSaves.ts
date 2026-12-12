@@ -1,6 +1,7 @@
 import type { RouteProgress } from '../run/routeGraph.js';
 import type { CharacterId } from '../content/characters.js';
-import type { ChallengeId } from '../content/challenges.js';
+import { isHoardTrial, type ChallengeId } from '../content/challenges.js';
+import { addWyrdOffering, readableWyrdProgress, type WyrdProgress } from '../run/wyrdWell.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, readableCodex, type CodexProfile } from '../run/codex.js';
@@ -16,13 +17,15 @@ const PROFILE_KEY='local';
 export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;current:unknown;previous?:unknown}>;
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
   codex?:CodexProfile;
+  wyrdWell?:WyrdProgress;
   einherjarBest?:Readonly<Partial<Record<CharacterId,number>>>;
   ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>}> & RouteProgress;
 export const EMPTY_PROGRESS:PermanentProgress={victories:{}};
 function withReadableCodex(profile:PermanentProgress):PermanentProgress {
   const codex=readableCodex(profile.codex);
-  return codex===profile.codex?profile:{...profile,codex};
+  const wyrdWell=readableWyrdProgress(profile.wyrdWell);
+  return codex===profile.codex&&wyrdWell===profile.wyrdWell?profile:{...profile,codex,wyrdWell};
 }
 
 export class SaveConflictError extends Error {
@@ -70,7 +73,11 @@ function recordProgress(previous:PermanentProgress,snapshot:RunSnapshot,savedAt:
   const {realm,challenge,boss,attempt,branch}=snapshot;
   const completed=snapshot.outcome==='complete'&&!!boss;
   const codex=mergeCodex(previous.codex,snapshot,savedAt);
-  const profile=codex===(previous.codex??EMPTY_CODEX)?previous:{...previous,codex};
+  let profile=codex===(previous.codex??EMPTY_CODEX)?previous:{...previous,codex};
+  if(snapshot.wyrdWellPaid&&isHoardTrial(challenge)){
+    const well=addWyrdOffering(profile.wyrdWell,attempt);
+    if(well!==profile.wyrdWell)profile={...profile,wyrdWell:well};
+  }
   const character=snapshot.character??'wayfarer';
   if(realm){
     return completed&&!profile.realmVictories?.[realm]?{...profile,

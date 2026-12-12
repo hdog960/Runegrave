@@ -133,6 +133,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.65 Fractured Brokkr and Mimir | Locally verified on the route branch | Brokkr dismantled ordinary relics and challenge starters and saved the forged results. Mimir exposed his real body during a projection and restored both positions. All 552 Node tests passed. |
 | v0.66 Elite Encounters | Locally verified on the route branch | 40 new opponents, 18 optional guardians and restorable two-charge warnings. Both browsers fought and restored the new warning and defeated the Flint Marshal. All 554 Node tests passed. |
 | v0.67 Hoard Trials | Locally verified on the route branch | Three arenas, silver shops, High Toll and Fáfnir through ordinary input in both browsers. Separate campaign and Hoard checkpoints. All 556 Node tests passed. |
+| v0.68 Forsaken Hoard and the Wyrd Well | Locally verified on the route branch | Both browsers earned the harder mode, tested its own save and won it. Two real donations persisted and the ten-silver reward became eligible. All 558 Node tests passed. |
 
 ## Open qualification
 
@@ -144,7 +145,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.68, Forsaken Hoard and the Wyrd Well. Check the hard-mode unlock, separate checkpoints and permanent Well contributions. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.69, the Fractured and Hoard checkpoint. Complete the new relics, forms, challenges and fifth story ending. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

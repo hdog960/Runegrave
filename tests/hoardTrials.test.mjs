@@ -46,3 +46,36 @@ test('only an active Hoard battle can restore its bounded warmup timer',()=>{
   assert.equal(parseRunSnapshot({...run,room:'2,0',encounter:undefined}),undefined);
   assert.equal(parseRunSnapshot({...run,generation:HOARD_GENERATION-1}),undefined);
 });
+
+import { FORSAKEN_HOARD } from '../dist/js/content/challenges.js';
+import { addWyrdOffering, readableWyrdProgress } from '../dist/js/run/wyrdWell.js';
+
+test('Forsaken Hoard raises the difficulty and has its own save, stage and guardian',()=>{
+ const hard=createFloorGraph(FORSAKEN_HOARD,1,FORSAKEN_HOARD);
+ assert.equal(hard.rooms[hard.boss].boss,'forsaken-fafnir');
+ assert.equal(hard.rooms['1,0'].rank,'quickened');
+ assert.ok(hard.rooms['1,0'].hoardSilver<floor.rooms['1,0'].hoardSilver);
+ assert.notEqual(runSlot(seed,'eira',HOARD_TRIAL),runSlot(hard.seed,'eira',FORSAKEN_HOARD));
+ assert.ok(hard.rooms['6,0'].wyrdWell);
+ assert.equal(createFloorGraph(seed,1,HOARD_TRIAL,27).rooms['6,0'].wyrdWell,undefined);
+});
+
+test('Wyrd Well gifts count each attempt once and unlock the three tiers in order',()=>{
+ let profile=addWyrdOffering(undefined,'first-visit');
+ assert.equal(profile.total,5);
+ assert.equal(addWyrdOffering(profile,'first-visit'),profile);
+ const eligible=()=>eligibleRelics('specialty',{floor:3,character:'wayfarer',owned:[],veteran:false,generation:28,wyrdDonated:profile.total})
+   .filter(item=>item.eligibility?.wyrdDonated).map(item=>item.id).sort();
+ assert.deepEqual(eligible(),[]);
+ let expected=['well-obol'];
+ for(let i=2;i<=7;i++){
+  profile=addWyrdOffering(profile,`visit-${i}`);
+  if(i===4)expected=['well-obol','wyrd-ferrule'];
+  if(i===6)expected=['deep-well-knot','well-obol','wyrd-ferrule'];
+  assert.deepEqual(eligible(),expected);
+ }
+ assert.equal(profile.total,30);
+ assert.equal(profile.attempts.length,6);
+ assert.deepEqual(readableWyrdProgress({total:100,attempts:['first-visit','first-visit','second-visit']}),
+   {total:10,attempts:['first-visit','second-visit']});
+});

@@ -1,3 +1,8 @@
+## v0.68.0 — Forsaken Hoard and the Wyrd Well
+
+- Clear Hoard Trials with a hero to earn that hero’s Forsaken Hoard. Faster foes, tighter silver and a new four-phase Fáfnir guard the Forsaken Claw.
+- Offer five silver to the Wyrd Well in the third market. The amount persists across descents and adds eligible relics at 10, 20 and 30 silver.
+
 ## v0.67.0 — Hoard Trials
 
 - Hoard Trials opens from Pause. Three arenas alternate combat waves and markets, where silver buys upgrades. The last arena offers a High Toll before facing Fáfnir.

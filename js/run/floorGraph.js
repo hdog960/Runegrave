@@ -101,7 +101,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     if (isChallenge(scenario)) {
         if (number !== 1 || seed !== challengeDefinition(scenario).seed)
             throw new RangeError('Invalid challenge floor');
-        return createChallengeFloor(scenario);
+        return createChallengeFloor(scenario, generation);
     }
     const realm = isPlayableRealm(scenario) ? scenario : undefined;
     if (scenario && (!realm || number !== 1))

@@ -17,7 +17,7 @@ export function eligibleRelics(pool, context) {
         const rule = relic.eligibility;
         return !rule || context.floor >= (rule.minFloor ?? 1) && (!rule.character || rule.character === context.character) &&
             (context.generation === undefined || context.generation >= (rule.minGeneration ?? 1)) &&
-            (!rule.veteran || context.veteran) && (!rule.exclusiveGroup || !groups.has(rule.exclusiveGroup)) &&
+            (context.wyrdDonated ?? 0) >= (rule.wyrdDonated ?? 0) && (!rule.veteran || context.veteran) && (!rule.exclusiveGroup || !groups.has(rule.exclusiveGroup)) &&
             (!rule.challenge || context.challenges?.includes(rule.challenge) === true);
     });
 }

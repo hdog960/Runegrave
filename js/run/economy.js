@@ -7,6 +7,7 @@ import { isRealityAction, REALITY_STATIONS } from './realityLoom.js';
 import { CELESTIAL_STATIONS, isCelestialOffering } from './celestialSanctuary.js';
 import { HEL_SURETY_STATIONS, isHelSurety } from './helSurety.js';
 import { CAIRN_STATIONS, isJotunLever, JOTUN_LEVERS } from './jotunGate.js';
+import { WYRD_OFFERING } from './wyrdWell.js';
 export const DONATION_LIMIT = 15;
 export const DONATION_DISCOUNT_THRESHOLD = 10;
 export const STATION_TERMS = {
@@ -31,6 +32,8 @@ export const STATION_TERMS = {
         gift: { kind: 'bone', units: 2 }, hint: '1 BOMB FOR 1 FILLED BONE HEART' },
     'divine-vow': { label: 'DIVINE VOW', rune: 'ᛋ', ink: '#f3dca7', price: DIVINE_PRICE, currency: 'silver', limit: 1, hint: 'OFFER SILVER TO THE GODS' },
     'jotunn-pledge': { label: 'JÖTUNN COVENANT', rune: 'ᚦ', ink: '#c2addc', price: 0, currency: 'silver', limit: 1, hint: 'TRADE A MORTAL CONTAINER' },
+    'wyrd-well': { label: 'WYRD WELL', rune: 'ᛟ', ink: '#debba9', price: WYRD_OFFERING, currency: 'silver', limit: 1,
+        hint: '5 SILVER · PERMANENT WYRD OFFERING' },
     'oath-heart': { label: 'BLOOD OATH', rune: 'ᚺ', ink: '#f0b5a8', price: 0, currency: 'silver', limit: 2, hint: 'TRADE ONE MORTAL HEART FOR ONE OATH HEART' },
     sacrifice: { label: 'SACRIFICE ALTAR', rune: 'ᚺ', ink: '#f0a995', price: 0, currency: 'silver', limit: SACRIFICE_LIMIT, hint: 'OFFER MORTAL HEALTH' }
 };
@@ -58,7 +61,8 @@ export function roomStations(room, hero) {
         return ['wyrd-reroll'];
     if (room.rare === 'reversal')
         return REVERSAL_PLATES;
-    const regular = stationsFor(room.relicSource, room.patrons);
+    const standard = stationsFor(room.relicSource, room.patrons);
+    const regular = room.wyrdWell ? [...standard, 'wyrd-well'] : standard;
     if (hero === 'brokkr' && room.relicSource === 'shop')
         return [...regular, 'temper'];
     return room.artifact ? [...regular, room.artifact] : regular;

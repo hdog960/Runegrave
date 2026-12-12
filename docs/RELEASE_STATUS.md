@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.68.0 — Forsaken Hoard and the Wyrd Well
+
+The Forsaken Hoard opens for a hero after winning Hoard Trials. Both modes save separately and offer the Wyrd Well in their third market. The Well tracks lifetime contributions and grants reward eligibility at 10, 20 and 30 silver. Owner device and Gate B reviews are open.
+
 ## v0.67.0 — Hoard Trials
 
 Enter Hoard Trials from Pause, spend silver at the markets and defeat Fáfnir to earn his Scale. The optional High Toll offers another prize. Campaign and Hoard save separately. The next milestone is Forsaken Hoard and the Wyrd Well. Owner device and Gate B reviews are open.

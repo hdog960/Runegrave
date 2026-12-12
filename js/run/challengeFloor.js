@@ -1,12 +1,12 @@
-import { challengeDefinition, HOARD_TRIAL } from '../content/challenges.js';
+import { challengeDefinition, isHoardTrial } from '../content/challenges.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { createHoardFloor } from './hoardTrials.js';
 import { EINHERJAR_ARENAS, EINHERJAR_CHALLENGE } from './einherjar.js';
 const landing = { id: '0,0', x: 0, y: 0, kind: 'start', depth: 0, forward: 'east', doors: { east: '1,0' } };
-export function createChallengeFloor(id) {
-    if (id === HOARD_TRIAL)
-        return createHoardFloor();
+export function createChallengeFloor(id, generation = Number.MAX_SAFE_INTEGER) {
+    if (isHoardTrial(id))
+        return createHoardFloor(id, generation);
     const challenge = challengeDefinition(id);
     if (id === EINHERJAR_CHALLENGE) {
         const rooms = { '0,0': landing };

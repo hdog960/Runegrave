@@ -7,7 +7,7 @@ import type { FloorRoom } from './floorGraph.js';
 import type { RelicOffer } from './lootArt.js';
 
 export type RelicEligibility = Readonly<{floor:number;character:CharacterId;veteran:boolean;owned:readonly RelicId[];
-  challenges?:readonly ChallengeId[];generation?:number}>;
+  challenges?:readonly ChallengeId[];generation?:number;wyrdDonated?:number}>;
 export const RELIC_SOURCE_LABELS:Readonly<Record<RelicSource,string>>={
   treasure:'HOARD',boss:'GUARDIAN',shop:'MERCHANT',secret:'SECRET CACHE',divine:'DIVINE SHRINE',covenant:'COVENANT',
   specialty:'RANK TROPHY',forge:'FORGE',light:'LIGHTWELL',growth:'GROVE SHRINE',miniboss:'CHAMPION TROPHY',gauntlet:'GAUNTLET PRIZE',wyrd:'WYRD RELIC'
@@ -26,7 +26,7 @@ export function eligibleRelics(pool:RelicPool,context:RelicEligibility):RelicDef
     const rule=relic.eligibility;
     return !rule||context.floor>=(rule.minFloor??1)&&(!rule.character||rule.character===context.character)&&
       (context.generation===undefined||context.generation>=(rule.minGeneration??1))&&
-      (!rule.veteran||context.veteran)&&(!rule.exclusiveGroup||!groups.has(rule.exclusiveGroup))&&
+      (context.wyrdDonated??0)>=(rule.wyrdDonated??0)&&(!rule.veteran||context.veteran)&&(!rule.exclusiveGroup||!groups.has(rule.exclusiveGroup))&&
       (!rule.challenge||context.challenges?.includes(rule.challenge)===true);
   });
 }

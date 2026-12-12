@@ -1,3 +1,9 @@
+## v0.68.0 — Forsaken Hoard and the Wyrd Well
+
+- All 558 Node tests passed. All 45,140 sampled earlier floor graphs matched v0.67.
+- Chromium and WebKit unlocked and cleared Forsaken Hoard after a normal Hoard victory. Both restored both modes during a wave warmup, donated in each mode and found the Well Obol eligible at ten contributed silver. Each returned to the original campaign.
+- Both full browser audits passed, including First Soul. Both approved two-tab updates installed all 230 compiled modules and continued a saved Frost Crossing run offline.
+
 ## v0.67.0 — Hoard Trials
 
 - All 556 Node tests passed. All 43,220 sampled earlier floor graphs matched v0.66.

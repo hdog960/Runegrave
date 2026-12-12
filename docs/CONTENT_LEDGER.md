@@ -1,3 +1,7 @@
+## v0.68.0 — Forsaken Hoard and the Wyrd Well
+
+- The Forsaken Hoard adds a four-phase guardian and four relics, including the Forsaken Claw and three donation rewards. The cumulative catalog has 428 relics, 27 heroes, 180 regular enemies, 70 guardians, 11 transformations, 20 curated challenges, four story endings and two Hoard modes.
+
 ## v0.67.0 — Hoard Trials
 
 - Separate Hoard Trials mode with three arena and market pairs, an optional High Toll and a three-phase Fáfnir. Six relics bring the catalog to 424. There are 27 heroes, 180 regular enemies, 69 guardians, 11 transformations, 20 curated challenges and four story endings.

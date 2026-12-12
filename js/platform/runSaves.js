@@ -1,3 +1,5 @@
+import { isHoardTrial } from '../content/challenges.js';
+import { addWyrdOffering, readableWyrdProgress } from '../run/wyrdWell.js';
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, readableCodex } from '../run/codex.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from '../run/einherjar.js';
@@ -9,7 +11,8 @@ const PROFILE_KEY = 'local';
 export const EMPTY_PROGRESS = { victories: {} };
 function withReadableCodex(profile) {
     const codex = readableCodex(profile.codex);
-    return codex === profile.codex ? profile : { ...profile, codex };
+    const wyrdWell = readableWyrdProgress(profile.wyrdWell);
+    return codex === profile.codex && wyrdWell === profile.wyrdWell ? profile : { ...profile, codex, wyrdWell };
 }
 export class SaveConflictError extends Error {
     constructor() { super('Another tab updated this run'); this.name = 'SaveConflictError'; }
@@ -60,7 +63,12 @@ function recordProgress(previous, snapshot, savedAt) {
     const { realm, challenge, boss, attempt, branch } = snapshot;
     const completed = snapshot.outcome === 'complete' && !!boss;
     const codex = mergeCodex(previous.codex, snapshot, savedAt);
-    const profile = codex === (previous.codex ?? EMPTY_CODEX) ? previous : { ...previous, codex };
+    let profile = codex === (previous.codex ?? EMPTY_CODEX) ? previous : { ...previous, codex };
+    if (snapshot.wyrdWellPaid && isHoardTrial(challenge)) {
+        const well = addWyrdOffering(profile.wyrdWell, attempt);
+        if (well !== profile.wyrdWell)
+            profile = { ...profile, wyrdWell: well };
+    }
     const character = snapshot.character ?? 'wayfarer';
     if (realm) {
         return completed && !profile.realmVictories?.[realm] ? { ...profile,

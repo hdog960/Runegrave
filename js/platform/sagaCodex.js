@@ -1,7 +1,7 @@
 import { CAMPAIGN_BRANCHES, isCampaignBranch } from '../run/routeGraph.js';
 import { BOSS_CATALOG, BOSS_IDS } from '../content/bossCatalog.js';
 import { CHARACTER_CATALOG } from '../content/characters.js';
-import { CHALLENGES, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
+import { CHALLENGES, CHALLENGE_IDS, FORSAKEN_HOARD, HOARD_TRIAL, isChallenge } from '../content/challenges.js';
 import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { isPlayableRealm, PLAYABLE_SIDE_REALMS } from '../content/realmCatalog.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
@@ -95,9 +95,11 @@ export function codexSection(category, progress) {
         }
         case 'challenges': {
             const clears = CHALLENGE_IDS.filter(id => progress.challengeVictories?.[id]);
-            return { hint: `${clears.length} of ${CHALLENGE_IDS.length} cleared`, entries: CHALLENGE_IDS.map(id => ({
-                    name: CHALLENGES[id].name, note: CHALLENGES[id].risk, state: clears.includes(id) ? 'Cleared' : 'Open'
-                })) };
+            const modes = [HOARD_TRIAL, FORSAKEN_HOARD];
+            const modeClears = modes.filter(id => progress.challengeVictories?.[id]);
+            const entries = [...CHALLENGE_IDS, ...modes].map(id => ({ name: CHALLENGES[id].name, note: CHALLENGES[id].risk,
+                state: progress.challengeVictories?.[id] ? 'Cleared' : id === FORSAKEN_HOARD && !progress.challengeVictories?.[HOARD_TRIAL] ? 'Locked' : 'Open' }));
+            return { hint: `${clears.length} of ${CHALLENGE_IDS.length} challenges cleared · ${modeClears.length} of ${modes.length} Hoard modes cleared`, entries };
         }
         case 'endings': {
             const unlocked = CAMPAIGN_ENDING_IDS.filter(id => progress.endingVictories?.[id]);

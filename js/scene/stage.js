@@ -36,6 +36,7 @@ import { shopPrice, quoteStation, roomStations, STATION_TERMS } from '../run/eco
 import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, quotePatron } from '../run/patrons.js';
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep } from '../run/artifactQuest.js';
+import { WYRD_LIMIT, WYRD_MILESTONES, WYRD_OFFERING } from '../run/wyrdWell.js';
 import { HOARD_START_DELAY } from '../run/hoardTrials.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
 import { isSimpleRelic } from '../run/relicEffects.js';
@@ -53,7 +54,7 @@ import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS } from '../content/transformations.js';
 import { airborneWorld, EmberWake } from '../run/transformations.js';
 import { paintEmberWake, paintTransformation } from './transformationArt.js';
-import { challengeDefinition, HOARD_TRIAL } from '../content/challenges.js';
+import { challengeDefinition, FORSAKEN_HOARD, isHoardTrial } from '../content/challenges.js';
 import { REALM_NAMES } from '../content/realmCatalog.js';
 import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../health/frost.js';
 import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
@@ -131,7 +132,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const realmId = seeds?.realm;
     const challenge = challengeId ? challengeDefinition(challengeId) : undefined;
     const einherjar = challengeId === EINHERJAR_CHALLENGE;
-    const hoard = challengeId === HOARD_TRIAL;
+    const hoard = isHoardTrial(challengeId);
+    const forsaken = challengeId === FORSAKEN_HOARD;
+    let wyrdWellPaid = false;
     let hoardDelay = 0;
     let einherjarTicks = 0;
     const biome = () => floor?.biome ?? 'midgard';
@@ -195,7 +198,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const squad = new FamiliarSquad();
     const knownBrews = new Set();
     const describeConsumable = (id) => consumablePresentation(id, floor?.seed ?? '', knownBrews);
-    const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks, generation });
+    const relicEligibility = () => ({ floor: floor.number, character, veteran, owned: inventory.state.relics, challenges: challengeUnlocks, generation, wyrdDonated: seeds?.wyrdDonated?.() ?? 0 });
     function activateTransformations() {
         const current = inventory.transformations();
         const activated = current.filter(form => !forms.includes(form));
@@ -540,7 +543,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('airborne', String(airborne()));
             setCanvasData('familiars', squad.visible.map(familiar => familiar.id).join(','));
             updateText(floorNumberLabel, hoard ? (hoardDelay > 0 ? `WAVE IN ${Math.ceil(hoardDelay)}` :
-                floorRoom.hoardWave ? `WAVE ${floorRoom.hoardWave}/3` : 'HOARD TRIALS') : challenge ? 'CHALLENGE' : `FLOOR ${floor.number}/${floorTotal()}`);
+                floorRoom.hoardWave ? `WAVE ${floorRoom.hoardWave}/3` : forsaken ? 'FORSAKEN HOARD' : 'HOARD TRIALS') : challenge ? 'CHALLENGE' : `FLOOR ${floor.number}/${floorTotal()}`);
             setCanvasData('bossId', floorRoom.boss ?? '');
             setCanvasData('secretRevealed', String(revealedSecrets.size));
             setCanvasData('propHp', String(chamberProp?.hp ?? 0));
@@ -1387,8 +1390,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (floorRoom?.boss)
             updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. You reached the exit.`);
         if (hoard) {
-            updateText(document.querySelector('#clear-heading'), 'HOARD TRIALS CLEARED');
-            updateText(document.querySelector('#clear-summary'), 'Fáfnir has fallen. His Scale joins future descents.');
+            updateText(document.querySelector('#clear-heading'), forsaken ? 'FORSAKEN HOARD CLEARED' : 'HOARD TRIALS CLEARED');
+            updateText(document.querySelector('#clear-summary'), forsaken ? 'Forsaken Fáfnir fell. His Claw joins future descents.' : 'Fáfnir has fallen. His Scale joins future descents.');
         }
         else if (challenge)
             updateText(document.querySelector('#clear-summary'), `${challenge.name} cleared. Unlocked ${challenge.reward} for future descents.`);
@@ -1648,6 +1651,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(pickupInfo, 'SOULBOLTS ALREADY TEMPERED');
             return false;
         }
+        if (station.action === 'wyrd-well')
+            return useWyrdWell(drop);
         if (isArtifactStep(station.action))
             return useArtifact(drop, station.action);
         if (isJotunLever(station.action))
@@ -1723,6 +1728,28 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function nextRealityRelic() {
         return [...inventory.state.relics].reverse().filter(id => id !== inventory.state.reflection)
             .map(id => RELIC_REGISTRY.require(id)).find(isSimpleRelic);
+    }
+    function useWyrdWell(drop) {
+        if (!floorRoom?.wyrdWell || wyrdWellPaid)
+            return false;
+        const donated = seeds?.wyrdDonated?.() ?? 0;
+        if (donated >= WYRD_LIMIT) {
+            updateText(pickupInfo, 'THE WYRD WELL IS FULL');
+            return false;
+        }
+        if (!inventory.spendSilver(WYRD_OFFERING)) {
+            updateText(pickupInfo, `OFFERING REQUIRES ${WYRD_OFFERING} SILVER`);
+            return false;
+        }
+        wyrdWellPaid = true;
+        drop.station = { action: 'wyrd-well', uses: 1 };
+        drop.collected = true;
+        const total = donated + WYRD_OFFERING;
+        updateText(pickupInfo, WYRD_MILESTONES.some(milestone => milestone === total) ?
+            `WYRD WELL · NEW RELIC UNLOCKED AT ${total}` : `WYRD WELL · ${total}/${WYRD_LIMIT} SILVER`);
+        emitState();
+        checkpoint();
+        return true;
     }
     function useRealityLoom(drop, action) {
         const { price } = REALITY_STATIONS[action];
@@ -2554,7 +2581,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
             tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
-            einherjarTicks: einherjar ? einherjarTicks : undefined, hoardDelay: hoardDelay || undefined,
+            einherjarTicks: einherjar ? einherjarTicks : undefined, hoardDelay: hoardDelay || undefined, wyrdWellPaid: wyrdWellPaid || undefined,
             revivalPact, realityRewrite, foretelling, spectralStep: hero.movement.pulseState,
             bodies, shadowIntegrity: character === 'fractured-nott' && bodies ? shadowIntegrity : undefined,
             salvageScrap: salvage.amount || undefined, featherSpent: featherSpent || undefined, spectralSeconds: spectralSeconds || undefined,
@@ -2617,6 +2644,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const entry = EXIT_DIRECTIONS.find(direction => room.doors[direction] !== undefined);
         enterFloorRoom(room, entry);
         hoardDelay = snapshot.hoardDelay ?? 0;
+        wyrdWellPaid = snapshot.wyrdWellPaid ?? false;
         patronOath = snapshot.patronOath;
         oathDebt = snapshot.oathDebt ?? false;
         squad.restore(snapshot.familiars);
@@ -2785,6 +2813,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             grantStartingKit();
             donated = 0;
             hoardDelay = 0;
+            wyrdWellPaid = false;
             patronOath = undefined;
             oathDebt = false;
             artifactProgress = undefined;

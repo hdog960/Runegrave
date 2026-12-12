@@ -1,9 +1,10 @@
-import { HOARD_TRIAL, challengeDefinition } from '../content/challenges.js';
+import { HOARD_TRIAL, FORSAKEN_HOARD, challengeDefinition } from '../content/challenges.js';
 import { RELIC_REGISTRY, type RelicId } from '../content/relicRegistry.js';
 import type { FloorGraph, FloorRoom } from './floorGraph.js';
 import type { FirstRoom } from './firstSoul.js';
 
 export const HOARD_GENERATION=27;
+export const FORSAKEN_GENERATION=28;
 export const HOARD_START_DELAY=1.4;
 const circuit=[
   {title:'The Coal Ring',rune:'ᚲ',accent:'#ebb18c',family:'ASH',artBaseId:'fs-12',geometry:'ring-of-witnesses',
@@ -16,8 +17,9 @@ const circuit=[
 const toll:FirstRoom={id:'hoard-toll',title:'The High Toll',rune:'ᚾ',accent:'#e5a086',family:'ASH',artBaseId:'fs-12',
   strength:2,waves:[['red-flue','grate-confessor'],['coal-galloper','sparkscribe'],['cinder-parson','slag-boar','ember-spitter']]};
 
-export function createHoardFloor():FloorGraph {
-  const definition=challengeDefinition(HOARD_TRIAL);
+export function createHoardFloor(id:typeof HOARD_TRIAL|typeof FORSAKEN_HOARD,generation:number):FloorGraph {
+  const forsaken=id===FORSAKEN_HOARD;
+  const definition=challengeDefinition(id);
   const rooms:Record<string,FloorRoom>={
     '0,0':{id:'0,0',x:0,y:0,kind:'start',depth:0,doors:{east:'1,0'},forward:'east'}
   };
@@ -25,14 +27,14 @@ export function createHoardFloor():FloorGraph {
   for(const [index,arena] of circuit.entries()){
     const depth=index+1,x=depth*2-1,id=`${x},0`,stall=`${x+1},0`;
     const encounter:FirstRoom={id:`hoard-wave-${depth}`,title:arena.title,rune:arena.rune,family:arena.family,
-      accent:arena.accent,artBaseId:arena.artBaseId,waves:arena.waves,strength:1};
+      accent:arena.accent,artBaseId:arena.artBaseId,waves:arena.waves,strength:forsaken?2:1};
     rooms[id]={id,x,y:0,kind:'combat',depth,doors:{west:`${x-1},0`,east:stall},forward:'east',geometry:arena.geometry,
-      encounter,hoardWave:depth,hoardSilver:8+depth*5,relic:depth===2?reward('wyrd-bracer'):undefined};
+      encounter,rank:forsaken?'quickened':undefined,hoardWave:depth,hoardSilver:forsaken?6+depth*4:8+depth*5,relic:depth===2?reward('wyrd-bracer'):undefined};
     rooms[stall]={id:stall,x:x+1,y:0,kind:'shop',depth,doors:{west:id,east:`${x+2},0`,...(depth===2?{north:'4,-1'}:{})},
-      forward:'east',relicSource:'shop',offerPool:'hoard-trade',geometry:'veiled-market',shopAdjustment:-14};
+      forward:'east',relicSource:'shop',offerPool:'hoard-trade',geometry:'veiled-market',shopAdjustment:forsaken?-8:-14,...(generation>=FORSAKEN_GENERATION&&depth===3?{wyrdWell:true as const}:{})};
   }
   rooms['4,-1']={id:'4,-1',x:4,y:-1,kind:'gauntlet',depth:2,doors:{south:'4,0'},geometry:'ember-chapel',
     encounter:toll,rank:'ironclad',hoardSilver:24,relic:reward('high-toll-link')};
-  rooms['7,0']={id:'7,0',x:7,y:0,kind:'boss',depth:4,doors:{west:'6,0'},boss:'fafnir',geometry:'heart-lattice'};
-  return {seed:definition.seed,number:1,biome:'midgard',condition:'calm',start:'0,0',boss:'7,0',rooms,challenge:HOARD_TRIAL};
+  rooms['7,0']={id:'7,0',x:7,y:0,kind:'boss',depth:4,doors:{west:'6,0'},boss:forsaken?'forsaken-fafnir':'fafnir',geometry:'heart-lattice'};
+  return {seed:definition.seed,number:1,biome:'midgard',condition:'calm',start:'0,0',boss:'7,0',rooms,challenge:id};
 }

@@ -64,7 +64,7 @@ export type RelicDefinition = Readonly<{
   projectiles?:readonly ProjectileModifier[];
   forms?:readonly TransformationId[];
   familiar?:FamiliarId;
-  eligibility?:Readonly<{minFloor?:number;minGeneration?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string;challenge?:ChallengeId}>;
+  eligibility?:Readonly<{minFloor?:number;minGeneration?:number;wyrdDonated?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string;challenge?:ChallengeId}>;
 }>;
 
 export type ActiveRelicEffect = Readonly<{kind:'ward';units:number}|{kind:'shock';damage:number;radius:number}>;
@@ -109,6 +109,7 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
     }
     if(eligibility&&((eligibility.minFloor!==undefined&&(!Number.isInteger(eligibility.minFloor)||eligibility.minFloor<1||eligibility.minFloor>10))||
       (eligibility.minGeneration!==undefined&&(!Number.isSafeInteger(eligibility.minGeneration)||eligibility.minGeneration<1))||
+      (eligibility.wyrdDonated!==undefined&&![10,20,30].includes(eligibility.wyrdDonated))||
       (eligibility.character!==undefined&&!isCharacter(eligibility.character))||
       (eligibility.challenge!==undefined&&!isChallenge(eligibility.challenge))||
       (eligibility.veteran!==undefined&&typeof eligibility.veteran!=='boolean')||
