@@ -13,6 +13,7 @@ import { SoulboltCombat } from '../combat/soulbolts.js';
 import { RuneSalvage, canSalvage } from '../run/runeSalvage.js';
 import { applyForetelling, drawForetelling, nextForetellingRoom } from '../run/foretelling.js';
 import { createHeroSystems } from '../run/heroSystems.js';
+import { lokkMask, runeProfile, RuneSpells } from '../run/fracturedRunes.js';
 import { availableFusion, availableHearthOffering, FRACTURED_HEROES, isFracturedHero } from '../run/fracturedHeroes.js';
 import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks } from '../combat/combatArt.js';
 import { CHARGE_MIN } from '../combat/projectileRules.js';
@@ -179,8 +180,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let mode = 'practice';
     let forms = [];
     const airborne = () => hero.movement.airborne || forms.includes('valkyrie');
+    const runeSpells = new RuneSpells();
+    let mask;
+    const activeRunePower = () => character === 'fractured-asta' ? runeSpells.active : mask;
     const shotInfusions = () => {
         const infusions = [...inventory.infusions()];
+        const power = activeRunePower();
+        if (power)
+            infusions.push(power.infusion);
         if (character === 'fractured-mimir' && hero.movement.activeBody === 'echo')
             infusions.push({ element: 'charm', stacks: 1 });
         if (character === 'sigrun' || character === 'fractured-sigrun' || character === 'fractured-nott' && hero.movement.activeBody === 'echo' || spectralSeconds > 0)
@@ -341,13 +348,19 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             companions.push('raven');
         squad.sync(companions, actor);
     }
+    function bindCombatRunes() {
+        if (!combat)
+            return;
+        const power = activeRunePower();
+        combat.setProfile(runeProfile(inventory.profile(), power));
+        combat.setInfusions(shotInfusions());
+        combat.setProjectileRules(inventory.projectileRules(power?.projectile ? [power.projectile] : []));
+    }
     function attachCombat(nextWorld) {
         syncFamiliars();
         combat = new SoulboltCombat(nextWorld, actor, mode === 'practice');
         hero.configureCombat(combat);
-        combat.setProfile(inventory.profile());
-        combat.setInfusions(shotInfusions());
-        combat.setProjectileRules(inventory.projectileRules());
+        bindCombatRunes();
         if (chamberProp)
             combat.setSceneryHitHandler((point, radius, damage) => {
                 const prop = chamberProp;
@@ -397,11 +410,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const fateStatus = character === 'fractured-hrafn' ? (foretelling ? 'FORESIGHT SPENT' : 'FORESIGHT') :
             character === 'fractured-nott' ? shadowIntegrity === 0 ? 'SHADOW DISPERSED' : hero.movement.activeBody === 'echo' ? `SHADOW · ${shadowIntegrity}/2` : 'SHADOW READY' :
                 character === 'fractured-mimir' ? hero.movement.activeBody === 'echo' ? 'BODY EXPOSED' : 'PROJECTION READY' :
-                    character === 'fractured-brokkr' ? `RUNE SCRAP ${salvage.amount}` : undefined;
+                    character === 'fractured-brokkr' ? `RUNE SCRAP ${salvage.amount}` :
+                        character === 'fractured-lokk' ? mask?.name.toUpperCase() ?? 'MASK ON ENTRY' :
+                            character === 'fractured-asta' ? runeSpells.readout : undefined;
         updateText(characterAbility, fracturedAction?.label ?? fateStatus ?? hero.movement.spectralReadout ?? combat?.precisionReadout ?? (charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout));
         if (isFracturedHero(character))
             updateText(useButton?.querySelector('small') ?? null, character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked' ? (tactics.shieldRaised ? 'LOWER' : 'RAISE') :
-                canSwitchShadow() ? hero.movement.activeBody === 'echo' ? 'RETURN' : character === 'fractured-mimir' ? 'PROJECT' : 'SHIFT' : fracturedAction?.button ?? 'USE');
+                character === 'fractured-asta' && encounter?.snapshot.phase === 'locked' ? 'CAST' :
+                    canSwitchShadow() ? hero.movement.activeBody === 'echo' ? 'RETURN' : character === 'fractured-mimir' ? 'PROJECT' : 'SHIFT' : fracturedAction?.button ?? 'USE');
         const form = forms[0];
         updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? `${forms.length} FORMS BOUND` : TRANSFORMATIONS[form].short);
         const rules = floorRules();
@@ -1007,6 +1023,19 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintCharacter(g, character, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace, tactics.twilightElement === 'spectral' || hero.movement.activeBody === 'echo');
         else
             drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
+        const runePower = activeRunePower();
+        if (runePower) {
+            g.save();
+            g.strokeStyle = runePower.color;
+            g.lineWidth = 1.6;
+            g.beginPath();
+            g.moveTo(actor.x - 17, actor.y + 12);
+            g.lineTo(actor.x - 11, actor.y + 17);
+            g.lineTo(actor.x + 11, actor.y + 17);
+            g.lineTo(actor.x + 17, actor.y + 12);
+            g.stroke();
+            g.restore();
+        }
         paintBoundRuneHalo(g, actor, inventory.state.relics, time, reduced.matches);
         if (!fewerParticles) {
             for (let i = 0; i < embers.length; i++) {
@@ -1111,6 +1140,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (patronOath?.patron === 'divine')
             patronOath = { ...patronOath, entryHits: health.state.hits };
         floorRoom = room;
+        mask = character === 'fractured-lokk' && floor && isBattleRoom(room) ? lokkMask(floor.seed, floor.number, room.id) : undefined;
         visited.add(room.id);
         world = room.geometry ? makeChamberWorld(room.geometry) : makeRootvaultWorld(metrics.cameraWidth, metrics.cameraHeight);
         currentRoom = room.encounter;
@@ -1253,6 +1283,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const rules = floorRules();
             inventory.roomCleared(health);
             tactics.roomCleared(health);
+            if (character === 'fractured-asta') {
+                runeSpells.roomCleared();
+                bindCombatRunes();
+            }
             if (tactics.twilightElement)
                 combat?.setInfusions(shotInfusions());
             if (forms.includes('norn'))
@@ -1491,9 +1525,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function refreshRelicEffects() {
         const activated = activateTransformations();
         syncFamiliars();
-        combat?.setProfile(inventory.profile());
-        combat?.setInfusions(shotInfusions());
-        combat?.setProjectileRules(inventory.projectileRules());
+        bindCombatRunes();
         return activated;
     }
     function hasSecondBody() { return character === 'fractured-nott' || character === 'fractured-mimir'; }
@@ -1795,7 +1827,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     return fail('NO SUITABLE REPLACEMENT REMAINS');
                 message = `RECAST ${previous.name} · BOUND ${next.name}`;
             }
-            combat?.setProfile(inventory.profile());
+            bindCombatRunes();
         }
         inventory.spendSilver(price);
         drop.station = { action, uses: 1 };
@@ -2013,6 +2045,14 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return true;
         if (character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked') {
             tactics.switchShield();
+            emitState();
+            checkpoint();
+            return true;
+        }
+        if (character === 'fractured-asta' && encounter?.snapshot.phase === 'locked') {
+            if (hoardDelay > 0 || !runeSpells.cast())
+                return false;
+            bindCombatRunes();
             emitState();
             checkpoint();
             return true;
@@ -2271,7 +2311,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const previous = actor;
         frost = Math.max(0, frost - dt);
         rooted = Math.max(0, rooted - dt);
-        const formSpeed = forms.includes('stormstride') ? 1.14 : 1;
+        if (character === 'fractured-asta' && runeSpells.step(dt))
+            bindCombatRunes();
+        const formSpeed = (forms.includes('stormstride') ? 1.14 : 1) * (mask?.stride ?? 1);
         const speed = archetype.speed * formSpeed * tactics.movementFactor * frostSpeed(frost) * rootSlow(rooted);
         const previousKills = encounter?.snapshot.kills ?? 0;
         const tide = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current : ZERO;
@@ -2584,7 +2626,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
+            tactics: tactics.exportSave(), aim: lastAim, runeSpells: character === 'fractured-asta' ? runeSpells.save() : undefined, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
             einherjarTicks: einherjar ? einherjarTicks : undefined, hoardDelay: hoardDelay || undefined, wyrdWellPaid: wyrdWellPaid || undefined,
             revivalPact, realityRewrite, foretelling, spectralStep: hero.movement.pulseState,
             bodies, shadowIntegrity: character === 'fractured-nott' && bodies ? shadowIntegrity : undefined,
@@ -2621,6 +2663,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         hero.movement.restorePulse(snapshot.spectralStep);
         salvage.restore(snapshot.salvageScrap);
         ({ definition: archetype, health, tactics, inventory } = hero);
+        runeSpells.restore(snapshot.runeSpells);
         veteran = snapshot.veteran ?? false;
         challengeUnlocks = snapshot.challengeUnlocks ?? [];
         donated = snapshot.donated ?? 0;
@@ -2814,6 +2857,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             bomb = undefined;
             magicPulse = undefined;
             salvage.restore();
+            runeSpells.restore();
+            mask = undefined;
+            generation = FLOOR_GENERATION;
             grantStartingKit();
             donated = 0;
             hoardDelay = 0;
@@ -2840,7 +2886,6 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 attempt = newAttempt();
                 veteran = seeds.hasCampaignVictory?.() ?? false;
                 challengeUnlocks = seeds.completedChallenges?.() ?? [];
-                generation = FLOOR_GENERATION;
                 branch = undefined;
                 floor = createFloorGraph(seeds.next(), 1, scenario);
                 visited.clear();

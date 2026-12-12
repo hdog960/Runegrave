@@ -165,8 +165,8 @@ export class FirstSoulInventory {
             elements.push({ element: 'lightning', stacks: 1 });
         return elements;
     }
-    projectileRules() {
-        const runes = [...this.relics.flatMap(relic => relic.projectiles ?? []), ...this.synergies().flatMap(pair => pair.projectiles ?? [])];
+    projectileRules(extra = []) {
+        const runes = [...extra, ...this.relics.flatMap(relic => relic.projectiles ?? []), ...this.synergies().flatMap(pair => pair.projectiles ?? [])];
         if (this.transformations().includes('allseeing'))
             runes.push({ kind: 'homing', amount: 1 });
         return compileProjectileRules(runes);

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.70.0 — Fractured Lokk and Asta
+
+Fractured Lokk draws a mask in each battle. Fractured Asta casts Ember, Rime and Thunder in rotation. Their own Hel’s Dominion marks earn new starter relics. The next milestone is Fractured Fen and Ivar. Owner device and visual reviews are open.
+
 ## v0.69.0 — Broken Fates
 
 Defeat Forsaken Fáfnir to earn Dragon’s Reckoning and take the Heirloom into a future campaign. Five new curated trials and three new transformation sets mark the 500-relic checkpoint. The next milestone is Fractured Lokk and Fractured Asta. Owner device and visual reviews are open.

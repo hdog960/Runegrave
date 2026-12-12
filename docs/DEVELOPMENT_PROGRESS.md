@@ -135,6 +135,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.67 Hoard Trials | Locally verified on the route branch | Three arenas, silver shops, High Toll and Fáfnir through ordinary input in both browsers. Separate campaign and Hoard checkpoints. All 556 Node tests passed. |
 | v0.68 Forsaken Hoard and the Wyrd Well | Locally verified on the route branch | Both browsers earned the harder mode, tested its own save and won it. Two real donations persisted and the ten-silver reward became eligible. All 558 Node tests passed. |
 | v0.69 Broken Fates | Locally verified on the route branch | 500 relics, 14 forms and 25 trials. Both browsers earned Dragon’s Reckoning and verified the new forms. Full controls, layout and offline regressions passed. |
+| v0.70 Fractured Lokk and Asta | Locally verified on the route branch | All three masks worked in real combat. Asta’s two-charge rotation survived a saved cast and replenished after battle. All 565 Node tests passed. |
 
 ## Open qualification
 
@@ -146,7 +147,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.70, Fractured Lokk and Asta. Test the changing masks, three rune spells and separate character checkpoints. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.71, Fractured Fen and Ivar. Qualify directed wolf strikes, increasing oath stakes and their saved state. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

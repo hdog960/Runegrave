@@ -18,5 +18,7 @@ export const FRACTURED_RELICS = [
     crafted('fractured-brokkr', 'runic-ferrule', 'Runic Ferrule', 'forge', 'Forge a longer, piercing Soulbolt.', { modifiers: [scale('range', 1.23)], projectiles: [rune('pierce')] }, 4),
     crafted('fractured-brokkr', 'bellows-core', 'Bellows Core', 'forge', 'Forge faster Soulbolts that apply Fire.', { modifiers: [scale('cooldown', .86)], infusions: [imbue('fire')] }, 4),
     crafted('fractured-brokkr', 'brokkrs-brand', 'Brokkr’s Brand', 'forge', 'Your Fractured victory grants half a Bone Heart and faster Soulbolts.', { hooks: [gain('bone', 1)], modifiers: [scale('speed', 1.12)] }, 4),
-    crafted('fractured-mimir', 'mimirs-echo-stone', 'Mimir’s Echo Stone', 'divine', 'Your Fractured victory grants seeking Soulbolts with increased reach.', { projectiles: [rune('homing')], modifiers: [scale('range', 1.18)] }, 4)
+    crafted('fractured-mimir', 'mimirs-echo-stone', 'Mimir’s Echo Stone', 'divine', 'Your Fractured victory grants seeking Soulbolts with increased reach.', { projectiles: [rune('homing')], modifiers: [scale('range', 1.18)] }, 4),
+    crafted('fractured-lokk', 'lokks-mask-pin', 'Lokk’s Mask Pin', 'specialty', 'Your Fractured victory gives Soulbolts a ricochet and increases knockback.', { projectiles: [rune('bounce')], modifiers: [scale('knockback', 1.15)] }, 4),
+    crafted('fractured-asta', 'astas-rune-casket', 'Asta’s Rune Casket', 'forge', 'Your Fractured victory grants stronger Fire Soulbolts that travel farther.', { infusions: [imbue('fire')], modifiers: [scale('range', 1.17)] }, 4)
 ];

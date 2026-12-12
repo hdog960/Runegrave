@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
-arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir'],help='Exercise the earned precision or hand-shield kit through combat controls.')
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta'],help='Exercise a Fractured hero’s kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--require-forsaken-hoard',action='store_true',help='Earn the harder Hoard, exercise both Wyrd donations, and save both modes.')
@@ -773,6 +773,22 @@ def play_fractured_hero(page,base,seed,standard):
 def play_fractured_combat(page,base,kind):
     hero=f'fractured-{kind}'
     seed='shield-audit-28'
+    if kind=='lokk':
+        seed=page.evaluate('''async ()=>{
+          const {createFloorGraph}=await import('./js/run/floorGraph.js');
+          const {lokkMask}=await import('./js/run/fracturedRunes.js');
+          for(let i=0;i<80;i++){
+            const seed='mask-audit-'+i,floor=createFloorGraph(seed);
+            let id=floor.start;
+            const names=new Set();
+            for(let j=0;j<3;j++){
+              id=floor.rooms[id].doors[floor.rooms[id].forward];
+              names.add(lokkMask(seed,1,id).name);
+            }
+            if(names.size===3)return seed;
+          }
+          throw new Error('No three-mask sample found');
+        }''')
     page.evaluate('''async kind=>{
       const {openRunDatabase}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
@@ -817,6 +833,12 @@ def play_fractured_combat(page,base,kind):
         return
     if kind=='mimir':
         project_mimir(page,seed,hero)
+        return
+    if kind=='lokk':
+        mask_lokk(page,seed,hero)
+        return
+    if kind=='asta':
+        cast_asta(page,seed,hero)
         return
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
@@ -877,6 +899,86 @@ def play_fractured_combat(page,base,kind):
     use.click()
     assert readout.inner_text()=='SHIELD LOWERED'
     print('Brynja aimed and reflected a hostile shot, kept the raised shield after reload, and lowered it with Use.',flush=True)
+
+
+def mask_lokk(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    readout=page.locator('[data-character-ability]')
+    assert readout.inner_text()=='MASK ON ENTRY'
+    masks=set()
+    for i in range(3):
+        door(page,graph[state(page)['id']]['forward'])
+        mask=readout.inner_text()
+        current=state(page)
+        masks.add(mask)
+        if i==0:
+            page.locator('#pause-btn').click()
+            page.locator('#run-save-panel > summary').click()
+            page.locator('#save-run-btn').click()
+            wait_for_saved_state(page,'the current mask chamber','''async ([seed,hero,room])=>{
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{return (await readRun(db,runSlot(seed,hero))).run?.current?.room===room;}
+              finally{db.close();}
+            }''',[seed,hero,current['id']])
+            page.reload()
+            page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=current['id'])
+            install_floor_tools(page,seed,None)
+            assert readout.inner_text()==mask
+        fight(page)
+        for item in ('silver','relic','heart','spirit','bone'):
+            loot(page,item)
+    assert masks=={'ASH WOLF','GLASS HARE','PALE CROW'}
+    assert {'fire','ice','spectral'}<=elemental_seen,elemental_seen
+    print('Lokk fought in all three masks, applied their distinct elements, and drew the same mask when a battle was restored.',flush=True)
+
+
+def cast_asta(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    readout=page.locator('[data-character-ability]')
+    use=page.locator('#use-supply-btn')
+    assert readout.inner_text()=='EMBER · 2/2'
+    door(page,graph[state(page)['id']]['forward'])
+    room=state(page)['id']
+    assert 'CAST' in use.inner_text()
+    use.click()
+    assert readout.inner_text()=='EMBER CASTING'
+    use.click()
+    assert readout.inner_text()=='EMBER CASTING'
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Asta’s first rune cast','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed,hero));
+        const rune=run?.current?.runeSpells;
+        return rune?.slot===1&&rune?.charges===1&&rune?.remaining>0;
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=room)
+    install_floor_tools(page,seed,None)
+    assert readout.inner_text()=='EMBER CASTING'
+    step(page,ms=3250)
+    assert readout.inner_text()=='RIME · 1/2'
+    use.click()
+    assert readout.inner_text()=='RIME CASTING'
+    step(page,ms=3250)
+    assert readout.inner_text()=='THUNDER · 0/2'
+    use.click()
+    assert readout.inner_text()=='THUNDER · 0/2'
+    fight(page)
+    assert readout.inner_text()=='THUNDER · 1/2'
+    for item in ('silver','relic','heart','spirit','bone'):
+        loot(page,item)
+    door(page,graph[room]['forward'])
+    use.click()
+    assert readout.inner_text()=='THUNDER CASTING'
+    fight(page)
+    assert readout.inner_text()=='EMBER · 1/2'
+    print('Asta restored a timed cast, spent both charges, earned a new charge in combat, and rotated from Thunder back to Ember.',flush=True)
 
 
 def forecast_hrafn(page,seed,hero):

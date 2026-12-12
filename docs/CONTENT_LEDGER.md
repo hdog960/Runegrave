@@ -1,3 +1,7 @@
+## v0.70.0 — Fractured Lokk and Asta
+
+- Fractured Lokk and Asta bring the roster to 29. The Mask Pin and Rune Casket bring the relic count to 502.
+
 ## v0.69.0 — Broken Fates
 
 - 500 relics, 27 heroes, 180 regular enemies, 70 guardians, at least 3,500 verified room combinations, 14 transformations, 25 curated challenges, five major endings, and two Hoard modes.

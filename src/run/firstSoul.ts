@@ -8,7 +8,7 @@ import type { EnemyRank } from '../enemies/enemyRanks.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
 import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
 import { isSimpleRelic, applyRelicRewards, relicCombatProfile } from './relicEffects.js';
-import { compileProjectileRules } from '../combat/projectileRules.js';
+import { compileProjectileRules, type ProjectileModifier } from '../combat/projectileRules.js';
 import { activeTransformations } from './transformations.js';
 import { activeRelicSynergies } from './relicSynergies.js';
 import type { MortalHearts } from '../health/mortalHearts.js';
@@ -153,8 +153,8 @@ export class FirstSoulInventory {
     if(forms.includes('stormstride'))elements.push({element:'lightning',stacks:1});
     return elements;
   }
-  projectileRules(){
-    const runes=[...this.relics.flatMap(relic=>relic.projectiles??[]),...this.synergies().flatMap(pair=>pair.projectiles??[])];
+  projectileRules(extra:readonly ProjectileModifier[]=[]){
+    const runes=[...extra,...this.relics.flatMap(relic=>relic.projectiles??[]),...this.synergies().flatMap(pair=>pair.projectiles??[])];
     if(this.transformations().includes('allseeing'))runes.push({kind:'homing',amount:1});
     return compileProjectileRules(runes);
   }

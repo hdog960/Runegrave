@@ -1,3 +1,9 @@
+## v0.70.0 — Fractured Lokk and Asta
+
+- Fractured Lokk draws an Ash Wolf, Glass Hare or Pale Crow mask in each combat chamber. Their effects change the bolts and movement, and combine with the relics already bound.
+- Fractured Asta spends a rune charge during combat. Ember adds Fire and damage, Rime adds Ice and piercing, and Thunder adds Lightning and faster casts. Two charges can be held, with one restored per clear.
+- Win Hel’s Dominion as Lokk or Asta to unlock the counterpart. Their own Hel’s Dominion marks earn starter relics.
+
 ## v0.69.0 — Broken Fates
 
 - Earn Dragon’s Reckoning by defeating Forsaken Fáfnir in a new descent. The ending records in the Codex and awards the Dragon’s Heirloom for later campaigns.

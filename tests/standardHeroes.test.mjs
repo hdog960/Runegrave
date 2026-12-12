@@ -19,7 +19,7 @@ test('all seven standard roster milestones open one earned character each',()=>{
     if(starter)assert.deepEqual(RELIC_REGISTRY.require(starter).pools,['hero-gear']);
   }
   const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
-  assert.equal([...html.matchAll(/data-choose-character="([^"]+)"/g)].map(match=>match[1]).filter((hero,index,list)=>list.indexOf(hero)===index).length,27);
+  assert.equal([...html.matchAll(/data-choose-character="([^"]+)"/g)].map(match=>match[1]).filter((hero,index,list)=>list.indexOf(hero)===index).length,29);
 });
 
 test('Lokk and Hroth spend exactly the advertised powered shots across restore',()=>{

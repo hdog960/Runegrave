@@ -1,3 +1,9 @@
+## v0.70.0 — Fractured Lokk and Asta
+
+- All 565 Node tests passed, including mask and relic stacking, runes across restore and snapshot validation. All 48,985 sampled legacy graphs and both preceding Hoard graphs matched v0.69.
+- In prepared earned profiles, Chromium fought in each of Lokk’s masks and restored the mask on reload. WebKit restored Asta during a cast, spent both charges, replenished one after combat and rotated back to Ember.
+- Both full browser audits verified the 29-hero exterior health and ability readouts at 600 × 320 and First Soul. Both approved two-tab updates cached all 232 modules and resumed Frost Crossing offline.
+
 ## v0.69.0 — Broken Fates
 
 - All 562 Node tests passed. All 47,060 sampled earlier floor graphs matched v0.68, including the previously shipped Hoard layouts in a separate comparison. The world audit spawned and cleared at least 3,500 room configurations and checked their exits.

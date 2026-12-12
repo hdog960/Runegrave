@@ -1,3 +1,4 @@
+import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS } from './fracturedRunes.js';
 import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
@@ -293,6 +294,11 @@ export function parseRunSnapshot(value) {
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
             return;
+        const spells = value.runeSpells;
+        if (spells !== undefined && (value.character !== 'fractured-asta' || !record(spells) ||
+            !whole(spells.slot, 0, ASTA_RUNES.length - 1) || !whole(spells.charges, 0, RUNE_CAPACITY) ||
+            !finite(spells.remaining, 0, RUNE_SECONDS) || spells.remaining > 0 && spells.charges === RUNE_CAPACITY))
+            return;
         if (value.challenge === HOARD_TRIAL && generation < HOARD_GENERATION)
             return;
         if (value.challenge === FORSAKEN_HOARD && generation < FORSAKEN_GENERATION)
@@ -436,6 +442,9 @@ export function parseRunSnapshot(value) {
         const encounter = battling ? parseEncounter(value.encounter, room.boss ? 'boss' : 'combat', room.boss) : undefined;
         if (value.encounter && !encounter || !keys.has(room.id) && battling && !encounter ||
             encounter?.phase === 'gate' && !keys.has(room.id) || value.outcome === 'complete' && !keys.has(room.id))
+            return;
+        if (record(spells) && typeof spells.remaining === 'number' && spells.remaining > 0 &&
+            (encounter?.phase !== 'locked' || keys.has(room.id)))
             return;
         if (value.trial !== undefined) {
             const trial = value.trial;

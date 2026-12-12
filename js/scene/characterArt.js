@@ -153,6 +153,16 @@ const HEROES = {
         cells: ['..t....t......', '..stss.ts.....', '...sttts......', '..sftptfs.....', '...sftps...t..', '...ssps...ttt.',
             '..sstppt.tft..', '..sppptsstt...', '..sptppptt....', '..spppps......', '...spsts......', '..spppss......',
             '...ssps.......', '...sss........', '....t.........'], palette: { s: '#283a48', p: '#516c69', f: '#b9c8ab', t: '#d0efbf' }, light: '#e5ffd3'
+    },
+    'fractured-lokk': {
+        cells: ['..t.....t.....', '..st...ts.....', '...ststs......', '...sfpfss.....', '...stpts...t..', '...ssps...ttt.',
+            '..spttps.tst..', '.spptpstst....', '.spptpps.t....', '..sptpps......', '..spppsps.....', '..sptps.ps....',
+            '...ssps..ps...', '...ss.....s...', '..ss..........'], palette: { s: '#243344', p: '#536989', f: '#cadadd', t: '#d3addf' }, light: '#ebd5f4'
+    },
+    'fractured-asta': {
+        cells: ['....t.........', '...stst.......', '..stffts......', '..sftfts......', '..sffpts..t.t.', '...ssts...tst.',
+            '..spttps..tft.', '.spttpptsstst.', '.sppptpps.t...', '..sppppps.t...', '..sptptps.t...', '..stpspts.t...',
+            '.spppppps.....', '..sss.sss.....', '..ss...ss.....'], palette: { s: '#342a35', p: '#83566e', f: '#daa887', t: '#f6ca7b' }, light: '#ffe0a6'
     }
 };
 export function paintCharacter(g, hero, point, time, move, aim, firing, reduced, grace, dusk = false) {

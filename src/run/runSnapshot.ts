@@ -1,3 +1,4 @@
+import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS, type RuneSpellSave } from './fracturedRunes.js';
 import { campaignPath, isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
@@ -49,7 +50,7 @@ export type RunSnapshot = Readonly<{
   revealed:string[]; hoardUnlocked:boolean; cleared:Array<[string,RoomDrop[]]>; currentDrops:RoomDrop[];
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
   chamberSeconds:number; chamberContacts:number;
-  tactics?:CharacterAbilitySave; aim?:Vec2;
+  tactics?:CharacterAbilitySave; aim?:Vec2; runeSpells?:RuneSpellSave;
   veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
   featherSpent?:true;
   hoardDelay?:number;wyrdWellPaid?:true;
@@ -250,6 +251,10 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
+    const spells=value.runeSpells;
+    if(spells!==undefined&&(value.character!=='fractured-asta'||!record(spells)||
+      !whole(spells.slot,0,ASTA_RUNES.length-1)||!whole(spells.charges,0,RUNE_CAPACITY)||
+      !finite(spells.remaining,0,RUNE_SECONDS)||spells.remaining>0&&spells.charges===RUNE_CAPACITY))return;
     if(value.challenge===HOARD_TRIAL&&generation<HOARD_GENERATION)return;
     if(value.challenge===FORSAKEN_HOARD&&generation<FORSAKEN_GENERATION)return;
     if(value.hoardDelay!==undefined&&(!isHoardTrial(value.challenge)||!isBattleRoom(room)||value.outcome!=='running'||
@@ -356,6 +361,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const encounter=battling?parseEncounter(value.encounter,room.boss?'boss':'combat',room.boss):undefined;
     if(value.encounter&&!encounter||!keys.has(room.id)&&battling&&!encounter||
       encounter?.phase==='gate'&&!keys.has(room.id)||value.outcome==='complete'&&!keys.has(room.id))return;
+    if(record(spells)&&typeof spells.remaining==='number'&&spells.remaining>0&&
+      (encounter?.phase!=='locked'||keys.has(room.id)))return;
     if(value.trial!==undefined){
       const trial=value.trial;
       if(room.kind!=='start'||!record(trial)||!finite(trial.seconds,0,100_000)||!whole(trial.contacts)||!whole(trial.healEvents)||

@@ -12,7 +12,9 @@ export const FRACTURED_HEROES={
   'fractured-ulf':{minGeneration:24,standard:'ulf',endingReward:'ulfs-clasp',rules:{}},
   'fractured-nott':{minGeneration:24,standard:'nott',endingReward:'notts-lantern',rules:{twinBodies:{switchSeconds:.35}}},
   'fractured-brokkr':{minGeneration:25,standard:'brokkr',endingReward:'brokkrs-brand',rules:{}},
-  'fractured-mimir':{minGeneration:25,standard:'mimir',endingReward:'mimirs-echo-stone',rules:{twinBodies:{switchSeconds:.48,tether:138}}}
+  'fractured-mimir':{minGeneration:25,standard:'mimir',endingReward:'mimirs-echo-stone',rules:{twinBodies:{switchSeconds:.48,tether:138}}},
+  'fractured-lokk':{minGeneration:30,standard:'lokk',endingReward:'lokks-mask-pin',rules:{}},
+  'fractured-asta':{minGeneration:30,standard:'asta',endingReward:'astas-rune-casket',rules:{}}
 } as const satisfies Record<string,{minGeneration:number;standard:CharacterId;endingReward:string;rules:HeroRules}>;
 export type FracturedHeroId=keyof typeof FRACTURED_HEROES;
 export function isFracturedHero(id:unknown):id is FracturedHeroId {
