@@ -1,3 +1,4 @@
+import { FATEBOUND_BOSSES } from '../dist/js/content/fateboundBosses.js';
 import { THREAD_BOSSES } from '../dist/js/content/threadGuardians.js';
 import { CROWN_BOSSES } from '../dist/js/content/crownGuardians.js';
 import { CHALLENGE_IDS, HOARD_TRIAL, FORSAKEN_HOARD, challengeDefinition } from '../dist/js/content/challenges.js';
@@ -69,9 +70,13 @@ test('all seeded boss identities are reachable and stable across replay', () => 
       seen.add(forest.rooms[forest.boss].boss);
     }
   }
+  for(const [number,route] of [[2,undefined],[3,undefined],[4,'asgard'],[7,'crown']]){
+    const floor=createFloorGraph('fatebound-bosses',number,undefined,undefined,route,'fatebound');
+    seen.add(floor.rooms[floor.boss].boss);
+  }
   for(const id of [...CHALLENGE_IDS,HOARD_TRIAL,FORSAKEN_HOARD])seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,75);
+  assert.equal(seen.size,79);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {
@@ -106,7 +111,10 @@ test('bosses spawn legally in compact rooms, transition on real damage, and unlo
     const crownIndex=Object.keys(CROWN_BOSSES).indexOf(id),threadIndex=Object.keys(THREAD_BOSSES).indexOf(id);
     const crownFloor=crownIndex>=0?createFloorGraph('boss-camera',crownIndex+5,undefined,undefined,'crown'):
       threadIndex>=0?createFloorGraph('boss-camera',threadIndex+8,undefined,undefined,'first-thread'):undefined;
-    const crownRoom=crownFloor?.rooms[crownFloor.boss];
+    const hardIndex=Object.keys(FATEBOUND_BOSSES).indexOf(id);
+    const hardRoute=hardIndex>=0?[[2,undefined],[3,undefined],[4,'asgard'],[7,'crown']][hardIndex]:undefined;
+    const hardFloor=hardRoute&&createFloorGraph('boss-camera',hardRoute[0],undefined,undefined,hardRoute[1],'fatebound');
+    const crownRoom=crownFloor?.rooms[crownFloor.boss]??hardFloor?.rooms[hardFloor.boss];
     const geometry=crownRoom?.geometry??(giant?'giants-hall':undefined);
     const world=geometry?makeChamberWorld(geometry):makeRootvaultWorld(420,148);
     const entry=crownRoom?Object.keys(crownRoom.doors)[0]:giant?'west':'north';

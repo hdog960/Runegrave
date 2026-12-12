@@ -1,3 +1,4 @@
+import { FATEBOUND, FATEBOUND_GENERATION, fateboundGuardian, type CampaignDifficulty } from './fatebound.js';
 import { FIRST_LIGHT_CHAMBERS, FIRST_THREAD_GENERATION, UNSPUN_CHAMBERS, threadObjectIn } from './firstThread.js';
 import { CROWN_ASH, CROWN_HALLS, CROWN_ROOT, isCrownChapter } from './crownChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
@@ -182,8 +183,9 @@ function shuffle<T>(values: readonly T[], rng: SeededRng): T[] {
   return result;
 }
 
-export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|PlayableRealmId,generation:FloorGeneration=FLOOR_GENERATION,branch?:CampaignBranch): FloorGraph {
+export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|PlayableRealmId,generation:FloorGeneration=FLOOR_GENERATION,branch?:CampaignBranch,difficulty?:CampaignDifficulty): FloorGraph {
   if (!seed.trim() || seed.length > MAX_SEED_LENGTH) throw new RangeError('Expected a seed of 1–160 characters');
+  if(difficulty&&(scenario||difficulty!==FATEBOUND||generation<FATEBOUND_GENERATION))throw new RangeError('Invalid Fatebound floor');
   const chapter=scenario?undefined:campaignChapter(number,generation,branch);
   if(branch&&!chapter)throw new RangeError('Invalid campaign branch');
   if(isChallenge(scenario)){
@@ -415,7 +417,8 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
     }
     const configuration=chapter==='ashen-vault'&&room.kind==='combat'&&encounter&&geometry?ASHEN_ROOMS.find(candidate=>candidate.encounter.id===encounter.id&&candidate.geometry===geometry):undefined;
-    const rank=room.kind==='gauntlet'?'quickened':configuration&&room.depth===5?rankOrder[0]:configuration&&room.depth===8?rankOrder[1]:undefined;
+    const rank=room.kind==='gauntlet'?'quickened':difficulty&&room.kind==='combat'&&room.depth>=3?rankOrder[room.depth%2]:
+      configuration&&room.depth===5?rankOrder[0]:configuration&&room.depth===8?rankOrder[1]:undefined;
     const relicSource=rare?.source??(room.kind==='start'||room.kind==='combat'?(rank&&room.depth===5?'specialty':undefined):venue[room.kind]);
     const offerPool=rare?.pool??(room.kind==='oath-arena'?'altar-oath-prize':relicSource?(realmFloor?.offerPools?.[relicSource]??relicSource):undefined);
     const patronShrine=generation>=8&&chapter&&room.kind==='shrine'&&offerPool===relicSource&&
@@ -429,7 +432,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
       ...(generation>=DEEPER_OATHS_GENERATION&&room.kind==='altar'?{deeperOath:true as const}:{}),
       ...(celestialOffering?{celestial:celestialOffering}:{}),
       ...(patronShrine?{patrons:true as const}:{}),...(artifact?{artifact}:{}),
-      ...(room.rare==='reversal'&&reversedRunes(floorSeed)?{reverseRunes:true as const}:{}),boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:
+      ...(room.rare==='reversal'&&reversedRunes(floorSeed)?{reverseRunes:true as const}:{}),boss:room===boss?(difficulty?fateboundGuardian(bossId):bossId):room.kind==='miniboss'?specials!.guardian.boss:
         room.kind==='oath-arena'?'stone-witness':room.kind==='celestial-guardian'?celestialSource?.boss:undefined});
   }
   const hollowChoir=expandedHel&&chapter==='halls-of-hel'&&rngStream(floorSeed,'hel:echo-curse').int(2)===0;

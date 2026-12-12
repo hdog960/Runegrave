@@ -1,3 +1,8 @@
+## v0.78.0 — Fatebound and completion records
+
+- The Crown ending unlocks Fatebound, a harder campaign with four alternate guardians and a separate checkpoint for each hero and seed.
+- The Achievements Codex tracks six endings, First Thread artifacts, both Hoards and each hero’s best Fatebound results.
+
 ## v0.77.0 — The First Thread
 
 - Three cracked walls conceal the First Shuttle Pin, Broken Measure and Unbound Thread. Finding them and earning the Crown ending opens another exit from the Crown of Yggdrasil.

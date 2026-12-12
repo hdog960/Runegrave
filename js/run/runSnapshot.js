@@ -2,6 +2,7 @@ import { HAMMER_RECOVERY, HAMMER_WINDUP } from './giantHammer.js';
 import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS } from './ashRite.js';
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS } from './fracturedRunes.js';
+import { FATEBOUND, FATEBOUND_GENERATION } from './fatebound.js';
 import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
@@ -195,6 +196,8 @@ export function parseRunSnapshot(value) {
         const generation = value.generation ?? 1;
         if (!isFloorGeneration(generation) || isFracturedHero(value.character) && generation < FRACTURED_HEROES[value.character].minGeneration)
             return;
+        if (value.difficulty !== undefined && (value.difficulty !== FATEBOUND || generation < FATEBOUND_GENERATION || value.realm || value.challenge))
+            return;
         if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > Object.keys(CHALLENGES).length ||
             new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
             return;
@@ -253,7 +256,7 @@ export function parseRunSnapshot(value) {
         if (artifactProgress !== undefined && (generation < ARTIFACT_GENERATION || value.realm || value.challenge || !isArtifactStep(artifactProgress) ||
             !campaignPath(generation, value.branch).slice(0, floorNumber).some(step => step.chapter === ARTIFACT_CHAPTERS[artifactProgress])))
             return;
-        const baseFloor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch);
+        const baseFloor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch, value.difficulty);
         let floor = baseFloor;
         const rewrite = value.realityRewrite;
         if (rewrite !== undefined) {

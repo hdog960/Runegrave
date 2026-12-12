@@ -1,4 +1,5 @@
 import { CAMPAIGN_BRANCHES, isCampaignBranch } from '../run/routeGraph.js';
+import { THREAD_OBJECT_IDS } from '../run/firstThread.js';
 import { BOSS_CATALOG, BOSS_IDS } from '../content/bossCatalog.js';
 import { CHARACTER_CATALOG, type CharacterId } from '../content/characters.js';
 import { CHALLENGES, CHALLENGE_IDS, FORSAKEN_HOARD, HOARD_TRIAL, isChallenge } from '../content/challenges.js';
@@ -53,6 +54,7 @@ function markName(mark:CompletionMark):string|undefined {
   if(family==='realm'&&isPlayableRealm(id))return PLAYABLE_SIDE_REALMS[id].name;
   if(family==='route'&&isCampaignBranch(id))return CAMPAIGN_BRANCHES[id].name;
   if(family==='ending'&&isCampaignEnding(id))return CAMPAIGN_ENDINGS[id].name;
+  if(family==='fatebound'&&isCampaignEnding(id))return `Fatebound ${CAMPAIGN_ENDINGS[id].name}`;
 }
 
 function characterMarks(progress:PermanentProgress,character:CharacterId):string[] {
@@ -107,12 +109,30 @@ export function codexSection(category:string,progress:PermanentProgress):Section
         name:CAMPAIGN_ENDINGS[id].name,note:CAMPAIGN_ENDINGS[id].revelation,state:'Completed'
       }))};
     }
+    case 'achievements': {
+      const endings=CAMPAIGN_ENDING_IDS.filter(id=>progress.endingVictories?.[id]).length;
+      const objects=THREAD_OBJECT_IDS.filter(id=>progress.threadObjects?.[id]).length;
+      const entries=[
+        {name:'All the Songs',note:`Story endings ${endings}/${CAMPAIGN_ENDING_IDS.length}`,state:endings===CAMPAIGN_ENDING_IDS.length?'Earned':'Open'},
+        {name:'Crack in the Loom',note:`First Thread objects ${objects}/${THREAD_OBJECT_IDS.length}`,state:progress.routeVictories?.['first-thread']?'Earned':'Open'},
+        {name:'Double Hoard',note:'Complete both Hoard modes.',state:progress.challengeVictories?.['hoard-trials']&&progress.challengeVictories?.['forsaken-hoard']?'Earned':'Open'}
+      ];
+      for(const [hero,records] of Object.entries(progress.fateboundRecords??{})){
+        if(!Object.hasOwn(CHARACTER_CATALOG,hero)||!records)continue;
+        for(const [ending,record] of Object.entries(records)){
+          if(!isCampaignEnding(ending)||!record||!Number.isFinite(record.seconds)||!Number.isFinite(record.wounds))continue;
+          entries.push({name:`Fatebound ${CAMPAIGN_ENDINGS[ending].name}`,note:
+            `${CHARACTER_CATALOG[hero as CharacterId].short} · ${duration(record.seconds)} · ${record.wounds} wounds`,state:'Record'});
+        }
+      }
+      return {hint:'Achievements and Fatebound records',entries};
+    }
     case 'marks':
       return {hint:'Completion marks by character',entries:(Object.entries(CHARACTER_CATALOG) as [CharacterId,(typeof CHARACTER_CATALOG)[CharacterId]][])
         .map(([id,item])=>{const marks=characterMarks(progress,id);return {name:item.name,note:marks.join(' · ')||'No marks earned.',state:String(marks.length)};})};
     default:
       return {hint:`${codex.history.length} recent descents`,entries:codex.history.map(run=>({
-        name:`${Object.hasOwn(CHARACTER_CATALOG,run.character)?CHARACTER_CATALOG[run.character].short:run.character} · ${runName(run)}`,state:run.outcome==='dead'?'Fallen':'Cleared',
+        name:`${Object.hasOwn(CHARACTER_CATALOG,run.character)?CHARACTER_CATALOG[run.character].short:run.character} · ${run.difficulty?'Fatebound ':''}${runName(run)}`,state:run.outcome==='dead'?'Fallen':'Cleared',
         note:`${dates(run)} · Floor ${run.floor} · ${run.rooms} chambers · ${run.wounds} wounds · ${duration(run.seconds)}`
       }))};
   }

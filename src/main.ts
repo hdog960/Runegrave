@@ -10,6 +10,7 @@ import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
 import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignPath, campaignRouteGates, type RouteRequirement } from './run/routeGraph.js';
+import { FATEBOUND, type CampaignDifficulty } from './run/fatebound.js';
 import { THREAD_OBJECTS } from './run/firstThread.js';
 import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from './content/characters.js';
@@ -28,23 +29,26 @@ const realmId=!firstSoul&&!challengeId&&isPlayableRealm(chosenRealm)?chosenRealm
 const realm=realmId?PLAYABLE_SIDE_REALMS[realmId]:undefined;
 const explicitSeed=challenge?.seed??readFloorSeed(parameters);
 const sideRun=Boolean(challengeId||realmId);
+const difficulty=!firstSoul&&!sideRun&&!localCoop&&parameters.get('difficulty')===FATEBOUND?FATEBOUND:undefined;
+const returnDifficulty=(sideRun||firstSoul||localCoop)&&parameters.get('return-difficulty')===FATEBOUND?FATEBOUND:difficulty;
 const returnSeed=firstSoul||sideRun||localCoop?readFloorSeed(parameters,'return-seed'):explicitSeed;
 const originHero=parameters.get('return-character');
 const selected=parameters.get('character');
 const requested=challenge?.hero??(isCharacter(selected)?selected:'wayfarer');
 const newSeed=()=>explicitSeed??crypto.getRandomValues(new Uint32Array(2)).join('-');
-function campaignHref(seed:string|undefined,character:CharacterId):string {
+function campaignHref(seed:string|undefined,character:CharacterId,mode?:CampaignDifficulty):string {
   const params=new URLSearchParams();
   if(seed)params.set('seed',seed);
+  if(mode)params.set('difficulty',mode);
   if(character!=='wayfarer')params.set('character',character);
   return params.size?`?${params}`:'./';
 }
 const version=document.querySelector<HTMLElement>('[data-release]');
-if(version)version.textContent=`${APP_VERSION} · ${firstSoul?'FIRST SOUL':challenge?'CHALLENGE':realm?realm.name.toUpperCase():'SEEDED FLOOR'}`;
+if(version)version.textContent=`${APP_VERSION} · ${firstSoul?'FIRST SOUL':challenge?'CHALLENGE':realm?realm.name.toUpperCase():difficulty?'FATEBOUND':'SEEDED FLOOR'}`;
 if(!firstSoul)document.documentElement.dataset.descent='seeded';
 const modeLink=document.querySelector<HTMLAnchorElement>('#run-mode-link');
 if(modeLink){
-  if(firstSoul)modeLink.href=campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer');
+  if(firstSoul)modeLink.href=campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer',returnDifficulty);
   else modeLink.href=sideRun?'./':'?mode=first-soul';
   modeLink.textContent=firstSoul||sideRun?'PLAY MIDGARD':'PLAY FIRST SOUL';
 }
@@ -56,7 +60,7 @@ const modeText:Record<string,string>={
   '#gamepad-pause-guide':'GAMEPAD · D-PAD UP/DOWN BROWSE · LEFT/RIGHT ADJUST · BOTTOM SELECT / USE · LEFT FACE BOMB · TOP RELIC · RIGHT FACE BACK / ITEM · MENU PAUSE / RESUME',
   '#clear-heading':'ROOTVAULT DESCENT CLEARED',
   '#clear-summary':'The guardian has fallen and you reached the exit.',
-  '#run-mode-label':'SEEDED FLOOR'
+  '#run-mode-label':difficulty?'FATEBOUND':'SEEDED FLOOR'
 };
 if(!firstSoul)for(const [selector,content] of Object.entries(modeText)){
   const element=document.querySelector<HTMLElement>(selector);
@@ -80,6 +84,10 @@ function routeRequirementText({kind,id}:RouteRequirement):string {
 }
 
 function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
+  if(difficulty&&!session?.difficulty){
+    window.location.replace(campaignHref(explicitSeed,session?.character??'wayfarer'));
+    return;
+  }
   if(!firstSoul&&challengeId===FORSAKEN_HOARD&&!session?.restore&&session&&
       !session.hasHeroChallenge(session.character,HOARD_TRIAL)){
     parameters.set('challenge',HOARD_TRIAL);
@@ -87,7 +95,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     return;
   }
   if(challenge?.hero&&session?.character!==challenge.hero){
-    window.location.replace(campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer'));
+    window.location.replace(campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer',returnDifficulty));
     return;
   }
   if(challengeId===EINHERJAR_CHALLENGE&&!session?.restore&&!session?.completedChallenges().includes(EINHERJAR_PREREQUISITE)){
@@ -98,7 +106,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     return;
   }
   stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
-    initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,
+    initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,difficulty:session?.difficulty,
     onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,realm:realmId,
     completedChallenges:session?.completedChallenges,wyrdDonated:session?.wyrdDonated,hasEndingVictory:session?.hasEndingVictory,hasHeroEnding:session?.hasHeroEnding,routeProgress:session?.routeProgress
   },()=>controls.pauseForInterruption());
@@ -168,6 +176,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     const retainCampaignOrigin=(params:URLSearchParams)=>{
       if(returnSeed)params.set('return-seed',returnSeed);
       params.set('return-character',returnCharacter);
+      if(returnDifficulty)params.set('return-difficulty',returnDifficulty);
     };
     const link=(id:CharacterId)=>{
       const params=new URLSearchParams();
@@ -177,6 +186,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
         if(explicitSeed)params.set('seed',explicitSeed);
       }
       if(id!=='wayfarer')params.set('character',id);
+      if(difficulty)params.set('difficulty',difficulty);
       if(sideRun)retainCampaignOrigin(params);
       return params.size?`?${params}`:'./';
     };
@@ -214,7 +224,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       actions.querySelector('button')?.addEventListener('click',session.exportBackup);
     });
     if(sideRun){
-      const href=campaignHref(returnSeed,returnCharacter);
+      const href=campaignHref(returnSeed,returnCharacter,returnDifficulty);
       if(modeLink)modeLink.href=href;
       document.querySelectorAll<HTMLElement>('[data-campaign-defeat-text]').forEach(text=>{text.hidden=true;});
       document.querySelectorAll<HTMLAnchorElement>('[data-campaign-return]').forEach(returnLink=>{
@@ -232,6 +242,18 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       preserveRun(modeLink);
     }
     document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>preserveRun(option));
+    const fateboundEntry=document.querySelector<HTMLAnchorElement>('[data-fatebound-entry]');
+    if(fateboundEntry&&!sideRun){
+      const refreshFatebound=()=>{
+        const unlocked=session.hasEndingVictory('crown-of-yggdrasil');
+        fateboundEntry.hidden=!difficulty&&!unlocked;
+        fateboundEntry.href=campaignHref(explicitSeed,session.character,difficulty?undefined:FATEBOUND);
+        fateboundEntry.textContent=difficulty?'Return to the standard campaign':'Enter Fatebound';
+      };
+      refreshFatebound();
+      window.addEventListener('runegrave:progress-refreshed',refreshFatebound);
+      preserveRun(fateboundEntry,true);
+    }
     const coopEntry=document.querySelector<HTMLAnchorElement>('[data-local-coop-entry]');
     if(coopEntry){
       const params=new URLSearchParams({mode:'local-coop'});
@@ -328,10 +350,10 @@ if(localCoop){
   const template=document.querySelector<HTMLTemplateElement>('#local-coop-template')!;
   const root=template.content.firstElementChild!.cloneNode(true) as HTMLElement;
   document.body.append(root);
-  mountLocalCoop(root,campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer'));
+  mountLocalCoop(root,campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer',returnDifficulty));
   void preparePwa();
 }else if(firstSoul)begin();
-else void startRunSaves(explicitSeed,requested,challengeId,realmId).then(begin);
+else void startRunSaves(explicitSeed,requested,challengeId,realmId,difficulty).then(begin);
 document.querySelector<HTMLButtonElement>('#active-relic-btn')?.addEventListener('click',()=>stage?.activateRelic());
 document.querySelector<HTMLButtonElement>('#consume-item-btn')?.addEventListener('click',()=>stage?.consumeHeld());
 document.querySelector<HTMLButtonElement>('#rune-bomb-btn')?.addEventListener('click',()=>stage?.plantBomb());

@@ -35,6 +35,26 @@ export const CROWN_BOSS_INK={
     '.sscccccccsss..','sctcccfcctccss.','sccctfffccctcs.','sscttcccttccts.','.ssctctctccss..',
     '..scccccccs....','..scccccccs....','..ssccsccss....','..sccs.sccs....','.ssss...ssss...'
   ]},
+  'ash-vowguard-awakened':{stone:'#392d37',body:'#87515b',glow:'#fed19c',rows:[
+    '..st.......ts..','...st.....ts...','...sst...tss...','....stsssts....','...sccftfccs...',
+    '..sccctctcccs..','.sctccctccctcs.','sccccccfcccccts','.sctccctccctcs.','..scccccccccs..',
+    '...scctctccs...','...scccscccs...','..sccs.sccs....','.ssss...ssss...','ss.........ss..'
+  ]},
+  'hel-unveiled':{stone:'#233944',body:'#5a738c',glow:'#c2dbed',rows:[
+    '..s.....s......','..ss.s.ss......','...sss.s.......','....sftfs......','...sccfccs.....',
+    '..sctctctcs....','.stcccccctcs...','stctccctctcts..','.stctctctcts...','..stccctcts....',
+    '...stcccts.....','...sctctcs.....','..sctcsccs.....','.ss...s..ss....','ss........ss...'
+  ]},
+  'storm-throne-echo':{stone:'#353343',body:'#7a7494',glow:'#eecf95',rows:[
+    '.s.....t.....s.','.ss..sts..ss...','..scsftfscs....','...sccfccs.....','...scftfcs.....',
+    '..scctctccs....','.sctctctctcs...','sctcccfccctcs..','.sctctctctcs...','..sctccctcs....',
+    '...scccccs.....','...sctctcs.....','..sscs.scss....','..scs...scs....','.ssss...ssss...'
+  ]},
+  'odin-last-root':{stone:'#283832',body:'#557e6b',glow:'#e3e8ad',rows:[
+    's.t....s....t.s','ssst...s...tsss','.sststsssts.t..','..sccfctccs.t..','...sctfcfs..t..',
+    '...sccctcs..t..','..sctccccss.t..','.sccctcctcsst..','sctctctctcss...',
+    '.sctctctccs....','..sccccccs.....','..scccsccs.....','.ssccs.sccss...','sccs.....sccs..','sss.......sss..'
+  ]},
   'keeper-of-the-first-anvil':{stone:'#2b3940',body:'#68868c',glow:'#d5ede6',rows:[
     '...s..st..s....','..sss.s..sss...','..sccsssssccs..','.sctccccccctcs.','stctcfcfctctcts',
     'sccccctctcccccs','.sctccctcccts..','..stcccccccs...','...scccsccs....','..ssccsccss....',

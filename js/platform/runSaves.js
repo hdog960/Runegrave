@@ -1,6 +1,7 @@
 import { campaignChapter } from '../run/routeGraph.js';
 import { isHoardTrial } from '../content/challenges.js';
 import { addWyrdOffering, readableWyrdProgress } from '../run/wyrdWell.js';
+import { betterFateboundRecord } from '../run/fatebound.js';
 import { FIRST_THREAD_GENERATION, threadObjectIn } from '../run/firstThread.js';
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, readableCodex } from '../run/codex.js';
@@ -19,10 +20,12 @@ function withReadableCodex(profile) {
 export class SaveConflictError extends Error {
     constructor() { super('Another tab updated this run'); this.name = 'SaveConflictError'; }
 }
-export function runSlot(seed, character = 'wayfarer', challenge, realm) {
+export function runSlot(seed, character = 'wayfarer', challenge, realm, difficulty) {
     if (challenge)
         return `challenge:${challenge}:${character}`;
     const key = seed ? `seed:${seed}` : 'main';
+    if (difficulty)
+        return `fatebound:${character}:${key}`;
     if (realm)
         return `realm:${realm}:${character}:${key}`;
     return character === 'wayfarer' ? key : `hero:${character}:${key}`;
@@ -85,6 +88,14 @@ function recordProgress(previous, snapshot, savedAt) {
             realmVictories: { ...profile.realmVictories, [realm]: attempt } } : profile;
     }
     const ending = campaignEndingFor(snapshot);
+    if (ending && snapshot.difficulty) {
+        const seconds = Math.floor(snapshot.discoveries?.seconds ?? 0);
+        const record = { attempt, seconds, wounds: snapshot.health.mortal.hits };
+        const earlier = profile.fateboundRecords?.[character];
+        if (seconds > 0 && betterFateboundRecord(record, earlier?.[ending])) {
+            profile = { ...profile, fateboundRecords: { ...profile.fateboundRecords, [character]: { ...earlier, [ending]: record } } };
+        }
+    }
     const newEnding = ending && !profile.endingVictories?.[ending] ? ending : undefined;
     if (challenge) {
         if (!completed)

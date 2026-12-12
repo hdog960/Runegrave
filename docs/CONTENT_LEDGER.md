@@ -1,3 +1,7 @@
+## v0.78.0 — Fatebound and completion records
+
+- Fatebound adds four alternate guardians. The catalog has 537 relics, 200 regular foes, 79 guardians, 34 heroes, 14 forms, 25 curated challenges and six endings.
+
 ## v0.77.0 — The First Thread
 
 - The First Thread adds two chapters, three hidden objects, eight foes, two guardians and 12 relics. The catalog has 537 relics, 200 regular foes and 75 guardians. Six story endings remain available.

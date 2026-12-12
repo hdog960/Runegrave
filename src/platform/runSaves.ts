@@ -3,6 +3,7 @@ import type { CharacterId } from '../content/characters.js';
 import { isHoardTrial, type ChallengeId } from '../content/challenges.js';
 import { addWyrdOffering, readableWyrdProgress, type WyrdProgress } from '../run/wyrdWell.js';
 import type { PlayableRealmId } from '../content/realmCatalog.js';
+import { betterFateboundRecord, type CampaignDifficulty, type FateboundHeroRecords } from '../run/fatebound.js';
 import { FIRST_THREAD_GENERATION, threadObjectIn } from '../run/firstThread.js';
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, readableCodex, type CodexProfile } from '../run/codex.js';
@@ -19,6 +20,7 @@ export type SavedRun = Readonly<{schema:number;revision:number;savedAt:number;cu
 export type PermanentProgress = Readonly<{victories:Readonly<Record<string,string>>;
   codex?:CodexProfile;
   wyrdWell?:WyrdProgress;
+  fateboundRecords?:Readonly<Partial<Record<CharacterId,FateboundHeroRecords>>>;
   einherjarBest?:Readonly<Partial<Record<CharacterId,number>>>;
   ashenClears?:Readonly<Partial<Record<CharacterId,string>>>;
   victoryCharacters?:Readonly<Record<string,CharacterId>>}> & RouteProgress;
@@ -33,9 +35,10 @@ export class SaveConflictError extends Error {
   constructor(){super('Another tab updated this run');this.name='SaveConflictError';}
 }
 
-export function runSlot(seed:string|undefined,character:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId):string {
+export function runSlot(seed:string|undefined,character:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId,difficulty?:CampaignDifficulty):string {
   if(challenge)return `challenge:${challenge}:${character}`;
   const key=seed?`seed:${seed}`:'main';
+  if(difficulty)return `fatebound:${character}:${key}`;
   if(realm)return `realm:${realm}:${character}:${key}`;
   return character==='wayfarer'?key:`hero:${character}:${key}`;
 }
@@ -93,6 +96,14 @@ function recordProgress(previous:PermanentProgress,snapshot:RunSnapshot,savedAt:
       realmVictories:{...profile.realmVictories,[realm]:attempt}}:profile;
   }
   const ending=campaignEndingFor(snapshot);
+  if(ending&&snapshot.difficulty){
+    const seconds=Math.floor(snapshot.discoveries?.seconds??0);
+    const record={attempt,seconds,wounds:snapshot.health.mortal.hits};
+    const earlier=profile.fateboundRecords?.[character];
+    if(seconds>0&&betterFateboundRecord(record,earlier?.[ending])){
+      profile={...profile,fateboundRecords:{...profile.fateboundRecords,[character]:{...earlier,[ending]:record}}};
+    }
+  }
   const newEnding=ending&&!profile.endingVictories?.[ending]?ending:undefined;
   if(challenge){
     if(!completed)return profile;

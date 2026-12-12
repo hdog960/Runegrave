@@ -2,6 +2,7 @@ import { HAMMER_RECOVERY, HAMMER_WINDUP, type GiantHammerSave } from './giantHam
 import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS, type AshRiteSave } from './ashRite.js';
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY, type IronCovenantSave, type WolfPackSave } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS, type RuneSpellSave } from './fracturedRunes.js';
+import { FATEBOUND, FATEBOUND_GENERATION, type CampaignDifficulty } from './fatebound.js';
 import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
@@ -63,7 +64,7 @@ export type RunSnapshot = Readonly<{
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   einherjarTicks?:number;
-  generation?:FloorGeneration;
+  generation?:FloorGeneration;difficulty?:CampaignDifficulty;
   realm?:PlayableRealmId; branch?:CampaignBranch; frost?:number; rooted?:number; heat?:number; knownBrews?:BrewId[]; discoveries?:DiscoverySave; familiars?:FamiliarSave;
 }>;
 
@@ -180,6 +181,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
     if(!isFloorGeneration(generation)||isFracturedHero(value.character)&&generation<FRACTURED_HEROES[value.character].minGeneration)return;
+    if(value.difficulty!==undefined&&(value.difficulty!==FATEBOUND||generation<FATEBOUND_GENERATION||value.realm||value.challenge))return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>Object.keys(CHALLENGES).length||
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
@@ -222,7 +224,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const artifactProgress=value.artifactProgress;
     if(artifactProgress!==undefined&&(generation<ARTIFACT_GENERATION||value.realm||value.challenge||!isArtifactStep(artifactProgress)||
       !campaignPath(generation,value.branch).slice(0,floorNumber).some(step=>step.chapter===ARTIFACT_CHAPTERS[artifactProgress])))return;
-    const baseFloor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch);
+    const baseFloor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch,value.difficulty);
     let floor=baseFloor;
     const rewrite=value.realityRewrite;
     if(rewrite!==undefined){

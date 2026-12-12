@@ -1,10 +1,11 @@
 import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES } from '../content/bossCatalog.js';
+import { baseGuardian } from './fatebound.js';
 import { FORSAKEN_HOARD } from '../content/challenges.js';
 import { rngStream } from '../core/rng.js';
 import { DEEP_REALM_GENERATION } from './deepRealmChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
+const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36];
 export const FLOOR_GENERATION = FLOOR_GENERATIONS.at(-1);
 export const isFloorGeneration = (value) => FLOOR_GENERATIONS.some(generation => generation === value);
 export const CAMPAIGN_ENDINGS = {
@@ -112,7 +113,7 @@ export function campaignEndingFor(run) {
     }
     const chapter = campaignChapter(run.floorNumber ?? 1, generation, run.branch);
     const id = campaignEndingIn(chapter, generation, run.branch);
-    if (id && CAMPAIGN_ENDINGS[id].boss === run.boss)
+    if (id && CAMPAIGN_ENDINGS[id].boss === baseGuardian(run.boss, run.difficulty))
         return id;
 }
 export function clearedAshenVault(run) {

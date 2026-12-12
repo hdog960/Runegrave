@@ -44,6 +44,7 @@ arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwa
 arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','ivar','dagr','runa','hroth'],help='Earn a newly added standard hero and exercise the starting ability.')
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
+arguments.add_argument('--require-fatebound',action='store_true',help='Unlock Fatebound, restore its own checkpoint, and clear Hel Unveiled.')
 arguments.add_argument('--require-first-thread',action='store_true',help='Find the three hidden objects and clear their route.')
 arguments.add_argument('--require-crown',action='store_true',help='Take the Crown gate and complete all three reversed chapters.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
@@ -364,8 +365,8 @@ def equip_consumable(page, identity):
     assert after['loadout']['consumable']['id']==identity
 
 
-def install_floor_tools(page, seed, scenario, branch=None):
-    page.evaluate('''async ([seed,scenario,branch]) => {
+def install_floor_tools(page, seed, scenario, branch=None, difficulty=None):
+    page.evaluate('''async ([seed,scenario,branch,difficulty]) => {
           const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign,lava,rockfall,hel]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
@@ -374,7 +375,7 @@ def install_floor_tools(page, seed, scenario, branch=None):
           ].map(path=>import(path)));
           const steps=scenario?[]:routes.campaignPath(graph.FLOOR_GENERATION,branch||undefined);
           const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario)]:
-            [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,graph.FLOOR_GENERATION,step.branch))];
+            [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,graph.FLOOR_GENERATION,step.branch,difficulty||undefined))];
           const placedDoors=new Map();
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,...rockfall,...hel,
             rooms(state){return floors[state.floorNumber].rooms;},
@@ -408,7 +409,7 @@ def install_floor_tools(page, seed, scenario, branch=None):
               const base=window.floorTools.baseWorld(state);
               return state.transformations?.includes('valkyrie')?forms.airborneWorld(base):base;
             }};
-        }''',[seed,scenario,branch])
+        }''',[seed,scenario,branch,difficulty])
 
 def clear_campaign_chapter(page,chapter,realm,rewards=None,on_clear=None):
     landing=state(page)
@@ -1941,6 +1942,88 @@ def play_serpents_coil(page,base,seed,hero):
     page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
     assert state(page)['character']==hero and 'broken-coil' in state(page)['inventory']['relics']
     print(f'{hero} saved The Serpent’s Coil and carried the Broken Coil into a new descent.',flush=True)
+
+
+def play_fatebound(page,base):
+    seed='fatebound-save'
+    page.goto(f'{base}/?seed={seed}&difficulty=fatebound')
+    page.wait_for_function("seed=>document.querySelector('canvas').dataset.floorSeed===seed",arg=seed)
+    assert 'difficulty=' not in page.url
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    wait_for_saved_state(page,'the standard campaign checkpoint','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed))).run?.current?.room==='0,0';}
+      finally{db.close();}
+    }''',seed)
+    boss=page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {HostileEncounter}=await import('./js/enemies/encounters.js');
+      const {makeChamberWorld}=await import('./js/run/roomGeometry.js');
+      const {makeRootvaultWorld}=await import('./js/physics/world.js');
+      const {placeFloorDoors}=await import('./js/run/floorDoors.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const health=new MortalHearts(9);health.grantProtection('spirit',8);
+        const snapshot=(name,branch,floorNumber,difficulty)=>{
+          const floor=createFloorGraph(name,floorNumber,undefined,FLOOR_GENERATION,branch,difficulty);
+          const room=floor.rooms[floor.boss],arrival=Object.keys(room.doors)[0];
+          const world=room.geometry?makeChamberWorld(room.geometry):makeRootvaultWorld(420,235);
+          const actor=placeFloorDoors(world,[arrival])[0].arrival;
+          const encounter=difficulty?new HostileEncounter(world,'warden',actor,undefined,arrival,room.boss).exportSave():undefined;
+          return parseRunSnapshot({attempt:name,seed:name,branch,difficulty,floorNumber,generation:FLOOR_GENERATION,
+            room:room.id,boss:room.boss,outcome:difficulty?'running':'complete',actor,world:{x:world.width,y:world.height},
+            health:health.exportSave(),inventory:{silver:10,heartsRestored:0,
+              relics:['wyrd-fang','ash-anchor','hugin-lens','eir-thread','shieldroot','raven-hoard']},
+            supplies:{keys:1,bombs:2},loadout:{},revealed:[],hoardUnlocked:false,cleared:difficulty?[]:[[room.id,[]]],
+            currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0,encounter,
+            discoveries:{items:[],seen:[],defeated:[],rooms:16,seconds:128}});
+        };
+        const crowned=snapshot('fatebound-crown-prerequisite','crown',7,undefined);
+        const hard=snapshot(seed,undefined,3,'fatebound');
+        if(!crowned||!hard)throw new Error('Invalid Fatebound test entry');
+        await writeRun(db,runSlot(crowned.seed),0,crowned);
+        await writeRun(db,runSlot(seed,'wayfarer',undefined,undefined,'fatebound'),0,hard);
+        return hard.room;
+      }finally{db.close();}
+    }''',seed)
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+    page.locator('#pause-btn').click()
+    link=page.locator('[data-fatebound-entry]')
+    link.evaluate("link=>{for(let e=link.parentElement;e;e=e.parentElement){if(e.matches('details'))e.open=true;}}")
+    link.click()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.difficulty==='fatebound'&&document.querySelector('canvas').dataset.floorRoom===id",arg=boss)
+    assert state(page)['encounter']['bossId']=='hel-unveiled'
+    page.locator('#pause-btn').click()
+    page.locator('#run-mode-link').click()
+    page.wait_for_url('**mode=first-soul**')
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    page.locator('#pause-btn').click()
+    page.locator('#run-mode-link').click()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.difficulty==='fatebound'&&document.querySelector('canvas').dataset.floorRoom===id",arg=boss)
+    install_floor_tools(page,seed,None,difficulty='fatebound')
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    fight(page)
+    door(page,'south' if 'north' in rooms[boss]['doors'] else 'north')
+    assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+    wait_for_saved_state(page,'the separate Fatebound result','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const standard=await readRun(db,runSlot(seed));
+        const {run,progress}=await readRun(db,runSlot(seed,'wayfarer',undefined,undefined,'fatebound'));
+        const record=progress.fateboundRecords?.wayfarer?.['hels-dominion'];
+        return standard.run?.current?.room==='0,0'&&run?.current?.outcome==='complete'&&run.current.boss==='hel-unveiled'&&
+          progress.codex?.marks?.wayfarer?.includes('fatebound:hels-dominion')&&record?.attempt===run.current.attempt&&record.seconds>=128;
+      }finally{db.close();}
+    }''',seed)
+    print('Fatebound opened after the Crown, returned from First Soul to the same hard checkpoint, and recorded a Hel Unveiled win separately.',flush=True)
 
 
 def play_first_thread(page,base):
@@ -3534,6 +3617,11 @@ try:
             raise SystemExit(0)
         if options.require_serpent:
             play_serpents_coil(page,base,SEED,options.require_serpent)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_fatebound:
+            play_fatebound(page,base)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

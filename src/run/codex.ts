@@ -1,3 +1,4 @@
+import type { CampaignDifficulty } from './fatebound.js';
 import type { CampaignBranch } from './routeGraph.js';
 import { BOSS_CATALOG } from '../content/bossCatalog.js';
 import type { CharacterId } from '../content/characters.js';
@@ -26,10 +27,10 @@ const itemIds=new Set([...RELIC_REGISTRY.items.map(item=>item.id),...RELIC_REGIS
 const foeIds=new Set([...Object.keys(ORIGINAL_FOES),...Object.keys(DEPTH_ENEMIES),...Object.keys(BOSS_CATALOG)]);
 
 export type DiscoverySave=Readonly<{items:string[];seen:string[];defeated:string[];rooms:number;seconds:number}>;
-export type CompletionMark=`guardian:${string}`|`challenge:${ChallengeId}`|`realm:${PlayableRealmId}`|`route:${CampaignBranch}`|`ending:${CampaignEndingId}`;
+export type CompletionMark=`guardian:${string}`|`challenge:${ChallengeId}`|`realm:${PlayableRealmId}`|`route:${CampaignBranch}`|`ending:${CampaignEndingId}`|`fatebound:${CampaignEndingId}`;
 export type CodexRun=Readonly<{
   attempt:string;date:number;character:CharacterId;outcome:'dead'|'complete';floor:number;rooms:number;seconds:number;wounds:number;
-  realm?:PlayableRealmId;challenge?:ChallengeId;branch?:CampaignBranch;ending?:CampaignEndingId;
+  realm?:PlayableRealmId;challenge?:ChallengeId;branch?:CampaignBranch;ending?:CampaignEndingId;difficulty?:CampaignDifficulty;
 }>;
 export type CodexProfile=Readonly<{
   items:readonly string[];seen:readonly string[];defeated:readonly string[];
@@ -134,7 +135,10 @@ export function mergeCodex(previous:CodexProfile|undefined,run:RunSnapshot,date:
   if(complete&&run.challenge)newMarks.push(`challenge:${run.challenge}`);
   if(complete&&run.realm)newMarks.push(`realm:${run.realm}`);
   if(complete&&run.branch)newMarks.push(`route:${run.branch}`);
-  if(ending)newMarks.push(`ending:${ending}`);
+  if(ending){
+    newMarks.push(`ending:${ending}`);
+    if(run.difficulty)newMarks.push(`fatebound:${ending}`);
+  }
   const earlierMarks=codex.marks[character]??[];
   const earned=union(earlierMarks,newMarks);
   const marks=earned===earlierMarks?codex.marks:{...codex.marks,[character]:earned};
@@ -144,7 +148,7 @@ export function mergeCodex(previous:CodexProfile|undefined,run:RunSnapshot,date:
     const seconds=run.einherjarTicks===undefined?discoveries?.seconds??0:run.einherjarTicks/EINHERJAR_TICKS_PER_SECOND;
     const entry:CodexRun={attempt:run.attempt,date,character,outcome:run.outcome,floor:run.floorNumber??1,
       rooms:discoveries?.rooms??0,seconds:Math.floor(seconds),wounds:run.health.mortal.hits,
-      realm:run.realm,challenge:run.challenge,branch:run.branch,ending};
+      realm:run.realm,challenge:run.challenge,branch:run.branch,ending,difficulty:run.difficulty};
     history=[entry,...history].slice(0,CODEX_HISTORY_LIMIT);
   }
   return items===codex.items&&seen===codex.seen&&defeated===codex.defeated&&marks===codex.marks&&history===codex.history?

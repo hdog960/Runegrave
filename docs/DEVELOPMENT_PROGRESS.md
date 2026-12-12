@@ -143,6 +143,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.75 Four-Seat Local Co-op | Locally verified on the route branch | Both browsers cleared all four chambers through four simulated standard controllers. Reconnect, exterior HUD, revival and relic gifting were verified. All 576 Node tests passed. |
 | v0.76 Crown of Yggdrasil | Locally verified on the route branch | Both browsers completed the three reversed chapters and earned the sixth ending. All 578 Node tests passed. |
 | v0.77 First Thread | Locally verified on the route branch | Both browsers revealed the three objects, opened the secret fork and cleared both chapters. All 581 Node tests passed. |
+| v0.78 Fatebound | Locally verified on the route branch | Both browsers verified the Crown unlock, First Soul return, Hel Unveiled, and separate campaign saves. All 584 Node tests passed. |
 
 ## Open qualification
 
@@ -154,7 +155,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.78, Fatebound difficulty and completion records. Verify the Crown unlock, distinct saves and hard guardian records. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next milestone is v0.79. Verify the mature content totals and record the owner’s Gate C review status. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

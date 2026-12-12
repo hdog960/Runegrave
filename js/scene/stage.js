@@ -269,7 +269,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let attempt = seeds ? newAttempt() : '';
     let pendingRestore = seeds?.saved;
     let restoringRun = false;
-    let floor = seeds && createFloorGraph(seeds.initial, 1, scenario);
+    const difficulty = seeds?.difficulty;
+    let floor = seeds && createFloorGraph(seeds.initial, 1, scenario, FLOOR_GENERATION, undefined, difficulty);
     let floorRoom = floor?.rooms[floor.start];
     const currentMidgardSite = () => floorRoom && biome() === 'midgard' ?
         midgardSite(floor.number, currentRoom?.family, floorRoom.relicSource ?? floorRoom.kind) : undefined;
@@ -425,6 +426,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(memoryPanel, memory ?? '');
         }
         setCanvasData('character', character);
+        setCanvasData('difficulty', difficulty ?? '');
         updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
         const charge = combat?.charging ?? 0;
         const fracturedAction = availableFracturedAction();
@@ -1454,7 +1456,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         branch = door.edge.branch ?? branch;
         realityRewrite = undefined;
         foretelling = undefined;
-        floor = createFloorGraph(floor.seed, floor.number + 1, undefined, generation, branch);
+        floor = createFloorGraph(floor.seed, floor.number + 1, undefined, generation, branch, difficulty);
         visited.clear();
         clearedRooms = new Map();
         revealedSecrets.clear();
@@ -1500,7 +1502,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (realmId && floorRoom?.boss)
             updateText(document.querySelector('#clear-summary'), `${BOSS_CATALOG[floorRoom.boss].name} has fallen. ${REALM_NAMES[realmId]} is cleared.`);
-        const endingId = campaignEndingFor({ outcome: 'complete', floorNumber: floor?.number, generation, boss: floorRoom?.boss, branch, realm: realmId, challenge: challengeId });
+        const endingId = campaignEndingFor({ outcome: 'complete', floorNumber: floor?.number, generation, boss: floorRoom?.boss, branch, realm: realmId, challenge: challengeId, difficulty });
         const epilogue = document.querySelector('#ending-epilogue');
         const reward = document.querySelector('#ending-reward');
         if (epilogue)
@@ -2769,7 +2771,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             bodies, shadowIntegrity: character === 'fractured-nott' && bodies ? shadowIntegrity : undefined,
             salvageScrap: salvage.amount || undefined, featherSpent: featherSpent || undefined, spectralSeconds: spectralSeconds || undefined,
             heat: inMuspelheim() ? heat : undefined,
-            challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
+            challengeUnlocks: [...challengeUnlocks], generation, difficulty, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
     function applyRun(snapshot) {
         generation = snapshot.generation ?? 1;
@@ -2781,7 +2783,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         foretelling = snapshot.foretelling;
         spectralSeconds = snapshot.spectralSeconds ?? 0;
         einherjarTicks = snapshot.einherjarTicks ?? 0;
-        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, scenario, generation, branch);
+        floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, scenario, generation, branch, difficulty);
         if (realityRewrite)
             floor = applyRealityRewrite(floor, realityRewrite, RELIC_REGISTRY.require(realityRewrite.reward));
         if (foretelling)
@@ -2890,6 +2892,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         render();
     }
     function restoreRun(snapshot) {
+        if (snapshot.difficulty !== difficulty)
+            return false;
         if (!floor || snapshot.challenge !== challengeId || snapshot.realm !== realmId)
             return false;
         if (!metrics || !world) {
@@ -3033,7 +3037,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 veteran = seeds.hasCampaignVictory?.() ?? false;
                 challengeUnlocks = seeds.completedChallenges?.() ?? [];
                 branch = undefined;
-                floor = createFloorGraph(seeds.next(), 1, scenario);
+                floor = createFloorGraph(seeds.next(), 1, scenario, generation, undefined, difficulty);
                 visited.clear();
                 visited.add(floor.start);
                 floorRoom = floor.rooms[floor.start];

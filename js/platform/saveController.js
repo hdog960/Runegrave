@@ -37,7 +37,7 @@ const saveText = (text) => {
     document.querySelectorAll('[data-save-status]').forEach(element => { element.textContent = text; });
 };
 const sameDescent = (first, second) => (first.character ?? 'wayfarer') === (second.character ?? 'wayfarer') &&
-    first.challenge === second.challenge && first.realm === second.realm;
+    first.challenge === second.challenge && first.realm === second.realm && first.difficulty === second.difficulty;
 export function decodeRunBackup(value) {
     if (!record(value) || value.schema !== RUN_SAVE_SCHEMA && value.schema !== RESULTS_BACKUP_SCHEMA)
         return;
@@ -63,15 +63,16 @@ export function decodeRunBackup(value) {
     }
     return recovery ? { run, results, recovery } : { run, results };
 }
-export async function startRunSaves(seed, requested = 'wayfarer', challenge, realm) {
+export async function startRunSaves(seed, requested = 'wayfarer', challenge, realm, requestedDifficulty) {
     const panel = document.querySelector('#run-save-panel');
     if (panel)
         panel.hidden = false;
     let unlocked = availableCharacters({});
     let challenges = [];
     let character = unlocked.includes(requested) ? requested : 'wayfarer';
+    let difficulty;
     const matchesDescent = (snapshot) => (snapshot.character ?? 'wayfarer') === character &&
-        snapshot.challenge === challenge && snapshot.realm === realm;
+        snapshot.challenge === challenge && snapshot.realm === realm && snapshot.difficulty === difficulty;
     const matchesSlot = (snapshot) => matchesDescent(snapshot) && (!seed || snapshot.seed === seed);
     const profileSlot = runSlot(seed);
     let slot = runSlot(seed, character, challenge, realm);
@@ -90,8 +91,9 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         unlocked = unlockedFrom(starting.progress);
         challenges = challengesFrom(starting.progress);
         character = unlocked.includes(requested) ? requested : 'wayfarer';
-        slot = runSlot(seed, character, challenge, realm);
-        const { run, progress } = character === 'wayfarer' && !challenge && !realm ? starting : await readRun(db, slot);
+        difficulty = !challenge && !realm && starting.progress.endingVictories?.['crown-of-yggdrasil'] ? requestedDifficulty : undefined;
+        slot = runSlot(seed, character, challenge, realm, difficulty);
+        const { run, progress } = character === 'wayfarer' && !challenge && !realm && !difficulty ? starting : await readRun(db, slot);
         lastProgress = progress;
         progressCount = Object.keys(progress.victories ?? {}).length;
         if (run) {
@@ -455,7 +457,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         requestBackup('Export a backup before leaving this descent.');
         return false;
     }
-    return { restore, bind, exportBackup, character, unlocked, codexProgress, routeProgress: () => lastProgress, hasCampaignVictory: () => unlocked.includes('brynja'),
+    return { restore, bind, exportBackup, character, difficulty, unlocked, codexProgress, routeProgress: () => lastProgress, hasCampaignVictory: () => unlocked.includes('brynja'),
         einherjarBest: () => lastProgress.einherjarBest?.[character],
         wyrdDonated: () => lastProgress.wyrdWell?.total ?? 0,
         hasHeroChallenge: (hero, id) => lastProgress.codex?.marks?.[hero]?.includes(`challenge:${id}`) ?? false,

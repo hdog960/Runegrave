@@ -120,8 +120,11 @@ export function mergeCodex(previous, run, date) {
         newMarks.push(`realm:${run.realm}`);
     if (complete && run.branch)
         newMarks.push(`route:${run.branch}`);
-    if (ending)
+    if (ending) {
         newMarks.push(`ending:${ending}`);
+        if (run.difficulty)
+            newMarks.push(`fatebound:${ending}`);
+    }
     const earlierMarks = codex.marks[character] ?? [];
     const earned = union(earlierMarks, newMarks);
     const marks = earned === earlierMarks ? codex.marks : { ...codex.marks, [character]: earned };
@@ -130,7 +133,7 @@ export function mergeCodex(previous, run, date) {
         const seconds = run.einherjarTicks === undefined ? discoveries?.seconds ?? 0 : run.einherjarTicks / EINHERJAR_TICKS_PER_SECOND;
         const entry = { attempt: run.attempt, date, character, outcome: run.outcome, floor: run.floorNumber ?? 1,
             rooms: discoveries?.rooms ?? 0, seconds: Math.floor(seconds), wounds: run.health.mortal.hits,
-            realm: run.realm, challenge: run.challenge, branch: run.branch, ending };
+            realm: run.realm, challenge: run.challenge, branch: run.branch, ending, difficulty: run.difficulty };
         history = [entry, ...history].slice(0, CODEX_HISTORY_LIMIT);
     }
     return items === codex.items && seen === codex.seen && defeated === codex.defeated && marks === codex.marks && history === codex.history ?

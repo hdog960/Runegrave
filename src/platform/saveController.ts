@@ -1,3 +1,4 @@
+import type { CampaignDifficulty } from '../run/fatebound.js';
 import { availableCharacters, CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { clearedAshenVault, type CampaignEndingId } from '../run/campaign.js';
 import { challengeDefinition, isChallenge, type ChallengeId } from '../content/challenges.js';
@@ -44,7 +45,7 @@ const saveText=(text:string)=>{
 };
 const sameDescent=(first:RunSnapshot,second:RunSnapshot)=>
   (first.character??'wayfarer')===(second.character??'wayfarer')&&
-  first.challenge===second.challenge&&first.realm===second.realm;
+  first.challenge===second.challenge&&first.realm===second.realm&&first.difficulty===second.difficulty;
 
 export function decodeRunBackup(value:unknown):RunBackup|undefined {
   if(!record(value)||value.schema!==RUN_SAVE_SCHEMA&&value.schema!==RESULTS_BACKUP_SCHEMA)return;
@@ -67,15 +68,16 @@ export function decodeRunBackup(value:unknown):RunBackup|undefined {
   return recovery?{run,results,recovery}:{run,results};
 }
 
-export async function startRunSaves(seed:string|undefined,requested:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId){
+export async function startRunSaves(seed:string|undefined,requested:CharacterId='wayfarer',challenge?:ChallengeId,realm?:PlayableRealmId,requestedDifficulty?:CampaignDifficulty){
   const panel=document.querySelector<HTMLDetailsElement>('#run-save-panel');
   if(panel)panel.hidden=false;
   let unlocked=availableCharacters({});
   let challenges:ChallengeId[]=[];
   let character:CharacterId=unlocked.includes(requested)?requested:'wayfarer';
+  let difficulty:CampaignDifficulty|undefined;
   const matchesDescent=(snapshot:RunSnapshot)=>
     (snapshot.character??'wayfarer')===character&&
-    snapshot.challenge===challenge&&snapshot.realm===realm;
+    snapshot.challenge===challenge&&snapshot.realm===realm&&snapshot.difficulty===difficulty;
   const matchesSlot=(snapshot:RunSnapshot)=>matchesDescent(snapshot)&&(!seed||snapshot.seed===seed);
   const profileSlot=runSlot(seed);
   let slot=runSlot(seed,character,challenge,realm);
@@ -94,8 +96,9 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     unlocked=unlockedFrom(starting.progress);
     challenges=challengesFrom(starting.progress);
     character=unlocked.includes(requested)?requested:'wayfarer';
-    slot=runSlot(seed,character,challenge,realm);
-    const {run,progress}=character==='wayfarer'&&!challenge&&!realm?starting:await readRun(db,slot);
+    difficulty=!challenge&&!realm&&starting.progress.endingVictories?.['crown-of-yggdrasil']?requestedDifficulty:undefined;
+    slot=runSlot(seed,character,challenge,realm,difficulty);
+    const {run,progress}=character==='wayfarer'&&!challenge&&!realm&&!difficulty?starting:await readRun(db,slot);
     lastProgress=progress;
     progressCount=Object.keys(progress.victories??{}).length;
     if(run){
@@ -407,7 +410,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     requestBackup('Export a backup before leaving this descent.');
     return false;
   }
-  return {restore,bind,exportBackup,character,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
+  return {restore,bind,exportBackup,character,difficulty,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
     einherjarBest:()=>lastProgress.einherjarBest?.[character],
     wyrdDonated:()=>lastProgress.wyrdWell?.total??0,
     hasHeroChallenge:(hero:CharacterId,id:ChallengeId)=>lastProgress.codex?.marks?.[hero]?.includes(`challenge:${id}`)??false,

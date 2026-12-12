@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.78.0 — Fatebound and completion records
+
+Fatebound and its independent hero records are locally verified. The next milestone expands the roster’s loot, enemies, guardians, rooms, forms and trials to the Gate C targets. Owner device and visual reviews remain open.
+
 ## v0.77.0 — The First Thread
 
 Find three lost objects beyond cracked walls and clear the Crown to enter the hidden First Thread. The next milestone adds Fatebound difficulty and completion records. Owner device and visual reviews remain open.

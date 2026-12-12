@@ -1,3 +1,9 @@
+## v0.78.0 — Fatebound and completion records
+
+- All 584 Node tests passed. All 61,465 earlier floor graphs and both generation-35 Hoard layouts matched v0.77.
+- In both browsers, Fatebound rejected a locked start. A prepared Crown record unlocked it, First Soul returned to the original Fatebound checkpoint, and Hel Unveiled’s defeat earned a hard-mode result while retaining the standard checkpoint.
+- Both browser suites passed, as did both approved two-tab updates, which precached all 246 modules and restored Frost Crossing offline.
+
 ## v0.77.0 — The First Thread
 
 - All 581 Node tests passed, including artifact room validation, all secret prerequisites, the mixed realms and the distinct boss attack schedules. All 58,945 earlier floor graphs and both generation-34 Hoard layouts matched v0.76.
