@@ -29,6 +29,8 @@ const gearEntries=[
 ];
 
 const foeActions={
+  counter:'Warns and fires back when struck while ready.',
+  sweep:'Warns before three volleys that sweep across its aim.',
   volley:'Fires a volley after a visible windup.',
   dash:'Charges down a marked lane.',
   heal:'Restores vitality to nearby enemies.',

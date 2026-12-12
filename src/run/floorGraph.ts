@@ -1,3 +1,4 @@
+import { FINAL_CHAMBERS, FINAL_ENEMY_GENERATION } from './finalChambers.js';
 import { FATEBOUND, FATEBOUND_GENERATION, fateboundGuardian, type CampaignDifficulty } from './fatebound.js';
 import { UNWRITTEN_CHAMBERS, UNWRITTEN_GENERATION } from './unwrittenChambers.js';
 import { FIRST_LIGHT_CHAMBERS, FIRST_THREAD_GENERATION, UNSPUN_CHAMBERS, threadObjectIn } from './firstThread.js';
@@ -224,6 +225,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   }
   if(generation>=ELITE_GENERATION&&!returning&&!thread)encounters.push(...ELITE_CHAMBERS[biome]);
   if(generation>=UNWRITTEN_GENERATION&&!returning&&!thread)encounters.push(...UNWRITTEN_CHAMBERS[biome]);
+  if(generation>=FINAL_ENEMY_GENERATION&&!returning&&!thread)encounters.push(...FINAL_CHAMBERS[biome]);
   if(expandedHel){encounters.push(...HEL_ECHO_CHAMBERS);geometries.push(...HEL_ECHO_GEOMETRY_IDS);}
   if(celestial){
     encounters.push(...(celestial==='meridian-sanctuary'?CELESTIAL_CAUSEWAY:CELESTIAL_THRONE));

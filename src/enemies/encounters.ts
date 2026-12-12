@@ -302,10 +302,17 @@ export class HostileEncounter {
       if(phase!==e.phase){e.phase=phase;e.cooldown=.35;this.bossCursor=0;}
     }
     if(e.hp===0){e.alive=false;e.elements=undefined;this.kills++;if(e.kind==='warden'){this.bossDefeated=true;this.projectiles.length=0;this.state='gate';}}
-    else if(e.kind!=='warden'&&e.kind!=='sentinel'){
-      const force=75*(e.rank?ENEMY_RANKS[e.rank].knockback:1);
-      const pushed=moveCircle(this.world,{x:e.x,y:e.y},{x:impactDirection.x*force,y:impactDirection.y*force},.065,e.radius);
-      if(isPositionFree(this.world,pushed,e.radius)){e.x=pushed.x;e.y=pushed.y;}
+    else {
+      if(e.kind!=='warden'&&e.kind!=='sentinel'){
+        const force=75*(e.rank?ENEMY_RANKS[e.rank].knockback:1);
+        const pushed=moveCircle(this.world,{x:e.x,y:e.y},{x:impactDirection.x*force,y:impactDirection.y*force},.065,e.radius);
+        if(isPositionFree(this.world,pushed,e.radius)){e.x=pushed.x;e.y=pushed.y;}
+      }
+      const definition:DepthEnemy|undefined=e.variant?DEPTH_ENEMIES[e.variant]:undefined;
+      if(definition?.action==='counter'&&e.state==='idle'&&e.cooldown===0){
+        const aim=this.aim(e,this.previousHero??this.spawn);
+        e.state='warning';e.windup=definition.windup;e.dx=aim.x;e.dy=aim.y;
+      }
     }
   }
   private move(e:Enemy,dir:Vec2,speed:number,dt:number){
@@ -386,7 +393,11 @@ export class HostileEncounter {
     if(definition.action==='echo'&&!enemy.variantUses){
       enemy.variantUses=1;enemy.windup=.36;return;
     }
-    if(definition.action==='echo')enemy.variantUses=0;
+    if(definition.action==='sweep'&&(enemy.variantUses??0)<2){
+      enemy.variantUses=(enemy.variantUses??0)+1;
+      enemy.windup=.31;return;
+    }
+    if(definition.action==='echo'||definition.action==='sweep')enemy.variantUses=0;
     enemy.state='recover';enemy.windup=.26;
   }
   private stepDepthEnemy(enemy:Enemy,hero:Vec2,toward:Vec2,velocity:Vec2,dt:number):void {
@@ -402,7 +413,7 @@ export class HostileEncounter {
         const orbit=definition.orbitDirection??1;
         this.move(enemy,norm(-toward.y*orbit+toward.x*pull,toward.x*orbit+toward.y*pull),speed,dt);
       }
-      if(enemy.cooldown===0&&definition.action!=='contact'&&(definition.action!=='dash'||distance<145)){
+      if(enemy.cooldown===0&&definition.action!=='contact'&&definition.action!=='counter'&&(definition.action!=='dash'||distance<145)){
         const aim=definition.action==='predict'?predictiveAim(enemy,hero,velocity,definition.shotSpeed):this.aim(enemy,hero);
         enemy.state='warning';enemy.windup=definition.windup;enemy.dx=aim.x;enemy.dy=aim.y;
         if(definition.repeatDash)enemy.variantUses=0;

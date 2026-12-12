@@ -1,3 +1,8 @@
+## v0.83.0 — The Enemy Roster
+
+- Thirty enemies join the encounter pools across ten biomes. A ready counter enemy waits until it is struck. A sweeper warns between three changing shot lanes. Some enemies add a silver bounty to the chamber reward.
+- Enemy sound cues can be enabled in Pause. Each of the new enemies has a distinct warning tone and original body art.
+
 ## v0.82.0 — The Last Relics
 
 - The catalog reaches 750 relics. The last 65 entries have their own sources, inlays and paired effects.

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.83.0 — The Enemy Roster
+
+The 250-enemy catalog is locally verified across ten playable biomes. The next milestone completes the 100-guardian catalog. Physical iPhone, installed PWA, gamepad and owner visual reviews remain open.
+
 ## v0.82.0 — The Last Relics
 
 The 750-relic catalog is locally verified. The next milestone completes 250 enemies. The owner’s visual and controls review, physical-device checks, and public deployment remain open.

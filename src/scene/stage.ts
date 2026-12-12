@@ -4,6 +4,7 @@ import { paintFamiliars, paintWolfPack } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
  * All actual game content stays strictly inside the measured gameplay canvas.
  */
+import { installEnemyCues } from '../platform/enemyCues.js';
 import { rngStream } from '../core/rng.js';
 import { paintSanctuary, drawWayfarer } from './sanctuaryArt.js';
 import { ZERO, type Vector2 } from '../input/vector.js';
@@ -36,6 +37,7 @@ import { grantCharacterProtection, type CharacterId } from '../content/character
 import { paintFracturedShield } from './fracturedShieldArt.js';
 import { paintBrynja } from './brynjaArt.js';
 import { paintCharacter, paintGiantHammer } from './characterArt.js';
+import { DEPTH_ENEMIES, type DepthEnemy } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS, type BossDefinition } from '../content/bossCatalog.js';
 import { FORGED_ACTIVES, FORGED_RELIC_GENERATION } from '../content/forgedActives.js';
 import { RELIC_REGISTRY, type RelicDefinition } from '../content/relicRegistry.js';
@@ -355,6 +357,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(forms.includes('storm'))companions.push('raven');
     squad.sync(companions,actor);
   }
+  const playEnemyCues=installEnemyCues(document.querySelector<HTMLInputElement>('#enemy-sound-cues'));
   function bindCombatRunes():void {
     if(!combat)return;
     const power=activeRunePower();
@@ -1173,8 +1176,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     appendStations();
     const bossReward:BossDefinition['reward']|undefined=room.boss?BOSS_CATALOG[room.boss].reward:undefined;
+    const bounty=encounter?.snapshot.enemies.reduce((sum,enemy)=>{
+      const definition:DepthEnemy|undefined=enemy.variant?DEPTH_ENEMIES[enemy.variant]:undefined;
+      return sum+(!enemy.alive?definition?.bounty??0:0);
+    },0)??0;
     if(isBattleRoom(room)&&!einherjar)drops.push({id:`${room.id}:silver`,kind:'silver',x:width*.61,y:middleY,
-      amount:room.hoardSilver??bossReward?.silver??(room.kind==='gauntlet'?12:room.depth===6?7:2+room.depth%3)+(room.rank?3:0),collected:false});
+      amount:room.hoardSilver??bossReward?.silver??(room.kind==='gauntlet'?12:room.depth===6?7:2+room.depth%3)+(room.rank?3:0)+bounty,collected:false});
     if(bossReward?.extra&&!einherjar)drops.push({id:`${room.id}:boss-reward`,kind:bossReward.extra,x:width*.42,y:middleY+12,
       amount:bossReward.extra==='spirit'?2:1,collected:false});
     if(room.kind==='combat'&&room.depth%3===2)drops.push({id:`${room.id}:heart`,kind:'heart',x:width*.39,y:middleY+15,amount:2,collected:false});
@@ -2056,6 +2063,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }
     if(encounter){
       motionTrails.observeEnemies(encounter.enemies);
+      playEnemyCues(encounter.enemies);
       if(floor)discoveries.observe(encounter.enemies);
     }
     motionTrails.step(dt,actor,walking);

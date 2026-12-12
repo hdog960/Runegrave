@@ -427,6 +427,12 @@ def check_standard_gamepad(browser, base):
             assert page.locator('#fewer-particles').is_checked()
             press(0)
             assert not page.locator('#fewer-particles').is_checked()
+            press(13)
+            assert focused('#enemy-sound-cues')
+            press(0)
+            assert page.locator('#enemy-sound-cues').is_checked()
+            press(0)
+            assert not page.locator('#enemy-sound-cues').is_checked()
             if query=='?seed=first-descent':
                 press(13)
                 assert focused('#run-ledger > summary')

@@ -1,4 +1,5 @@
 /** Distinct enemy behaviors armed in the Ashen Vault. */
+import { FINAL_ENEMIES } from './finalEnemies.js';
 import { UNWRITTEN_ENEMIES } from './unwrittenGuardians.js';
 import { THREAD_ENEMIES } from './threadGuardians.js';
 import { CROWN_ENEMIES } from './crownGuardians.js';
@@ -13,9 +14,10 @@ import { MUSPEL_ENEMIES } from './muspelEnemies.js';
 
 export type DepthEnemy = Readonly<{
   label:string;family:'draugr'|'wisp'|'archer'|'charger'|'sentinel'|'shade';hp:number;radius:number;speed:number;cost:number;
-  movement:'chase'|'orbit'|'retreat'|'still';action:'volley'|'dash'|'heal'|'summon'|'blink'|'drain'|'split'|'predict'|'contact'|'echo'|'ward';
+  movement:'chase'|'orbit'|'retreat'|'still';action:'volley'|'dash'|'heal'|'summon'|'blink'|'drain'|'split'|'predict'|'contact'|'echo'|'ward'|'counter'|'sweep';
   windup:number;cooldown:number;shotSpeed:number;angles:readonly number[];ink:string;body:string;
   shotDamage?:number;contactDamage?:number;dashSpeed?:number;orbitDirection?:number;retreatDistance?:number;
+  bounty?:number;sweepAngle?:number;
   healing?:number;blinkCycle?:number;summon?:string;repeatDash?:true;
 }>;
 export const DEPTH_ENEMIES = {
@@ -30,6 +32,7 @@ export const DEPTH_ENEMIES = {
   ...CROWN_ENEMIES,
   ...THREAD_ENEMIES,
   ...UNWRITTEN_ENEMIES,
+  ...FINAL_ENEMIES,
   'ash-hound':{label:'ASH HOUND',family:'charger',hp:6,radius:9,speed:40,cost:2,movement:'chase',action:'dash',windup:.64,cooldown:1.15,shotSpeed:110,angles:[-.38,.38],ink:'#ecaa79',body:'#524139'},
   'rime-moth':{label:'RIME MOTH',family:'wisp',hp:4,radius:8,speed:43,cost:2,movement:'orbit',action:'volley',windup:.75,cooldown:1.35,shotSpeed:112,angles:[-.30,.30],ink:'#b5dce9',body:'#445969'},
   'spear-wight':{label:'SPEAR WIGHT',family:'archer',hp:7,radius:9,speed:22,cost:3,movement:'retreat',action:'volley',windup:1.02,cooldown:1.48,shotSpeed:166,angles:[-.12,.12],ink:'#d4bd8a',body:'#5c6257'},
@@ -125,4 +128,5 @@ export const ARENA_ENEMY_IDS=[
   'dawn-spear','mirror-satyr','sap-witch','fern-buck','gjoll-reaver','ash-midwife'
 ] as const satisfies readonly DepthEnemyId[];
 export const depthShotOffsets=(definition:DepthEnemy,cast=0):readonly number[]=>
+  definition.action==='sweep'?definition.angles.map(angle=>angle+(cast-1)*(definition.sweepAngle??.5)):
   definition.action==='echo'&&cast>0?definition.angles.map(angle=>angle+.29):definition.angles;

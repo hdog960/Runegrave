@@ -1,3 +1,4 @@
+import { FINAL_ENEMIES } from '../dist/js/content/finalEnemies.js';
 import { UNWRITTEN_ENEMIES } from '../dist/js/content/unwrittenGuardians.js';
 import { THREAD_ENEMIES } from '../dist/js/content/threadGuardians.js';
 import { CROWN_ENEMIES } from '../dist/js/content/crownGuardians.js';
@@ -67,7 +68,7 @@ test('seed sampling reaches all 300 Ashen Vault configurations and every authore
     }
   }
   assert.deepEqual(selected,new Set(ASHEN_ROOMS.map(room=>room.id)));
-  const later=[...NIFLHEIM_ENEMY_IDS,...SVARTALFHEIM_ENEMY_IDS,...FOREST_ENEMY_IDS,...HEL_ENEMY_IDS,...ARENA_ENEMY_IDS,...ASGARD_ENEMY_IDS,...NASTROND_ENEMY_IDS,...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(MUSPEL_ENEMIES),...Object.keys(JOTUN_ENEMIES),...Object.keys(HEL_EXPANSION_ENEMIES),...Object.keys(CELESTIAL_ENEMIES),...Object.keys(SERPENT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES),...Object.keys(CROWN_ENEMIES),...Object.keys(THREAD_ENEMIES),...Object.keys(UNWRITTEN_ENEMIES)];
+  const later=[...NIFLHEIM_ENEMY_IDS,...SVARTALFHEIM_ENEMY_IDS,...FOREST_ENEMY_IDS,...HEL_ENEMY_IDS,...ARENA_ENEMY_IDS,...ASGARD_ENEMY_IDS,...NASTROND_ENEMY_IDS,...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(MUSPEL_ENEMIES),...Object.keys(JOTUN_ENEMIES),...Object.keys(HEL_EXPANSION_ENEMIES),...Object.keys(CELESTIAL_ENEMIES),...Object.keys(SERPENT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES),...Object.keys(CROWN_ENEMIES),...Object.keys(THREAD_ENEMIES),...Object.keys(UNWRITTEN_ENEMIES),...Object.keys(FINAL_ENEMIES)];
   assert.deepEqual(new Set([...enemies,'husk-shard']),new Set(Object.keys(DEPTH_ENEMIES).filter(id=>!later.includes(id))));
   assert.equal(ENEMY_KINDS.length+enemies.size+1,30);
 });

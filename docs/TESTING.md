@@ -1,3 +1,9 @@
+## v0.83.0 — The Enemy Roster
+
+- All 600 Node tests passed. The world sweep verified 5,787 combat and gauntlet configurations. All 74,072 earlier floor graphs and both generation-40 Hoards matched.
+- Both browsers observed a real sweep and its synthesized cues, triggered a Hinge Sentinel counter, restored its windup and earned its bounty. The full browser audits checked the new option using virtual gamepad input alongside the existing settings.
+- Both approved two-tab updates installed 261 modules and reopened Frost Crossing offline.
+
 ## v0.82.0 — The Last Relics
 
 - All 597 Node tests passed, including 750 relics, 110 authored pairs, burst limits, Fortune and unwounded clear effects. All 71,552 previous floor graphs and both generation-39 Hoards matched.

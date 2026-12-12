@@ -1,3 +1,4 @@
+import { FINAL_ENEMIES } from '../dist/js/content/finalEnemies.js';
 import { UNWRITTEN_ENEMIES } from '../dist/js/content/unwrittenGuardians.js';
 import { ELITE_ENEMIES } from '../dist/js/content/eliteEnemies.js';
 import test from 'node:test';
@@ -27,7 +28,7 @@ import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
   assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,750);
   assert.equal(Object.keys(CHARACTER_CATALOG).filter(id=>!id.startsWith('fractured-')).length,17);
-  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,220);
+  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,250);
   assert.equal(BOSS_IDS.length,85);
   assert.equal(TRANSFORMATION_IDS.length,17);
   assert.equal(CHALLENGE_IDS.length,32);
@@ -67,7 +68,7 @@ test('at least 4,300 actual encounter and layout combinations spawn, clear, and 
     }
   }
   assert.ok(configurations.size>=4300,`${configurations.size} distinct playable rooms`);
-  const missing=[...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES),...Object.keys(UNWRITTEN_ENEMIES)]
+  const missing=[...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(DEEP_REALM_ENEMIES),...Object.keys(ELITE_ENEMIES),...Object.keys(UNWRITTEN_ENEMIES),...Object.keys(FINAL_ENEMIES)]
     .filter(enemy=>!foes.has(enemy));
   assert.deepEqual(missing,[]);
   t.diagnostic(`${configurations.size} distinct encounter and geometry combinations`);

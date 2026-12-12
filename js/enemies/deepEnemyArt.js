@@ -1,3 +1,4 @@
+import { FINAL_ENEMY_MASKS } from '../scene/finalEnemyArt.js';
 import { UNWRITTEN_MASKS } from '../scene/unwrittenArt.js';
 import { CROWN_MASKS } from '../scene/crownArt.js';
 import { DEPTH_ENEMIES, depthShotOffsets } from '../content/deepEnemies.js';
@@ -13,6 +14,7 @@ const MASKS = {
     ...ELITE_ENEMY_ART,
     ...CROWN_MASKS,
     ...UNWRITTEN_MASKS,
+    ...FINAL_ENEMY_MASKS,
     'brine-scale': ['...s.s...', '..sftfs..', '.sctctcs.', 'sccfcfccs', '.sccfcss.', '..sctcs..', '...sccs..', '....ss...'],
     'venom-tongue': ['...ssss..', '..scfcfs.', '.scccccts', 'sctccttss', '.sccctcs.', '..scccs..', '..sc.cs..', '.sss.sss.'],
     'scale-keeper': ['..sssss..', '.stcctcs.', 'stcfffcts', 'sccctcccs', 'sctctctcs', 'ssctctcss', '..scscs..', '.sss.sss.'],

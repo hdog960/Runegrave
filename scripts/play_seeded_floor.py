@@ -34,6 +34,7 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-final-enemies',action='store_true',help='Exercise the watchful counter, sweeping volley, warning cue and bounty.')
 arguments.add_argument('--require-last-relics',action='store_true',help='Verify bursting Soulbolts and the recorded difference between unwounded and wounded clears.')
 arguments.add_argument('--require-forged-relics',action='store_true',help='Fight alongside the Rime Moth and find, use, and save Boreal Pack.')
 arguments.add_argument('--require-talisman',action='store_true',help='Find and exercise Ash Signet, save it and view its Codex record.')
@@ -205,7 +206,7 @@ def navigate(page, target, purpose, direction=None):
     step(page,ms=17)
 
 
-def fight(page):
+def fight(page,stop_wave=None,stop_when=None):
     global wake_seen,frost_seen,machine_seen,root_snare_seen
     thunder_used = False
     entered = state(page)
@@ -220,7 +221,8 @@ def fight(page):
         frost_seen=frost_seen or current.get('frost',0)>0
         machine_seen=machine_seen or (current['realm']=='svartalfheim' and current['hazardHits']>0)
         root_snare_seen=root_snare_seen or current.get('rooted',0)>0
-        if current['phase']=='gate':
+        if (current['phase']=='gate' or stop_wave and current['encounter']['wave']>=stop_wave
+                or stop_when and stop_when(current)):
             step(page,ms=17)
             return thunder_used
         active=current['loadout'].get('active')
@@ -1760,6 +1762,93 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_final_enemies(page,base,seed):
+    page.add_init_script('''window.enemyCueCount=0;
+      if(typeof AudioContext!=='undefined'){
+        const create=AudioContext.prototype.createOscillator;
+        AudioContext.prototype.createOscillator=function(){
+          window.enemyCueCount++;
+          return create.call(this);
+        };
+      }''')
+    page.goto(base+'/__enemy_checkpoint')
+    page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const floor=createFloorGraph(seed);
+      const run=parseRunSnapshot({attempt:seed,seed,floorNumber:1,generation:FLOOR_GENERATION,room:floor.start,
+        outcome:'running',actor:{x:135,y:117},world:{x:420,y:235},health:new MortalHearts(8).exportSave(),
+        inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},
+        revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0});
+      if(!run)throw new Error('Invalid enemy checkpoint');
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed),0,run);}finally{db.close();}
+    }''',seed)
+    page.goto(f'{base}/?seed={seed}')
+    page.wait_for_function("seed=>document.querySelector('canvas').dataset.floorSeed===seed",arg=seed)
+    install_floor_tools(page,seed,None)
+    page.locator('#pause-btn').click()
+    sound=page.locator('#enemy-sound-cues')
+    assert not sound.is_checked()
+    sound.check()
+    page.locator('#resume-btn').click()
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    for depth in range(1,5):
+        door(page,rooms[state(page)['id']]['forward'])
+        if depth==4:break
+        fight(page)
+        for kind in ('heart','silver','spirit','bone'):
+            loot(page,kind)
+    room=state(page)['id']
+    assert rooms[room]['encounter']['id']=='darkening-road'
+    def foe(identifier):
+        return next(enemy for enemy in state(page)['encounter']['enemies'] if enemy.get('variant')==identifier and enemy['alive'])
+    for _ in range(100):
+        step(page,ms=45)
+        sweep=foe('sawtooth-revenant')
+        if sweep['state']=='warning' and sweep.get('variantUses')==2:
+            break
+    else:
+        raise AssertionError('The sawtooth did not telegraph the third sweep.')
+    page.wait_for_function('window.enemyCueCount>=2')
+    fight(page,stop_wave=2)
+    for _ in range(45):
+        step(page,ms=40)
+        if foe('hinge-sentinel')['cooldown']==0:
+            break
+    opening=state(page)['encounter']['shots']
+    assert foe('hinge-sentinel')['cooldown']==0 and foe('hinge-sentinel')['state']=='idle'
+    step(page,ms=420)
+    assert state(page)['encounter']['shots']==opening
+    fight(page,stop_when=lambda current:any(enemy.get('variant')=='hinge-sentinel' and enemy['state']=='warning'
+                                             for enemy in current['encounter']['enemies']))
+    assert foe('hinge-sentinel')['state']=='warning'
+    assert state(page)['encounter']['shots']==opening
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the Hinge Sentinel warning','''async ([seed,room])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const current=(await readRun(db,runSlot(seed))).run?.current;
+        return current?.room===room&&current.encounter?.enemies.some(enemy=>enemy.variant==='hinge-sentinel'&&enemy.state==='warning');}
+      finally{db.close();}
+    }''',[seed,room])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    install_floor_tools(page,seed,None)
+    assert sound.is_checked()
+    assert foe('hinge-sentinel')['state']=='warning'
+    step(page,ms=680)
+    assert foe('hinge-sentinel')['state']=='recover'
+    fight(page)
+    bounty=next(drop for drop in state(page)['drops'] if drop['kind']=='silver')
+    assert bounty['amount']==5
+    print('The sweep emitted sound cues. The Hinge Sentinel waited until struck, restored its warning through release and paid a two-silver bounty.',flush=True)
 
 
 def verify_last_relics(page,base):
@@ -3784,7 +3873,7 @@ try:
             campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Clear Niflheim')")
             paused_campaign=prepare_campaign_route(campaign,'first-descent')
         page=opened_page()
-        route_params={'challenge':'einherjar-gauntlet'} if options.require_gauntlet or options.require_new_hero=='mimir' else {'challenge':options.challenge} if options.challenge else {'seed':'forged-bootstrap' if options.require_forged_relics else SEED}
+        route_params={'challenge':'einherjar-gauntlet'} if options.require_gauntlet or options.require_new_hero=='mimir' else {'challenge':options.challenge} if options.challenge else {'seed':'audit-bootstrap' if options.require_forged_relics or options.require_final_enemies else SEED}
         if options.require_new_hero=='brokkr':
             route_params['realm']='svartalfheim'
         if options.realm:
@@ -3809,6 +3898,11 @@ try:
             raise SystemExit(0)
         if options.fractured_hero:
             play_fractured_hero(page,base,SEED,options.fractured_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_final_enemies:
+            verify_final_enemies(page,base,SEED)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

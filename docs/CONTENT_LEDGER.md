@@ -1,3 +1,7 @@
+## v0.83.0 — The Enemy Roster
+
+- 250 regular enemies, 30 original enemy masks and 20 new encounter plans. 5,787 validated combat and gauntlet configurations across the sampled campaign and realm routes. The two attack patterns use existing warning phases and preserve pending attacks in checkpoints.
+
 ## v0.82.0 — The Last Relics
 
 - 750 functional relics, with 65 new source entries. 110 authored relic pairs are implemented and checked. The target of 250 authored pairs remains open. 150 talismans remain a separate catalog.

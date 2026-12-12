@@ -4,6 +4,7 @@ import { paintFamiliars, paintWolfPack } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
  * All actual game content stays strictly inside the measured gameplay canvas.
  */
+import { installEnemyCues } from '../platform/enemyCues.js';
 import { rngStream } from '../core/rng.js';
 import { paintSanctuary, drawWayfarer } from './sanctuaryArt.js';
 import { ZERO } from '../input/vector.js';
@@ -34,6 +35,7 @@ import { grantCharacterProtection } from '../content/characters.js';
 import { paintFracturedShield } from './fracturedShieldArt.js';
 import { paintBrynja } from './brynjaArt.js';
 import { paintCharacter, paintGiantHammer } from './characterArt.js';
+import { DEPTH_ENEMIES } from '../content/deepEnemies.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
 import { FORGED_ACTIVES, FORGED_RELIC_GENERATION } from '../content/forgedActives.js';
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
@@ -372,6 +374,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             companions.push('raven');
         squad.sync(companions, actor);
     }
+    const playEnemyCues = installEnemyCues(document.querySelector('#enemy-sound-cues'));
     function bindCombatRunes() {
         if (!combat)
             return;
@@ -1404,9 +1407,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         appendStations();
         const bossReward = room.boss ? BOSS_CATALOG[room.boss].reward : undefined;
+        const bounty = encounter?.snapshot.enemies.reduce((sum, enemy) => {
+            const definition = enemy.variant ? DEPTH_ENEMIES[enemy.variant] : undefined;
+            return sum + (!enemy.alive ? definition?.bounty ?? 0 : 0);
+        }, 0) ?? 0;
         if (isBattleRoom(room) && !einherjar)
             drops.push({ id: `${room.id}:silver`, kind: 'silver', x: width * .61, y: middleY,
-                amount: room.hoardSilver ?? bossReward?.silver ?? (room.kind === 'gauntlet' ? 12 : room.depth === 6 ? 7 : 2 + room.depth % 3) + (room.rank ? 3 : 0), collected: false });
+                amount: room.hoardSilver ?? bossReward?.silver ?? (room.kind === 'gauntlet' ? 12 : room.depth === 6 ? 7 : 2 + room.depth % 3) + (room.rank ? 3 : 0) + bounty, collected: false });
         if (bossReward?.extra && !einherjar)
             drops.push({ id: `${room.id}:boss-reward`, kind: bossReward.extra, x: width * .42, y: middleY + 12,
                 amount: bossReward.extra === 'spirit' ? 2 : 1, collected: false });
@@ -2633,6 +2640,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (encounter) {
             motionTrails.observeEnemies(encounter.enemies);
+            playEnemyCues(encounter.enemies);
             if (floor)
                 discoveries.observe(encounter.enemies);
         }

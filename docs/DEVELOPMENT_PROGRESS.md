@@ -148,6 +148,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.80 All talismans | Locally verified on the route branch | 150 talismans and four new acquisition sources. Both browsers verified a real exchange, combat and scenery bonuses, and Codex restore. 590 tests passed. |
 | v0.81 Relics of the Forge | Locally verified on the route branch | 685 relics, six companions and 45 authored relic pairs. Both browsers exercised the Rime Moth, Chalk and Stitch, and Boreal Pack. 594 tests passed. |
 | v0.82 The Last Relics | Locally verified on the route branch | 750 relics and 110 authored pairs. Both browsers cleared using impact bursts and verified the retained wound rule. 597 tests passed. |
+| v0.83 Enemy roster | Locally verified on the route branch | 250 enemies with 30 added opponents, new attack timings and optional warning sounds. Both browsers verified real inputs and a saved counter. 600 tests passed. |
 
 ## Open qualification
 
@@ -159,7 +160,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next technical milestone is v0.83, the 250-enemy ecosystem. Gate C owner review of the mature visuals and controls is open. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next technical milestone is v0.84, the 100-guardian catalog. Gate C owner review of the mature visuals and controls is open. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 
