@@ -1,5 +1,46 @@
 import { rngStream } from '../core/rng.js';
 const floorCache = new Map();
+export function paintGjollLoom(g, x, y, woven) {
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    g.fillStyle = '#151c29';
+    g.beginPath();
+    g.ellipse(0, 9, 54, 13, 0, 0, Math.PI * 2);
+    g.fill();
+    stone(g, -46, -10, 92, 20);
+    for (const side of [-1, 1]) {
+        const post = side * 39;
+        g.fillStyle = '#171a27';
+        g.fillRect(post - 6, -60, 12, 57);
+        g.fillStyle = '#8c799a';
+        g.fillRect(post - 4, -60, 8, 54);
+        g.fillStyle = '#b2a0ba';
+        g.fillRect(post - 4, -57, 2, 48);
+        g.fillStyle = '#cec5d2';
+        g.fillRect(post - 5, -59, 10, 4);
+    }
+    g.fillStyle = '#6d637e';
+    g.fillRect(-38, -54, 76, 5);
+    g.fillRect(-38, -16, 76, 5);
+    for (let i = -5; i <= 5; i++) {
+        g.fillStyle = i % 2 === 0 ? '#9788a3' : '#615674';
+        g.fillRect(i * 5, -49, 1, 33);
+    }
+    g.strokeStyle = woven ? '#d1bcdf' : '#756584';
+    g.lineWidth = 2;
+    for (let row = 0; row < 5; row++) {
+        g.beginPath();
+        for (let index = -4; index <= 4; index++) {
+            const point = [index * 6, -42 + row * 5 + Math.abs(index) % 2 * 3];
+            if (index === -4)
+                g.moveTo(...point);
+            else
+                g.lineTo(...point);
+        }
+        g.stroke();
+    }
+    g.restore();
+}
 function stone(g, x, y, width, height) {
     g.fillStyle = '#10141f';
     g.fillRect(x + 3, y + 5, width, height);

@@ -1,3 +1,9 @@
+## v0.45.0 — The Gjöll Archive
+
+- All 497 Node tests passed. The artifact tests cover the prerequisite chain, 900 quest rooms with reciprocal doors, map concealment, and validation of the wardstone and loom in saved runs. All 8,580 older floor graphs matched v0.44.
+- Chromium and WebKit completed `python scripts/play_seeded_floor.py --require-artifacts` from fresh profiles using normal controls. Both found the root cache, verified the spindle rejected an unbroken wardstone, solved the puzzle with a Rune Bomb, restored all three artifact checkpoints, and finished Hel’s Dominion after collecting Gjöll Weave. Both verified the route labels fit at 600 × 320 and used the archive after restoring the larger viewport.
+- Both engines passed the full browser audit, preserved two descents through the approved v0.44 update, and saved Eira’s next Frost Crossing chapter offline.
+
 ## v0.44.0 — Sacrifice Altars
 
 - All 494 Node tests passed. The altar tests cover nonlethal payment on every hero, untouched protection, the independently seeded 1-in-4 portal in 1,000 eligible floors, and save validation for a portal opened by its altar.

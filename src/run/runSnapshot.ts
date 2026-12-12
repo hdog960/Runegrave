@@ -1,4 +1,4 @@
-import { isCampaignBranch, type CampaignBranch } from './routeGraph.js';
+import { campaignPath, isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
@@ -28,6 +28,7 @@ import type { RoomDrop } from './lootArt.js';
 import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './economy.js';
 import { isPatronOath, type PatronOath } from './patrons.js';
+import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep, type ArtifactStep } from './artifactQuest.js';
 import { CHESTS, RunSupplies, type SupplySnapshot } from './supplies.js';
 
 export type RunSnapshot = Readonly<{
@@ -37,7 +38,7 @@ export type RunSnapshot = Readonly<{
   propHp:Array<[string,number]>; encounter?:EncounterSave; bomb?:RuneBomb; trial?:ReturnType<EmberTrial['exportState']>;
   chamberSeconds:number; chamberContacts:number;
   tactics?:CharacterAbilitySave; aim?:Vec2;
-  veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean;
+  veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
   generation?:FloorGeneration;
@@ -162,17 +163,22 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1))return;
+    const artifactProgress=value.artifactProgress;
+    if(artifactProgress!==undefined&&(generation<ARTIFACT_GENERATION||value.realm||value.challenge||!isArtifactStep(artifactProgress)||
+      !campaignPath(generation,value.branch).slice(0,floorNumber).some(step=>step.chapter===ARTIFACT_CHAPTERS[artifactProgress])))return;
     const floor=createFloorGraph(value.seed,floorNumber,value.challenge??value.realm,generation,value.branch);
     if(value.frost!==undefined&&!finite(value.frost,0,floor.biome==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,floor.biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
+    if(room.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle'))return;
     if(value.outcome==='complete'&&generation>=3&&!value.challenge&&!value.realm&&
       !campaignEndingFor({outcome:'complete',floorNumber,generation,boss:room.boss,branch:value.branch}))return;
     const health=new MortalHearts();health.restore(value.health as HeartSave);
     if(patronOath&&patronOath.entryHits>health.state.hits)return;
     if(health.state.dead!==(value.outcome==='dead'))return;
-    new FirstSoulInventory().restore(value.inventory as RuneResource);
+    const inventory=new FirstSoulInventory();inventory.restore(value.inventory as RuneResource);
+    if(inventory.state.relics.includes('gjoll-weave')!==(artifactProgress==='woven-thread'))return;
     new RunSupplies().restore(value.supplies as SupplySnapshot);
     new RunLoadout().restore(value.loadout as LoadoutSave);
     if(!Array.isArray(value.revealed)||value.revealed.length>2||value.revealed.some(id=>typeof id!=='string'||
@@ -182,6 +188,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       const {visited,revealed}=value;
       if(!Array.isArray(visited)||visited.length>Object.keys(floor.rooms).length||new Set(visited).size!==visited.length||
         !visited.includes(room.id)||visited.some(id=>typeof id!=='string'||!floor.rooms[id]||
+          floor.rooms[id]?.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle')||
           (floor.rooms[id]?.kind==='secret'||floor.rooms[id]?.kind==='oath-arena')&&!revealed.includes(id)))return;
     }
     if(!Array.isArray(value.cleared)||value.cleared.length>Object.keys(floor.rooms).length||!Array.isArray(value.propHp)||value.propHp.length>8)return;
@@ -197,6 +204,13 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     }
     const currentDrops=parseDrops(value.currentDrops,room);
     if(!currentDrops)return;
+    const artifactRoom=Object.values(floor.rooms).find(area=>area.artifact);
+    if(artifactRoom?.artifact){
+      const collected=hasArtifact(artifactProgress,artifactRoom.artifact);
+      const wasUsed=(drops:readonly RoomDrop[])=>drops.some(drop=>drop.station?.action===artifactRoom.artifact&&drop.collected);
+      if(wasUsed(cleared.find(([id])=>id===artifactRoom.id)?.[1]??[])!==collected||
+        room.id===artifactRoom.id&&wasUsed(currentDrops)!==collected)return;
+    }
     for(const id of value.revealed){
       const portal=floor.rooms[id]!;
       if(portal.kind!=='oath-arena')continue;
@@ -214,6 +228,8 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       if(!kind||!finite(entry[1],0,kind==='crate'?4:6))return;
       props.add(entry[0]);propHp.push([entry[0],entry[1]]);
     }
+    if(artifactRoom?.artifact==='etched-spindle'&&artifactProgress==='etched-spindle'&&
+      !propHp.some(([id,hp])=>hp===0&&propKindAt(floor.rooms[id]!.depth)==='wardstone'))return;
     const battling=isBattleRoom(room);
     const encounter=battling?parseEncounter(value.encounter,room.boss?'boss':'combat',room.boss):undefined;
     if(value.encounter&&!encounter||!keys.has(room.id)&&battling&&!encounter||

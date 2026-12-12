@@ -29,6 +29,7 @@ arguments.add_argument('--require-asgard',action='store_true',help='Earn the Hel
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
 arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swear and fulfill a patron promise in a fresh campaign.')
 arguments.add_argument('--require-altar',choices=['portal','silver'],help='Pay all three sacrifice costs in a fresh campaign.')
+arguments.add_argument('--require-artifacts',action='store_true',help='Assemble the artifacts and open the Gjöll Archive from a fresh profile.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -44,6 +45,8 @@ if options.require_patron and (options.realm or options.challenge or options.req
     arguments.error('--require-patron needs the main campaign.')
 if options.require_altar and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron):
     arguments.error('--require-altar needs a fresh main campaign.')
+if options.require_artifacts and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar):
+    arguments.error('--require-artifacts needs a fresh main campaign.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -72,7 +75,7 @@ def state(page):
     return page.evaluate('''() => {
       const result = window.__floorAudit();
       const d = document.querySelector('#gameplay-canvas').dataset;
-      return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
+      return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:result.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
               phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGates:d.alternateGates.split(',').filter(Boolean),
               bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed,
               hazardHits:+d.hazardHits, ready:document.documentElement.dataset.doorReady==='true'};
@@ -345,7 +348,7 @@ def install_floor_tools(page, seed, scenario, branch=None):
             }};
         }''',[seed,scenario,branch])
 
-def clear_campaign_chapter(page,chapter,realm,rewards=None):
+def clear_campaign_chapter(page,chapter,realm,rewards=None,on_clear=None):
     landing=state(page)
     assert landing['chapter']==chapter and landing['realm']==realm
     assert bool(landing['midgardSite'])==(realm=='midgard')
@@ -357,6 +360,8 @@ def clear_campaign_chapter(page,chapter,realm,rewards=None):
         fight(page)
         for kind in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
             loot(page,kind)
+        if on_clear:
+            on_clear(room,rooms)
         if rewards is not None:
             for direction,target in room['doors'].items():
                 venue=rooms[target]
@@ -666,6 +671,91 @@ def play_altar(page, seed, reward):
     print(f'Paid all three altar costs, settled the delayed debt with normal input, and earned {reward}.',flush=True)
 
 
+def restore_artifact(page,seed,artifact):
+    checkpoint=state(page)
+    wait_for_saved_state(page,artifact,'''async ([seed,artifact,floor,id]) => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {run}=await readRun(db,runSlot(seed));return run?.current?.artifactProgress===artifact
+        &&run.current.floorNumber===floor&&run.current.room===id;}
+      finally{db.close();}
+    }''',arg=[seed,artifact,checkpoint['floorNumber'],checkpoint['id']])
+    page.reload()
+    page.wait_for_function('''([floor,id])=>{const d=document.querySelector('canvas').dataset;
+      return +d.floorNumber===floor&&d.floorRoom===id;}''',arg=[checkpoint['floorNumber'],checkpoint['id']])
+    install_floor_tools(page,seed,None)
+
+
+def play_artifacts(page,seed):
+    install_floor_tools(page,seed,None)
+    clue=page.locator('[data-artifact-clue]')
+    pickup=page.locator('[data-pickup-info]')
+
+    def check_cache(room,rooms):
+        if room['depth']==2:
+            equip_consumable(page,'paths-scroll')
+        cache=next(((direction,rooms[target]) for direction,target in room['doors'].items() if rooms[target].get('artifact')),None)
+        if not cache:
+            return
+        direction,venue=cache
+        back=next(iter(venue['doors']))
+        step_id=venue['artifact']
+        assert state(page)['secretRevealed']==0
+        page.keyboard.press('f')
+        assert state(page)['secretRevealed']==1
+        door(page,direction)
+        if step_id=='etched-spindle':
+            assert room['depth']==4, 'The test seed should put the Ashen cache beside the wardstone.'
+            use_station(page,step_id)
+            assert 'BREAK THE ASHEN VAULT WARDSTONE' in pickup.inner_text()
+            door(page,back)
+            prop=state(page)['prop']
+            assert prop['kind']=='wardstone' and prop['hp']>0
+            navigate(page,prop['point'],'prop')
+            page.keyboard.press('b')
+            assert state(page)['bombState']=='fuse'
+            step(page,ms=1030)
+            assert state(page)['prop']['hp']==0
+            door(page,direction)
+        use_station(page,step_id)
+        assert (step_id.replace('-',' ').upper()+' ACQUIRED') in pickup.inner_text()
+        restore_artifact(page,seed,step_id)
+        page.locator('#pause-btn').click()
+        assert ('WARDSTONE' if step_id=='root-imprint' else 'GJÖLL ARCHIVE') in clue.inner_text()
+        page.locator('#resume-btn').click()
+        door(page,back)
+        print(f'Acquired and restored the {step_id}.',flush=True)
+
+    for chapter in ('rootvault','ashen-vault'):
+        guardian=clear_campaign_chapter(page,chapter,'midgard',on_clear=check_cache)
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+    guardian=clear_campaign_chapter(page,'halls-of-hel','helheim')
+    paths=page.locator('html').get_attribute('data-room-phase')
+    assert 'GJÖLL ARCHIVE' in paths and 'ENDING' in paths,paths
+    original=page.viewport_size
+    page.set_viewport_size({'width':600,'height':320})
+    step(page,ms=180)
+    assert page.locator('[data-run-status]').evaluate('el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1')
+    page.set_viewport_size(original)
+    step(page,ms=180)
+    page.wait_for_function('''() => {
+      const el=document.querySelector('canvas'), bounds=el.parentElement.getBoundingClientRect();
+      return Math.abs(window.__floorAudit().roomHeight-420*bounds.height/bounds.width)<0.001;
+    }''',polling=100)
+    assert 'east' in guardian['doors']
+    door(page,'east')
+    before,after=use_station(page,'woven-thread')
+    assert 'gjoll-weave' not in before['inventory']['relics'] and 'gjoll-weave' in after['inventory']['relics']
+    assert after['protection']['cursed']>=before['protection']['cursed']
+    page.locator('#relic-reveal-continue').click()
+    restore_artifact(page,seed,'woven-thread')
+    assert 'gjoll-weave' in state(page)['inventory']['relics'] and 'LOOM IS RESTORED' in clue.text_content()
+    door(page,'west')
+    door(page,'south' if 'north' in guardian['doors'] else 'north')
+    assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
+    print('Opened the Gjöll Archive, restored the loom and prize, and continued through Hel’s Dominion.',flush=True)
+
+
 def prepare_campaign_route(page,seed):
     page.bring_to_front()
     start=page.locator('#guide-start-btn')
@@ -837,6 +927,7 @@ try:
             response=route.fetch()
             route.fulfill(response=response,body=response.text()+'''
               window.__floorAudit = () => ({...stage.getActor(), drops:stage.getDrops(),
+                roomHeight:document.querySelector('canvas').dataset.geometry?Number(document.querySelector('canvas').dataset.roomHeight):stage.getMetrics()?.cameraHeight,
                 encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout(), prop:stage.getRoomProp(),donated:stage.getDonated()});
             ''')
         def opened_page():
@@ -878,6 +969,11 @@ try:
             raise SystemExit(0)
         if options.require_altar:
             play_altar(page,SEED,options.require_altar)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_artifacts:
+            play_artifacts(page,SEED)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

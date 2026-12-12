@@ -22,6 +22,7 @@ import { SVARTALFHEIM_ENCOUNTERS } from './svartalfheimChambers.js';
 import { ALFHEIM_ENCOUNTERS,VANAHEIM_ENCOUNTERS } from './forestChambers.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 import { hasOathPortal } from './sacrificeAltar.js';
+import { ARTIFACT_GENERATION, type ArtifactStep } from './artifactQuest.js';
 
 export const OPPOSITE_DOOR: Readonly<Record<ExitDirection, ExitDirection>> = {
   north: 'south', south: 'north', east: 'west', west: 'east'
@@ -69,7 +70,7 @@ export type FloorRoom = Readonly<{
   id: string;
   x: number;
   y: number;
-  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet' | 'altar' | 'oath-arena';
+  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet' | 'altar' | 'oath-arena' | 'artifact-archive';
   depth: number;
   forward?: ExitDirection;
   doors: Readonly<DoorLinks>;
@@ -82,6 +83,7 @@ export type FloorRoom = Readonly<{
   relicSource?:RelicSource;
   offerPool?:RelicPool;
   patrons?:true;
+  artifact?:ArtifactStep;
   shopAdjustment?:number;
 }>;
 export function isBattleRoom(room:FloorRoom):boolean {
@@ -183,6 +185,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     if (previous.kind === 'combat') trunk.push(previous);
   }
   const boss = previous;
+  if(generation>=ARTIFACT_GENERATION&&chapter==='halls-of-hel')addRoom(boss,'east','artifact-archive',boss.depth);
   const bossId=chapter?campaignGuardian(chapter,floorSeed,generation):
     realmFloor?.bosses?drawGuardian(floorSeed,`${biome}:boss`,realmFloor.bosses):undefined;
   if(!bossId)throw new RangeError('Floor has no guardian');
@@ -249,7 +252,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     ['ironclad','quickened']:['quickened','ironclad'];
   const venue={treasure:'treasure',boss:'boss',secret:'secret',shop:'shop',
     shrine:realmFloor?.shrine??(entryRewards?'divine':'covenant'),forge:'forge',miniboss:'miniboss',gauntlet:'gauntlet',
-    altar:undefined,'oath-arena':'miniboss'} as const;
+    altar:undefined,'oath-arena':'miniboss','artifact-archive':undefined} as const;
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
     let encounter: FirstRoom | undefined;
@@ -279,9 +282,11 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     const patronShrine=generation>=8&&chapter&&room.kind==='shrine'&&offerPool===relicSource&&
       (relicSource==='divine'||relicSource==='covenant');
     const shopAdjustment=room.kind==='shop'?rngStream(floorSeed,`shop-quote:${room.id}`).int(5)-2:undefined;
+    const artifact=generation<ARTIFACT_GENERATION?undefined:room.kind==='artifact-archive'?'woven-thread':
+      room.kind!=='secret'?undefined:chapter==='rootvault'?'root-imprint':chapter==='ashen-vault'?'etched-spindle':undefined;
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
       geometry, configuration:configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
-      ...(patronShrine?{patrons:true as const}:{}),boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:
+      ...(patronShrine?{patrons:true as const}:{}),...(artifact?{artifact}:{}),boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:
         room.kind==='oath-arena'?'stone-witness':undefined});
   }
   const condition=(realmFloor?.condition??selectFloorCondition)(floorSeed);

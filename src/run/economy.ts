@@ -4,6 +4,7 @@ import { SUPPLY_CAPACITY } from './supplies.js';
 import type { ProtectionKind } from '../health/protection.js';
 import { DIVINE_PRICE, isPatronAction, PATRON_ACTIONS } from './patrons.js';
 import { SACRIFICE_LIMIT } from './sacrificeAltar.js';
+import { ARTIFACT_STATIONS, isArtifactStep } from './artifactQuest.js';
 import type { FloorRoom } from './floorGraph.js';
 
 type Resource='silver'|'key'|'bomb';
@@ -16,6 +17,7 @@ type Terms=Readonly<{
 export const DONATION_LIMIT=15;
 export const DONATION_DISCOUNT_THRESHOLD=10;
 export const STATION_TERMS = {
+  ...ARTIFACT_STATIONS,
   restock:{label:'RESTOCK',rune:'ᚱ',ink:'#e6be91',price:5,currency:'silver',limit:1,hint:'5 SILVER · DRAW NEW STOCK'},
   exchange:{label:'EXCHANGE',rune:'ᛃ',ink:'#d0b996',price:1,currency:'bomb',limit:1,key:1,hint:'1 BOMB FOR 1 KEY'},
   donation:{label:'DONATE',rune:'ᛟ',ink:'#c7dda7',price:5,currency:'silver',limit:3,donation:5,hint:'5 SILVER EACH · DISCOUNT AT 10'},
@@ -42,8 +44,10 @@ export function stationsFor(source?:RelicSource,patrons=false):readonly EconomyA
   return patrons?[...ordinary,...PATRON_ACTIONS]:ordinary;
 }
 
-export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'>):readonly EconomyAction[] {
-  return room.kind==='altar'?['sacrifice']:stationsFor(room.relicSource,room.patrons);
+export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'|'artifact'>):readonly EconomyAction[] {
+  if(room.kind==='altar')return ['sacrifice'];
+  const regular=stationsFor(room.relicSource,room.patrons);
+  return room.artifact?[...regular,room.artifact]:regular;
 }
 
 export function shopPrice(base:number,adjustment:number,donated:number):number {
@@ -58,7 +62,7 @@ export type EconomyTransaction=Readonly<{ok:false;message:string}|{
 /** Quote the complete exchange before applying any of its costs or rewards. */
 export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:SeededRng,freeRestock=false):EconomyTransaction {
   const {action,uses}=station;
-  if(isPatronAction(action)||action==='sacrifice')return {ok:false,message:'READ THE OFFER AT THE STATION'};
+  if(isPatronAction(action)||isArtifactStep(action)||action==='sacrifice')return {ok:false,message:'READ THE OFFER AT THE STATION'};
   const terms:Terms=STATION_TERMS[action];
   const price=action==='restock'&&freeRestock?0:terms.price;
   if(uses>=terms.limit)return {ok:false,message:'THIS OFFER HAS BEEN USED'};

@@ -1,3 +1,7 @@
+## v0.45.0 development candidate — The Gjöll Archive
+
+Search a Rootvault cache for the **Root Imprint**. The clue in Pause leads through the Ashen Vault to a second artifact. Carry both pieces into the Halls of Hel and defeat Hel to open the **Gjöll Archive**. Completing the loom grants the **Gjöll Weave**. The descent keeps these clues and artifacts when you save.
+
 ## v0.44.0 development candidate — Sacrifice Altars
 
 Look for **ALTAR** off the path in Rootvault or the Ashen Vault. The first offering trades half a Mortal Heart for eight silver. The second trades a full Mortal Heart for a relic and leaves half a Heart due when you enter your next fresh battle with enough health. The final offering costs one and a half Mortal Hearts and pays twelve silver or opens the **OATH PORTAL**. Defeat the Stone Witness to claim the Witness Seal.

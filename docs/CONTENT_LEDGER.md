@@ -1,3 +1,7 @@
+## v0.45.0 — The Gjöll Archive
+
+Rootvault and the Ashen Vault each gain a quest artifact in an existing cache. The Gjöll Archive is a new room beyond Hel with a restored loom and one exclusive relic. The catalog reaches 231 functional relics across seven heroes, 66 regular enemies, 24 bosses, five transformations, ten challenges, and three story endings.
+
 ## v0.44.0 — Sacrifice Altars
 
 Rootvault and the Ashen Vault gain the Sacrifice Altar and the rare Oath Portal. The Stone Witness brings the boss catalog to 24. The altar’s two relics and the arena’s Witness Seal bring the functional relic catalog to 230. The candidate has seven heroes, 66 regular enemies, five transformations, ten challenges, and three story endings.

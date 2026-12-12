@@ -1,9 +1,11 @@
 import { SUPPLY_CAPACITY } from './supplies.js';
 import { DIVINE_PRICE, isPatronAction, PATRON_ACTIONS } from './patrons.js';
 import { SACRIFICE_LIMIT } from './sacrificeAltar.js';
+import { ARTIFACT_STATIONS, isArtifactStep } from './artifactQuest.js';
 export const DONATION_LIMIT = 15;
 export const DONATION_DISCOUNT_THRESHOLD = 10;
 export const STATION_TERMS = {
+    ...ARTIFACT_STATIONS,
     restock: { label: 'RESTOCK', rune: 'ᚱ', ink: '#e6be91', price: 5, currency: 'silver', limit: 1, hint: '5 SILVER · DRAW NEW STOCK' },
     exchange: { label: 'EXCHANGE', rune: 'ᛃ', ink: '#d0b996', price: 1, currency: 'bomb', limit: 1, key: 1, hint: '1 BOMB FOR 1 KEY' },
     donation: { label: 'DONATE', rune: 'ᛟ', ink: '#c7dda7', price: 5, currency: 'silver', limit: 3, donation: 5, hint: '5 SILVER EACH · DISCOUNT AT 10' },
@@ -28,7 +30,10 @@ export function stationsFor(source, patrons = false) {
     return patrons ? [...ordinary, ...PATRON_ACTIONS] : ordinary;
 }
 export function roomStations(room) {
-    return room.kind === 'altar' ? ['sacrifice'] : stationsFor(room.relicSource, room.patrons);
+    if (room.kind === 'altar')
+        return ['sacrifice'];
+    const regular = stationsFor(room.relicSource, room.patrons);
+    return room.artifact ? [...regular, room.artifact] : regular;
 }
 export function shopPrice(base, adjustment, donated) {
     return Math.max(1, base + adjustment - (donated >= DONATION_DISCOUNT_THRESHOLD ? 3 : 0));
@@ -36,7 +41,7 @@ export function shopPrice(base, adjustment, donated) {
 /** Quote the complete exchange before applying any of its costs or rewards. */
 export function quoteStation(station, wallet, rng, freeRestock = false) {
     const { action, uses } = station;
-    if (isPatronAction(action) || action === 'sacrifice')
+    if (isPatronAction(action) || isArtifactStep(action) || action === 'sacrifice')
         return { ok: false, message: 'READ THE OFFER AT THE STATION' };
     const terms = STATION_TERMS[action];
     const price = action === 'restock' && freeRestock ? 0 : terms.price;

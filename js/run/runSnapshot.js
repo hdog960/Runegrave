@@ -1,4 +1,4 @@
-import { isCampaignBranch } from './routeGraph.js';
+import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
@@ -23,6 +23,7 @@ import { RunLoadout } from './loadout.js';
 import { matchesRoomOffer } from './relicPools.js';
 import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './economy.js';
 import { isPatronOath } from './patrons.js';
+import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep } from './artifactQuest.js';
 import { CHESTS, RunSupplies } from './supplies.js';
 export const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = (value, min = -1000, max = 1000) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
@@ -187,6 +188,10 @@ export function parseRunSnapshot(value) {
         const floorNumber = value.floorNumber ?? 1;
         if (!whole(floorNumber, 1))
             return;
+        const artifactProgress = value.artifactProgress;
+        if (artifactProgress !== undefined && (generation < ARTIFACT_GENERATION || value.realm || value.challenge || !isArtifactStep(artifactProgress) ||
+            !campaignPath(generation, value.branch).slice(0, floorNumber).some(step => step.chapter === ARTIFACT_CHAPTERS[artifactProgress])))
+            return;
         const floor = createFloorGraph(value.seed, floorNumber, value.challenge ?? value.realm, generation, value.branch);
         if (value.frost !== undefined && !finite(value.frost, 0, floor.biome === 'niflheim' ? FROST_DURATION : 0))
             return;
@@ -194,6 +199,8 @@ export function parseRunSnapshot(value) {
             return;
         const room = floor.rooms[value.room];
         if (!room || value.boss !== room.boss || value.outcome === 'complete' && room.kind !== 'boss')
+            return;
+        if (room.kind === 'artifact-archive' && !hasArtifact(artifactProgress, 'etched-spindle'))
             return;
         if (value.outcome === 'complete' && generation >= 3 && !value.challenge && !value.realm &&
             !campaignEndingFor({ outcome: 'complete', floorNumber, generation, boss: room.boss, branch: value.branch }))
@@ -204,7 +211,10 @@ export function parseRunSnapshot(value) {
             return;
         if (health.state.dead !== (value.outcome === 'dead'))
             return;
-        new FirstSoulInventory().restore(value.inventory);
+        const inventory = new FirstSoulInventory();
+        inventory.restore(value.inventory);
+        if (inventory.state.relics.includes('gjoll-weave') !== (artifactProgress === 'woven-thread'))
+            return;
         new RunSupplies().restore(value.supplies);
         new RunLoadout().restore(value.loadout);
         if (!Array.isArray(value.revealed) || value.revealed.length > 2 || value.revealed.some(id => typeof id !== 'string' ||
@@ -216,6 +226,7 @@ export function parseRunSnapshot(value) {
             const { visited, revealed } = value;
             if (!Array.isArray(visited) || visited.length > Object.keys(floor.rooms).length || new Set(visited).size !== visited.length ||
                 !visited.includes(room.id) || visited.some(id => typeof id !== 'string' || !floor.rooms[id] ||
+                floor.rooms[id]?.kind === 'artifact-archive' && !hasArtifact(artifactProgress, 'etched-spindle') ||
                 (floor.rooms[id]?.kind === 'secret' || floor.rooms[id]?.kind === 'oath-arena') && !revealed.includes(id)))
                 return;
         }
@@ -238,6 +249,14 @@ export function parseRunSnapshot(value) {
         const currentDrops = parseDrops(value.currentDrops, room);
         if (!currentDrops)
             return;
+        const artifactRoom = Object.values(floor.rooms).find(area => area.artifact);
+        if (artifactRoom?.artifact) {
+            const collected = hasArtifact(artifactProgress, artifactRoom.artifact);
+            const wasUsed = (drops) => drops.some(drop => drop.station?.action === artifactRoom.artifact && drop.collected);
+            if (wasUsed(cleared.find(([id]) => id === artifactRoom.id)?.[1] ?? []) !== collected ||
+                room.id === artifactRoom.id && wasUsed(currentDrops) !== collected)
+                return;
+        }
         for (const id of value.revealed) {
             const portal = floor.rooms[id];
             if (portal.kind !== 'oath-arena')
@@ -261,6 +280,9 @@ export function parseRunSnapshot(value) {
             props.add(entry[0]);
             propHp.push([entry[0], entry[1]]);
         }
+        if (artifactRoom?.artifact === 'etched-spindle' && artifactProgress === 'etched-spindle' &&
+            !propHp.some(([id, hp]) => hp === 0 && propKindAt(floor.rooms[id].depth) === 'wardstone'))
+            return;
         const battling = isBattleRoom(room);
         const encounter = battling ? parseEncounter(value.encounter, room.boss ? 'boss' : 'combat', room.boss) : undefined;
         if (value.encounter && !encounter || !keys.has(room.id) && battling && !encounter ||

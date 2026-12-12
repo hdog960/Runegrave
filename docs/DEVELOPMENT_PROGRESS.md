@@ -110,6 +110,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.42 The Debt of Gjöll | Locally verified on the route branch | Both browsers earned Hel’s Dominion, took the Lower Ferry, cleared the Shore of Náströnd, and received The Ferryman’s Debt after restart. Both checked the spectral tide and offline recovery. 485 Node tests passed. |
 | v0.43 Divine Favor and Jötunn Covenants | Locally verified on the route branch | Both browsers took each pledge, verified its cost and rival restriction, restored it, and fulfilled its promise through play. 489 Node tests passed. |
 | v0.44 Sacrifice Altars | Locally verified on the route branch | Both browsers paid all three costs in fresh runs, settled a restored oath in combat, earned the silver fallback, and defeated the Stone Witness to claim its prize through the rare portal. 494 Node tests passed. |
+| v0.45 The Gjöll Archive | Locally verified on the route branch | Both browsers found the Root Imprint, broke the Ashen Vault wardstone, collected the spindle, restored the archive loom, and finished Hel’s Dominion. They reloaded all three artifact checkpoints. 497 Node tests passed. |
 
 ## Open qualification
 
@@ -121,7 +122,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.45, Multi-floor Artifact Secrets. Add discoverable clues and artifacts across chapters, require the puzzle steps in the same descent, and verify the optional route and artifact progress across reload. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.46, Einherjar Gauntlet. Add a timed boss rush, escalating encounters and its own reward and completion records. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

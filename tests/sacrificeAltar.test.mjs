@@ -55,7 +55,7 @@ test('rare altar portals use a separate deterministic four-way draw',()=>{
 test('eligible floors add an altar with room for the seeded portal, leaving the existing room contents intact',()=>{
   for(let index=0;index<500;index++)for(const number of [1,2]){
     const seed=`altar-layout-${index}`;
-    const floor=createFloorGraph(seed,number);
+    const floor=createFloorGraph(seed,number,undefined,9);
     const old=createFloorGraph(seed,number,undefined,8);
     const rooms=Object.values(floor.rooms);
     const altars=rooms.filter(room=>room.kind==='altar');

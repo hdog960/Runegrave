@@ -1,4 +1,8 @@
 export const HEL_RELICS = [
+    { id: 'gjoll-weave', name: 'Gjöll Weave', rune: 'ᛇ', quality: 4, rarity: 'rare', pools: ['artifact-archive'],
+        description: 'Bind a Cursed Heart. Soulbolts return to you, marking enemies with Spectral on each pass.',
+        visuals: { crest: 'eir-thread', pedestal: 'CURSED HEART · RETURN · SPECTRAL', custom: { form: 'pendant', color: '#d1bcdf' } },
+        modifiers: [], hooks: [{ event: 'acquire', effect: 'cursed', amount: 2 }], projectiles: [{ kind: 'return', amount: 1 }], infusions: [{ element: 'spectral', stacks: 1 }] },
     { id: 'river-toll', name: 'River Toll', rune: 'ᛚ', quality: 2, rarity: 'common', pools: ['hel-chambers'], description: 'Earn one extra silver per pickup and one Spirit Heart on binding.',
         visuals: { crest: 'raven-hoard', mark: 'hoard', pedestal: 'SILVER +1 · SPIRIT' }, modifiers: [], hooks: [{ event: 'collect-silver', effect: 'bonus-silver', amount: 1 }, { event: 'acquire', effect: 'spirit', amount: 2 }] },
     { id: 'deadwoven-sash', name: 'Deadwoven Sash', rune: 'ᛇ', quality: 2, rarity: 'common', pools: ['hel-chambers'], description: 'Shoot 8% more often and gain one Cursed Heart.',

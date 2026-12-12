@@ -19,6 +19,7 @@ import { SVARTALFHEIM_ENCOUNTERS } from './svartalfheimChambers.js';
 import { ALFHEIM_ENCOUNTERS, VANAHEIM_ENCOUNTERS } from './forestChambers.js';
 import { EXIT_DIRECTIONS } from './wayfinding.js';
 import { hasOathPortal } from './sacrificeAltar.js';
+import { ARTIFACT_GENERATION } from './artifactQuest.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
 };
@@ -125,6 +126,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             trunk.push(previous);
     }
     const boss = previous;
+    if (generation >= ARTIFACT_GENERATION && chapter === 'halls-of-hel')
+        addRoom(boss, 'east', 'artifact-archive', boss.depth);
     const bossId = chapter ? campaignGuardian(chapter, floorSeed, generation) :
         realmFloor?.bosses ? drawGuardian(floorSeed, `${biome}:boss`, realmFloor.bosses) : undefined;
     if (!bossId)
@@ -192,7 +195,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
     const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop',
         shrine: realmFloor?.shrine ?? (entryRewards ? 'divine' : 'covenant'), forge: 'forge', miniboss: 'miniboss', gauntlet: 'gauntlet',
-        altar: undefined, 'oath-arena': 'miniboss' };
+        altar: undefined, 'oath-arena': 'miniboss', 'artifact-archive': undefined };
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
@@ -226,9 +229,11 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         const patronShrine = generation >= 8 && chapter && room.kind === 'shrine' && offerPool === relicSource &&
             (relicSource === 'divine' || relicSource === 'covenant');
         const shopAdjustment = room.kind === 'shop' ? rngStream(floorSeed, `shop-quote:${room.id}`).int(5) - 2 : undefined;
+        const artifact = generation < ARTIFACT_GENERATION ? undefined : room.kind === 'artifact-archive' ? 'woven-thread' :
+            room.kind !== 'secret' ? undefined : chapter === 'rootvault' ? 'root-imprint' : chapter === 'ashen-vault' ? 'etched-spindle' : undefined;
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
             geometry, configuration: configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
-            ...(patronShrine ? { patrons: true } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss :
+            ...(patronShrine ? { patrons: true } : {}), ...(artifact ? { artifact } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss :
                 room.kind === 'oath-arena' ? 'stone-witness' : undefined });
     }
     const condition = (realmFloor?.condition ?? selectFloorCondition)(floorSeed);

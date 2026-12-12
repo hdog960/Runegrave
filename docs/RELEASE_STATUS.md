@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.45.0 — The Gjöll Archive
+
+New campaigns can trace an artifact hunt from the Rootvault cache to the Ashen Vault wardstone and the Gjöll Archive beyond Hel. The imprint, spindle, and completed loom are saved with the descent. The Archive grants Gjöll Weave and returns the hero to the original ending doors. First Soul and all earlier floor generations remain playable.
+
 ## v0.44.0 — Sacrifice Altars
 
 New Rootvault and Ashen Vault descents can trade Mortal health at an altar, take a relic with a delayed oath payment, and choose a final offering that pays silver or opens a seeded portal to the Stone Witness. The debt, altar uses, and unlocked portal persist locally. First Soul and prior floor generations remain playable. Physical owner playtesting is still open.

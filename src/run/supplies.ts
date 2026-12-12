@@ -1,4 +1,5 @@
 import { drawConsumable, type ConsumableId } from './consumables.js';
+import type { FloorRoom } from './floorGraph.js';
 
 export type Supply = 'key' | 'bomb';
 export type SupplySnapshot = Readonly<{keys:number; bombs:number}>;
@@ -52,7 +53,7 @@ export const CHESTS:Readonly<Record<ChestKind,Readonly<{label:string;key:boolean
 
 export type ChamberSupply = ChestReward | Readonly<{kind:'chest';chest:ChestKind;amount:1}>;
 
-export function chamberSupplies(kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'shrine'|'forge'|'miniboss'|'gauntlet'|'altar'|'oath-arena',depth:number):readonly ChamberSupply[] {
+export function chamberSupplies(kind:FloorRoom['kind'],depth:number):readonly ChamberSupply[] {
   if(kind==='secret')return [{kind:'chest',chest:'hidden',amount:1}];
   if(kind==='treasure')return [{kind:'chest',chest:'gilded',amount:1}];
   if(kind!=='combat')return [];

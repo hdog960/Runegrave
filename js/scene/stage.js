@@ -30,6 +30,7 @@ import { drawRelicFromPool, eligibleRelics, relicOfferPrice, RELIC_SOURCE_LABELS
 import { shopPrice, quoteStation, roomStations, STATION_TERMS } from '../run/economy.js';
 import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, quotePatron } from '../run/patrons.js';
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
+import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep } from '../run/artifactQuest.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
 import { TRANSFORMATIONS } from '../content/transformations.js';
@@ -42,7 +43,7 @@ import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
 import { forgeContact, forgeHazardFlags, isPress, placeForgeHazards } from '../health/forgeHazards.js';
 import { paintForgeHazards, paintSvartalfheim } from './svartalfheimArt.js';
 import { deadLightFlags, placeDeadLights, placeUndertow, undertowFlags } from '../health/helHazards.js';
-import { paintDeadLights, paintHelHall, paintNastrond, paintUndertow } from './helArt.js';
+import { paintDeadLights, paintGjollLoom, paintHelHall, paintNastrond, paintUndertow } from './helArt.js';
 import { placeSkySeals, skySealFlags } from '../health/asgardHazards.js';
 import { paintAsgardHall, paintSkySeals } from './asgardArt.js';
 import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
@@ -127,6 +128,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     let donated = 0;
     let patronOath;
     let oathDebt = false;
+    let artifactProgress;
     let frost = 0;
     let rooted = 0;
     const visited = new Set();
@@ -222,6 +224,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const equippedReadout = document.querySelector('[data-equipped-items]');
     const patronReadout = document.querySelector('[data-patron-status]');
     const altarReadout = document.querySelector('[data-altar-status]');
+    const artifactReadout = document.querySelector('[data-artifact-clue]');
     if (useButton)
         useButton.disabled = !floor;
     const ledger = document.querySelector('#run-ledger');
@@ -310,11 +313,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function refreshChart() {
         if (!chart || !chartPanel?.open || !floor || !floorRoom)
             return;
-        const signature = JSON.stringify([floor.seed, floor.number, floorRoom.id, floor.condition, [...visited], [...revealedSecrets]]);
+        const archiveOpen = hasArtifact(artifactProgress, 'etched-spindle');
+        const signature = JSON.stringify([floor.seed, floor.number, floorRoom.id, floor.condition, [...visited], [...revealedSecrets], archiveOpen]);
         if (signature === chartSignature)
             return;
         chartSignature = signature;
-        paintFloorChart(chart, floorChartNodes(floor, floorRoom.id, visited, revealedSecrets, character === 'hrafn'));
+        paintFloorChart(chart, floorChartNodes(floor, floorRoom.id, visited, revealedSecrets, character === 'hrafn', archiveOpen));
     }
     function emitState() {
         const forest = forestSite();
@@ -353,12 +357,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const missingRelic = drops.some(d => d.kind === 'relic' && !d.offer && !d.collected);
         const offerAvailable = drops.some(d => (d.offer || d.station) && !d.collected);
         const service = floorRoom?.kind === 'shop' || floorRoom?.kind === 'shrine' || floorRoom?.kind === 'forge' || floorRoom?.kind === 'altar';
-        const th = floorRoom?.kind === 'secret' ? { label: 'HIDDEN CACHE', detail: 'USE CHEST', tone: 'calm', fraction: 0 }
-            : service ? { label: floorRoom.kind === 'altar' ? 'SACRIFICE ALTAR' : RELIC_SOURCE_LABELS[floorRoom.relicSource],
-                detail: offerAvailable ? (floorRoom.kind === 'altar' ? 'APPROACH THE ALTAR · USE' : 'APPROACH THE OFFERING · USE') : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
-                : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
-                    : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
-                        : threatStatus(mode, encounter?.snapshot);
+        const th = floorRoom?.kind === 'artifact-archive' ? { label: 'GJÖLL ARCHIVE', detail: offerAvailable ? 'APPROACH THE LOOM · USE' : 'RETURN TO THE HALLS', tone: 'calm', fraction: 0 }
+            : floorRoom?.kind === 'secret' ? { label: 'HIDDEN CACHE', detail: floorRoom.artifact ? 'SEARCH THE CACHE · USE' : 'USE CHEST', tone: 'calm', fraction: 0 }
+                : service ? { label: floorRoom.kind === 'altar' ? 'SACRIFICE ALTAR' : RELIC_SOURCE_LABELS[floorRoom.relicSource],
+                    detail: offerAvailable ? (floorRoom.kind === 'altar' ? 'APPROACH THE ALTAR · USE' : 'APPROACH THE OFFERING · USE') : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+                    : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+                        : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
+                            : threatStatus(mode, encounter?.snapshot);
         updateText(seedLabel, floor?.seed ?? '');
         updateText(threatLabel, th.label);
         updateText(threatDetail, th.detail);
@@ -482,6 +487,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('enemyProjectiles', String(encounter?.snapshot.projectiles.length || 0));
         setRootData('roomName', complete ? 'COMPLETE' : mode.toUpperCase());
         const visibleDoors = floorRoom ? floorDoors.filter(({ direction }) => floorDoorAvailable(direction) && !concealedPassage(direction)) : [];
+        const archiveChoice = exitOpen && visibleDoors.some(({ direction }) => {
+            const next = floorRoom?.doors[direction];
+            return next !== undefined && floor?.rooms[next]?.kind === 'artifact-archive';
+        });
+        setRootData('archiveChoice', String(archiveChoice));
         const doorChoices = floorRoom && exitOpen && visibleDoors.length > 1
             ? visibleDoors.map(door => `${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction) ? 'KEY' : floorDoorLabel(door.direction)}`).join(' · ')
             : undefined;
@@ -552,6 +562,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 oathDebt ? 'OATH DUE · HALF A MORTAL HEART IN THE NEXT BATTLE WITH SPARE HEALTH' : '';
             altarReadout.hidden = !altarHint;
             updateText(altarReadout, altarHint);
+        }
+        if (artifactReadout) {
+            artifactReadout.hidden = !artifactProgress;
+            updateText(artifactReadout, artifactProgress ? artifactClue(artifactProgress) : '');
         }
         const heading = mode === 'practice' ? (inNiflheim() ? 'FROZEN LANDING' : inSvartalfheim() ? 'MINE LANDING' :
             forest === 'alfheim' ? 'SUNLIT GATE' : forest ? 'ROOTED GATE' : inNastrond() ? 'LOWER FERRY LANDING' : inHel() ? 'GJÖLL LANDING' :
@@ -758,6 +772,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (forms.includes('muspel'))
             paintEmberWake(g, wake);
         const source = floorRoom?.relicSource;
+        if (floorRoom?.kind === 'artifact-archive') {
+            const loom = drops.find(drop => drop.station?.action === 'woven-thread');
+            paintGjollLoom(g, loom?.x ?? W * .5, (loom?.y ?? H * .5) - 9, artifactProgress === 'woven-thread');
+        }
         if (source === 'shop' || source === 'divine' || source === 'covenant') {
             const offering = drops.find(drop => drop.offer);
             paintRelicVenue(g, offering?.x ?? W * .51, offering?.y ?? H * .52, source);
@@ -858,6 +876,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return 'ALTAR';
         if (destination.kind === 'oath-arena')
             return 'OATH PORTAL';
+        if (destination.kind === 'artifact-archive')
+            return 'GJÖLL ARCHIVE';
         if (destination.kind === 'boss')
             return 'BOSS';
         return direction === floorRoom.forward ? 'DEEPER' : 'BACK';
@@ -875,8 +895,12 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function floorDoorAvailable(direction) {
         const target = floorRoom?.doors[direction];
-        if (target)
-            return floor.rooms[target].kind !== 'oath-arena' || revealedSecrets.has(target);
+        if (target) {
+            const kind = floor.rooms[target].kind;
+            if (kind === 'artifact-archive')
+                return hasArtifact(artifactProgress, 'etched-spindle');
+            return kind !== 'oath-arena' || revealedSecrets.has(target);
+        }
         return availableExits.some(door => door.direction === direction);
     }
     function updateAvailableExits() {
@@ -1021,7 +1045,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const id = `${room.id}:station:${action}`;
             if (drops.some(drop => drop.id === id))
                 continue;
-            const position = room.kind === 'altar' ? .50 : room.patrons ? (index + 1) / (actions.length + 1) : index === 0 ? .30 : .70;
+            const position = room.kind === 'altar' || room.kind === 'artifact-archive' ? .50 : room.patrons ? (index + 1) / (actions.length + 1) : index === 0 ? .30 : .70;
             drops.push({ id, kind: 'station', x: width * position, y: (minY + maxY) / 2 + 21,
                 amount: 1, collected: false, station: { action, uses: 0 } });
         }
@@ -1293,6 +1317,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     }
     function useStation(drop) {
         const station = drop.station;
+        if (isArtifactStep(station.action))
+            return useArtifact(drop, station.action);
         if (isPatronAction(station.action))
             return usePatron(drop, station.action);
         if (station.action === 'sacrifice')
@@ -1342,6 +1368,25 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         drop.station = { action: station.action, uses: quote.uses };
         drop.collected = quote.uses === STATION_TERMS[station.action].limit;
         updateText(pickupInfo, quote.message);
+        emitState();
+        checkpoint();
+        return true;
+    }
+    function useArtifact(drop, step) {
+        const ward = Object.values(floor.rooms).find(room => room.kind === 'combat' && propKindAt(room.depth) === 'wardstone');
+        const broken = ward !== undefined && (roomProps.get(ward.id)?.hp ?? restoredPropHp.get(ward.id)) === 0;
+        const reason = artifactRequirement(step, artifactProgress, broken);
+        if (reason) {
+            updateText(pickupInfo, reason);
+            return false;
+        }
+        artifactProgress = step;
+        drop.station = { action: step, uses: 1 };
+        drop.collected = true;
+        if (step === 'woven-thread')
+            bindRelic({ ...drop, kind: 'relic', relic: RELIC_REGISTRY.require('gjoll-weave'), station: undefined });
+        else
+            updateText(pickupInfo, step === 'root-imprint' ? 'ROOT IMPRINT ACQUIRED' : 'ETCHED SPINDLE ACQUIRED');
         emitState();
         checkpoint();
         return true;
@@ -1876,12 +1921,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             health: health.exportSave(), inventory: inventory.state, supplies: supplies.state, loadout: loadout.state,
             revealed: [...revealedSecrets], hoardUnlocked: hoardUnsealed, cleared: [...clearedRooms], currentDrops: drops, propHp: [...propHp],
             encounter: encounter?.exportSave(), bomb, trial: trial?.exportState(), chamberSeconds, chamberContacts,
-            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, oathDebt: oathDebt || undefined, visited: [...visited], challenge: challengeId,
+            tactics: tactics.exportSave(), aim: lastAim, veteran, donated, patronOath, oathDebt: oathDebt || undefined, artifactProgress, visited: [...visited], challenge: challengeId,
             challengeUnlocks: [...challengeUnlocks], generation, realm: realmId, branch, frost, rooted, knownBrews: [...knownBrews], discoveries: discoveries.state(), familiars: squad.save() });
     }
     function applyRun(snapshot) {
         generation = snapshot.generation ?? 1;
         branch = snapshot.branch;
+        artifactProgress = snapshot.artifactProgress;
         floor = createFloorGraph(snapshot.seed, snapshot.floorNumber ?? 1, scenario, generation, branch);
         const room = floor.rooms[snapshot.room];
         attempt = snapshot.attempt;
@@ -2084,6 +2130,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             donated = 0;
             patronOath = undefined;
             oathDebt = false;
+            artifactProgress = undefined;
             frost = 0;
             rooted = 0;
             revealedSecrets.clear();
