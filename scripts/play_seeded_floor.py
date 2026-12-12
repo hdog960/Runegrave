@@ -1,4 +1,4 @@
-"""Play a seeded floor with normal stick and keyboard input in Chromium.
+"""Play a seeded floor with normal stick and keyboard input.
 
 The test-only observer reads the production stage state without changing it.
 """
@@ -29,6 +29,8 @@ arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
 if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
+if options.require_route and options.realm!='niflheim':
+    arguments.error('--require-route needs --realm niflheim.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -308,9 +310,9 @@ def install_floor_tools(page, seed, scenario, branch=None):
             }};
         }''',[seed,scenario,branch])
 
-def finish_campaign_route(page,base,seed):
+def finish_campaign_route(page,seed):
     branch='frost-crossing'
-    page.goto(f'{base}/?{urlencode({"seed":seed})}')
+    page.bring_to_front()
     start=page.locator('#guide-start-btn')
     if start.is_visible():
         start.click()
@@ -469,23 +471,32 @@ try:
         browser_type=getattr(playwright,options.engine)
         browser=browser_type.launch(headless=True,args=['--no-sandbox'] if options.engine=='chromium' else [])
         context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,reduced_motion='reduce',service_workers='block')
-        page=context.new_page()
+        start=datetime.now(timezone.utc)
+        context.clock.install(time=start)
+        context.clock.pause_at(start+timedelta(seconds=1))
         errors=[]
-        page.on('pageerror',lambda error:errors.append(str(error)))
         def read_only_snapshot(route):
             response=route.fetch()
             route.fulfill(response=response,body=response.text()+'''
               window.__floorAudit = () => ({...stage.getActor(), drops:stage.getDrops(),
                 encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout(), prop:stage.getRoomProp(),donated:stage.getDonated()});
             ''')
-        page.route('**/js/main.js',read_only_snapshot)
-        start=datetime.now(timezone.utc)
-        page.clock.install(time=start)
-        page.clock.pause_at(start+timedelta(seconds=1))
+        def opened_page():
+            page=context.new_page()
+            page.on('pageerror',lambda error:errors.append(str(error)))
+            page.route('**/js/main.js',read_only_snapshot)
+            return page
+        base=f'http://127.0.0.1:{server.server_port}'
+        campaign=None
+        if options.require_route:
+            campaign=opened_page()
+            campaign.goto(f'{base}/?seed=first-descent')
+            campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Clear Niflheim')")
+        page=opened_page()
         route_params={'challenge':options.challenge} if options.challenge else {'seed':SEED}
         if options.realm:
             route_params['realm']=options.realm
-        url=f"http://127.0.0.1:{server.server_port}/?{urlencode(route_params)}"
+        url=f'{base}/?{urlencode(route_params)}'
         page.goto(url)
         page.locator('#guide-start-btn').click()
         if options.challenge:
@@ -578,8 +589,11 @@ try:
                         break
                     door(page,room['forward'])
                 print('Unlocked Hrafn and verified his raven, floor chart, and free replacement of existing merchant stock.',flush=True)
-            if options.require_route:
-                finish_campaign_route(page,f'http://127.0.0.1:{server.server_port}', 'first-descent')
+            if campaign:
+                campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Frost Crossing is open')",polling=100)
+                print('The open Midgard tab picked up the Niflheim clear.',flush=True)
+                page.close()
+                finish_campaign_route(campaign,'first-descent')
             assert not errors,errors
             evidence={'niflheim':'encountered frost slowing','svartalfheim':'paid for both forge upgrades and encountered machinery damage',
                 'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare'}[options.realm]

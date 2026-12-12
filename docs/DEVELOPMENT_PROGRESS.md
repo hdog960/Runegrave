@@ -38,6 +38,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40 Route graph | Implemented and locally verified on the route branch | The Niflheim prerequisite opens a separate door after Rootvault. Both routes to Helheim cleared in Chromium. The alternate route survived reload and recorded its own mark. 452 Node tests passed. |
 | v0.40.1 Campaign exits and endings | Locally verified on the route branch | A single door assignment drives labels and transitions. The ending catalog drives victory marks and new-run rewards. Both routes to Helheim still clear, and 453 Node tests passed. |
 | v0.40.2 Campaign chapter progression | Locally verified on the route branch | The campaign graph now determines chapter order, save validation, and Ashen Vault credit. 455 Node tests passed, and 1,200 generated floors matched v0.40.1 across all five generations. |
+| v0.40.3 Campaign route unlocks | Locally verified on the route branch | Midgard picks up realm clears made in another tab. The Frost Crossing hint and guardian door use the same prerequisite. 455 Node tests passed. |
 
 ## Open qualification
 

@@ -7,12 +7,13 @@ import { makeRootvaultWorld } from '../dist/js/physics/world.js';
 import { campaignFloorSeed } from '../dist/js/run/campaign.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
-import { CAMPAIGN_CHAPTERS, campaignChapter, campaignExitDoors, campaignExits, campaignPath } from '../dist/js/run/routeGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignChapter, campaignExitDoors, campaignExits, campaignPath, campaignRealmGates } from '../dist/js/run/routeGraph.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('Frost Crossing requires a Niflheim clear and both branch choices can reach Helheim',()=>{
   const destinations=(chapter,generation,unlocked)=>campaignExits(chapter,generation,unlocked).map(edge=>edge.to);
   assert.deepEqual(destinations('rootvault',5,[]),['ashen-vault']);
+  assert.deepEqual(destinations('rootvault',5,['alfheim','vanaheim']),['ashen-vault']);
   assert.deepEqual(destinations('rootvault',4,['niflheim']),['ashen-vault']);
   assert.deepEqual(destinations('rootvault',5,['niflheim']),['ashen-vault','frost-crossing']);
   assert.deepEqual(destinations('ashen-vault',2,[]),[]);
@@ -20,6 +21,8 @@ test('Frost Crossing requires a Niflheim clear and both branch choices can reach
   assert.deepEqual(destinations('frost-crossing',5,['niflheim']),['halls-of-hel']);
   assert.deepEqual(destinations('halls-of-hel',5,['niflheim']),[]);
   assert.equal(CAMPAIGN_CHAPTERS['frost-crossing'].biome,'niflheim');
+  assert.deepEqual(campaignRealmGates(4),[]);
+  assert.deepEqual(campaignRealmGates(5),[{from:'rootvault',to:'frost-crossing',realm:'niflheim'}]);
 });
 
 test('saved route chapters and seed identities follow the edges available in each generation',()=>{

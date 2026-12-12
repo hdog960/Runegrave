@@ -1,3 +1,4 @@
+import type { PlayableRealmId } from '../content/realmCatalog.js';
 import type { FloorGeneration } from './campaign.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
@@ -9,8 +10,7 @@ export const CAMPAIGN_CHAPTERS={
 } as const;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
 export type CampaignBranch='frost-crossing';
-export type RoutePrerequisite='niflheim';
-type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:RoutePrerequisite;minGeneration?:FloorGeneration}>;
+type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:PlayableRealmId;minGeneration?:FloorGeneration}>;
 export type CampaignExitDoor=Readonly<{direction:ExitDirection;edge?:RouteEdge}>;
 type CampaignStep=Readonly<{chapter:CampaignChapter;branch?:CampaignBranch}>;
 
@@ -45,8 +45,14 @@ export function campaignChapter(floor:number,generation:FloorGeneration,branch?:
   if(step&&step.branch===branch)return step.chapter;
 }
 
-export function campaignExits(chapter:CampaignChapter,generation:FloorGeneration,unlocked:readonly RoutePrerequisite[]):readonly RouteEdge[] {
-  return CAMPAIGN_EDGES[chapter].filter(edge=>generation>=(edge.minGeneration??1)&&(!edge.requires||unlocked.includes(edge.requires)));
+export function campaignExits(chapter:CampaignChapter,generation:FloorGeneration,clearedRealms:readonly PlayableRealmId[]):readonly RouteEdge[] {
+  return CAMPAIGN_EDGES[chapter].filter(edge=>generation>=(edge.minGeneration??1)&&(!edge.requires||clearedRealms.includes(edge.requires)));
+}
+
+export function campaignRealmGates(generation:FloorGeneration):readonly {from:CampaignChapter;to:CampaignChapter;realm:PlayableRealmId}[] {
+  return (Object.keys(CAMPAIGN_EDGES) as CampaignChapter[]).flatMap(from=>
+    CAMPAIGN_EDGES[from].flatMap(edge=>edge.branch&&edge.requires&&generation>=(edge.minGeneration??1)?
+      [{from,to:edge.to,realm:edge.requires}]:[]));
 }
 
 export function campaignExitDoors(links:Readonly<Partial<Record<ExitDirection,string>>>,edges:readonly RouteEdge[]):CampaignExitDoor[] {

@@ -6,7 +6,8 @@ import { preparePwa } from './platform/pwa.js';
 import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
-import { readFloorSeed } from './run/floorGraph.js';
+import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignRealmGates } from './run/routeGraph.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from './content/characters.js';
 import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
 import { isPlayableRealm, PLANNED_REALMS, PLAYABLE_SIDE_REALMS } from './content/realmCatalog.js';
@@ -55,7 +56,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
   stage=mountStage(canvas!,()=>controls.snapshot,()=>controls.setDead(true),firstSoul?undefined:{
     initial:session?.restore?.seed??newSeed(),next:newSeed,character:session?.character,saved:session?.restore,
     onRestoreFailure:session?.restoreFailure,hasCampaignVictory:session?.hasCampaignVictory,challenge:challengeId,realm:realmId,
-    completedChallenges:session?.completedChallenges,hasEndingVictory:session?.hasEndingVictory,hasNiflheimVictory:session?.hasNiflheimVictory
+    completedChallenges:session?.completedChallenges,hasEndingVictory:session?.hasEndingVictory,clearedRealms:session?.clearedRealms
   });
   installFirstRunGuide(controls,!session?.restore);
   installRelicDiscovery(controls);
@@ -64,8 +65,17 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     installSagaCodex(session.codexProgress);
     const routeHint=document.querySelector<HTMLElement>('#campaign-route-hint');
     if(routeHint&&!challengeId&&!realmId){
-      routeHint.textContent=session.hasNiflheimVictory()?'Frost Crossing is open after the Rootvault guardian in new campaigns.':'Clear Niflheim to open the Frost Crossing after Rootvault.';
-      routeHint.hidden=false;
+      const updateRouteHint=()=>{
+        const cleared=session.clearedRealms();
+        routeHint.textContent=campaignRealmGates(FLOOR_GENERATION).map(({from,to,realm:requiredRealm})=>{
+          const source=CAMPAIGN_CHAPTERS[from].title,destination=CAMPAIGN_CHAPTERS[to].title;
+          return cleared.includes(requiredRealm)?`${destination} is open after the ${source} guardian in new campaigns.`:
+            `Clear ${PLAYABLE_SIDE_REALMS[requiredRealm].name} to open ${destination} after ${source}.`;
+        }).join(' ');
+        routeHint.hidden=!routeHint.textContent;
+      };
+      updateRouteHint();
+      window.addEventListener('runegrave:realm-clears-changed',updateRouteHint);
     }
     const chooser=document.querySelector<HTMLElement>('#character-choices');
     if(chooser)chooser.hidden=false;

@@ -789,12 +789,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function floorDoorsOpen() {
         return mode !== 'complete' && (!encounter || encounter.snapshot.phase === 'gate');
     }
-    const routePrerequisites = () => seeds?.hasNiflheimVictory?.() ? ['niflheim'] : [];
-    function layoutFloorDoors() {
+    function layoutFloorDoors(entering = false) {
         const room = floorRoom;
-        const chapter = floor?.chapter;
-        const exits = chapter ? campaignExits(chapter, generation, routePrerequisites()) : [];
-        exitDoors = room.kind === 'boss' ? campaignExitDoors(room.doors, exits) : [];
+        if (entering) {
+            const chapter = floor?.chapter;
+            const exits = chapter && room.kind === 'boss' ? campaignExits(chapter, generation, seeds?.clearedRealms?.() ?? []) : [];
+            exitDoors = room.kind === 'boss' ? campaignExitDoors(room.doors, exits) : [];
+        }
         floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || exitDoors.some(door => door.direction === direction)));
         gateDirection = exitDoors[0]?.direction ?? room.forward ?? floorDoors[0].direction;
     }
@@ -806,7 +807,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         currentRoom = room.encounter;
         roomIndex = room.depth - 1;
         mode = room.kind === 'start' ? 'practice' : room.boss ? 'warden' : isBattleRoom(room) ? 'crypt' : 'treasure';
-        layoutFloorDoors();
+        layoutFloorDoors(true);
         actor = { ...floorDoors.find(door => door.direction === arrival).arrival };
         encounter = undefined;
         trial = undefined;
@@ -1878,7 +1879,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 chamberEmbers = [];
                 chamberContacts = 0;
                 clearedRooms = new Map();
-                layoutFloorDoors();
+                layoutFloorDoors(true);
             }
             else
                 route = createFirstSoulRoute(`first-soul-${String(restarts + 1).padStart(4, '0')}`);

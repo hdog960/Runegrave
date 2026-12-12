@@ -1,6 +1,6 @@
-## v0.40.0 development candidate — Frost Crossing
+## v0.40.3 development candidate — Frost Crossing
 
-Clear Niflheim in a side descent to unlock a second stair after the Rootvault guardian in a new campaign. **FROST PASS** takes your current character and build through a glacial chapter before rejoining the Halls of Hel. The chosen route is saved and earns its own Codex mark.
+Clear Niflheim in a side descent to unlock a second stair after the Rootvault guardian. An open Midgard tab picks up the clear before you enter the guardian chamber. **FROST PASS** takes your current character and build through a glacial chapter before rejoining the Halls of Hel. The chosen route is saved and earns its own Codex mark.
 
 ## v0.39.0 candidate — Ten trials
 

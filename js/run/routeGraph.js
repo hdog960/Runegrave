@@ -34,8 +34,12 @@ export function campaignChapter(floor, generation, branch) {
     if (step && step.branch === branch)
         return step.chapter;
 }
-export function campaignExits(chapter, generation, unlocked) {
-    return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1) && (!edge.requires || unlocked.includes(edge.requires)));
+export function campaignExits(chapter, generation, clearedRealms) {
+    return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1) && (!edge.requires || clearedRealms.includes(edge.requires)));
+}
+export function campaignRealmGates(generation) {
+    return Object.keys(CAMPAIGN_EDGES).flatMap(from => CAMPAIGN_EDGES[from].flatMap(edge => edge.branch && edge.requires && generation >= (edge.minGeneration ?? 1) ?
+        [{ from, to: edge.to, realm: edge.requires }] : []));
 }
 export function campaignExitDoors(links, edges) {
     // Keep the default stair or ending exit in its original position.

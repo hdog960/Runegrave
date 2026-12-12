@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.3 — Campaign route unlocks
+
+Leaving Midgard open while clearing Niflheim in another tab now updates the Frost Crossing hint. The gate checks that saved victory on entry to the Rootvault guardian room. The two runs keep their own save slots. First Soul remains available from the mode switch.
+
 ## v0.40.2 — Campaign chapter progression
 
 Chapter order, save validation, and the Ashen Vault hero unlock now follow the campaign graph. A compatibility check matched 1,200 floors against v0.40.1, including the original two-floor runs and Frost Crossing. Both builds use the same save schema and generation IDs.

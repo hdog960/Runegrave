@@ -94,7 +94,7 @@ export function stageMetrics(cssWidth:number,cssHeight:number,devicePixelRatio=1
 function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,h);}
 
 type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;
-  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;hasEndingVictory?:(id:CampaignEndingId)=>boolean;hasNiflheimVictory?:()=>boolean;challenge?:ChallengeId;realm?:PlayableRealmId;
+  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;hasEndingVictory?:(id:CampaignEndingId)=>boolean;clearedRealms?:()=>readonly PlayableRealmId[];challenge?:ChallengeId;realm?:PlayableRealmId;
   completedChallenges?:()=>readonly ChallengeId[]}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
@@ -657,12 +657,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function floorDoorsOpen():boolean {
     return mode!=='complete'&&(!encounter||encounter.snapshot.phase==='gate');
   }
-  const routePrerequisites=()=>seeds?.hasNiflheimVictory?.()?['niflheim'] as const:[];
-  function layoutFloorDoors():void {
+  function layoutFloorDoors(entering=false):void {
     const room=floorRoom!;
-    const chapter=floor?.chapter;
-    const exits=chapter?campaignExits(chapter,generation,routePrerequisites()):[];
-    exitDoors=room.kind==='boss'?campaignExitDoors(room.doors,exits):[];
+    if(entering){
+      const chapter=floor?.chapter;
+      const exits=chapter&&room.kind==='boss'?campaignExits(chapter,generation,seeds?.clearedRealms?.()??[]):[];
+      exitDoors=room.kind==='boss'?campaignExitDoors(room.doors,exits):[];
+    }
     floorDoors=placeFloorDoors(world!,EXIT_DIRECTIONS.filter(direction=>room.doors[direction]!==undefined||exitDoors.some(door=>door.direction===direction)));
     gateDirection=exitDoors[0]?.direction??room.forward??floorDoors[0]!.direction;
   }
@@ -674,7 +675,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     currentRoom=room.encounter;
     roomIndex=room.depth-1;
     mode=room.kind==='start'?'practice':room.boss?'warden':isBattleRoom(room)?'crypt':'treasure';
-    layoutFloorDoors();
+    layoutFloorDoors(true);
     actor={...floorDoors.find(door=>door.direction===arrival)!.arrival};
     encounter=undefined;
     trial=undefined;
@@ -1438,7 +1439,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
         world=makeRootvaultWorld(metrics!.cameraWidth,metrics!.cameraHeight);
         chamberEmbers=[];chamberContacts=0;
         clearedRooms=new Map();
-        layoutFloorDoors();
+        layoutFloorDoors(true);
       }else route=createFirstSoulRoute(`first-soul-${String(restarts+1).padStart(4,'0')}`);
       drops=[];roomRewardPlaced=false;exitTrail=[];routeRefresh=0;
       actor=safeSpawn(world);lastAim={x:0,y:1};walking=ZERO;firing=false;

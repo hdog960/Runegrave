@@ -1,3 +1,9 @@
+## v0.40.3 — Campaign route unlocks
+
+- 455 Node tests passed. Frost Crossing requires Niflheim, and clears in other realms leave it locked. Older campaign generations use their original gate list.
+- Chromium and Linux WebKit loaded a Midgard campaign before clearing Niflheim in a separate tab. The original tab updated its route hint without reloading, then took Frost Crossing, restored the branch after reload, and earned the route mark. The original Ashen Vault route also finished in Chromium and awarded Brynja and Skadi.
+- Chromium passed the input, backup, offline recovery, and First Soul comparison audit. Chromium and Linux WebKit reloaded a live save offline after approving the v0.40.2 to v0.40.3 service-worker update.
+
 ## v0.40.2 — Campaign chapter progression
 
 - 455 Node tests passed. The route tests cover all five generations, reject a save that claims Frost Crossing before its gate, and check Ashen Vault unlock credit against the chapters actually passed.
