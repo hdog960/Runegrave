@@ -445,7 +445,7 @@ export class HostileEncounter {
     }
   }
   /** Simulate one fixed tick. Damage is never applied in telegraph state. */
-  step(dt:number,hero:Vec2,health:MortalHearts,defend?:(source:Vec2)=>boolean):void {
+  step(dt:number,hero:Vec2,health:MortalHearts,defend?:(source:Vec2,soulshotDamage?:number)=>boolean):void {
     if(!Number.isFinite(dt)||dt<=0||dt>DT_LIMIT)throw new RangeError('Hostile simulation requires bounded fixed steps');
     for(let i=this.lightning.length-1;i>=0;i--){
       const trace=this.lightning[i]!;
@@ -527,7 +527,7 @@ export class HostileEncounter {
         b.x=next.x;b.y=next.y;
         if(MAG(b,hero)<=b.radius+HERO_RADIUS-1){
           const source={x:b.x-b.dx*6,y:b.y-b.dy*6};
-          if(defend?.(source))health.guard();
+          if(defend?.(source,b.damage))health.guard();
           else health.hurt(b.damage,`soulshot:${this.room}`);
           exhausted=true;break;
         }

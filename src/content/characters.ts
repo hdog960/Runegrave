@@ -2,7 +2,7 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
   cursed?:number;starterRelic?:string;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
@@ -61,14 +61,20 @@ export const CHARACTER_CATALOG = {
     description:'Bind five relics at once. Use a quiet space to fuse matching relics into a stronger item.'},
   'fractured-eira':{name:'Fractured Eira',short:'Fractured Eira',hearts:6,bone:0,spirit:1,speed:98,ability:'hearthprice',
     profile:{damage:1.85,cooldown:.31,speed:243,range:249,knockback:11},
-    description:'Ordinary healing fails. Use a quiet space to offer a full Mortal container for a weapon upgrade and ritual mending.'}
+    description:'Ordinary healing fails. Use a quiet space to offer a full Mortal container for a weapon upgrade and ritual mending.'},
+  'fractured-skadi':{name:'Fractured Skadi’s Disciple',short:'Fractured Skadi',hearts:2,bone:0,spirit:4,speed:116,ability:'precision',
+    profile:{damage:3.1,cooldown:.14,speed:304,range:289,knockback:12},
+    description:'Hold aim, then release when the charge is ready. Early or late releases lose the shot.'},
+  'fractured-brynja':{name:'Fractured Brynja',short:'Fractured Brynja',hearts:4,bone:1,spirit:0,speed:92,ability:'shieldhand',
+    profile:{damage:2.85,cooldown:.3,speed:245,range:244,knockback:16},
+    description:'Use raises or lowers the shield during combat. Aim moves the shield, which reflects frontal Soulshots and stops your own shots while raised.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean;gjoll?:boolean;forge?:boolean;einherjar?:boolean;
-  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean
+  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean
 }>;
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
@@ -93,6 +99,8 @@ export function availableCharacters(victories:Readonly<Record<string,string>>,
   if(milestones.peal)playable.push('hroth');
   if(milestones.fracturedVargr)playable.push('fractured-vargr');
   if(milestones.fracturedEira)playable.push('fractured-eira');
+  if(milestones.fracturedSkadi)playable.push('fractured-skadi');
+  if(milestones.fracturedBrynja)playable.push('fractured-brynja');
   return playable;
 }
 

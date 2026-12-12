@@ -71,6 +71,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-reality
       - run: python scripts/play_seeded_floor.py --require-deep-forms
       - run: python scripts/play_seeded_floor.py --fractured-reward
+      - run: python scripts/play_seeded_floor.py --fractured-combat skadi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

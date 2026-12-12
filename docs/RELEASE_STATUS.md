@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.62.0 — Fractured Skadi and Brynja
+
+Fractured Skadi’s Disciple fires a charged Soulbolt on a timed release. Fractured Brynja can move her raised shield with aim to block and return enemy Soulshots. Beat Hel’s Dominion with their standard forms to unlock them.
+
 ## v0.61.0 — Fractured Vargr and Eira
 
 Beat Hel’s Dominion with Vargr or Eira to unlock their Fractured form. Fractured Vargr has five material relic slots and can fuse matching pairs. Fractured Eira uses rituals to mend and can offer two Mortal containers for lasting Soulbolt upgrades.

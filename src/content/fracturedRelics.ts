@@ -1,7 +1,8 @@
+import type { FracturedHeroId } from '../run/fracturedHeroes.js';
 import type { RelicDefinition } from './relicRegistry.js';
 import { add, clear, gain, imbue, relic, rune, scale, silver } from './sagaRelics.js';
 
-const crafted=(character: 'fractured-vargr'|'fractured-eira',...spec:Parameters<typeof relic>):RelicDefinition=>
+const crafted=(character:FracturedHeroId,...spec:Parameters<typeof relic>):RelicDefinition=>
   ({...relic(...spec),pools:['fractured-craft'],eligibility:{character,minGeneration:21}});
 export const FRACTURED_RELICS:readonly RelicDefinition[]=[
   crafted('fractured-vargr','wyrd-skein','Wyrd Skein','forge','Soulbolts reach farther and seek enemies. Recover half a Heart after a fight.',
@@ -17,5 +18,9 @@ export const FRACTURED_RELICS:readonly RelicDefinition[]=[
   crafted('fractured-vargr','vargrs-knot','Vargr’s Knot','forge','Your Fractured victory grants two silver on a combat clear.',
     {hooks:[clear('bonus-silver',2)]},4),
   crafted('fractured-eira','eiras-ember','Eira’s Ember','divine','Your Fractured victory grants one Spirit Heart at the start of a descent.',
-    {hooks:[gain('spirit',2)]},4)
+    {hooks:[gain('spirit',2)]},4),
+  crafted('fractured-skadi','skadis-needle','Skadi’s Needle','divine','Your Fractured victory grants Ice Soulbolts with increased reach.',
+    {infusions:[imbue('ice')],modifiers:[scale('range',1.14)]},4),
+  crafted('fractured-brynja','brynjas-rim','Brynja’s Rim','forge','Your Fractured victory grants a filled Bone Heart and stronger knockback.',
+    {hooks:[gain('bone',2)],modifiers:[scale('knockback',1.21)]},4)
 ];

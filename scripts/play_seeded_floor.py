@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja'],help='Exercise the earned precision or hand-shield kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
@@ -763,6 +764,97 @@ def play_fractured_hero(page,base,seed,standard):
     assert state(page)['inventory']['relics']==bound
     assert state(page)['health']['containers']==health['containers']
     print(f'{variant} earned its unlock, exercised its new rule, and restored its separate run.',flush=True)
+
+
+def play_fractured_combat(page,base,kind):
+    hero=f'fractured-{kind}'
+    seed='shield-audit-28'
+    page.evaluate('''async kind=>{
+      const {openRunDatabase}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        await new Promise((resolve,reject)=>{
+          const tx=db.transaction('profiles','readwrite');
+          tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+          tx.objectStore('profiles').put({victories:{'ashen-fixture':'ash-vowguard'},ashenClears:{wayfarer:'ashen-fixture'},
+            codex:{items:[],seen:[],defeated:[],history:[],marks:{[kind]:['ending:hels-dominion']}}},'local');
+        });
+      }finally{db.close();}
+    }''',kind)
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    page.locator('#pause-btn').click()
+    page.locator('#character-choices > summary').click()
+    entry=page.locator(f'[data-choose-character="{hero}"]')
+    assert entry.is_visible()
+    href=entry.get_attribute('href')
+    assert f'character={hero}' in href
+    page.goto(f'{base}/?{urlencode({"character":hero,"seed":seed})}')
+    page.wait_for_function("hero=>document.querySelector('canvas').dataset.character===hero",arg=hero)
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    install_floor_tools(page,seed,None)
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[state(page)['id']]['forward'])
+    readout=page.locator('[data-character-ability]')
+    if kind=='skadi':
+        step(page,aim=(1,0),ms=120)
+        assert readout.inner_text()=='HOLD' and state(page)['boltCount']==0
+        step(page,ms=30)
+        assert state(page)['boltCount']==0
+        step(page,aim=(1,0),ms=435)
+        assert readout.inner_text()=='RELEASE NOW'
+        step(page,ms=34)
+        assert state(page)['boltCount']==1
+        step(page,aim=(1,0),ms=800)
+        assert 'MISSED' in readout.inner_text()
+        step(page,ms=32)
+        assert state(page)['boltCount']==0
+        print('Skadi missed early and late releases and fired once inside the visible precision window.',flush=True)
+        return
+    use=page.locator('#use-supply-btn')
+    use.click()
+    assert readout.inner_text()=='SHIELD RAISED'
+    initial=state(page)
+    saw_reflection=False
+    for _ in range(175):
+        current=state(page)
+        if current['boltCount']>0 and current['health']['blocked']>initial['health']['blocked']:
+            saw_reflection=True
+            break
+        enemies=[enemy for enemy in current['encounter']['enemies'] if enemy['alive']]
+        assert enemies,current['encounter']
+        foe=enemies[0]
+        shots=current['encounter']['projectiles']
+        source=min(shots,key=lambda shot:(shot['x']-current['x'])**2+(shot['y']-current['y'])**2) if shots else foe
+        aim=(source['x']-current['x'],source['y']-current['y'])
+        move=None if shots else page.evaluate('''([current,foe])=>{
+          const {physicalWorld,walkableRoute}=window.floorTools;
+          const path=walkableRoute(physicalWorld(current),current,foe);
+          const p=path[Math.min(4,path.length-1)];
+          return p&&Math.hypot(current.x-foe.x,current.y-foe.y)>82?[p.x-current.x,p.y-current.y]:null;
+        }''',[current,foe])
+        step(page,move=move,aim=aim,ms=65)
+    assert saw_reflection,(state(page)['health'],state(page)['encounter']['shots'])
+    assert state(page)['health']['units']==initial['health']['units']
+    room=state(page)['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'a raised manual shield','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed,hero))).run?.current?.tactics.shieldRaised===true;}
+      finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert readout.inner_text()=='SHIELD RAISED'
+    use.click()
+    assert readout.inner_text()=='SHIELD LOWERED'
+    print('Brynja aimed and reflected a hostile shot, kept the raised shield after reload, and lowered it with Use.',flush=True)
 
 
 def verify_fractured_rewards(page,base):
@@ -2307,6 +2399,11 @@ try:
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
+        if options.fractured_combat:
+            play_fractured_combat(page,base,options.fractured_combat)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.fractured_reward:
             verify_fractured_rewards(page,base)
             assert not errors,errors

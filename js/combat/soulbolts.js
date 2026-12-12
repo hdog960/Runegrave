@@ -80,6 +80,27 @@ export class SoulboltCombat {
         this.charge = 0;
     }
     get charging() { return this.charge; }
+    get precisionReadout() {
+        const window = this.releaseWindow;
+        if (!window || this.charge === 0)
+            return;
+        if (this.charge + COMBAT_EPS < window.opens)
+            return 'HOLD';
+        return this.charge <= window.closes + COMBAT_EPS ? 'RELEASE NOW' : 'MISSED · RELEASE';
+    }
+    reflectShot(origin, aim, damage) {
+        const length = Math.hypot(aim.x, aim.y);
+        if (!Number.isFinite(length) || length < .04 || !Number.isFinite(damage) || damage <= 0)
+            return false;
+        const direction = { x: aim.x / length, y: aim.y / length };
+        const point = { x: origin.x + direction.x * 13, y: origin.y + direction.y * 13 };
+        const bolt = this.spawnBolt(point, direction, damage);
+        if (!bolt)
+            return false;
+        this.shots++;
+        this.emit({ type: 'shot', bulletId: bolt.id, x: point.x, y: point.y });
+        return true;
+    }
     /** External hostile hit adapter. Damage still originates in this pooled Soulbolt pipeline. */
     setHostileHitHandler(handler, targets) {
         this.hostileHit = handler;

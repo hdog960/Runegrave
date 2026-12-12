@@ -14,7 +14,9 @@ const unlockedFrom = (progress) => availableCharacters(progress.victories ?? {},
     mountain: !!progress.realmVictories?.jotunheim, throne: !!progress.endingVictories?.['throne-of-asgard'],
     coil: !!progress.endingVictories?.['serpents-coil'], peal: !!progress.challengeVictories?.['iron-draft'],
     fracturedVargr: progress.codex?.marks?.wayfarer?.includes('ending:hels-dominion'),
-    fracturedEira: progress.codex?.marks?.eira?.includes('ending:hels-dominion')
+    fracturedEira: progress.codex?.marks?.eira?.includes('ending:hels-dominion'),
+    fracturedSkadi: progress.codex?.marks?.skadi?.includes('ending:hels-dominion'),
+    fracturedBrynja: progress.codex?.marks?.brynja?.includes('ending:hels-dominion')
 });
 const challengesFrom = (progress) => Object.keys(progress.challengeVictories ?? {}).filter(isChallenge);
 const saveText = (text) => {

@@ -8,11 +8,13 @@ export const FRENZY_SECONDS=5.5;
 export const FRENZY_CAP=3;
 export const HUNT_SECONDS=3.5;
 export const STORM_SHOTS=3;
+export const SHIELD_REFLECT_SECONDS=.42;
+const SHIELD_ARC_COS=Math.cos(44*Math.PI/180);
 export const REVENANT_SECONDS=6;
 export type CharacterAbilitySave=Readonly<{focus:number;guardCooldown:number;counter:boolean;rage?:number;rageTime?:number;mirrorShots?:number;woundedRoom?:true;huntTime?:number;boneClears?:number;
-  dusk?:true;revivalUsed?:true;stormShots?:number}>;
+  dusk?:true;revivalUsed?:true;stormShots?:number;shieldRaised?:true;shieldRecovery?:number}>;
 const fresh=()=>({focus:0,guardCooldown:0,counter:false,rage:0,rageTime:0,mirrorShots:0,woundedRoom:false,huntTime:0,
-  boneClears:0,dusk:false,revivalUsed:false,stormShots:0});
+  boneClears:0,dusk:false,revivalUsed:false,stormShots:0,shieldRaised:false,shieldRecovery:0});
 
 export class CharacterTactics {
   private state=fresh();
@@ -21,6 +23,7 @@ export class CharacterTactics {
   step(dt:number,moving:boolean):void {
     if(this.ability==='focus')this.state.focus=moving?0:Math.min(FOCUS_SECONDS,this.state.focus+dt);
     if(this.ability==='guard')this.state.guardCooldown=Math.max(0,this.state.guardCooldown-dt);
+    if(this.state.shieldRecovery>0)this.state.shieldRecovery=Math.max(0,this.state.shieldRecovery-dt);
     if(this.state.huntTime>0)this.state.huntTime=Math.max(0,this.state.huntTime-dt);
     if(this.state.rageTime>0){
       this.state.rageTime=Math.max(0,this.state.rageTime-dt);
@@ -51,6 +54,19 @@ export class CharacterTactics {
     this.state.guardCooldown=GUARD_COOLDOWN;
     this.state.counter=true;
     return true;
+  }
+  get shieldRaised():boolean {return this.state.shieldRaised;}
+  switchShield():void {
+    if(this.ability==='shieldhand')this.state.shieldRaised=!this.state.shieldRaised;
+  }
+  shieldContact(actor:Vec2,aim:Vec2,source:Vec2,projectile:boolean):'block'|'reflect'|undefined {
+    if(!this.state.shieldRaised)return;
+    const dx=source.x-actor.x,dy=source.y-actor.y;
+    const length=Math.hypot(dx,dy)*Math.hypot(aim.x,aim.y);
+    if(length<1e-8||(dx*aim.x+dy*aim.y)/length<SHIELD_ARC_COS)return;
+    if(!projectile||this.state.shieldRecovery>0)return 'block';
+    this.state.shieldRecovery=SHIELD_REFLECT_SECONDS;
+    return 'reflect';
   }
   wounded():void {
     if(this.ability==='forgefire')this.state.woundedRoom=true;
@@ -83,6 +99,8 @@ export class CharacterTactics {
     if(this.ability==='hearth')return 'HEARTH MENDING';
     if(this.ability==='fusion')return 'FIVE RELIC SLOTS';
     if(this.ability==='hearthprice')return 'RITUAL MENDING ONLY';
+    if(this.ability==='precision')return 'HOLD AIM TO CHARGE';
+    if(this.ability==='shieldhand')return this.state.shieldRaised?'SHIELD RAISED':'SHIELD LOWERED';
     if(this.ability==='focus')return this.state.focus>=FOCUS_SECONDS?'SHOT FOCUSED':'STAND TO FOCUS';
     if(this.ability==='guard')return this.state.counter?'COUNTER READY':this.state.guardCooldown>0?'SHIELD RECOVERING':'SHIELD READY';
     if(this.ability==='stride')return 'STRIDE POWER';
@@ -102,15 +120,15 @@ export class CharacterTactics {
     return 'FATEBREAKER';
   }
   exportSave():CharacterAbilitySave{
-    const {focus,guardCooldown,counter,rage,rageTime,mirrorShots,woundedRoom,huntTime,boneClears,dusk,revivalUsed,stormShots}=this.state;
+    const {focus,guardCooldown,counter,rage,rageTime,mirrorShots,woundedRoom,huntTime,boneClears,dusk,revivalUsed,stormShots,shieldRaised,shieldRecovery}=this.state;
     return {focus,guardCooldown,counter,rage,rageTime,mirrorShots:mirrorShots||undefined,woundedRoom:woundedRoom||undefined,
       huntTime:huntTime||undefined,boneClears:boneClears||undefined,dusk:dusk||undefined,revivalUsed:revivalUsed||undefined,
-      stormShots:stormShots||undefined};
+      stormShots:stormShots||undefined,shieldRaised:shieldRaised||undefined,shieldRecovery:shieldRecovery||undefined};
   }
   restore(state?:CharacterAbilitySave):void{
     if(!state){this.state=fresh();return;}
     const {focus,guardCooldown,counter,rage=0,rageTime=0,mirrorShots=0,woundedRoom=false,huntTime=0,boneClears=0,
-      dusk=false,revivalUsed=false,stormShots=0}=state;
-    this.state={focus,guardCooldown,counter,rage,rageTime,mirrorShots,woundedRoom,huntTime,boneClears,dusk,revivalUsed,stormShots};
+      dusk=false,revivalUsed=false,stormShots=0,shieldRaised=false,shieldRecovery=0}=state;
+    this.state={focus,guardCooldown,counter,rage,rageTime,mirrorShots,woundedRoom,huntTime,boneClears,dusk,revivalUsed,stormShots,shieldRaised,shieldRecovery};
   }
 }

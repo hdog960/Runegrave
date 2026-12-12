@@ -113,6 +113,16 @@ const HEROES = {
         cells: ['...t..t.......', '...stts.......', '..stfftss.....', '..spffftss..t.', '...spffps...t.', '....stfs...ttt',
             '...sptps..tft.', '..sptfpsssttt.', '.sptffptttst..', '..sppppps..t..', '..spptpps..t..', '.spptttpps.t..',
             '.sppptppps....', '..sssssss.....', '..ss...ss.....'], palette: { s: '#302326', p: '#82445b', f: '#d9a890', t: '#eead90' }, light: '#ffb292'
+    },
+    'fractured-skadi': {
+        cells: ['.....t.t......', '....stfts.....', '...sfptfps....', '...sfttffs....', '...sffpfs.....', '...stfts...t..',
+            '..stppps..ttt.', '..sptpps..tft.', '.spppstsstst..', '..spptppttt...', '..spppssp.....', '...sp.p.s.....',
+            '...sp..ss.....', '..ss...ss.....', '..ss...ss.....'], palette: { s: '#283449', p: '#57718b', f: '#c0d9da', t: '#d9b7ef' }, light: '#ebcbf7'
+    },
+    'fractured-brynja': {
+        cells: ['..t......t....', '..st....ts....', '...sttstts....', '..stffftts....', '..sfftffss....', '...sfpps...t..',
+            '..sspttps..tt.', '.spppppts.stt.', '.sptptppssts..', '.sppptppst....', '..sptppps.....', '..spsppps.....',
+            '.stpssppts....', '.sss..ssss....', '..ss..ss......'], palette: { s: '#292b3d', p: '#685773', f: '#c19780', t: '#eccea6' }, light: '#ffd6ad'
     }
 };
 export function paintCharacter(g, hero, point, time, move, aim, firing, reduced, grace, dusk = false) {

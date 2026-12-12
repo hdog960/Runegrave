@@ -1,7 +1,9 @@
 export const FRACTURED_GENERATION = 21;
 export const FRACTURED_HEROES = {
-    'fractured-vargr': { standard: 'wayfarer', endingReward: 'vargrs-knot', rules: { relicCapacity: 5 } },
-    'fractured-eira': { standard: 'eira', endingReward: 'eiras-ember', rules: { recovery: 'ritual-only' } }
+    'fractured-vargr': { minGeneration: 21, standard: 'wayfarer', endingReward: 'vargrs-knot', rules: { relicCapacity: 5 } },
+    'fractured-eira': { minGeneration: 21, standard: 'eira', endingReward: 'eiras-ember', rules: { recovery: 'ritual-only' } },
+    'fractured-skadi': { minGeneration: 22, standard: 'skadi', endingReward: 'skadis-needle', rules: { releaseWindow: { opens: .29, closes: .55, multiplier: 1.65 } } },
+    'fractured-brynja': { minGeneration: 22, standard: 'brynja', endingReward: 'brynjas-rim', rules: {} }
 };
 export function isFracturedHero(id) {
     return typeof id === 'string' && Object.hasOwn(FRACTURED_HEROES, id);

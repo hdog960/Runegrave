@@ -7,5 +7,7 @@ export const FRACTURED_RELICS = [
     crafted('fractured-eira', 'banked-hearth', 'Banked Hearth', 'divine', 'The offered Mortal Heart fuels stronger Fire Soulbolts.', { modifiers: [add('damage', .85)], infusions: [imbue('fire')] }, 4),
     crafted('fractured-eira', 'hearth-debt', 'Hearth Debt', 'divine', 'Your second offering adds reach and a piercing shot.', { modifiers: [scale('range', 1.22)], projectiles: [rune('pierce')] }, 4),
     crafted('fractured-vargr', 'vargrs-knot', 'Vargr’s Knot', 'forge', 'Your Fractured victory grants two silver on a combat clear.', { hooks: [clear('bonus-silver', 2)] }, 4),
-    crafted('fractured-eira', 'eiras-ember', 'Eira’s Ember', 'divine', 'Your Fractured victory grants one Spirit Heart at the start of a descent.', { hooks: [gain('spirit', 2)] }, 4)
+    crafted('fractured-eira', 'eiras-ember', 'Eira’s Ember', 'divine', 'Your Fractured victory grants one Spirit Heart at the start of a descent.', { hooks: [gain('spirit', 2)] }, 4),
+    crafted('fractured-skadi', 'skadis-needle', 'Skadi’s Needle', 'divine', 'Your Fractured victory grants Ice Soulbolts with increased reach.', { infusions: [imbue('ice')], modifiers: [scale('range', 1.14)] }, 4),
+    crafted('fractured-brynja', 'brynjas-rim', 'Brynja’s Rim', 'forge', 'Your Fractured victory grants a filled Bone Heart and stronger knockback.', { hooks: [gain('bone', 2)], modifiers: [scale('knockback', 1.21)] }, 4)
 ];

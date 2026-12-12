@@ -4,7 +4,7 @@ import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { challengeDefinition, CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
-import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS, type CharacterAbilitySave } from '../combat/characterTactics.js';
+import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, SHIELD_REFLECT_SECONDS, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
@@ -22,7 +22,7 @@ import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, requiresReveal, type FloorGeneration, type FloorRoom } from './floorGraph.js';
 import { createHeroSystems } from './heroSystems.js';
-import { FRACTURED_GENERATION, isFracturedHero } from './fracturedHeroes.js';
+import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { parseDiscoveries, type DiscoverySave } from './codex.js';
 import { isBrew, type BrewId } from './consumables.js';
@@ -170,7 +170,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(knownBrews!==undefined&&(!Array.isArray(knownBrews)||knownBrews.length>3||
       new Set(knownBrews).size!==knownBrews.length||knownBrews.some(brew=>!isBrew(brew))))return;
     const generation=value.generation??1;
-    if(!isFloorGeneration(generation)||isFracturedHero(value.character)&&generation<FRACTURED_GENERATION)return;
+    if(!isFloorGeneration(generation)||isFracturedHero(value.character)&&generation<FRACTURED_HEROES[value.character].minGeneration)return;
     if(value.challengeUnlocks!==undefined&&(!Array.isArray(value.challengeUnlocks)||value.challengeUnlocks.length>CHALLENGE_IDS.length||
       new Set(value.challengeUnlocks).size!==value.challengeUnlocks.length||value.challengeUnlocks.some(id=>!isChallenge(id))))return;
     if(value.veteran!==undefined&&typeof value.veteran!=='boolean')return;
@@ -194,7 +194,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
         tactics.boneClears!==undefined&&(ability!=='bulwark'||!whole(tactics.boneClears,0,2))||
         tactics.dusk!==undefined&&(ability!=='twilight'||tactics.dusk!==true)||
         tactics.revivalUsed!==undefined&&(ability!=='revenant'||tactics.revivalUsed!==true)||
-        tactics.stormShots!==undefined&&(ability!=='stormcall'||!whole(tactics.stormShots,0,STORM_SHOTS)))return;
+        tactics.stormShots!==undefined&&(ability!=='stormcall'||!whole(tactics.stormShots,0,STORM_SHOTS))||
+        tactics.shieldRaised!==undefined&&(ability!=='shieldhand'||tactics.shieldRaised!==true)||
+        tactics.shieldRecovery!==undefined&&(ability!=='shieldhand'||!finite(tactics.shieldRecovery,0,SHIELD_REFLECT_SECONDS)))return;
     }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1))return;

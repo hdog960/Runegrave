@@ -1,3 +1,8 @@
+## v0.62.0 — Fractured Skadi and Brynja
+
+- All 546 Node tests passed. Chromium and WebKit passed the full browser audit, installed all 219 modules before update approval, and restored two saves through offline Frost Crossing play. All 33,620 sampled earlier floor graphs matched v0.61.
+- Prepared earned profiles exposed both character links. Chromium observed Skadi’s early and late misses and a legal release. WebKit aimed Brynja’s raised shield at a hostile Soulshot, observed the reflected bolt, saved and reloaded the raised shield, and lowered it with Use.
+
 ## v0.61.0 — Fractured Vargr and Eira
 
 - All 544 Node tests passed. Both Chromium and WebKit passed the full browser audit, both approved the two-tab PWA update and continued offline, and all 31,700 sampled earlier floor graphs matched v0.60.

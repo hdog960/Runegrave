@@ -1,3 +1,7 @@
+## v0.62.0 — Fractured Skadi and Brynja
+
+- Two new Fractured counterparts bring the roster to 21. Two earned character relics bring the catalog to 409.
+
 ## v0.61.0 — Fractured Vargr and Eira
 
 - Adds the first two Fractured counterparts, three fusion products, two ritual offerings and two earned starter rewards. Total 19 heroes and 407 relics.

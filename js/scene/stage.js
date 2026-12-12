@@ -22,6 +22,7 @@ import { drawEmberPads, drawEmberTrial, paintHazardMarkers } from '../health/hea
 import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
 import { grantCharacterProtection } from '../content/characters.js';
+import { paintFracturedShield } from './fracturedShieldArt.js';
 import { paintBrynja } from './brynjaArt.js';
 import { paintCharacter } from './characterArt.js';
 import { BOSS_CATALOG, DEFAULT_BOSS } from '../content/bossCatalog.js';
@@ -374,9 +375,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
         const charge = combat?.charging ?? 0;
         const fracturedAction = availableFracturedAction();
-        updateText(characterAbility, fracturedAction?.label ?? (charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout));
+        updateText(characterAbility, fracturedAction?.label ?? combat?.precisionReadout ?? (charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout));
         if (isFracturedHero(character))
-            updateText(useButton?.querySelector('small') ?? null, fracturedAction?.button ?? 'USE');
+            updateText(useButton?.querySelector('small') ?? null, character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked' ? (tactics.shieldRaised ? 'LOWER' : 'RAISE') : fracturedAction?.button ?? 'USE');
         const form = forms[0];
         updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? 'BOTH FORMS BOUND' : TRANSFORMATIONS[form].short);
         const rules = floorRules();
@@ -956,6 +957,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         // Keep the real invulnerable actor visible with an authentic scar pose.
         const visibleForms = character === 'sigrun' && !forms.includes('valkyrie') ? [...forms, 'valkyrie'] : forms;
         paintTransformation(g, actor, visibleForms, time, Math.hypot(walking.x, walking.y) > .15, reduced.matches);
+        if (character === 'fractured-brynja' && tactics.shieldRaised)
+            paintFracturedShield(g, actor, lastAim);
         if (character === 'brynja')
             paintBrynja(g, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace);
         else if (character !== 'wayfarer')
@@ -1445,7 +1448,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             if (recipe)
                 return { button: 'FUSE', label: 'FUSION READY', hint: `FUSE FOR ${RELIC_REGISTRY.require(recipe.result).name.toUpperCase()}`, recipe };
         }
-        else if (health.state.containers > 1) {
+        else if (character === 'fractured-eira' && health.state.containers > 1) {
             const offer = availableHearthOffering(relics);
             if (offer)
                 return { button: 'OFFER', label: 'HEARTH OFFERING', hint: `1 MORTAL CONTAINER · ${RELIC_REGISTRY.require(offer).name.toUpperCase()}`, offer };
@@ -1857,7 +1860,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             'PROMISE FULFILLED · 8 SILVER');
     }
     function useNearbySupply() {
-        if (!floorRoom || !world || paused || dead || complete || !floorDoorsOpen())
+        if (!floorRoom || !world || paused || dead || complete)
+            return false;
+        if (character === 'fractured-brynja' && encounter?.snapshot.phase === 'locked') {
+            tactics.switchShield();
+            emitState();
+            checkpoint();
+            return true;
+        }
+        if (!floorDoorsOpen())
             return false;
         const distance = (point) => Math.hypot(point.x - actor.x, point.y - actor.y);
         const nearby = closestDrop(27, drop => drop.kind === 'chest' || drop.kind === 'gear' || Boolean(drop.offer || drop.station));
@@ -2103,7 +2114,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (floor && discoveries.seconds < 999_999)
             discoveries.seconds += dt;
         walking = input.move;
-        firing = input.firing;
+        firing = input.firing && !tactics.shieldRaised;
         const serpentDoorReady = inSerpent() && floorDoorsOpen();
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
         const flying = airborne();
@@ -2118,7 +2129,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
             lastAim = input.aim;
-        combat?.update(dt, actor, lastAim, input.firing, tactics.boost(moving));
+        combat?.update(dt, actor, lastAim, firing, tactics.boost(moving));
         if (spectralSeconds > 0) {
             spectralSeconds = Math.max(0, spectralSeconds - dt);
             if (spectralSeconds === 0)
@@ -2184,7 +2195,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         }
         if (forms.includes('muspel'))
             wake.step(dt, previous, moving && encounter?.snapshot.phase === 'locked', burnWake);
-        const defend = character === 'brynja' ? (source) => {
+        const defend = character === 'fractured-brynja' ? (source, shotDamage) => {
+            const defense = tactics.shieldContact(actor, lastAim, source, shotDamage !== undefined);
+            if (!defense)
+                return false;
+            if (defense === 'reflect' && shotDamage !== undefined)
+                combat?.reflectShot(actor, { x: source.x - actor.x, y: source.y - actor.y }, shotDamage + 2);
+            feedback.add(actor, 'shatter');
+            return true;
+        } : character === 'brynja' ? (source) => {
             const blocked = health.state.grace === 0 && tactics.guard(actor, lastAim, source, input.firing);
             if (blocked)
                 feedback.add(actor, 'shatter');

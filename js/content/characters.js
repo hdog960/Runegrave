@@ -56,7 +56,13 @@ export const CHARACTER_CATALOG = {
         description: 'Bind five relics at once. Use a quiet space to fuse matching relics into a stronger item.' },
     'fractured-eira': { name: 'Fractured Eira', short: 'Fractured Eira', hearts: 6, bone: 0, spirit: 1, speed: 98, ability: 'hearthprice',
         profile: { damage: 1.85, cooldown: .31, speed: 243, range: 249, knockback: 11 },
-        description: 'Ordinary healing fails. Use a quiet space to offer a full Mortal container for a weapon upgrade and ritual mending.' }
+        description: 'Ordinary healing fails. Use a quiet space to offer a full Mortal container for a weapon upgrade and ritual mending.' },
+    'fractured-skadi': { name: 'Fractured Skadi’s Disciple', short: 'Fractured Skadi', hearts: 2, bone: 0, spirit: 4, speed: 116, ability: 'precision',
+        profile: { damage: 3.1, cooldown: .14, speed: 304, range: 289, knockback: 12 },
+        description: 'Hold aim, then release when the charge is ready. Early or late releases lose the shot.' },
+    'fractured-brynja': { name: 'Fractured Brynja', short: 'Fractured Brynja', hearts: 4, bone: 1, spirit: 0, speed: 92, ability: 'shieldhand',
+        profile: { damage: 2.85, cooldown: .3, speed: 245, range: 244, knockback: 16 },
+        description: 'Use raises or lowers the shield during combat. Aim moves the shield, which reflects frontal Soulshots and stops your own shots while raised.' }
 };
 export const isCharacter = (value) => typeof value === 'string' && Object.hasOwn(CHARACTER_CATALOG, value);
 export const brynjaUnlocked = (bosses) => bosses.includes('ash-vowguard');
@@ -98,6 +104,10 @@ export function availableCharacters(victories, victor = {}, ashenClears = [], mi
         playable.push('fractured-vargr');
     if (milestones.fracturedEira)
         playable.push('fractured-eira');
+    if (milestones.fracturedSkadi)
+        playable.push('fractured-skadi');
+    if (milestones.fracturedBrynja)
+        playable.push('fractured-brynja');
     return playable;
 }
 export function grantCharacterProtection(character, health) {

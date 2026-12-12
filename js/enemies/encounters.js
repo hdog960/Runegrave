@@ -760,7 +760,7 @@ export class HostileEncounter {
                 b.y = next.y;
                 if (MAG(b, hero) <= b.radius + HERO_RADIUS - 1) {
                     const source = { x: b.x - b.dx * 6, y: b.y - b.dy * 6 };
-                    if (defend?.(source))
+                    if (defend?.(source, b.damage))
                         health.guard();
                     else
                         health.hurt(b.damage, `soulshot:${this.room}`);

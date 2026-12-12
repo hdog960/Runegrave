@@ -1,3 +1,9 @@
+## v0.62.0 — Fractured Skadi and Brynja
+
+- Fractured Skadi fires only when the player releases aim inside the visible precision window.
+- Fractured Brynja can raise her shield with Use during combat. Aim turns it toward incoming shots. The shield prevents your own firing while raised and can send a hostile Soulshot back across the chamber.
+- Reach Hel’s Dominion with each standard counterpart to unlock both kits. Each has a separate completion mark and earned starter relic.
+
 ## v0.61.0 — Fractured Vargr and Eira
 
 - Earn Fractured Vargr or Fractured Eira by reaching Hel’s Dominion as their standard counterpart.

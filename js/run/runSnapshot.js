@@ -4,7 +4,7 @@ import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
 import { challengeDefinition, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
 import { isPlayableRealm } from '../content/realmCatalog.js';
-import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS } from '../combat/characterTactics.js';
+import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, SHIELD_REFLECT_SECONDS, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES } from '../enemies/encounters.js';
@@ -18,7 +18,7 @@ import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, requiresReveal } from './floorGraph.js';
 import { createHeroSystems } from './heroSystems.js';
-import { FRACTURED_GENERATION, isFracturedHero } from './fracturedHeroes.js';
+import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { parseDiscoveries } from './codex.js';
 import { isBrew } from './consumables.js';
@@ -185,7 +185,7 @@ export function parseRunSnapshot(value) {
             new Set(knownBrews).size !== knownBrews.length || knownBrews.some(brew => !isBrew(brew))))
             return;
         const generation = value.generation ?? 1;
-        if (!isFloorGeneration(generation) || isFracturedHero(value.character) && generation < FRACTURED_GENERATION)
+        if (!isFloorGeneration(generation) || isFracturedHero(value.character) && generation < FRACTURED_HEROES[value.character].minGeneration)
             return;
         if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > CHALLENGE_IDS.length ||
             new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
@@ -218,7 +218,9 @@ export function parseRunSnapshot(value) {
                 tactics.boneClears !== undefined && (ability !== 'bulwark' || !whole(tactics.boneClears, 0, 2)) ||
                 tactics.dusk !== undefined && (ability !== 'twilight' || tactics.dusk !== true) ||
                 tactics.revivalUsed !== undefined && (ability !== 'revenant' || tactics.revivalUsed !== true) ||
-                tactics.stormShots !== undefined && (ability !== 'stormcall' || !whole(tactics.stormShots, 0, STORM_SHOTS)))
+                tactics.stormShots !== undefined && (ability !== 'stormcall' || !whole(tactics.stormShots, 0, STORM_SHOTS)) ||
+                tactics.shieldRaised !== undefined && (ability !== 'shieldhand' || tactics.shieldRaised !== true) ||
+                tactics.shieldRecovery !== undefined && (ability !== 'shieldhand' || !finite(tactics.shieldRecovery, 0, SHIELD_REFLECT_SECONDS)))
                 return;
         }
         const floorNumber = value.floorNumber ?? 1;

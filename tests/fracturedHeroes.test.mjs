@@ -72,3 +72,44 @@ test('Eira blocks ordinary mending and preserves both paid hearth offerings',()=
   assert.deepEqual(next.inventory.state,saved.inventory);
   assert.equal(next.health.heal(2),0);
 });
+
+test('Fractured Skadi releases real bolts only inside the precision window',async()=>{
+  const {SoulboltCombat}=await import('../dist/js/combat/soulbolts.js');
+  const {makeRootvaultWorld}=await import('../dist/js/physics/world.js');
+  const combat=new SoulboltCombat(makeRootvaultWorld(420,285),{x:100,y:105},false);
+  createHeroSystems('fractured-skadi',true).configureCombat(combat);
+  const aim={x:1,y:0},hero={x:100,y:105};
+  for(const [duration,notice,shots] of [[20,'HOLD',0],[50,'RELEASE NOW',1],[90,'MISSED · RELEASE',1]]){
+    for(let tick=0;tick<duration;tick++)combat.update(1/120,hero,aim,true);
+    assert.equal(combat.precisionReadout,notice);
+    combat.update(1/120,hero,aim,false);
+    assert.equal(combat.state.shots,shots);
+  }
+  assert.equal(combat.precisionReadout,undefined);
+});
+
+test('Brynja points a separate shield, reflects an incoming bolt, and saves raised state',async()=>{
+  const {SoulboltCombat}=await import('../dist/js/combat/soulbolts.js');
+  const {makeRootvaultWorld}=await import('../dist/js/physics/world.js');
+  const id='fractured-brynja',systems=createHeroSystems(id,true),{tactics}=systems;
+  const origin={x:100,y:105},aim={x:1,y:0},front={x:134,y:105},behind={x:70,y:105};
+  assert.equal(tactics.shieldContact(origin,aim,front,true),undefined);
+  tactics.switchShield();
+  assert.equal(tactics.shieldContact(origin,aim,behind,true),undefined);
+  assert.equal(tactics.shieldContact(origin,aim,front,false),'block');
+  assert.equal(tactics.shieldContact(origin,aim,front,true),'reflect');
+  assert.equal(tactics.shieldContact(origin,aim,front,true),'block');
+  const combat=new SoulboltCombat({...makeRootvaultWorld(420,285),solids:[]},origin,false);
+  assert.ok(combat.reflectShot(origin,aim,4));
+  assert.equal(combat.bolts.find(bolt=>bolt.active)?.damage,4);
+  const saved=snapshot({id,systems});
+  const parsed=parseRunSnapshot(saved);
+  assert.ok(parsed);
+  const restored=createHeroSystems(id,true);
+  restored.restore(parsed);
+  assert.ok(restored.tactics.shieldRaised);
+  assert.equal(restored.tactics.shieldContact(origin,aim,front,true),'block');
+  for(let tick=0;tick<60;tick++)restored.tactics.step(1/120,false);
+  assert.equal(restored.tactics.shieldContact(origin,aim,front,true),'reflect');
+  assert.equal(parseRunSnapshot({...saved,character:'brynja'}),undefined);
+});
