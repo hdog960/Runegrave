@@ -2,7 +2,7 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
   cursed?:number;starterRelic?:string;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
@@ -55,14 +55,20 @@ export const CHARACTER_CATALOG = {
     description:'Start with a Cursed Heart. The first lethal hit each descent restores one Mortal Heart and grants temporary Spectral bolts.'},
   hroth:{name:'Hroth, the Storm-Bound',short:'Hroth',hearts:3,bone:0,spirit:1,speed:101,ability:'stormcall',starterRelic:'hroths-pin',
     profile:{damage:2.05,cooldown:.29,speed:269,range:277,knockback:12},
-    description:'Carry a charged Thunder Stone. Activating it empowers your next three Lightning Soulbolts.'}
+    description:'Carry a charged Thunder Stone. Activating it empowers your next three Lightning Soulbolts.'},
+  'fractured-vargr':{name:'Fractured Vargr',short:'Fractured Vargr',hearts:3,bone:0,spirit:1,speed:104,ability:'fusion',
+    profile:{damage:2,cooldown:.28,speed:263,range:246,knockback:10},
+    description:'Bind five relics at once. Use a quiet space to fuse matching relics into a stronger item.'},
+  'fractured-eira':{name:'Fractured Eira',short:'Fractured Eira',hearts:6,bone:0,spirit:1,speed:98,ability:'hearthprice',
+    profile:{damage:1.85,cooldown:.31,speed:243,range:249,knockback:11},
+    description:'Ordinary healing fails. Use a quiet space to offer a full Mortal container for a weapon upgrade and ritual mending.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean;gjoll?:boolean;forge?:boolean;einherjar?:boolean;
-  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean
+  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean
 }>;
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
@@ -85,6 +91,8 @@ export function availableCharacters(victories:Readonly<Record<string,string>>,
   if(milestones.throne)playable.push('dagr');
   if(milestones.coil)playable.push('runa');
   if(milestones.peal)playable.push('hroth');
+  if(milestones.fracturedVargr)playable.push('fractured-vargr');
+  if(milestones.fracturedEira)playable.push('fractured-eira');
   return playable;
 }
 

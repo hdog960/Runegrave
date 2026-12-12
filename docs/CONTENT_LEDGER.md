@@ -1,3 +1,7 @@
+## v0.61.0 — Fractured Vargr and Eira
+
+- Adds the first two Fractured counterparts, three fusion products, two ritual offerings and two earned starter rewards. Total 19 heroes and 407 relics.
+
 ## v0.60.0 — Fractured Character Systems
 
 - Validates the systems needed by the Fractured counterparts. All 17 standard heroes and the existing content catalog remain available.

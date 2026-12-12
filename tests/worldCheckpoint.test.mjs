@@ -22,8 +22,8 @@ import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,400);
-  assert.equal(Object.keys(CHARACTER_CATALOG).length,17);
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,407);
+  assert.equal(Object.keys(CHARACTER_CATALOG).filter(id=>!id.startsWith('fractured-')).length,17);
   assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,140);
   assert.equal(BOSS_IDS.length,50);
   assert.equal(TRANSFORMATION_IDS.length,11);

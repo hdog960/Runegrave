@@ -12,6 +12,7 @@ import { FixedStepClock } from '../physics/fixedStep.js';
 import { makeRootvaultWorld, safeSpawn, isPositionFree, HERO_RADIUS, type CollisionWorld } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
 import { createHeroSystems } from '../run/heroSystems.js';
+import { availableFusion, availableHearthOffering, FRACTURED_HEROES, isFracturedHero } from '../run/fracturedHeroes.js';
 import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
 import { CHARGE_MIN } from '../combat/projectileRules.js';
 import { heartSlots } from '../health/mortalHearts.js';
@@ -116,7 +117,7 @@ function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,col
 
 type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;
   onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;hasEndingVictory?:(id:CampaignEndingId)=>boolean;routeProgress?:()=>RouteProgress;challenge?:ChallengeId;realm?:PlayableRealmId;
-  completedChallenges?:()=>readonly ChallengeId[]}>;
+  completedChallenges?:()=>readonly ChallengeId[];hasHeroEnding?:(hero:CharacterId,ending:CampaignEndingId)=>boolean}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
 export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=()=>({move:ZERO,aim:ZERO,firing:false,paused:false}),onDeath:()=>void=()=>{},seeds?:FloorSeeds,onViewportLost:()=>void=()=>{}){
@@ -204,6 +205,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       supplies.collect('bomb',challenge.bombs);
       for(const item of challenge.gear??[])loadout.equip(item);
     }else if(includeEndingRewards&&seeds&&!realmId){
+      if(isFracturedHero(character)){
+        if(seeds.hasHeroEnding?.(character,'hels-dominion'))inventory.acquire(FRACTURED_HEROES[character].endingReward,health);
+        return;
+      }
       for(const id of CAMPAIGN_ENDING_IDS){
         if(completedEndings.has(id)||seeds.hasEndingVictory?.(id))inventory.acquire(CAMPAIGN_ENDINGS[id].reward,health);
       }
@@ -351,7 +356,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     setCanvasData('character',character);
     updateText(characterName,seeds?archetype.short.toUpperCase():'WAYFARER');
     const charge=combat?.charging??0;
-    updateText(characterAbility,charge>=CHARGE_MIN?'CHARGE READY':charge>0?'CHARGING':tactics.readout);
+    const fracturedAction=availableFracturedAction();
+    updateText(characterAbility,fracturedAction?.label??(charge>=CHARGE_MIN?'CHARGE READY':charge>0?'CHARGING':tactics.readout));
+    if(isFracturedHero(character))updateText(useButton?.querySelector('small')??null,fracturedAction?.button??'USE');
     const form=forms[0];
     updateText(relicHeading,!form?'FATEBOUND RELICS':forms.length>1?'BOTH FORMS BOUND':TRANSFORMATIONS[form].short);
     const rules=floorRules();
@@ -576,7 +583,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const description=concealedRelic?'REVEALED WHEN BOUND':displayRelic?.description||'GOLD PICKUP = NEW POWER';
       const patronHint=stationAction&&isPatronAction(stationAction)?patronCost(stationAction,donated,patronOath):undefined;
       const sacrificeHint=stationAction==='sacrifice'?altarCost(nearbyOffer!.station!.uses,oathDebt):undefined;
-      updateText(relicEffect,realityHint??patronHint??sacrificeHint??(character==='hrafn'&&stationAction==='restock'?'FREE · REPLACE CURRENT STOCK':station?.hint??(price?`${price} SILVER · ${description}`:description)));
+      updateText(relicEffect,fracturedAction?.hint??realityHint??patronHint??sacrificeHint??(character==='hrafn'&&stationAction==='restock'?'FREE · REPLACE CURRENT STOCK':station?.hint??(price?`${price} SILVER · ${description}`:description)));
     }
     updateText(relicLine,`${relicCount} RELICS`);
     if(patronReadout){
@@ -1151,11 +1158,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const earlierSynergies=new Set(inventory.synergies());
     drop.collected=true;
     if(!inventory.acquire(relic.id,health))return;
-    const activated=activateTransformations();
-    syncFamiliars();
-    combat?.setProfile(inventory.profile());
-    combat?.setInfusions(shotInfusions());
-    combat?.setProjectileRules(inventory.projectileRules());
+    const activated=refreshRelicEffects();
     feedback.add(drop,'relic');
     updateText(pickupInfo,`RELIC BOUND: ${relic.description}`);
     const change=[describeRelicImpact(relic.id,before,impactState()),...activated.map(id=>
@@ -1164,12 +1167,50 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{detail:{name:relic.name,rune:relic.rune,
       effect:relic.description,change}}));
   }
+  function refreshRelicEffects():TransformationId[] {
+    const activated=activateTransformations();
+    syncFamiliars();
+    combat?.setProfile(inventory.profile());
+    combat?.setInfusions(shotInfusions());
+    combat?.setProjectileRules(inventory.projectileRules());
+    return activated;
+  }
+  function availableFracturedAction(){
+    if(!floorRoom||!isFracturedHero(character)||!floorDoorsOpen()||
+      closestDrop(27,drop=>drop.kind==='chest'||drop.kind==='gear'||Boolean(drop.offer||drop.station))||
+      floorDoors.some(door=>needsHoardKey(door.direction)&&Math.hypot(door.point.x-actor.x,door.point.y-actor.y)<36))return;
+    const {relics,reflection}=inventory.state;
+    if(character==='fractured-vargr'){
+      const recipe=availableFusion(relics.filter(id=>id!==reflection));
+      if(recipe)return {button:'FUSE',label:'FUSION READY',hint:`FUSE FOR ${RELIC_REGISTRY.require(recipe.result).name.toUpperCase()}`,recipe};
+    }else if(health.state.containers>1){
+      const offer=availableHearthOffering(relics);
+      if(offer)return {button:'OFFER',label:'HEARTH OFFERING',hint:`1 MORTAL CONTAINER · ${RELIC_REGISTRY.require(offer).name.toUpperCase()}`,offer};
+    }
+  }
+  function useFracturedAction():boolean {
+    const action=availableFracturedAction();
+    if(!action)return false;
+    if(action.recipe){
+      if(!inventory.fuse(action.recipe.components,action.recipe.result,health))return false;
+      discoveries.collect(action.recipe.result);
+      updateText(pickupInfo,`FUSED · ${RELIC_REGISTRY.require(action.recipe.result).name.toUpperCase()}`);
+    }else if(action.offer){
+      if(!inventory.canAcquire(action.offer)||!health.spendContainer())return false;
+      inventory.acquire(action.offer,health);
+      health.heal(1,'ritual');
+      discoveries.collect(action.offer);
+      updateText(pickupInfo,`HEARTH OFFERED · ${RELIC_REGISTRY.require(action.offer).name.toUpperCase()}`);
+    }
+    refreshRelicEffects();emitState();checkpoint();
+    return true;
+  }
   function collectDrops():void {
     if(health.state.dead)return;
     for(const drop of drops){
       if(drop.kind==='chest'||drop.kind==='gear'||drop.station||drop.offer||!nearDrop(actor,drop))continue;
       if(floorRoom&&drop.kind==='heart'&&!health.canHeal)continue;
-      if(drop.kind==='relic'&&drop.relic&&!inventory.hasRelicSpace&&!inventory.has(drop.relic.id))continue;
+      if(drop.kind==='relic'&&drop.relic&&!inventory.has(drop.relic.id)&&!inventory.canAcquire(drop.relic.id))continue;
       drop.collected=true;
       if(drop.kind==='relic'&&drop.relic){
         bindRelic(drop);
@@ -1380,6 +1421,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!quote.ok){updateText(pickupInfo,quote.reason);return false;}
     const relic=quote.relic?drawRelicFromPool('altar-offering',relicEligibility(),rngStream(floor!.seed,`altar:${floor!.number}:${altar.id}`)):undefined;
     if(quote.relic&&!relic){updateText(pickupInfo,'NO ELIGIBLE RELICS REMAIN');return false;}
+    if(relic&&!inventory.canAcquire(relic.id)){updateText(pickupInfo,'RELIC SLOTS FULL');return false;}
     if(!health.offerMortalHearts(quote.cost))return false;
     drop.station={action:'sacrifice',uses:quote.uses};
     drop.collected=quote.uses===SACRIFICE_LIMIT;
@@ -1401,6 +1443,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!quote.ok){updateText(pickupInfo,quote.reason);return false;}
     const relic=quote.win?drawRelicFromPool(quote.pool,relicEligibility(),rngStream(floor!.seed,`${stream}:relic`)):undefined;
     if(quote.win&&!relic){updateText(pickupInfo,'NO ELIGIBLE RELICS REMAIN');return false;}
+    if(relic&&!inventory.canAcquire(relic.id)){updateText(pickupInfo,'RELIC SLOTS FULL');return false;}
     if(!(quote.container?health.spendContainer():inventory.spendSilver(quote.silver)))return false;
     patronOath={patron:quote.patron,progress:0,entryHits:health.state.hits};
     drop.station={action,uses:1};
@@ -1432,7 +1475,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       emitState();
       return true;
     }
-    if(!nearby){updateText(pickupInfo,'MOVE NEAR A CHEST, LOCK, OR OFFERING');return false;}
+    if(!nearby){
+      if(useFracturedAction())return true;
+      updateText(pickupInfo,character==='fractured-vargr'&&!inventory.hasRelicSpace?'RELIC SLOTS FULL · FUSE A MATCHED PAIR':'MOVE NEAR A CHEST, LOCK, OR OFFERING');
+      return false;
+    }
     if(nearby.station)return useStation(nearby);
     if(nearby.offer){
       const price=quotedOfferPrice(nearby.offer);
@@ -1440,7 +1487,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!offerPool||!eligibleRelics(offerPool,relicEligibility()).some(relic=>relic.id===nearby.relic?.id)){
         updateText(pickupInfo,'THIS OFFERING CONFLICTS WITH YOUR RELICS');return false;
       }
-      if(!inventory.hasRelicSpace){updateText(pickupInfo,'RELIC SLOTS FULL');return false;}
+      if(!inventory.canAcquire(nearby.relic!.id)){updateText(pickupInfo,'RELIC SLOTS FULL');return false;}
       if(price>0&&!inventory.spendSilver(price)){
         updateText(pickupInfo,`OFFERING REQUIRES ${price} SILVER`);return false;
       }

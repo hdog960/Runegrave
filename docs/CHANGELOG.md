@@ -1,3 +1,10 @@
+## v0.61.0 — Fractured Vargr and Eira
+
+- Earn Fractured Vargr or Fractured Eira by reaching Hel’s Dominion as their standard counterpart.
+- Vargr can bind five material relics. Fuse matching pairs at a quiet moment to free a slot and bind a stronger relic. Quest keys remain usable.
+- Eira can offer two Mortal Heart containers for Fire and piercing upgrades. Her ritual can mend a wound. Ordinary hearts and other conventional healing do not restore her Mortal Hearts.
+- Both have separate appearances, checkpoints, Codex marks and an exclusive starter relic after their own Hel’s Dominion victory.
+
 ## v0.60.0 — Fractured Character Systems
 
 - Character starts and restores now use the same inventory, health, movement and combat setup.

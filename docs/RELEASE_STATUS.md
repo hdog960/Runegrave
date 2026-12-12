@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.61.0 — Fractured Vargr and Eira
+
+Beat Hel’s Dominion with Vargr or Eira to unlock their Fractured form. Fractured Vargr has five material relic slots and can fuse matching pairs. Fractured Eira uses rituals to mend and can offer two Mortal containers for lasting Soulbolt upgrades.
+
 ## v0.60.0 — Fractured Character Systems
 
 The game now has a shared rules framework for the Fractured roster. It controls relic capacity, ritual healing, precise releases, body switching and revival. The first playable Fractured counterparts arrive in v0.61.

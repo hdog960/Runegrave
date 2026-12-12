@@ -17,6 +17,8 @@ import { MAX_MUSPEL_HEAT } from '../health/muspelHeat.js';
 import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, requiresReveal } from './floorGraph.js';
+import { createHeroSystems } from './heroSystems.js';
+import { FRACTURED_GENERATION, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { parseDiscoveries } from './codex.js';
 import { isBrew } from './consumables.js';
@@ -183,7 +185,7 @@ export function parseRunSnapshot(value) {
             new Set(knownBrews).size !== knownBrews.length || knownBrews.some(brew => !isBrew(brew))))
             return;
         const generation = value.generation ?? 1;
-        if (!isFloorGeneration(generation))
+        if (!isFloorGeneration(generation) || isFracturedHero(value.character) && generation < FRACTURED_GENERATION)
             return;
         if (value.challengeUnlocks !== undefined && (!Array.isArray(value.challengeUnlocks) || value.challengeUnlocks.length > CHALLENGE_IDS.length ||
             new Set(value.challengeUnlocks).size !== value.challengeUnlocks.length || value.challengeUnlocks.some(id => !isChallenge(id))))
@@ -270,8 +272,13 @@ export function parseRunSnapshot(value) {
             return;
         if (health.state.dead !== (value.outcome === 'dead'))
             return;
-        const inventory = new FirstSoulInventory();
+        const snapshotHero = (value.character ?? 'wayfarer');
+        const inventory = isFracturedHero(snapshotHero) ? createHeroSystems(snapshotHero, true).inventory : new FirstSoulInventory();
         inventory.restore(value.inventory);
+        if (inventory.state.relics.some(id => RELIC_REGISTRY.require(id).pools.includes('fractured-craft') &&
+            (!isFracturedHero(snapshotHero) || !RELIC_REGISTRY.require(id).eligibility?.character ||
+                RELIC_REGISTRY.require(id).eligibility?.character !== snapshotHero)))
+            return;
         if (inventory.state.reflection !== undefined && generation < REALITY_GENERATION)
             return;
         if (value.featherSpent !== undefined && (value.featherSpent !== true || generation < DEEPER_OATHS_GENERATION ||

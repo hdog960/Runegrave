@@ -69,7 +69,16 @@ export class FirstSoulInventory {
 
   get state():RuneResource{return {silver:this.silver,heartsRestored:this.healed,relics:[...this.owned],...(this.reflection?{reflection:this.reflection}:{})};}
   has(id:RelicId){return this.owned.has(id);}
-  get hasRelicSpace():boolean{return this.owned.size<this.capacity;}
+  private countsAgainstCapacity(id:RelicId):boolean {
+    const pools=this.registry.require(id).pools;
+    return !pools.includes('celestial-quest')&&!pools.includes('artifact-archive');
+  }
+  get hasRelicSpace():boolean {
+    return this.owned.size<this.capacity||[...this.owned].filter(id=>this.countsAgainstCapacity(id)).length<this.capacity;
+  }
+  canAcquire(id:RelicId):boolean {
+    return !this.owned.has(id)&&(!this.countsAgainstCapacity(id)||this.hasRelicSpace);
+  }
   private get relics(){
     const items=[...this.owned].map(id=>this.registry.require(id));
     if(this.reflection)items.push(this.registry.require(this.reflection));
@@ -83,6 +92,15 @@ export class FirstSoulInventory {
     for(const id of items)this.owned.add(id);
     return true;
   }
+  fuse(components:readonly [RelicId,RelicId],result:RelicId,health:MortalHearts):boolean {
+    const [one,two]=components;
+    const item=this.registry.require(result);
+    if(one===two||this.has(result)||!item.pools.includes('fractured-craft')||
+      components.some(id=>id===this.reflection||!this.has(id)))return false;
+    this.owned.delete(one);
+    this.owned.delete(two);
+    return this.acquire(result,health);
+  }
   reflect(id:RelicId):boolean {
     if(this.reflection||!this.has(id)||!isSimpleRelic(this.registry.require(id)))return false;
     this.reflection=id;
@@ -90,7 +108,7 @@ export class FirstSoulInventory {
   }
   acquire(id:RelicId,health:MortalHearts):boolean{
     const item=this.registry.require(id);
-    if(this.owned.has(id)||!this.hasRelicSpace)return false;
+    if(!this.canAcquire(id))return false;
     this.owned.add(id);
     const reward=applyRelicRewards(item.hooks.filter(hook=>hook.event==='acquire'),health);
     this.healed+=reward.healed;
@@ -140,8 +158,8 @@ export class FirstSoulInventory {
   familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}
   restore({silver,heartsRestored,relics,reflection}:RuneResource):void {
     if(!Number.isSafeInteger(silver)||silver<0||!Number.isSafeInteger(heartsRestored)||heartsRestored<0||
-      !Array.isArray(relics)||relics.length>this.capacity||new Set(relics).size!==relics.length||
-      relics.some(id=>!this.registry.get(id))||reflection!==undefined&&(!relics.includes(reflection)||
+      !Array.isArray(relics)||relics.length>this.registry.items.length||new Set(relics).size!==relics.length||
+      relics.some(id=>!this.registry.get(id))||relics.filter(id=>this.countsAgainstCapacity(id)).length>this.capacity||reflection!==undefined&&(!relics.includes(reflection)||
         !isSimpleRelic(this.registry.require(reflection))))throw new RangeError('Invalid saved inventory');
     this.owned.clear();
     for(const id of relics)this.owned.add(id);

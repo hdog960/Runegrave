@@ -4,12 +4,13 @@ import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { MortalHearts } from '../health/mortalHearts.js';
 import { isPositionFree, moveCircle, HERO_RADIUS } from '../physics/world.js';
 import { FirstSoulInventory } from './firstSoul.js';
+import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { airborneWorld } from './transformations.js';
 const STANDARD_REVIVAL = { units: 2, seconds: REVENANT_SECONDS };
 export function createHeroSystems(character, seeded, arenaHearts, overrides = {}) {
     const identity = seeded ? character : 'wayfarer';
     const definition = CHARACTER_CATALOG[identity];
-    const rules = seeded ? overrides : {};
+    const rules = seeded ? { ...(isFracturedHero(identity) ? FRACTURED_HEROES[identity].rules : {}), ...overrides } : {};
     const revival = rules.revival ?? (identity === 'runa' ? STANDARD_REVIVAL : false);
     if (revival !== false && (!Number.isSafeInteger(revival.units) || revival.units < 1 || revival.units > 24 ||
         !Number.isFinite(revival.seconds) || revival.seconds <= 0 || revival.seconds > 30))

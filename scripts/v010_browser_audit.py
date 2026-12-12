@@ -2067,7 +2067,8 @@ def check_advanced_health_layout(browser, base):
                 victories:{'ash-clear':'ash-vowguard'},ashenClears:{wayfarer:'ash-clear'},
                 realmVictories:{niflheim:'ice',jotunheim:'giant',svartalfheim:'forge',muspelheim:'fire',alfheim:'light',vanaheim:'root'},
                 endingVictories:{'hels-dominion':'hel','debt-of-gjoll':'gjoll','throne-of-asgard':'asgard','serpents-coil':'coil'},
-                challengeVictories:{'ember-watch':'ember','iron-draft':'iron','einherjar-gauntlet':'gauntlet'}
+                challengeVictories:{'ember-watch':'ember','iron-draft':'iron','einherjar-gauntlet':'gauntlet'},
+                codex:{items:[],seen:[],defeated:[],history:[],marks:{wayfarer:['ending:hels-dominion'],eira:['ending:hels-dominion']}}
               },'local');
               tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
             });
@@ -2085,7 +2086,7 @@ def check_advanced_health_layout(browser, base):
             return heroes;
           }finally{db.close();}
         }''')
-        assert len(heroes)==17
+        assert len(heroes)==19
         for hero in heroes:
             page.goto(base+f'?seed=hud-qualified-roster&character={hero}',wait_until='domcontentloaded')
             check_floor(page,'hud-qualified-roster')
@@ -2106,7 +2107,7 @@ def check_advanced_health_layout(browser, base):
               });
             }''')
             assert all(entry['fits'] and not entry['overflow'] for entry in fits),(hero,fits)
-        print(f'{engine}: all 17 heroes kept every health readout within the exterior grips at 600 × 320.',flush=True)
+        print(f'{engine}: all {len(heroes)} heroes kept every health readout within the exterior grips at 600 × 320.',flush=True)
     finally:
         context.close()
 

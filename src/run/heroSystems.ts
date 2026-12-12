@@ -5,6 +5,7 @@ import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { MortalHearts, type HeartSave, type MortalRecovery } from '../health/mortalHearts.js';
 import { isPositionFree, moveCircle, HERO_RADIUS, type CollisionWorld, type Vec2 } from '../physics/world.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
+import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { airborneWorld } from './transformations.js';
 
 export type HeroRules=Readonly<{
@@ -20,7 +21,7 @@ const STANDARD_REVIVAL={units:2,seconds:REVENANT_SECONDS};
 export function createHeroSystems(character:CharacterId,seeded:boolean,arenaHearts?:number,overrides:HeroRules={}){
   const identity=seeded?character:'wayfarer';
   const definition=CHARACTER_CATALOG[identity];
-  const rules=seeded?overrides:{};
+  const rules=seeded?{...(isFracturedHero(identity)?FRACTURED_HEROES[identity].rules:{}),...overrides}:{};
   const revival=rules.revival??(identity==='runa'?STANDARD_REVIVAL:false);
   if(revival!==false&&(!Number.isSafeInteger(revival.units)||revival.units<1||revival.units>24||
     !Number.isFinite(revival.seconds)||revival.seconds<=0||revival.seconds>30))throw new RangeError('Invalid hero revival');

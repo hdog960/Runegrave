@@ -33,7 +33,7 @@ test('the expansion adds 59 functioning relics to reachable source pools',()=>{
 });
 
 test('each new standard hero has a separate earned unlock and a functional starting ability',()=>{
-  assert.equal(Object.keys(CHARACTER_CATALOG).length,17);
+  assert.equal(Object.keys(CHARACTER_CATALOG).filter(id=>!id.startsWith('fractured-')).length,17);
   const unlocked=(milestone)=>availableCharacters({},{},[],milestone).slice(2);
   assert.deepEqual(unlocked({niflheim:true}),['hrafn']);
   assert.deepEqual(unlocked({hel:true}),['sigrun']);

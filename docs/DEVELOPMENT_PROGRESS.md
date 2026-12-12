@@ -126,6 +126,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.58 Reality Loom | Locally verified on the route branch | Both browsers recast and reflected relics, refused an unaffordable rewrite, then financed a rewrite and earned its saved reward. All 535 Node tests passed. |
 | v0.59 Standard Roster Checkpoint | Locally verified on the route branch | All 17 heroes and seven new guardians completed input-driven play. 4,089 encounter and layout combinations spawned and cleared. The catalog reached 400 relics, 140 enemies, 50 guardians and 11 forms. All 537 Node tests passed. |
 | v0.60 Fractured Character Systems | Locally verified on the route branch | Isolated relic capacity, healing sources, timed releases, body positions, movement and restoration passed targeted runtime tests and full browser audits. All 541 Node tests passed. |
+| v0.61 Fractured Vargr and Eira | Locally verified on the route branch | Both Fractured unlocks, exclusive rules and checkpoints played through the browser. Their saved marks grant distinct starter rewards. All 544 Node tests passed. |
 
 ## Open qualification
 
@@ -137,7 +138,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.61, Fractured Vargr and Eira. Verify independently earned access, item fusion, container offerings and separate saves for both counterparts. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.62, Fractured Skadi and Brynja. Exercise the precise release window and the manually aimed shield through live combat and save recovery. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

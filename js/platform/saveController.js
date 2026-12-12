@@ -12,7 +12,9 @@ const unlockedFrom = (progress) => availableCharacters(progress.victories ?? {},
     forge: !!progress.realmVictories?.svartalfheim, einherjar: !!progress.challengeVictories?.['einherjar-gauntlet'],
     twilight: !!progress.realmVictories?.alfheim, fire: !!progress.realmVictories?.muspelheim, growth: !!progress.realmVictories?.vanaheim,
     mountain: !!progress.realmVictories?.jotunheim, throne: !!progress.endingVictories?.['throne-of-asgard'],
-    coil: !!progress.endingVictories?.['serpents-coil'], peal: !!progress.challengeVictories?.['iron-draft']
+    coil: !!progress.endingVictories?.['serpents-coil'], peal: !!progress.challengeVictories?.['iron-draft'],
+    fracturedVargr: progress.codex?.marks?.wayfarer?.includes('ending:hels-dominion'),
+    fracturedEira: progress.codex?.marks?.eira?.includes('ending:hels-dominion')
 });
 const challengesFrom = (progress) => Object.keys(progress.challengeVictories ?? {}).filter(isChallenge);
 const saveText = (text) => {
@@ -438,6 +440,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     }
     return { restore, bind, exportBackup, character, unlocked, codexProgress, routeProgress: () => lastProgress, hasCampaignVictory: () => unlocked.includes('brynja'),
         einherjarBest: () => lastProgress.einherjarBest?.[character],
+        hasHeroEnding: (hero, id) => lastProgress.codex?.marks?.[hero]?.includes(`ending:${id}`) ?? false,
         hasEndingVictory: (id) => !!lastProgress.endingVictories?.[id], completedChallenges: () => challenges,
         beforeSwitch,
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },

@@ -64,7 +64,16 @@ export class FirstSoulInventory {
     }
     get state() { return { silver: this.silver, heartsRestored: this.healed, relics: [...this.owned], ...(this.reflection ? { reflection: this.reflection } : {}) }; }
     has(id) { return this.owned.has(id); }
-    get hasRelicSpace() { return this.owned.size < this.capacity; }
+    countsAgainstCapacity(id) {
+        const pools = this.registry.require(id).pools;
+        return !pools.includes('celestial-quest') && !pools.includes('artifact-archive');
+    }
+    get hasRelicSpace() {
+        return this.owned.size < this.capacity || [...this.owned].filter(id => this.countsAgainstCapacity(id)).length < this.capacity;
+    }
+    canAcquire(id) {
+        return !this.owned.has(id) && (!this.countsAgainstCapacity(id) || this.hasRelicSpace);
+    }
     get relics() {
         const items = [...this.owned].map(id => this.registry.require(id));
         if (this.reflection)
@@ -81,6 +90,16 @@ export class FirstSoulInventory {
             this.owned.add(id);
         return true;
     }
+    fuse(components, result, health) {
+        const [one, two] = components;
+        const item = this.registry.require(result);
+        if (one === two || this.has(result) || !item.pools.includes('fractured-craft') ||
+            components.some(id => id === this.reflection || !this.has(id)))
+            return false;
+        this.owned.delete(one);
+        this.owned.delete(two);
+        return this.acquire(result, health);
+    }
     reflect(id) {
         if (this.reflection || !this.has(id) || !isSimpleRelic(this.registry.require(id)))
             return false;
@@ -89,7 +108,7 @@ export class FirstSoulInventory {
     }
     acquire(id, health) {
         const item = this.registry.require(id);
-        if (this.owned.has(id) || !this.hasRelicSpace)
+        if (!this.canAcquire(id))
             return false;
         this.owned.add(id);
         const reward = applyRelicRewards(item.hooks.filter(hook => hook.event === 'acquire'), health);
@@ -149,8 +168,8 @@ export class FirstSoulInventory {
     familiars() { return this.relics.flatMap(relic => relic.familiar ? [relic.familiar] : []); }
     restore({ silver, heartsRestored, relics, reflection }) {
         if (!Number.isSafeInteger(silver) || silver < 0 || !Number.isSafeInteger(heartsRestored) || heartsRestored < 0 ||
-            !Array.isArray(relics) || relics.length > this.capacity || new Set(relics).size !== relics.length ||
-            relics.some(id => !this.registry.get(id)) || reflection !== undefined && (!relics.includes(reflection) ||
+            !Array.isArray(relics) || relics.length > this.registry.items.length || new Set(relics).size !== relics.length ||
+            relics.some(id => !this.registry.get(id)) || relics.filter(id => this.countsAgainstCapacity(id)).length > this.capacity || reflection !== undefined && (!relics.includes(reflection) ||
             !isSimpleRelic(this.registry.require(reflection))))
             throw new RangeError('Invalid saved inventory');
         this.owned.clear();

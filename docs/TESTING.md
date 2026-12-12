@@ -1,3 +1,10 @@
+## v0.61.0 — Fractured Vargr and Eira
+
+- All 544 Node tests passed. Both Chromium and WebKit passed the full browser audit, both approved the two-tab PWA update and continued offline, and all 31,700 sampled earlier floor graphs matched v0.60.
+- Chromium earned Fractured Vargr through a full Vargr campaign, refused a sixth relic, fused two stocked relics, collected the previously blocked pickup and restored his separate save.
+- WebKit earned Fractured Eira through a full Eira campaign. After taking a wound, her descent refused a heart pickup. Both container offerings and ritual healing worked, and the hero’s separate save reopened with the two relics and remaining containers.
+- Both browsers loaded prepared valid completion checkpoints and verified the Fractured Codex records and earned starter rewards in new runs.
+
 ## v0.60.0 — Fractured Character Systems
 
 - All 541 Node tests passed. Four new tests cover bounded relics, restricted healing, valid and invalid charge releases, a restored body-switch cooldown, a restored one-use revival and First Soul isolation.

@@ -15,6 +15,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
+arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
+arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
 arguments.add_argument('--seed', default='first-descent')
 arguments.add_argument('--challenge')
@@ -654,10 +656,11 @@ def verify_campaign_hero(page,base,seed,hero):
     assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
     wait_for_saved_state(page,f'{hero} campaign completion','''async ([seed,hero])=>{
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const {FLOOR_GENERATION:currentGeneration}=await import('./js/run/floorGraph.js');
       const db=await openRunDatabase();
       try{
         const {run,progress}=await readRun(db,runSlot(seed,hero));
-        return run?.current?.outcome==='complete'&&run.current.character===hero&&run.current.generation===20&&
+        return run?.current?.outcome==='complete'&&run.current.character===hero&&run.current.generation===currentGeneration&&
           progress.victoryCharacters?.[run.current.attempt]===hero&&
           progress.codex?.marks?.[hero]?.includes('ending:hels-dominion')&&
           progress.codex?.history?.[0]?.rooms===24;
@@ -667,6 +670,131 @@ def verify_campaign_hero(page,base,seed,hero):
     page.wait_for_function("document.querySelector('#trial-clear-overlay').hidden===false")
     assert state(page)['character']==hero
     print(f'{hero} finished all 24 chambers, recorded Hel’s Dominion and restored the victory.',flush=True)
+
+
+def play_fractured_hero(page,base,seed,standard):
+    variant='fractured-eira' if standard=='eira' else 'fractured-vargr'
+    verify_campaign_hero(page,base,seed,standard)
+    page.locator('#trial-new-run-btn').click()
+    page.locator('#pause-btn').click()
+    page.locator('#character-choices > summary').click()
+    link=page.locator(f'[data-choose-character="{variant}"]')
+    link.wait_for(state='visible')
+    link.click()
+    page.wait_for_function("hero=>document.querySelector('canvas').dataset.character===hero",arg=variant)
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    install_floor_tools(page,seed,None)
+    def fight_next():
+        graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+        door(page,graph[state(page)['id']]['forward'])
+        fight(page)
+        return state(page)
+    use=page.locator('#use-supply-btn')
+    if standard=='wayfarer':
+        for _ in range(5):
+            fight_next()
+            loot(page,'relic')
+        assert len(state(page)['inventory']['relics'])==5
+        six=fight_next()
+        excess=next(drop for drop in six['drops'] if drop['kind']=='relic' and not drop['collected'])
+        navigate(page,excess,'cross')
+        assert len(state(page)['inventory']['relics'])==5
+        assert excess['relic']['id'] not in state(page)['inventory']['relics']
+        assert 'FUSE' in use.inner_text()
+        use.click()
+        woven=state(page)['inventory']['relics']
+        assert 'wyrd-skein' in woven and not set(woven)&{'eir-thread','hugin-lens'}
+        assert len(woven)==4
+        loot(page,'relic')
+        earned=state(page)['inventory']['relics']
+        assert excess['relic']['id'] in earned and len(earned)==5
+    else:
+        first=fight_next()
+        loot(page,'bomb')
+        graph=page.evaluate('state=>window.floorTools.rooms(state)',first)
+        door(page,graph[first['id']]['forward'])
+        initial_units=state(page)['health']['units']
+        page.keyboard.press('b')
+        for _ in range(32):
+            step(page,ms=60)
+        for _ in range(20):
+            current=state(page)
+            if current['health']['units']<=initial_units-3:
+                break
+            nearest=min((enemy for enemy in current['encounter']['enemies'] if enemy['alive']),
+                        key=lambda enemy:(enemy['x']-current['x'])**2+(enemy['y']-current['y'])**2)
+            step(page,move=(nearest['x']-current['x'],nearest['y']-current['y']),ms=145)
+        fight(page)
+        wounded=state(page)
+        assert wounded['health']['units']<=initial_units-3,wounded['health']
+        heart=next(drop for drop in wounded['drops'] if drop['kind']=='heart' and not drop['collected'])
+        navigate(page,heart,'near')
+        assert state(page)['health']['units']==wounded['health']['units']
+        # Interact away from the gear stand and chest.
+        for _ in range(8):
+            if 'OFFER' in use.inner_text():
+                break
+            step(page,move=(-1,0),ms=130)
+        assert 'OFFER' in use.inner_text()
+        before=state(page)['health']
+        use.click()
+        paid=state(page)['health']
+        assert paid['containers']==before['containers']-1 and paid['healed']>before['healed'],(before,paid)
+        assert 'banked-hearth' in state(page)['inventory']['relics']
+        use.click()
+        assert state(page)['health']['containers']==before['containers']-2
+        assert 'hearth-debt' in state(page)['inventory']['relics']
+        assert 'OFFER' not in use.inner_text()
+    room=state(page)['id']
+    bound=state(page)['inventory']['relics']
+    health=state(page)['health']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the Fractured inventory','''async ([seed,hero,relics])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return JSON.stringify((await readRun(db,runSlot(seed,hero))).run?.current?.inventory.relics)===JSON.stringify(relics);}
+      finally{db.close();}
+    }''',[seed,variant,bound])
+    page.reload()
+    page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=room)
+    assert state(page)['inventory']['relics']==bound
+    assert state(page)['health']['containers']==health['containers']
+    print(f'{variant} earned its unlock, exercised its new rule, and restored its separate run.',flush=True)
+
+
+def verify_fractured_rewards(page,base):
+    await_code='''async ()=>{
+      const {openRunDatabase,runSlot,writeRun,readRun}=await import('./js/platform/runSaves.js');
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const heroes=['wayfarer','eira','fractured-vargr','fractured-eira'];
+      const db=await openRunDatabase();
+      try{
+        for(const character of heroes){
+          const seed=`reward-${character}`,floor=createFloorGraph(seed,3),room=floor.boss;
+          const snapshot=parseRunSnapshot({attempt:seed,seed,character,generation:FLOOR_GENERATION,floorNumber:3,
+            room,boss:floor.rooms[room].boss,outcome:'complete',actor:{x:175,y:115},world:{x:420,y:235},
+            health:new MortalHearts(3).exportSave(),inventory:{silver:0,heartsRestored:0,relics:[]},
+            supplies:{keys:0,bombs:0},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[room,[]]],currentDrops:[],
+            propHp:[],chamberSeconds:0,chamberContacts:0});
+          if(!snapshot)throw new Error(`Invalid starting checkpoint for ${character}`);
+          await writeRun(db,runSlot(seed,character),0,snapshot);
+        }
+        const {progress}=await readRun(db,runSlot('verify-codex'));
+        return heroes.every(hero=>progress.victoryCharacters[`reward-${hero}`]===hero&&
+          progress.codex.marks[hero].includes('ending:hels-dominion'));
+      }finally{db.close();}
+    }'''
+    assert page.evaluate(await_code)
+    for hero,expected in (('fractured-vargr','vargrs-knot'),('fractured-eira','eiras-ember'),('eira','hel-thread')):
+        page.goto(f'{base}/?{urlencode({"seed":"earned-fractured-kit","character":hero})}')
+        page.wait_for_function("id=>document.querySelector('canvas').dataset.character===id",arg=hero)
+        assert state(page)['inventory']['relics']==[expected]
+    print('Both Fractured Codex clears awarded their own starter relic in a new seeded run.',flush=True)
 
 
 def verify_deep_forms(page,base):
@@ -2172,13 +2300,23 @@ try:
         if options.realm:
             route_params['realm']=options.realm
         url=f'{base}/?{urlencode(route_params)}'
-        if options.campaign_hero=='eira':
+        if options.campaign_hero=='eira' or options.fractured_hero=='eira':
             url+= '&character=eira'
         page.goto(url)
         page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.floorRoom")
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
+        if options.fractured_reward:
+            verify_fractured_rewards(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.fractured_hero:
+            play_fractured_hero(page,base,SEED,options.fractured_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.require_deep_forms:
             verify_deep_forms(page,base)
             assert not errors,errors

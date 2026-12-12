@@ -11,6 +11,7 @@ import { FixedStepClock } from '../physics/fixedStep.js';
 import { makeRootvaultWorld, safeSpawn, isPositionFree, HERO_RADIUS } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
 import { createHeroSystems } from '../run/heroSystems.js';
+import { availableFusion, availableHearthOffering, FRACTURED_HEROES, isFracturedHero } from '../run/fracturedHeroes.js';
 import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks } from '../combat/combatArt.js';
 import { CHARGE_MIN } from '../combat/projectileRules.js';
 import { heartSlots } from '../health/mortalHearts.js';
@@ -204,6 +205,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 loadout.equip(item);
         }
         else if (includeEndingRewards && seeds && !realmId) {
+            if (isFracturedHero(character)) {
+                if (seeds.hasHeroEnding?.(character, 'hels-dominion'))
+                    inventory.acquire(FRACTURED_HEROES[character].endingReward, health);
+                return;
+            }
             for (const id of CAMPAIGN_ENDING_IDS) {
                 if (completedEndings.has(id) || seeds.hasEndingVictory?.(id))
                     inventory.acquire(CAMPAIGN_ENDINGS[id].reward, health);
@@ -367,7 +373,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         setCanvasData('character', character);
         updateText(characterName, seeds ? archetype.short.toUpperCase() : 'WAYFARER');
         const charge = combat?.charging ?? 0;
-        updateText(characterAbility, charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout);
+        const fracturedAction = availableFracturedAction();
+        updateText(characterAbility, fracturedAction?.label ?? (charge >= CHARGE_MIN ? 'CHARGE READY' : charge > 0 ? 'CHARGING' : tactics.readout));
+        if (isFracturedHero(character))
+            updateText(useButton?.querySelector('small') ?? null, fracturedAction?.button ?? 'USE');
         const form = forms[0];
         updateText(relicHeading, !form ? 'FATEBOUND RELICS' : forms.length > 1 ? 'BOTH FORMS BOUND' : TRANSFORMATIONS[form].short);
         const rules = floorRules();
@@ -635,7 +644,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             const description = concealedRelic ? 'REVEALED WHEN BOUND' : displayRelic?.description || 'GOLD PICKUP = NEW POWER';
             const patronHint = stationAction && isPatronAction(stationAction) ? patronCost(stationAction, donated, patronOath) : undefined;
             const sacrificeHint = stationAction === 'sacrifice' ? altarCost(nearbyOffer.station.uses, oathDebt) : undefined;
-            updateText(relicEffect, realityHint ?? patronHint ?? sacrificeHint ?? (character === 'hrafn' && stationAction === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description)));
+            updateText(relicEffect, fracturedAction?.hint ?? realityHint ?? patronHint ?? sacrificeHint ?? (character === 'hrafn' && stationAction === 'restock' ? 'FREE · REPLACE CURRENT STOCK' : station?.hint ?? (price ? `${price} SILVER · ${description}` : description)));
         }
         updateText(relicLine, `${relicCount} RELICS`);
         if (patronReadout) {
@@ -1409,17 +1418,61 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         drop.collected = true;
         if (!inventory.acquire(relic.id, health))
             return;
-        const activated = activateTransformations();
-        syncFamiliars();
-        combat?.setProfile(inventory.profile());
-        combat?.setInfusions(shotInfusions());
-        combat?.setProjectileRules(inventory.projectileRules());
+        const activated = refreshRelicEffects();
         feedback.add(drop, 'relic');
         updateText(pickupInfo, `RELIC BOUND: ${relic.description}`);
         const change = [describeRelicImpact(relic.id, before, impactState()), ...activated.map(id => `${TRANSFORMATIONS[id].name} · ${TRANSFORMATIONS[id].description}`), ...inventory.synergies().filter(pair => !earlierSynergies.has(pair))
                 .map(pair => `${pair.name} · ${pair.description}`)].join(' · ');
         window.dispatchEvent(new CustomEvent('runegrave:relic-acquired', { detail: { name: relic.name, rune: relic.rune,
                 effect: relic.description, change } }));
+    }
+    function refreshRelicEffects() {
+        const activated = activateTransformations();
+        syncFamiliars();
+        combat?.setProfile(inventory.profile());
+        combat?.setInfusions(shotInfusions());
+        combat?.setProjectileRules(inventory.projectileRules());
+        return activated;
+    }
+    function availableFracturedAction() {
+        if (!floorRoom || !isFracturedHero(character) || !floorDoorsOpen() ||
+            closestDrop(27, drop => drop.kind === 'chest' || drop.kind === 'gear' || Boolean(drop.offer || drop.station)) ||
+            floorDoors.some(door => needsHoardKey(door.direction) && Math.hypot(door.point.x - actor.x, door.point.y - actor.y) < 36))
+            return;
+        const { relics, reflection } = inventory.state;
+        if (character === 'fractured-vargr') {
+            const recipe = availableFusion(relics.filter(id => id !== reflection));
+            if (recipe)
+                return { button: 'FUSE', label: 'FUSION READY', hint: `FUSE FOR ${RELIC_REGISTRY.require(recipe.result).name.toUpperCase()}`, recipe };
+        }
+        else if (health.state.containers > 1) {
+            const offer = availableHearthOffering(relics);
+            if (offer)
+                return { button: 'OFFER', label: 'HEARTH OFFERING', hint: `1 MORTAL CONTAINER · ${RELIC_REGISTRY.require(offer).name.toUpperCase()}`, offer };
+        }
+    }
+    function useFracturedAction() {
+        const action = availableFracturedAction();
+        if (!action)
+            return false;
+        if (action.recipe) {
+            if (!inventory.fuse(action.recipe.components, action.recipe.result, health))
+                return false;
+            discoveries.collect(action.recipe.result);
+            updateText(pickupInfo, `FUSED · ${RELIC_REGISTRY.require(action.recipe.result).name.toUpperCase()}`);
+        }
+        else if (action.offer) {
+            if (!inventory.canAcquire(action.offer) || !health.spendContainer())
+                return false;
+            inventory.acquire(action.offer, health);
+            health.heal(1, 'ritual');
+            discoveries.collect(action.offer);
+            updateText(pickupInfo, `HEARTH OFFERED · ${RELIC_REGISTRY.require(action.offer).name.toUpperCase()}`);
+        }
+        refreshRelicEffects();
+        emitState();
+        checkpoint();
+        return true;
     }
     function collectDrops() {
         if (health.state.dead)
@@ -1429,7 +1482,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 continue;
             if (floorRoom && drop.kind === 'heart' && !health.canHeal)
                 continue;
-            if (drop.kind === 'relic' && drop.relic && !inventory.hasRelicSpace && !inventory.has(drop.relic.id))
+            if (drop.kind === 'relic' && drop.relic && !inventory.has(drop.relic.id) && !inventory.canAcquire(drop.relic.id))
                 continue;
             drop.collected = true;
             if (drop.kind === 'relic' && drop.relic) {
@@ -1736,6 +1789,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(pickupInfo, 'NO ELIGIBLE RELICS REMAIN');
             return false;
         }
+        if (relic && !inventory.canAcquire(relic.id)) {
+            updateText(pickupInfo, 'RELIC SLOTS FULL');
+            return false;
+        }
         if (!health.offerMortalHearts(quote.cost))
             return false;
         drop.station = { action: 'sacrifice', uses: quote.uses };
@@ -1767,6 +1824,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const relic = quote.win ? drawRelicFromPool(quote.pool, relicEligibility(), rngStream(floor.seed, `${stream}:relic`)) : undefined;
         if (quote.win && !relic) {
             updateText(pickupInfo, 'NO ELIGIBLE RELICS REMAIN');
+            return false;
+        }
+        if (relic && !inventory.canAcquire(relic.id)) {
+            updateText(pickupInfo, 'RELIC SLOTS FULL');
             return false;
         }
         if (!(quote.container ? health.spendContainer() : inventory.spendSilver(quote.silver)))
@@ -1812,7 +1873,9 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return true;
         }
         if (!nearby) {
-            updateText(pickupInfo, 'MOVE NEAR A CHEST, LOCK, OR OFFERING');
+            if (useFracturedAction())
+                return true;
+            updateText(pickupInfo, character === 'fractured-vargr' && !inventory.hasRelicSpace ? 'RELIC SLOTS FULL · FUSE A MATCHED PAIR' : 'MOVE NEAR A CHEST, LOCK, OR OFFERING');
             return false;
         }
         if (nearby.station)
@@ -1824,7 +1887,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 updateText(pickupInfo, 'THIS OFFERING CONFLICTS WITH YOUR RELICS');
                 return false;
             }
-            if (!inventory.hasRelicSpace) {
+            if (!inventory.canAcquire(nearby.relic.id)) {
                 updateText(pickupInfo, 'RELIC SLOTS FULL');
                 return false;
             }

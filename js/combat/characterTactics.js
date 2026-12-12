@@ -106,6 +106,10 @@ export class CharacterTactics {
     get readout() {
         if (this.ability === 'hearth')
             return 'HEARTH MENDING';
+        if (this.ability === 'fusion')
+            return 'FIVE RELIC SLOTS';
+        if (this.ability === 'hearthprice')
+            return 'RITUAL MENDING ONLY';
         if (this.ability === 'focus')
             return this.state.focus >= FOCUS_SECONDS ? 'SHOT FOCUSED' : 'STAND TO FOCUS';
         if (this.ability === 'guard')
