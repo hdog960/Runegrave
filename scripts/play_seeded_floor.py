@@ -34,6 +34,7 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-talisman',action='store_true',help='Find and exercise Ash Signet, save it and view its Codex record.')
 arguments.add_argument('--require-unwritten-forms',action='store_true',help='Exercise Thorncrown, Ironchorus and Dawnward through game input.')
 arguments.add_argument('--require-broken-fates-forms',action='store_true',help='Exercise the Ferryman, Oathkeeper and Stormstride through game input.')
 arguments.add_argument('--require-deep-forms',action='store_true',help='Exercise three new forms from a prepared campaign checkpoint.')
@@ -1757,6 +1758,64 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_talisman(page,seed):
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    use=page.locator('#use-supply-btn')
+    for depth in range(1,6):
+        door(page,rooms[state(page)['id']]['forward'])
+        fight(page)
+        current=state(page)
+        assert rooms[current['id']]['depth']==depth
+        if depth in (2,4):
+            gear=next(drop for drop in current['drops'] if not drop['collected'] and
+                      (drop.get('equipment') or {}).get('slot')=='talisman')
+            token='gilt-thread' if depth==2 else 'ash-signet'
+            assert gear['equipment']['id']==token
+            navigate(page,gear,'offer')
+            if depth==4:
+                assert 'Soulbolts apply Fire' in page.locator('[data-relic-effect]').inner_text()
+            use.click()
+            current=state(page)
+            assert current['loadout']['talisman']['id']==token
+            swapped=next(drop for drop in current['drops'] if drop['id']==gear['id'])
+            if depth==2:
+                assert swapped['collected']
+            else:
+                assert ('gilt-thread',False)==(swapped['equipment']['id'],swapped['collected'])
+                prop=current['prop']
+                assert prop['hp']>0
+                navigate(page,prop['point'],'prop')
+                before=state(page)['inventory']['silver']
+                page.keyboard.press('b')
+                assert state(page)['bombState']=='fuse'
+                step(page,ms=1030)
+                assert state(page)['prop']['hp']==0
+                assert state(page)['inventory']['silver']==before+1
+        for kind in ('relic','silver','heart','spirit','bone','key','bomb'):
+            loot(page,kind)
+    assert 'fire' in elemental_seen,elemental_seen
+    room=state(page)['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the equipped Ash Signet','''async ([seed,room])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {run,progress}=await readRun(db,runSlot(seed));return run?.current?.room===room&&
+        run.current.loadout.talisman?.id==='ash-signet'&&progress.codex?.items.includes('ash-signet');}
+      finally{db.close();}
+    }''',[seed,room])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert state(page)['loadout']['talisman']['id']=='ash-signet'
+    page.locator('#pause-btn').click()
+    page.locator('#saga-codex-panel > summary').click()
+    page.locator('#codex-category').select_option('items')
+    page.get_by_text('Ash Signet',exact=True).wait_for()
+    print('Found the Ash Signet in normal combat, exchanged Gilt Thread, earned silver from a real bomb and landed Fire Soulbolts. The talisman and Codex discovery survived reload.',flush=True)
 
 
 def verify_unwritten_forms(page,base):
@@ -3606,6 +3665,11 @@ try:
             raise SystemExit(0)
         if options.fractured_hero:
             play_fractured_hero(page,base,SEED,options.fractured_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_talisman:
+            verify_talisman(page,SEED)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

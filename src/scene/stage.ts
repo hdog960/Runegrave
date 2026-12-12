@@ -90,6 +90,8 @@ import { gauntletPadFlags } from '../run/specialChambers.js';
 import { paintGauntletPads, paintRareChamber, paintTrialMarks } from './specialChamberArt.js';
 import { midgardSite, paintMidgard } from './midgardArt.js';
 import { CHESTS, RunSupplies, chamberSupplies, chestConsumable, treasureChest } from '../run/supplies.js';
+import { TALISMAN_GENERATION, type TalismanSource, type TalismanTrigger } from '../content/talismans.js';
+import { applyTalismanReward, drawTalisman, talismanEffects, talismanPrice, talismanProfile } from '../run/talismanEffects.js';
 import { TALISMANS, RunLoadout, chamberEquipment, type Equipment } from '../run/loadout.js';
 import { brewIdentity, consumablePresentation, isBrew, type BrewId, type ConsumableId } from '../run/consumables.js';
 import { BLAST_VISIBLE_SECONDS, RUNE_BOMB_FUSE, withinRuneBlast, type RuneBomb } from '../combat/runeBomb.js';
@@ -206,6 +208,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const infusions=[...inventory.infusions()];
     const power=activeRunePower();
     if(power)infusions.push(power.infusion);
+    for(const effect of equippedTalismanEffects())if(effect.kind==='infusion')infusions.push({element:effect.element,stacks:1});
     if(character==='fractured-mimir'&&hero.movement.activeBody==='echo')infusions.push({element:'charm',stacks:1});
     if(character==='fractured-dagr')infusions.push({element:duskAwake()?'spectral':'fire',stacks:1});
     if(character==='sigrun'||character==='fractured-sigrun'||character==='fractured-nott'&&hero.movement.activeBody==='echo'||spectralSeconds>0)infusions.push({element:'spectral',stacks:1});
@@ -218,6 +221,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const supplies=new RunSupplies();
   const loadout=new RunLoadout();
   const discoveries=new RunDiscoveries();
+  const equippedTalismanEffects=()=>talismanEffects(loadout.state.talisman);
+  const rewardTalisman=(trigger:TalismanTrigger)=>applyTalismanReward(equippedTalismanEffects(),trigger,health,inventory,supplies);
   const squad=new FamiliarSquad();
   const knownBrews=new Set<BrewId>();
   const describeConsumable=(id:ConsumableId)=>consumablePresentation(id,floor?.seed??'',knownBrews);
@@ -351,11 +356,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function bindCombatRunes():void {
     if(!combat)return;
     const power=activeRunePower();
-    const profile=runeProfile(inventory.profile(),power);
+    const profile=runeProfile(talismanProfile(inventory.profile(),equippedTalismanEffects()),power);
     const damage=character==='fractured-ivar'?covenant.damage:character==='fractured-dagr'&&!duskAwake()?.5:0;
     combat.setProfile({...profile,damage:profile.damage+damage});
     combat.setInfusions(shotInfusions());
-    combat.setProjectileRules(inventory.projectileRules(power?.projectile?[power.projectile]:[]));
+    const extra=power?.projectile?[power.projectile]:[];
+    for(const effect of equippedTalismanEffects())if(effect.kind==='projectile')extra.push({kind:effect.rule,amount:1});
+    combat.setProjectileRules(inventory.projectileRules(extra));
   }
   function attachCombat(nextWorld:CollisionWorld){
     syncFamiliars();
@@ -587,7 +594,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
         updateText(consumableButton.querySelector('small'),held?.category==='scroll'?'SAGA':held?.category==='brew'?'BREW':held?.category==='rune'?'RUNE':'ITEM');
         if(consumableButton.getAttribute('aria-label')!==label)consumableButton.setAttribute('aria-label',label);
       }
-      updateText(equippedReadout,[item?`RELIC ${item.name}`:'',talisman?`TALISMAN ${TALISMANS[talisman.id].name}`:'',
+      updateText(equippedReadout,[item?`RELIC ${item.name}`:'',talisman?`TALISMAN ${TALISMANS[talisman.id]!.name}`:'',
         held?`HELD ${held.name}`:''].filter(Boolean).join(' · ')||'NO EQUIPMENT');
     }
     setRootData('doorReady',String(Boolean(exitOpen)));
@@ -636,6 +643,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       }
     }
     const nearbyOffer=closestDrop(40,drop=>Boolean(drop.offer||drop.station));
+    const nearbyTalisman=closestDrop(27,drop=>drop.equipment?.slot==='talisman')?.equipment;
+    const shownTalisman=nearbyTalisman?.slot==='talisman'?TALISMANS[nearbyTalisman.id]:undefined;
     const stationAction=nearbyOffer?.station?.action;
     const realityTarget=stationAction==='recast-relic'||stationAction==='reflect-relic'?nextRealityRelic():undefined;
     const realityHint=isRealityAction(stationAction)&&stationAction!=='rewrite-chamber'?
@@ -644,10 +653,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const displayRelic=nearbyOffer?.relic??(last?RELIC_REGISTRY.get(last):undefined);
     const station=nearbyOffer?.station?STATION_TERMS[nearbyOffer.station.action]:undefined;
     const concealedRelic=nearbyOffer?.offer&&rules.hideRelics;
-    if(relicReadout)updateText(relicReadout,station?.label??(concealedRelic?'UNKNOWN RELIC':displayRelic?displayRelic.name.toUpperCase():'UNBOUND'));
+    if(relicReadout)updateText(relicReadout,station?.label??(shownTalisman?.name.toUpperCase()??(concealedRelic?'UNKNOWN RELIC':displayRelic?displayRelic.name.toUpperCase():'UNBOUND')));
     if(relicEffect){
       const price=nearbyOffer?.offer?quotedOfferPrice(nearbyOffer.offer):0;
-      const description=concealedRelic?'REVEALED WHEN BOUND':displayRelic?.description||'GOLD PICKUP = NEW POWER';
+      const description=shownTalisman?.description??(concealedRelic?'REVEALED WHEN BOUND':displayRelic?.description||'GOLD PICKUP = NEW POWER');
       const patronHint=stationAction&&isPatronAction(stationAction)?patronCost(stationAction,donated,patronOath):undefined;
       const sacrificeHint=stationAction==='sacrifice'?altarCost(nearbyOffer!.station!.uses,oathDebt):undefined;
       const forecastHint=forecastRoom?.relic?`CHAMBER ${forecastRoom.depth} · ${forecastRoom.relic.name.toUpperCase()}`:undefined;
@@ -1091,7 +1100,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     return closest;
   }
   function quotedOfferPrice(offer:RelicOffer):number {
-    return offer.source==='shop'?shopPrice(offer.price,floorRoom?.shopAdjustment??0,donated):offer.price;
+    const price=offer.source==='shop'?shopPrice(offer.price,floorRoom?.shopAdjustment??0,donated):offer.price;
+    const venue=floorRoom?.kind==='shrine'?'shrine':offer.source;
+    return talismanPrice(price,venue,equippedTalismanEffects());
   }
   function newOffering(suffix:string,x:number,y:number,excluded?:string):RoomDrop|undefined {
     const room=floorRoom!;
@@ -1122,6 +1133,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!room.boss||einherjar)discoveries.rooms++;
       const rules=floorRules();
       inventory.roomCleared(health);tactics.roomCleared(health);
+      rewardTalisman(room.boss?'guardian':'battle');
       if(character==='fractured-asta'){runeSpells.roomCleared();bindCombatRunes();}
       if(character==='fractured-hroth')hammer.stopSwing();
       if(character==='fractured-ivar'){
@@ -1157,7 +1169,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(bossReward?.extra&&!einherjar)drops.push({id:`${room.id}:boss-reward`,kind:bossReward.extra,x:width*.42,y:middleY+12,
       amount:bossReward.extra==='spirit'?2:1,collected:false});
     if(room.kind==='combat'&&room.depth%3===2)drops.push({id:`${room.id}:heart`,kind:'heart',x:width*.39,y:middleY+15,amount:2,collected:false});
-    const equipment=room.kind==='combat'?chamberEquipment(room.depth):undefined;
+    const stockSource:TalismanSource|undefined=room.kind==='combat'&&room.depth===4?'battle':
+      room.boss?'guardian':room.kind==='treasure'?'hoard':room.kind==='secret'?'hidden':undefined;
+    const token=stockSource&&generation>=TALISMAN_GENERATION&&!challenge?
+      drawTalisman(stockSource,generation,rngStream(floor!.seed,`talisman:${floor!.number}:${room.id}`),loadout.state.talisman?.id):undefined;
+    const equipment=token??(room.kind==='combat'?chamberEquipment(room.depth):undefined);
     if(equipment)drops.push({id:`${room.id}:gear`,kind:'gear',equipment,x:width*.55,y:middleY+28,amount:1,collected:false});
     const typedHeart=room.kind==='combat'?
       (generation>=DEEPER_OATHS_GENERATION?deeperHeart(biome(),room.depth):undefined)??chamberHeart(room.depth):undefined;
@@ -1273,8 +1289,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(mode==='crypt'&&roomIndex%3===1){const heart=near({x:world.width*.39,y:world.minY+(world.maxY-world.minY)*.70});drops.push({id:`heart-${roomIndex}`,kind:'heart',...heart,amount:2,collected:false});}
   }
   function talismanBonus(effect:'silver'|'heal'):number {
-    const bonus=loadout.talismanEffect;
-    return bonus?.effect===effect?bonus.amount:0;
+    const bonus=equippedTalismanEffects().find(rule=>rule.kind==='pickup'&&rule.resource===effect);
+    return bonus?.kind==='pickup'?bonus.amount:0;
   }
   function bindRelic(drop:RoomDrop):void {
     const relic=drop.relic!;
@@ -1723,6 +1739,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       discoveries.collect(equipment.id);
       nearby.equipment=previous;
       nearby.collected=!previous;
+      if(equipment.slot==='talisman')bindCombatRunes();
       updateText(pickupInfo,`EQUIPPED · ${equipmentName(equipment)}`);
       emitState();checkpoint();
       return true;
@@ -1744,12 +1761,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     positionFloorDrops(rewards);
     if(pay&&!supplies.spend('key'))return false;
     chest.collected=true;
+    rewardTalisman('chest');
     drops.push(...rewards);
     updateText(pickupInfo,`${contents.label} OPENED`);
     return true;
   }
   function equipmentName({slot,id}:Equipment):string {
-    return (slot==='active'?RELIC_REGISTRY.requireActive(id).name:slot==='talisman'?TALISMANS[id].name:describeConsumable(id).name).toUpperCase();
+    return (slot==='active'?RELIC_REGISTRY.requireActive(id).name:slot==='talisman'?TALISMANS[id]!.name:describeConsumable(id).name).toUpperCase();
   }
   function activateRelic():boolean {
     if(!floorRoom||paused||dead||complete||!loadout.activeReady)return false;
@@ -1831,6 +1849,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     return true;
   }
   function rewardProp(prop:ChamberProp):void {
+    rewardTalisman('prop');
     const reward:RoomDrop={...prop.point,id:`${prop.id}:drop`,kind:prop.kind==='crate'?'silver':'bomb',amount:prop.kind==='crate'?2:1,collected:false};
     positionFloorDrops([reward]);
     drops.push(reward);

@@ -1,6 +1,6 @@
 {
   "name": "runegrave-the-ninefold-descent",
-  "version": "0.79.0",
+  "version": "0.80.0",
   "private": true,
   "type": "module",
   "description": "RUNEGRAVE v0.40 Chapter routes and Frost Crossing",
@@ -11,5 +11,7 @@
     "export:pages": "npm run build && node scripts/export-root.mjs",
     "check:pages": "node scripts/export-root.mjs --check"
   },
-  "devDependencies": { "typescript": "5.8.3" }
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
 }

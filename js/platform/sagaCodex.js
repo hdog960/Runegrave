@@ -20,8 +20,7 @@ const knownCount = (visible, total) => `${visible} of ${total} discovered`;
 const gearEntries = [
     ...RELIC_REGISTRY.items.map(item => ({ id: item.id, name: item.name, note: item.description, state: 'Relic' })),
     ...RELIC_REGISTRY.activeItems.map(item => ({ id: item.id, name: item.name, note: item.description, state: 'Active relic' })),
-    ...Object.entries(TALISMANS).map(([id, item]) => ({ id, name: item.name, state: 'Talisman',
-        note: item.effect === 'heal' ? `Restore ${item.amount} extra half-heart per healing pickup.` : `Collect ${item.amount} extra silver per pickup.` })),
+    ...Object.entries(TALISMANS).map(([id, item]) => ({ id, name: item.name, note: item.description, state: 'Talisman' })),
     ...Object.entries(CONSUMABLES).map(([id, item]) => ({ id, name: item.name, note: item.description, state: capitalize(item.category) }))
 ];
 const foeActions = {

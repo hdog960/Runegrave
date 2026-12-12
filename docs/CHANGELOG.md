@@ -1,3 +1,8 @@
+## v0.80.0 — Talisman Collection
+
+- The talisman catalog now has 150 entries. New finds come from battles, guardians, locked hoards and hidden chambers. Equipping one leaves the previous talisman at your feet.
+- Talismans change projectile flight, elemental effects, health, discounts and rewards for battles, guardians, chests and breakable scenery. Their effects appear in the exterior readout and the Saga Codex.
+
 ## v0.79.0 — The Unwritten Chambers
 
 - New descents can find 88 more relics, six optional champions and 20 enemies across ten biomes.

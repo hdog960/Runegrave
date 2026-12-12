@@ -6,6 +6,7 @@ import { FATEBOUND, FATEBOUND_GENERATION } from './fatebound.js';
 import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
+import { TALISMANS } from '../content/talismans.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
 import { challengeDefinition, CHALLENGES, HOARD_TRIAL, FORSAKEN_HOARD, isChallenge, isHoardTrial } from '../content/challenges.js';
@@ -81,7 +82,7 @@ function parseDrops(value, room, hero, generation) {
                 const sample = new RunLoadout();
                 sample.equip(entry.equipment);
                 const equipment = sample.state.active ?? sample.state.talisman ?? sample.state.consumable;
-                if (!equipment)
+                if (!equipment || equipment.slot === 'talisman' && TALISMANS[equipment.id].minGeneration > generation)
                     return;
                 drops.push({ ...common, kind, equipment });
             }
@@ -352,7 +353,10 @@ export function parseRunSnapshot(value) {
         if (room.kind === 'celestial-guardian' && room.celestial && !inventory.state.relics.includes(CELESTIAL_SOURCES[room.celestial].key))
             return;
         new RunSupplies().restore(value.supplies);
-        new RunLoadout().restore(value.loadout);
+        const loadout = new RunLoadout();
+        loadout.restore(value.loadout);
+        if (loadout.state.talisman && TALISMANS[loadout.state.talisman.id].minGeneration > generation)
+            return;
         if (!Array.isArray(value.revealed) || value.revealed.length > Object.keys(floor.rooms).length || new Set(value.revealed).size !== value.revealed.length ||
             value.revealed.some(id => typeof id !== 'string' || !requiresReveal(floor.rooms[id])))
             return;

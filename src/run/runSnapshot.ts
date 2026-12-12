@@ -6,6 +6,7 @@ import { FATEBOUND, FATEBOUND_GENERATION, type CampaignDifficulty } from './fate
 import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
+import { TALISMANS } from '../content/talismans.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { challengeDefinition, CHALLENGES, HOARD_TRIAL, FORSAKEN_HOARD, isChallenge, isHoardTrial, type ChallengeId } from '../content/challenges.js';
@@ -99,7 +100,7 @@ function parseDrops(value:unknown,room:FloorRoom,hero:CharacterId|undefined,gene
         const sample=new RunLoadout();
         sample.equip(entry.equipment as RoomDrop['equipment']&{});
         const equipment=sample.state.active??sample.state.talisman??sample.state.consumable;
-        if(!equipment)return;
+        if(!equipment||equipment.slot==='talisman'&&TALISMANS[equipment.id]!.minGeneration>generation)return;
         drops.push({...common,kind,equipment});
       }else drops.push({...common,kind});
     }else if(kind==='chest'){
@@ -291,7 +292,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     if(inventory.state.relics.includes('gjoll-weave')!==(artifactProgress==='woven-thread'))return;
     if(room.kind==='celestial-guardian'&&room.celestial&&!inventory.state.relics.includes(CELESTIAL_SOURCES[room.celestial].key))return;
     new RunSupplies().restore(value.supplies as SupplySnapshot);
-    new RunLoadout().restore(value.loadout as LoadoutSave);
+    const loadout=new RunLoadout();
+    loadout.restore(value.loadout as LoadoutSave);
+    if(loadout.state.talisman&&TALISMANS[loadout.state.talisman.id]!.minGeneration>generation)return;
     if(!Array.isArray(value.revealed)||value.revealed.length>Object.keys(floor.rooms).length||new Set(value.revealed).size!==value.revealed.length||
       value.revealed.some(id=>typeof id!=='string'||!requiresReveal(floor.rooms[id])))return;
     if(requiresReveal(room)&&!value.revealed.includes(room.id))return;

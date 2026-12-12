@@ -1,9 +1,7 @@
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { CONSUMABLES } from './consumables.js';
-export const TALISMANS = {
-    'gilt-thread': { name: 'Gilt Thread', rune: 'ᚠ', color: '#e6cc86', effect: 'silver', amount: 2 },
-    'balm-pin': { name: 'Balm Pin', rune: 'ᛒ', color: '#b3d49d', effect: 'heal', amount: 1 }
-};
+import { isTalisman } from '../content/talismans.js';
+export { TALISMANS } from '../content/talismans.js';
 export function chamberEquipment(depth) {
     switch (depth) {
         case 1: return { slot: 'active', id: 'ward-knot' };
@@ -23,7 +21,6 @@ export class RunLoadout {
     get activeReady() {
         return !!this.active && this.active.charge === RELIC_REGISTRY.requireActive(this.active.id).cost;
     }
-    get talismanEffect() { return this.talisman ? TALISMANS[this.talisman.id] : undefined; }
     get consumableEffect() { return this.consumable ? CONSUMABLES[this.consumable.id] : undefined; }
     equip(item) {
         switch (item.slot) {
@@ -37,7 +34,7 @@ export class RunLoadout {
                 return previous;
             }
             case 'talisman': {
-                if (!Object.hasOwn(TALISMANS, item.id))
+                if (!isTalisman(item.id))
                     throw new Error('Unknown talisman');
                 const previous = this.talisman;
                 this.talisman = Object.freeze({ ...item });

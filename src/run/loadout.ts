@@ -1,12 +1,11 @@
 import { RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { CONSUMABLES, type ConsumableId } from './consumables.js';
 
-export const TALISMANS = {
-  'gilt-thread': {name:'Gilt Thread', rune:'ᚠ', color:'#e6cc86', effect:'silver', amount:2},
-  'balm-pin': {name:'Balm Pin', rune:'ᛒ', color:'#b3d49d', effect:'heal', amount:1}
-} as const;
+import { isTalisman } from '../content/talismans.js';
+
+export { TALISMANS } from '../content/talismans.js';
 export type ActiveEquipment = Readonly<{slot:'active';id:string;charge?:number}>;
-export type TalismanEquipment = Readonly<{slot:'talisman';id:keyof typeof TALISMANS}>;
+export type TalismanEquipment = Readonly<{slot:'talisman';id:string}>;
 export type ConsumableEquipment = Readonly<{slot:'consumable';id:ConsumableId}>;
 export type Equipment = ActiveEquipment|TalismanEquipment|ConsumableEquipment;
 type ChargedActive = Readonly<{slot:'active';id:string;charge:number}>;
@@ -34,7 +33,6 @@ export class RunLoadout {
   get activeReady():boolean {
     return !!this.active&&this.active.charge===RELIC_REGISTRY.requireActive(this.active.id).cost;
   }
-  get talismanEffect(){return this.talisman?TALISMANS[this.talisman.id]:undefined;}
   get consumableEffect(){return this.consumable?CONSUMABLES[this.consumable.id]:undefined;}
 
   equip(item:Equipment):Equipment|undefined {
@@ -48,7 +46,7 @@ export class RunLoadout {
         return previous;
       }
       case 'talisman': {
-        if(!Object.hasOwn(TALISMANS,item.id))throw new Error('Unknown talisman');
+        if(!isTalisman(item.id))throw new Error('Unknown talisman');
         const previous=this.talisman;
         this.talisman=Object.freeze({...item});
         return previous;

@@ -1,3 +1,7 @@
+## v0.80.0 — Talisman Collection
+
+- 150 functional talismans with 148 new authored combinations and four acquisition sources. Two original talismans remain obtainable at their original depths. Talisman definitions are separate from the 625-relic catalog.
+
 ## v0.79.0 — The Unwritten Chambers
 
 - 625 relics, 34 heroes, 220 regular enemies, 85 guardians, 5,507 validated combat and gauntlet configurations within the sampled routes, 17 forms, 32 curated trials and six endings. The count uses geometry, ordered enemy waves and strength and excludes alternate art and seed duplicates.

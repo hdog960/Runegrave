@@ -1,3 +1,9 @@
+## v0.80.0 — Talisman Collection
+
+- All 590 Node tests passed, including unique effects, acquisition, legacy generations, replacement, restoration and Codex coverage for the talisman catalog. All 66,512 earlier floor graphs and both generation-37 Hoards matched.
+- Both browsers found Gilt Thread and Ash Signet in ordinary encounters, exchanged them, earned silver from a bombed wardstone, applied Fire to a foe and reopened the equipped talisman and its Codex entry.
+- Both full browser audits passed. Both approved two-tab updates installed 252 modules, kept the existing checkpoints and took the Frost Crossing stair offline.
+
 ## v0.79.0 — The Unwritten Chambers
 
 - All 587 Node tests passed. The world sweep spawned and cleared 5,507 distinct encounter and geometry combinations and checked reachable exits. All 63,985 earlier sampled floor graphs and both generation-36 Hoards matched v0.78.

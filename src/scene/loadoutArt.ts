@@ -9,7 +9,8 @@ export function paintEquipment(g:CanvasRenderingContext2D,at:Vec2,equipment:Equi
   describe:DescribeConsumable=id=>CONSUMABLES[id]):void {
   const {slot,id}=equipment;
   const consumable=slot==='consumable'?describe(id):undefined;
-  const {name,rune,color}=slot==='active'?RELIC_REGISTRY.requireActive(id):slot==='talisman'?TALISMANS[id]:consumable!;
+  const token=slot==='talisman'?TALISMANS[id]:undefined;
+  const {name,rune,color}=slot==='active'?RELIC_REGISTRY.requireActive(id):token??consumable!;
   g.save();
   g.translate(Math.round(at.x),Math.round(at.y));
   g.fillStyle='#122123';g.fillRect(-32,-33,64,11);
@@ -20,7 +21,17 @@ export function paintEquipment(g:CanvasRenderingContext2D,at:Vec2,equipment:Equi
   if(slot==='active'){
     g.moveTo(0,-18);g.lineTo(11,-6);g.lineTo(7,8);g.lineTo(-7,8);g.lineTo(-11,-6);
   }else if(slot==='talisman'){
-    g.moveTo(-10,-15);g.lineTo(10,-15);g.lineTo(9,5);g.lineTo(0,9);g.lineTo(-9,5);
+    if(token?.source==='hidden'){
+      g.fillStyle='#34314b';
+      g.moveTo(0,-18);g.lineTo(11,-4);g.lineTo(0,10);g.lineTo(-11,-4);
+    }else if(token?.source==='hoard'){
+      g.fillStyle='#5a432d';g.arc(0,-4,10,0,Math.PI*2);
+    }else if(token?.source==='guardian'){
+      g.fillStyle='#3f4a55';
+      g.moveTo(-11,-17);g.lineTo(0,-12);g.lineTo(11,-17);g.lineTo(9,5);g.lineTo(0,10);g.lineTo(-9,5);
+    }else{
+      g.moveTo(-10,-15);g.lineTo(10,-15);g.lineTo(9,5);g.lineTo(0,9);g.lineTo(-9,5);
+    }
   }else if(consumable?.category==='scroll'){
     g.fillStyle='#655337';g.rect(-10,-14,20,22);
   }else if(consumable?.category==='rune'){

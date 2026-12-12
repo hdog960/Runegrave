@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.80.0 — Talisman Collection
+
+The complete talisman catalog is locally verified. Gate C visual and controls review, physical iPhone and gamepad testing, and public deployment remain open. The next technical milestone expands the relic and familiar mechanics.
+
 ## v0.79.0 — The Unwritten Chambers
 
 The mature roster, routes, trials, transformations and combat configurations passed local qualification. Gate C awaits owner visual and control review. Physical iPhone Safari, installed Home Screen and physical gamepad checks are open. The next technical milestone is the full talisman catalog.
