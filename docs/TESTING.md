@@ -1,3 +1,8 @@
+## v0.40.48 — Recover update offers when a tab returns
+
+- Chromium and WebKit 26.5 withheld both update notifications from the second tab during a real worker replacement. The foreground visibility and restored-page checks offered the active update when the tab returned. The tab kept its current run until approval, then reopened its saved room offline.
+- All 474 Node tests passed. The two-tab audit used both `--resume-after-update` event options in both browsers with a disposable newer build. Both browsers also upgraded from v0.40.47 normally and saved Eira's next Helheim checkpoint offline.
+
 ## v0.40.47 — Warn when a returning tab has an older save
 
 - Chromium and WebKit 26.5 opened the same campaign slot in two tabs and saved the second tab in the next room. A foreground visibility event and a restored-page event both opened Save and Backup in the older tab. Its export contained the older room, and reloading it opened the newer checkpoint.

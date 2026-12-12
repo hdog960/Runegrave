@@ -17,12 +17,15 @@ arguments.add_argument('--missed-update-notice',action='store_true',
                        help='Make the second tab miss the notification about the waiting worker.')
 arguments.add_argument('--delayed-install-notice',action='store_true',
                        help='Deliver a late install event for the worker already controlling the first tab.')
+arguments.add_argument('--resume-after-update',choices=['visibilitychange','pageshow'],
+                       help='Return the second tab after it missed both worker notifications.')
 arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
 arguments.add_argument('--blocked-save',action='store_true',
                        help='Interrupt saving, export the active checkpoint, and restore it after updating.')
 options=arguments.parse_args()
-if options.missed_update_notice and not options.two_tabs:
-    arguments.error('--missed-update-notice requires --two-tabs.')
+miss_waiting_notice=options.missed_update_notice or bool(options.resume_after_update)
+if miss_waiting_notice and not options.two_tabs:
+    arguments.error('The missed-notice cases require --two-tabs.')
 if options.blocked_save and not options.frost_crossing:
     arguments.error('--blocked-save uses the cleared guardian fixture from --frost-crossing.')
 roots=[options.current.resolve(),options.candidate.resolve()]
@@ -252,7 +255,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 second_seed='ice-2'
                 second=context.new_page()
                 second.on('pageerror',lambda error:errors.append(str(error)))
-                if options.missed_update_notice:
+                if options.resume_after_update:
+                    second.add_init_script("""(() => {
+                      const container=ServiceWorkerContainer.prototype;
+                      const listen=container.addEventListener;
+                      container.addEventListener=function(type,...args) {
+                        if(type==='controllerchange'&&!window.auditObserveController)return;
+                        return listen.call(this,type,...args);
+                      };
+                    })()""")
+                if miss_waiting_notice:
                     second.add_init_script("""(() => {
                       const prototype=ServiceWorkerRegistration.prototype;
                       const listen=prototype.addEventListener;
@@ -265,7 +277,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 second.wait_for_function('navigator.serviceWorker.controller')
                 assert second.locator('.status-version').inner_text()==old_version
                 second_save=save_first_room(second,second_seed)
-                second.evaluate("""navigator.serviceWorker.addEventListener('controllerchange',
+                if options.resume_after_update:
+                    second.evaluate("""() => {
+                      Object.defineProperty(document,'hidden',{configurable:true,value:true});
+                      document.dispatchEvent(new Event('visibilitychange'));
+                    }""")
+                second.evaluate("""window.auditObserveController=true;
+                    navigator.serviceWorker.addEventListener('controllerchange',
                     ()=>document.documentElement.dataset.auditControllerChanged='true',{once:true})""")
                 tabs.append((second,second_url,second_save))
 
@@ -275,7 +293,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
               await registration.update();
             }''')
             for tab,_,tab_save in tabs:
-                if options.missed_update_notice and tab==second:
+                if miss_waiting_notice and tab==second:
                     assert tab.locator('#pwa-update').is_hidden(), 'Second tab received the waiting-worker notice.'
                 else:
                     tab.locator('#pwa-update').wait_for(state='visible')
@@ -301,7 +319,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 second.wait_for_function("document.documentElement.dataset.auditControllerChanged==='true'")
                 assert second.locator('.status-version').inner_text()==old_version
                 check_restored(second,second_save)
-                if options.missed_update_notice:
+                if options.resume_after_update:
+                    assert second.locator('#pwa-update').is_hidden()
+                    second.evaluate("""event => {
+                      Object.defineProperty(document,'hidden',{configurable:true,value:false});
+                      if(event==='pageshow')window.dispatchEvent(new PageTransitionEvent(event,{persisted:true}));
+                      else document.dispatchEvent(new Event(event));
+                    }""",arg=options.resume_after_update)
+                    second.locator('#pwa-update').wait_for(state='visible')
+                    print('The returning tab found the update after missing both notifications.',flush=True)
+                elif options.missed_update_notice:
                     assert second.locator('#pwa-update').is_visible(), 'Second tab was never offered the activated update.'
                     print('The second tab received the update offer after missing the waiting-worker notice.',flush=True)
                 print('The second run stayed open until its player approved the update.',flush=True)

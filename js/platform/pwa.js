@@ -46,7 +46,7 @@ export async function preparePwa(prepareUpdate = async () => true) {
         if (active && waiting !== active)
             offerUpdate(waiting);
     };
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const refreshUpdateOffer = () => {
         const previous = controller;
         controller = navigator.serviceWorker.controller;
         if (approvedWorker && controller === approvedWorker) {
@@ -55,14 +55,26 @@ export async function preparePwa(prepareUpdate = async () => true) {
         }
         // The first controller belongs to the initial installation. A replacement can
         // arrive from another tab before this page sees the waiting worker.
-        if (!previous || !controller || controller === previous)
+        if (!previous || !controller || controller === previous) {
+            if (registration)
+                offerWaitingUpdate(registration);
             return;
+        }
         if (approvedWorker) {
             approvedWorker = undefined;
             if (apply)
                 apply.disabled = false;
         }
         offerUpdate(registration?.waiting ?? controller);
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', refreshUpdateOffer);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden)
+            refreshUpdateOffer();
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted)
+            refreshUpdateOffer();
     });
     try {
         const current = await navigator.serviceWorker.register('./sw.js', { scope: './' });

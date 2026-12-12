@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.48 — Recover update offers when a tab returns
+
+A returning tab checks for an update it missed while suspended. The tab keeps its descent open and applies the update once the player approves.
+
 ## v0.40.47 — Warn when a returning tab has an older save
 
 When a campaign tab comes back and another tab has saved a newer checkpoint for that run, Save and Backup opens in the older tab. The player can export the open descent or reload to play the saved checkpoint.
