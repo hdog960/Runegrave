@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.52 — Include the unsaved recovery checkpoint in exports
+
+If storage remains unavailable after an import, Export includes the active checkpoint and the pre-import recovery copy in the same file. Select **Restore recovery copy** when importing that file to open the earlier checkpoint.
+
 ## v0.40.51 — Retry storage during backup import and update
 
 Backup import and update approval can reopen an interrupted storage connection. When storage becomes writable, the active checkpoint saves before the update reloads. An interruption that persists still offers Export.

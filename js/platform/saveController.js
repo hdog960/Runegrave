@@ -14,6 +14,8 @@ const challengesFrom = (progress) => Object.keys(progress.challengeVictories ?? 
 const saveText = (text) => {
     document.querySelectorAll('[data-save-status]').forEach(element => { element.textContent = text; });
 };
+const sameDescent = (first, second) => (first.character ?? 'wayfarer') === (second.character ?? 'wayfarer') &&
+    first.challenge === second.challenge && first.realm === second.realm;
 export function decodeRunBackup(value) {
     if (!record(value) || value.schema !== RUN_SAVE_SCHEMA && value.schema !== RESULTS_BACKUP_SCHEMA)
         return;
@@ -24,18 +26,20 @@ export function decodeRunBackup(value) {
     const run = parseRunSnapshot(value.run);
     if (!run)
         return;
+    const recovery = value.recovery === undefined ? undefined : parseRunSnapshot(value.recovery);
+    if (value.recovery !== undefined && (!recovery || !sameDescent(run, recovery)))
+        return;
     const results = [];
     const attempts = new Set(run.outcome === 'running' ? [] : [run.attempt]);
     for (const stored of storedResults) {
         const result = parseRunSnapshot(stored);
         if (!result || result.outcome === 'running' || legacy && result.outcome !== 'complete' || attempts.has(result.attempt) ||
-            (result.character ?? 'wayfarer') !== (run.character ?? 'wayfarer') ||
-            result.challenge !== run.challenge || result.realm !== run.realm)
+            !sameDescent(run, result))
             return;
         attempts.add(result.attempt);
         results.push(result);
     }
-    return { run, results };
+    return recovery ? { run, results, recovery } : { run, results };
 }
 export async function startRunSaves(seed, requested = 'wayfarer', challenge, realm) {
     const panel = document.querySelector('#run-save-panel');
@@ -197,7 +201,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         if (!connection || preserveRecord)
             return false;
         const signature = JSON.stringify(snapshot);
-        if (!priorResults.length && signature === fingerprint) {
+        if (!previousCheckpoint && !priorResults.length && signature === fingerprint) {
             if (explicit)
                 saveText('Run saved on this device.');
             return true;
@@ -265,7 +269,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         if (!run)
             return;
         const results = [...pendingResults.values()].filter(result => run.outcome === 'running' || result.attempt !== run.attempt);
-        return { run, results };
+        return { run, results, recovery: preImportCheckpoint };
     }
     function backupCoversResults(results) {
         if (!portableBackup)
@@ -276,16 +280,22 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     function backupCoversCurrent() {
         const current = backupContents();
         return !!(portableBackup && current && JSON.stringify(current.run) === JSON.stringify(portableBackup.run)
-            && backupCoversResults(current.results));
+            && backupCoversResults(current.results) && backupCoversRecovery());
+    }
+    function backupCoversRecovery() {
+        if (!preImportCheckpoint)
+            return true;
+        const recovery = JSON.stringify(preImportCheckpoint);
+        return recovery === fingerprint || JSON.stringify(portableBackup?.recovery) === recovery;
     }
     function exportBackup() {
         const backup = backupContents();
         if (!backup)
             return;
-        const { run, results } = backup;
+        const { run, results, recovery } = backup;
         // Older builds can still import checkpoints and victory-only backups in their original format.
-        const data = results.some(result => result.outcome === 'dead') ? { schema: RESULTS_BACKUP_SCHEMA, run, results } :
-            { schema: RUN_SAVE_SCHEMA, run, ...(results.length ? { victories: results } : {}) };
+        const data = results.some(result => result.outcome === 'dead') ? { schema: RESULTS_BACKUP_SCHEMA, run, results, recovery } :
+            { schema: RUN_SAVE_SCHEMA, run, recovery, ...(results.length ? { victories: results } : {}) };
         const file = new Blob([JSON.stringify(data)], { type: 'application/json' });
         if (file.size > MAX_EXPORT_BYTES) {
             saveText('The run backup is too large to import.');
@@ -302,7 +312,10 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             saveText('Result exported. Import this backup in this side descent to record it.');
             return;
         }
-        saveText(results.length ? 'Run and queued results exported.' : 'Run exported.');
+        if (recovery)
+            saveText('Run and pre-import checkpoint exported.');
+        else
+            saveText(results.length ? 'Run and queued results exported.' : 'Run exported.');
     }
     function bind(stage) {
         controls = stage;
@@ -317,19 +330,28 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             }
         });
         document.querySelector('#export-run-btn')?.addEventListener('click', exportBackup);
+        const recoveryPicker = document.querySelector('#import-recovery');
         document.querySelector('#import-run-file')?.addEventListener('change', async (event) => {
             const picker = event.currentTarget;
             const file = picker.files?.[0];
             picker.value = '';
             if (!file)
                 return;
+            const restoreRecovery = recoveryPicker?.checked === true;
+            if (recoveryPicker)
+                recoveryPicker.checked = false;
             try {
                 if (file.size > MAX_EXPORT_BYTES)
                     throw new Error('File is too large');
                 const backup = decodeRunBackup(JSON.parse(await file.text()));
                 if (!backup)
                     throw new Error('Invalid run backup');
-                const { run, results } = backup;
+                const run = restoreRecovery ? backup.recovery : backup.run;
+                if (!run) {
+                    saveText('This backup has no recovery checkpoint.');
+                    return;
+                }
+                const results = restoreRecovery ? [] : backup.results;
                 if (!matchesDescent(run)) {
                     const hero = CHARACTER_CATALOG[run.character ?? 'wayfarer'].short;
                     const realmName = run.realm ? PLAYABLE_SIDE_REALMS[run.realm].name : 'Midgard';
@@ -350,7 +372,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 if (!controls?.restore(run))
                     throw new Error('The snapshot does not match play state');
                 preImportCheckpoint = previous;
-                portableBackup = backup;
+                portableBackup = restoreRecovery ? { run, results } : backup;
                 for (const result of results) {
                     if (!pendingResults.has(result.attempt))
                         pendingResults.set(result.attempt, result);
@@ -405,7 +427,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             saveText('Export a backup before returning to the campaign.');
             return false;
         }
-        if (!pendingResults.size || backupCoversResults([...pendingResults.values()]))
+        if (backupCoversRecovery() && (!pendingResults.size || backupCoversResults([...pendingResults.values()])))
             return true;
         requestBackup('Export a backup before leaving this descent.');
         return false;

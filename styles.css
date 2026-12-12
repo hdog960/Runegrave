@@ -284,6 +284,7 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 .save-actions{display:flex;gap:6px;margin-block:4px}
 .save-import{display:grid;gap:3px;font-size:8px;color:#f1e0b4;font-weight:800}
 .save-import input{max-width:100%;font-size:9px;color:#d6d9c8}
+.save-recovery{display:flex;gap:4px;align-items:center;font:700 8px system-ui;color:#f1e0b4}
 
 #character-choices[hidden],.character-link[hidden]{display:none}
 .character-link{display:block;color:#f1d99e;font-size:10px;font-weight:750;margin-block:4px}

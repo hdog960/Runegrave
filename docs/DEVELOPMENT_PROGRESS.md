@@ -91,6 +91,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.49 Retry storage from Save Now | Locally verified on the route branch | Chromium and WebKit reconnected after failed startup storage, saved Eira's side descent in its own slot, and protected an existing campaign checkpoint. 474 Node tests passed. |
 | v0.40.50 Reconnect when storage closes during play | Locally verified on the route branch | Chromium and WebKit reopened a closed connection on Save Now and saved the next room. When another tab advanced the revision, the newer record stayed intact. 474 Node tests passed. |
 | v0.40.51 Retry storage during backup import and update | Locally verified on the route branch | Chromium and WebKit reconnected for an import and saved Eira's changed position before an approved update. Both kept the export path when storage remained blocked. 474 Node tests passed. |
+| v0.40.52 Include the unsaved recovery checkpoint in exports | Locally verified on the route branch | Chromium and WebKit exported a blocked import with both checkpoints, kept the unsaved room through a First Soul visit, and restored it from the file. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -107,7 +108,7 @@ The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an
 
 A Chromium fixture withheld the waiting and controller-change handlers and reproduced a missing update prompt on return. v0.40.48 checks the active and waiting workers when the page returns to view or is restored from the browser's back-forward cache.
 
-Chromium reproduced Save Now failing after the live IndexedDB connection closed. v0.40.50 reopens the connection and checks the stored revision before writing, and v0.40.51 applies the same retry to update and import. The remaining import gap is exporting the unsaved pre-import checkpoint while storage stays unavailable.
+Chromium reproduced Save Now failing after the live IndexedDB connection closed. v0.40.50 reopens the connection and checks the stored revision before writing, and v0.40.51 applies the same retry to update and import. v0.40.52 makes the pre-import recovery room portable when storage remains unavailable.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

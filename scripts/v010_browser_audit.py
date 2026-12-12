@@ -671,6 +671,67 @@ def check_imported_route_hints(browser, base):
         context.close()
 
 
+def check_portable_recovery(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        url=base+'?seed=first-descent'
+        page.goto(url)
+        check_floor(page)
+        page.locator('#pause-btn').click()
+        panel=page.locator('#run-save-panel')
+        panel.locator('summary').click()
+        panel.locator('#save-run-btn').click()
+        page.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent==='Run saved on this device.'")
+        with page.expect_download() as initial:
+            panel.locator('#export-run-btn').click()
+        original=Path(initial.value.path()).read_bytes()
+        page.evaluate("""() => {
+          const transaction=IDBDatabase.prototype.transaction;
+          IDBDatabase.prototype.transaction=function(stores,mode,...args){
+            if(mode==='readwrite')throw new DOMException('Test write failure','QuotaExceededError');
+            return transaction.call(this,stores,mode,...args);
+          };
+        }""")
+        page.locator('#resume-btn').click()
+        enter_first_room(page)
+        page.locator('#pause-btn').click()
+        panel.locator('#import-run-file').set_input_files(
+            {'name':'original.json','mimeType':'application/json','buffer':original})
+        check_floor(page)
+        page.locator('#pause-btn').click()
+        page.locator('#run-mode-link').click()
+        page.wait_for_function("""() => document.querySelector(
+          '#run-save-panel [data-save-status]').textContent==='Export a backup before leaving this descent.'""")
+        assert page.url==url
+        with page.expect_download() as combined:
+            panel.locator('#export-run-btn').click()
+        backup=Path(combined.value.path()).read_bytes()
+        payload=json.loads(backup)
+        assert payload['run']['room']=='0,0' and payload['recovery']['room']=='1,0'
+        page.locator('#run-mode-link').click()
+        page.wait_for_function("""new URL(location.href).searchParams.get('mode')==='first-soul'&&
+            document.querySelector('canvas')?.dataset.room==='practice'""")
+        page.locator('#pause-btn').click()
+        page.locator('#run-mode-link').click()
+        page.wait_for_url(url)
+        check_floor(page)
+        page.locator('#pause-btn').click()
+        panel.locator('summary').click()
+        panel.locator('#import-recovery').check()
+        panel.locator('#import-run-file').set_input_files(
+            {'name':'recovery.json','mimeType':'application/json','buffer':backup})
+        check_floor(page,room='1,0')
+        page.wait_for_function("""document.querySelector(
+          '#run-save-panel [data-save-status]').textContent.startsWith('Run imported.')""")
+        page.reload()
+        check_floor(page,room='1,0')
+    finally:
+        context.close()
+    print(f'{engine}: exported the active run and unsaved pre-import room, then restored the recovery copy.',
+          flush=True)
+
+
 def check_save_after_storage_returns(browser, base):
     backup=None
     for case in ('fresh','existing','import'):
@@ -1477,6 +1538,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
             check_backup_slot_guidance(browser,base)
+            check_portable_recovery(browser,base)
             check_save_after_storage_returns(browser,base)
             check_save_after_connection_closes(browser,base)
             check_resumed_save_conflict(browser,base)

@@ -1,3 +1,8 @@
+## v0.40.52 — Include the unsaved recovery checkpoint in exports
+
+- Chromium and WebKit 26.5 blocked writes, entered a combat room, and imported the earlier antechamber checkpoint. Opening First Soul waited for an export. The JSON contained the active antechamber and the unsaved pre-import combat room. After returning, Restore recovery copy imported the combat room, and reload reopened it.
+- All 474 Node tests passed. Both browsers preserved their checkpoints through the approved offline update from v0.40.51 and saved Eira's next Helheim checkpoint.
+
 ## v0.40.51 — Retry storage during backup import and update
 
 - Chromium and WebKit 26.5 closed the running game's database connection, moved Eira, and approved an update. The game reconnected and saved her new position before reloading. Both engines still offered Export and recovered the checkpoint when writes stayed blocked.
