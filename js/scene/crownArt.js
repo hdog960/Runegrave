@@ -10,7 +10,15 @@ export const CROWN_MASKS = {
     'crown-hornet': ['t..s.s..t', 'st.sfs.ts', '.sccfccs.', '..stcts..', '...scs...', '..s.t.s..', '.s..s..s.', '....t....'],
     'twig-oracle': ['s...s.s..', 'st..fs.ts', '..sfcfs..', '..stcts..', '.scccccst', 'sccctccss', '.scccs.s.', 'sss.ss...'],
     'riven-hart': ['s..tt..s.', 'st.sfs.ss', '..sscccts', '.sccfccfs', 'scccccccs', '.sccsccs.', '..ss.ss..', '..s...s..'],
-    'first-root-guard': ['sst.s.tss', 'sctststcs', '.sctftcs.', 'sccfffcct', 'sctccccts', 'stccsccts', '.sccsccs.', '.sss.sss.']
+    'first-root-guard': ['sst.s.tss', 'sctststcs', '.sctftcs.', 'sccfffcct', 'sctccccts', 'stccsccts', '.sccsccs.', '.sss.sss.'],
+    'minute-keeper': ['..s...t..', '..sts.t..', '..sfs.tt.', '.sctcs.t.', 'sccfccts.', '.sccccs..', '..scscs..', '.sss.ss..'],
+    'heatless-draugr': ['s..s.s..s', 'ss.scscss', '.scftfcs.', '..scccs..', '.sctctcs.', 'scccccccs', '.scs.scs.', 's.s...s.s'],
+    'seam-breaker': ['s..st...s', 'ss.sfs.ss', '.sccccss.', 'sstsctfcs', 'scccccct.', '.sccccs..', '..ss.ss..', '.sss..ss.'],
+    'forge-acolyte-shade': ['...sss...', '..scccs..', '.stftfts.', '.sctctcs.', 'scccscccs', '.scccccs.', '..scccs..', '.ss...ss.'],
+    'bloom-before-dawn': ['s.t...t.s', 'st.s.s.ts', '.scfcfcs.', '..sctcs..', '.stctcts.', 'stccsccts', '.s.s.s.s.', '....s....'],
+    'slumbering-sap': ['..s...s..', '..ss.ss..', '.sctftcs.', 'scccccccs', 'sccctctcs', 'sccscccss', '.sss.sss.', 'ss.....ss'],
+    'beforelight-wasp': ['t.......t', 'st.s.s.ts', '.scfcfcs.', '..sctcs..', '...scs...', '..scfcs..', '...sts...', 's...s...s'],
+    'choirless-seed': ['....s....', '..stfts..', '.scftfcs.', 'sctctctcs', '.sctctcs.', '..scccs..', '..s.s.s..', '.s..s..s.']
 };
 export const CROWN_BOSS_INK = {
     'root-of-gjoll': { stone: '#233c3c', body: '#668e78', glow: '#c5dfbf', rows: [
@@ -23,6 +31,16 @@ export const CROWN_BOSS_INK = {
             '.sscccccccsss..', 'sctcccfcctccss.', 'sccctfffccctcs.', 'sscttcccttccts.', '.ssctctctccss..',
             '..scccccccs....', '..scccccccs....', '..ssccsccss....', '..sccs.sccs....', '.ssss...ssss...'
         ] },
+    'keeper-of-the-first-anvil': { stone: '#2b3940', body: '#68868c', glow: '#d5ede6', rows: [
+            '...s..st..s....', '..sss.s..sss...', '..sccsssssccs..', '.sctccccccctcs.', 'stctcfcfctctcts',
+            'sccccctctcccccs', '.sctccctcccts..', '..stcccccccs...', '...scccsccs....', '..ssccsccss....',
+            '..sccs.sccs....', '.ssss...ssss...', 'ss.........ss..', 's...........s..', '...............'
+        ] },
+    'seed-without-shadow': { stone: '#283c37', body: '#658368', glow: '#eedca9', rows: [
+            't......s......t', 'st....sts....ts', '.st..stfts..ts.', '..ststftftsts..', '...sstftftss...',
+            '..stccctcccts..', '.stcccctccccts.', 'sctccctctccctcs', '.stctctctctcts.', '..sstcctcts....',
+            '...sctctcs.....', '..ssctccss.....', '.ss.sccs.ss....', 's...s..s...s...', '...ss..ss......'
+        ] },
     'odin-unbound': { stone: '#2d363f', body: '#6e858f', glow: '#f0dfa2', rows: [
             '...s..s..s...t.', '...ss.s.ss..tt.', '....sssss...tt.', '...sccfccs...t.', '...sccfcfs...t.',
             '....sctcs....t.', '...scccccst..t.', '..ssctccccsstt.', '.sctccctccss.t.', 'ssccctccccs..t.',
@@ -30,6 +48,24 @@ export const CROWN_BOSS_INK = {
         ] }
 };
 export function paintCrownRoots(g, world, chapter) {
+    if (chapter === 'unspun-forge' || chapter === 'green-before-light') {
+        const { width, height } = world;
+        g.save();
+        g.globalAlpha = .45;
+        g.strokeStyle = chapter === 'unspun-forge' ? '#95bfc2' : '#d0bd7b';
+        g.lineWidth = 2;
+        for (let i = 0; i < 7; i++) {
+            const x = width * (.1 + i * .13), y = height * .28 + (i % 4) * height * .12;
+            g.beginPath();
+            g.moveTo(x - 11, y - 7);
+            g.lineTo(x, y);
+            g.lineTo(x + 15, y - 4);
+            g.lineTo(x + 26, y + 6);
+            g.stroke();
+        }
+        g.restore();
+        return;
+    }
     if (chapter !== 'unwoven-halls' && chapter !== 'fading-vault' && chapter !== 'yggdrasil-crown')
         return;
     const { width, height, minY, maxY } = world;

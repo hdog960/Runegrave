@@ -44,6 +44,7 @@ arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwa
 arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','ivar','dagr','runa','hroth'],help='Earn a newly added standard hero and exercise the starting ability.')
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
+arguments.add_argument('--require-first-thread',action='store_true',help='Find the three hidden objects and clear their route.')
 arguments.add_argument('--require-crown',action='store_true',help='Take the Crown gate and complete all three reversed chapters.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
@@ -1942,6 +1943,95 @@ def play_serpents_coil(page,base,seed,hero):
     print(f'{hero} saved The Serpent’s Coil and carried the Broken Coil into a new descent.',flush=True)
 
 
+def play_first_thread(page,base):
+    checkpoints=page.evaluate('''async ()=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const health=new MortalHearts(9);
+      health.grantProtection('spirit',8);
+      const db=await openRunDatabase();
+      try{
+        const found=[];
+        for(const [seed,depth,branch,outcome] of [
+          ['thread-crown-mark',7,'crown','complete'],['thread-entry',7,'crown','running'],
+          ['thread-hel-object',3,undefined,'running'],['thread-coil-object',4,'serpents-coil','running'],
+          ['thread-crown-object',7,'crown','running']
+        ]){
+          const floor=createFloorGraph(seed,depth,undefined,FLOOR_GENERATION,branch);
+          const secret=Object.values(floor.rooms).find(room=>room.kind==='secret');
+          const collect=seed.endsWith('-object');
+          const room=collect?Object.values(secret.doors)[0]:floor.boss;
+          const snapshot=parseRunSnapshot({attempt:seed,seed,branch,floorNumber:depth,generation:FLOOR_GENERATION,
+            room,boss:floor.rooms[room].boss,outcome,actor:{x:170,y:125},world:{x:420,y:235},health:health.exportSave(),
+            inventory:{silver:10,heartsRestored:0,relics:['wyrd-fang','ash-anchor','hugin-lens','eir-thread','shieldroot','raven-hoard']},
+            supplies:{keys:1,bombs:3},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[room,[]]],currentDrops:[],
+            propHp:[],chamberSeconds:0,chamberContacts:0});
+          if(!snapshot)throw new Error('Invalid First Thread checkpoint');
+          await writeRun(db,runSlot(seed),0,snapshot);
+          if(collect)found.push({seed,branch,room,secret:secret.id,object:secret.relic.id});
+        }
+        return found;
+      }finally{db.close();}
+    }''')
+    entry_seed='thread-entry'
+    page.goto(f'{base}/?seed={entry_seed}')
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='yggdrasil-crown'")
+    assert not state(page)['alternateGates']
+    for found in checkpoints:
+        page.goto(f"{base}/?seed={found['seed']}")
+        page.wait_for_function("room=>document.querySelector('canvas').dataset.floorRoom===room",arg=found['room'])
+        install_floor_tools(page,found['seed'],None,found.get('branch'))
+        rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+        opening=next(direction for direction,destination in rooms[found['room']]['doors'].items()
+                     if destination==found['secret'])
+        door(page,opening,'near')
+        assert not state(page)['secretRevealed']
+        page.keyboard.press('b')
+        step(page,ms=1050)
+        assert state(page)['secretRevealed']==1
+        if state(page)['id']!=found['secret']:
+            door(page,opening)
+        assert state(page)['id']==found['secret']
+        loot(page,'relic')
+        assert found['object'] in state(page)['inventory']['relics']
+        wait_for_saved_state(page,found['object'],'''async ([seed,id])=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run,progress}=await readRun(db,runSlot(seed));
+            return run?.current?.inventory.relics.includes(id)&&progress.threadObjects?.[id]===run.current.attempt;
+          }finally{db.close();}
+        }''',[found['seed'],found['object']])
+        print(f"Opened the cracked wall and recorded {found['object']}.",flush=True)
+    page.goto(f'{base}/?seed={entry_seed}')
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='yggdrasil-crown'")
+    install_floor_tools(page,entry_seed,None,'first-thread')
+    [entry]=state(page)['alternateGates']
+    door(page,entry)
+    for chapter,realm,boss in (('unspun-forge','svartalfheim','keeper-of-the-first-anvil'),
+                               ('green-before-light','vanaheim','seed-without-shadow')):
+        page.locator('#pause-btn').click()
+        assert page.locator('[data-crown-memory]').is_visible()
+        page.locator('#resume-btn').click()
+        defeated=clear_campaign_chapter(page,chapter,realm)
+        assert defeated['boss']==boss
+        door(page,'south' if 'north' in defeated['doors'] else 'north')
+        print(f'Cleared {chapter} through normal combat.',flush=True)
+    assert page.locator('#clear-heading').inner_text()=='FIRST THREAD TRAVERSED'
+    wait_for_saved_state(page,'the First Thread route mark','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed));
+        return run?.current?.outcome==='complete'&&progress.routeVictories?.['first-thread']===run.current.attempt&&
+          !Object.values(progress.endingVictories??{}).includes(run.current.attempt);
+      }finally{db.close();}
+    }''',entry_seed)
+    print('The First Thread required all three objects and recorded the cleared route.',flush=True)
+
+
 def play_crown(page,base):
     seed='crown-qualification'
     page.goto(base+'/__crown_checkpoint')
@@ -3444,6 +3534,11 @@ try:
             raise SystemExit(0)
         if options.require_serpent:
             play_serpents_coil(page,base,SEED,options.require_serpent)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_first_thread:
+            play_first_thread(page,base)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

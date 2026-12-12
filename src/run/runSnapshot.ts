@@ -2,6 +2,7 @@ import { HAMMER_RECOVERY, HAMMER_WINDUP, type GiantHammerSave } from './giantHam
 import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS, type AshRiteSave } from './ashRite.js';
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY, type IronCovenantSave, type WolfPackSave } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS, type RuneSpellSave } from './fracturedRunes.js';
+import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch, type CampaignBranch } from './routeGraph.js';
 import { validFamiliarSave, type FamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
@@ -84,7 +85,7 @@ function parseDrops(value:unknown,room:FloorRoom,hero:CharacterId|undefined,gene
     const common={x,y,id,amount,collected};
     if(kind==='relic'){
       const relic=record(entry.relic)&&typeof entry.relic.id==='string'?RELIC_REGISTRY.get(entry.relic.id as RelicId):undefined;
-      if(!relic)return;
+      if(!relic||isThreadObject(relic.id)&&(generation<FIRST_THREAD_GENERATION||room.relic?.id!==relic.id))return;
       const offer=entry.offer;
       if(offer!==undefined){
         if(!record(offer)||!isRelicSource(offer.source)||!whole(offer.price)||
@@ -279,6 +280,9 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       RELIC_REGISTRY.require(id).eligibility?.character!==snapshotHero)))return;
     if(snapshotHero==='fractured-brokkr'&&inventory.state.relics.some(id=>canSalvage(RELIC_REGISTRY.require(id))))return;
     if(inventory.state.reflection!==undefined&&generation<REALITY_GENERATION)return;
+    const path=campaignPath(generation,value.branch).slice(0,floorNumber);
+    if(inventory.state.relics.some(id=>isThreadObject(id)&&(generation<FIRST_THREAD_GENERATION||value.realm||value.challenge||
+      !path.some(({chapter})=>THREAD_OBJECTS[id].chapter===chapter))))return;
     if(value.featherSpent!==undefined&&(value.featherSpent!==true||generation<DEEPER_OATHS_GENERATION||
       !inventory.state.relics.includes(LAST_FEATHER)))return;
     if(generation<DEEPER_OATHS_GENERATION&&['oath','rot','eternal','golden'].some(kind=>Object.hasOwn(health.protection,kind)))return;

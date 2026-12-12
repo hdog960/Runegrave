@@ -1,3 +1,4 @@
+import { FIRST_THREAD_GENERATION, THREAD_OBJECT_IDS, type ThreadObjectId } from './firstThread.js';
 import type { FloorBiome, PlayableRealmId } from '../content/realmCatalog.js';
 import type { ChallengeId } from '../content/challenges.js';
 import type { CampaignEndingId, FloorGeneration } from './campaign.js';
@@ -15,6 +16,8 @@ export const CAMPAIGN_CHAPTERS={
   'unwoven-halls':{title:'The Unwoven Halls',gate:'ROOT STAIR',biome:'helheim',seedSuffix:'crown-unwoven-halls'},
   'fading-vault':{title:'The Fading Vault',gate:'ASHEN RETURN',biome:'midgard',seedSuffix:'crown-fading-vault'},
   'yggdrasil-crown':{title:'The Crown of Yggdrasil',gate:'CROWN GATE',biome:'midgard',seedSuffix:'crown-first-root'},
+  'unspun-forge':{title:'The Unspun Forge',gate:'FIRST THREAD',biome:'svartalfheim',seedSuffix:'first-thread-forge'},
+  'green-before-light':{title:'Green Before Light',gate:'UNLIT GATE',biome:'vanaheim',seedSuffix:'first-thread-green'},
   'nastrond-shore':{title:'The Shore of Náströnd',gate:'LOWER FERRY',biome:'helheim',seedSuffix:'nastrond-shore'}
 } as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
@@ -23,7 +26,8 @@ const branches={
   asgard:{name:'Asgard Ascent'},
   'gjoll-below':{name:'Beyond Gjöll'},
   'serpents-coil':{name:'The Serpent’s Coil'},
-  crown:{name:'Crown of Yggdrasil',parent:'asgard'}
+  crown:{name:'Crown of Yggdrasil',parent:'asgard'},
+  'first-thread':{name:'First Thread',parent:'crown'}
 } as const;
 export type CampaignBranch=keyof typeof branches;
 export const CAMPAIGN_BRANCHES:Readonly<Record<CampaignBranch,Readonly<{name:string;parent?:CampaignBranch}>>>=branches;
@@ -32,12 +36,14 @@ export type RouteProgress=Readonly<{
   challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>;
   routeVictories?:Readonly<Partial<Record<CampaignBranch,string>>>;
   endingVictories?:Readonly<Partial<Record<CampaignEndingId,string>>>;
+  threadObjects?:Readonly<Partial<Record<ThreadObjectId,string>>>;
 }>;
 export type RouteRequirement=
   | Readonly<{kind:'realm';id:PlayableRealmId}>
   | Readonly<{kind:'challenge';id:ChallengeId}>
   | Readonly<{kind:'route';id:CampaignBranch}>
-  | Readonly<{kind:'ending';id:CampaignEndingId}>;
+  | Readonly<{kind:'ending';id:CampaignEndingId}>
+  | Readonly<{kind:'thread';id:ThreadObjectId}>;
 type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:readonly RouteRequirement[];minGeneration?:FloorGeneration}>;
 export type CampaignExitDoor=Readonly<{direction:ExitDirection;edge?:RouteEdge}>;
 type CampaignStep=Readonly<{chapter:CampaignChapter;branch?:CampaignBranch}>;
@@ -54,7 +60,10 @@ export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]
   valaskjalf:[{to:'unwoven-halls',branch:'crown',requires:[{kind:'ending',id:'throne-of-asgard'},{kind:'ending',id:'serpents-coil'}],minGeneration:34}],
   'unwoven-halls':[{to:'fading-vault',minGeneration:34}],
   'fading-vault':[{to:'yggdrasil-crown',minGeneration:34}],
-  'yggdrasil-crown':[],
+  'yggdrasil-crown':[{to:'unspun-forge',branch:'first-thread',minGeneration:FIRST_THREAD_GENERATION,
+    requires:[{kind:'ending',id:'crown-of-yggdrasil'},...THREAD_OBJECT_IDS.map(id=>({kind:'thread' as const,id}))]}],
+  'unspun-forge':[{to:'green-before-light',minGeneration:FIRST_THREAD_GENERATION}],
+  'green-before-light':[],
   'serpent-gullet':[{to:'serpent-heart',minGeneration:16}],
   'serpent-heart':[],
   'nastrond-shore':[]
@@ -106,6 +115,7 @@ function requirementVictory({kind,id}:RouteRequirement,progress:RouteProgress):s
     case 'challenge': return progress.challengeVictories?.[id];
     case 'route': return progress.routeVictories?.[id];
     case 'ending': return progress.endingVictories?.[id];
+    case 'thread': return progress.threadObjects?.[id];
   }
 }
 

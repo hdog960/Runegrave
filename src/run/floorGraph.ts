@@ -1,3 +1,4 @@
+import { FIRST_LIGHT_CHAMBERS, FIRST_THREAD_GENERATION, UNSPUN_CHAMBERS, threadObjectIn } from './firstThread.js';
 import { CROWN_ASH, CROWN_HALLS, CROWN_ROOT, isCrownChapter } from './crownChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, type CampaignBranch, type CampaignChapter } from './routeGraph.js';
 import { ALFHEIM_BOSSES, NIFLHEIM_BOSSES, SVARTALFHEIM_BOSSES, VANAHEIM_BOSSES,
@@ -66,12 +67,18 @@ const SERPENT_FLOOR={condition:()=>'serpent-current',depthBonus:6,arena:'jaw-hin
   chamberPool:'serpent-chambers',hoardPool:'serpent-hoard',geometries:[...SERPENT_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,5)]} as const satisfies
   Omit<RealmFloor,'encounters'>;
 const CROWN_FLOOR={depthBonus:7,hoardPool:'crown-hoard',chamberPool:'crown-chambers'} as const;
+const NIFLHEIM_LAYOUTS=['door-of-rime','winter-barrows','waystone-crossing'] as const;
+const THREAD_FLOOR={depthBonus:8,hoardPool:'thread-hoard',chamberPool:'thread-chambers'} as const;
 const CHAPTER_FLOORS:Readonly<Partial<Record<CampaignChapter,RealmFloor>>>={
   'unwoven-halls':{...CROWN_FLOOR,encounters:CROWN_HALLS,condition:()=>'hollow-choir',arena:'drowned-archive',
     geometries:[...NASTROND_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,7)]},
   'fading-vault':{...CROWN_FLOOR,encounters:CROWN_ASH,condition:()=>'restless-embers',arena:'great-hearth',
     geometries:[...MUSPEL_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,6)]},
   'yggdrasil-crown':{...CROWN_FLOOR,encounters:CROWN_ROOT,condition:()=>'eir-mercy',arena:'ring-of-witnesses',
+    geometries:[...ASGARD_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,7)]},
+  'unspun-forge':{...THREAD_FLOOR,encounters:UNSPUN_CHAMBERS,condition:()=>'rime-mist',arena:'iron-choir',
+    geometries:[...NIFLHEIM_LAYOUTS,...ROOM_GEOMETRY_IDS.slice(0,8)]},
+  'green-before-light':{...THREAD_FLOOR,encounters:FIRST_LIGHT_CHAMBERS,condition:()=>'dawn-mending',arena:'loam-hollows',
     geometries:[...ASGARD_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,7)]},
   'serpent-heart':{...SERPENT_FLOOR,encounters:SERPENT_HEART_CHAMBERS,depthBonus:7,arena:'heart-lattice',
     chamberPool:'serpent-heart-chambers',hoardPool:'serpent-heart-hoard'},
@@ -194,6 +201,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const celestial=generation<CELESTIAL_GENERATION?undefined:chapter==='shattered-causeway'?'meridian-sanctuary':
     chapter==='valaskjalf'?'vault-sanctuary':undefined;
   const returning=isCrownChapter(chapter);
+  const thread=branch==='first-thread';
   const rootvault=chapter==='rootvault';
   const entryRewards=rootvault||realm!==undefined;
   const encounters = [...(realmFloor?.encounters??(rootvault?FIRST_SOUL_ROOMS:
@@ -210,7 +218,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     encounters.push(...DEEP_REALM_CHAMBERS[biome]);
     geometries.push(...DEEP_REALM_GEOMETRY[biome]);
   }
-  if(generation>=ELITE_GENERATION&&!returning)encounters.push(...ELITE_CHAMBERS[biome]);
+  if(generation>=ELITE_GENERATION&&!returning&&!thread)encounters.push(...ELITE_CHAMBERS[biome]);
   if(expandedHel){encounters.push(...HEL_ECHO_CHAMBERS);geometries.push(...HEL_ECHO_GEOMETRY_IDS);}
   if(celestial){
     encounters.push(...(celestial==='meridian-sanctuary'?CELESTIAL_CAUSEWAY:CELESTIAL_THRONE));
@@ -400,6 +408,8 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     if(room.kind==='celestial-guardian'&&celestialSource)relic=RELIC_REGISTRY.require(celestialSource.prize);
     if(room.rare==='crawlspace')relic=RELIC_REGISTRY.require('burrow-iron');
     if(generation>=DEEPER_OATHS_GENERATION&&chapter==='valaskjalf'&&room.kind==='secret')relic=RELIC_REGISTRY.require(LAST_FEATHER);
+    const threadObject=generation>=FIRST_THREAD_GENERATION&&room.kind==='secret'?threadObjectIn(chapter):undefined;
+    if(threadObject)relic=RELIC_REGISTRY.require(threadObject);
     if (room === treasure) relic = hoard;
     else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];

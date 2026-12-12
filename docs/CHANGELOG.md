@@ -1,3 +1,8 @@
+## v0.77.0 — The First Thread
+
+- Three cracked walls conceal the First Shuttle Pin, Broken Measure and Unbound Thread. Finding them and earning the Crown ending opens another exit from the Crown of Yggdrasil.
+- The new branch leads through a cold forge and a grove before sunrise. Clear both guardians to record the special route and recover the story of Urd’s loose thread.
+
 ## v0.76.0 — Crown of Yggdrasil
 
 - Earn the Throne of Asgard and Serpent’s Coil endings to open the Root Stair in Valaskjálf. Its three chapters return through Hel’s drowned roots, the fading Ashen Vault and the oldest part of Rootvault.

@@ -14,6 +14,7 @@ import { RuneSalvage, canSalvage } from '../run/runeSalvage.js';
 import { applyForetelling, drawForetelling, nextForetellingRoom } from '../run/foretelling.js';
 import { createHeroSystems } from '../run/heroSystems.js';
 import { paintCrownRoots } from './crownArt.js';
+import { threadMemory } from '../run/firstThread.js';
 import { crownMemory } from '../run/crownChambers.js';
 import { GiantHammer, sweepHammer } from '../run/giantHammer.js';
 import { ASH_RITE_SECONDS, AshRite } from '../run/ashRite.js';
@@ -418,7 +419,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const memoryPanel = document.querySelector('[data-crown-memory]');
     function emitState() {
         const forest = forestSite();
-        const memory = crownMemory(floor?.chapter, character);
+        const memory = crownMemory(floor?.chapter, character) ?? threadMemory(floor?.chapter);
         if (memoryPanel) {
             memoryPanel.hidden = !memory;
             updateText(memoryPanel, memory ?? '');
@@ -1513,6 +1514,13 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(document.querySelector('#clear-summary'), ending.revelation);
             updateText(epilogue, ending.epilogue);
             updateText(reward, `UNLOCKED · ${RELIC_REGISTRY.require(ending.reward).name.toUpperCase()}`);
+        }
+        else if (branch === 'first-thread') {
+            updateText(document.querySelector('#clear-heading'), 'FIRST THREAD TRAVERSED');
+            updateText(document.querySelector('#clear-summary'), 'Beyond the Seed Without Shadow, you find the loose thread Urd left for the living.');
+            if (epilogue)
+                epilogue.hidden = false;
+            updateText(epilogue, 'You leave it where it lies. The last page of the loom has yet to be written.');
         }
         else if (floor && !scenario)
             updateText(document.querySelector('#clear-heading'), 'ROOTVAULT DESCENT CLEARED');

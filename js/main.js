@@ -10,6 +10,7 @@ import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
 import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignPath, campaignRouteGates } from './run/routeGraph.js';
+import { THREAD_OBJECTS } from './run/firstThread.js';
 import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter } from './content/characters.js';
 import { HOARD_TRIAL, FORSAKEN_HOARD, CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
@@ -84,6 +85,8 @@ function routeRequirementText({ kind, id }) {
         return `clear ${challengeDefinition(id).name}`;
     if (kind === 'route')
         return `complete ${CAMPAIGN_BRANCHES[id].name}`;
+    if (kind === 'thread')
+        return `find the ${THREAD_OBJECTS[id].name}`;
     return `reach ${CAMPAIGN_ENDINGS[id].name}`;
 }
 function begin(session) {

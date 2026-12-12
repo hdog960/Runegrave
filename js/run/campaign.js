@@ -4,7 +4,7 @@ import { rngStream } from '../core/rng.js';
 import { DEEP_REALM_GENERATION } from './deepRealmChambers.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34];
+const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
 export const FLOOR_GENERATION = FLOOR_GENERATIONS.at(-1);
 export const isFloorGeneration = (value) => FLOOR_GENERATIONS.some(generation => generation === value);
 export const CAMPAIGN_ENDINGS = {
@@ -82,7 +82,9 @@ const CHAPTER_GUARDIANS = {
     'serpent-heart': () => CAMPAIGN_ENDINGS['serpents-coil'].boss,
     'unwoven-halls': () => 'root-of-gjoll',
     'fading-vault': () => 'furnace-of-memory',
-    'yggdrasil-crown': () => CAMPAIGN_ENDINGS['crown-of-yggdrasil'].boss
+    'yggdrasil-crown': () => CAMPAIGN_ENDINGS['crown-of-yggdrasil'].boss,
+    'unspun-forge': () => 'keeper-of-the-first-anvil',
+    'green-before-light': () => 'seed-without-shadow'
 };
 export function campaignGuardian(chapter, floorSeed, generation) {
     return CHAPTER_GUARDIANS[chapter](floorSeed, generation);

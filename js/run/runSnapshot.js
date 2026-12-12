@@ -2,6 +2,7 @@ import { HAMMER_RECOVERY, HAMMER_WINDUP } from './giantHammer.js';
 import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS } from './ashRite.js';
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS } from './fracturedRunes.js';
+import { FIRST_THREAD_GENERATION, isThreadObject, THREAD_OBJECTS } from './firstThread.js';
 import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
@@ -60,7 +61,7 @@ function parseDrops(value, room, hero, generation) {
         const common = { x, y, id, amount, collected };
         if (kind === 'relic') {
             const relic = record(entry.relic) && typeof entry.relic.id === 'string' ? RELIC_REGISTRY.get(entry.relic.id) : undefined;
-            if (!relic)
+            if (!relic || isThreadObject(relic.id) && (generation < FIRST_THREAD_GENERATION || room.relic?.id !== relic.id))
                 return;
             const offer = entry.offer;
             if (offer !== undefined) {
@@ -333,6 +334,10 @@ export function parseRunSnapshot(value) {
         if (snapshotHero === 'fractured-brokkr' && inventory.state.relics.some(id => canSalvage(RELIC_REGISTRY.require(id))))
             return;
         if (inventory.state.reflection !== undefined && generation < REALITY_GENERATION)
+            return;
+        const path = campaignPath(generation, value.branch).slice(0, floorNumber);
+        if (inventory.state.relics.some(id => isThreadObject(id) && (generation < FIRST_THREAD_GENERATION || value.realm || value.challenge ||
+            !path.some(({ chapter }) => THREAD_OBJECTS[id].chapter === chapter))))
             return;
         if (value.featherSpent !== undefined && (value.featherSpent !== true || generation < DEEPER_OATHS_GENERATION ||
             !inventory.state.relics.includes(LAST_FEATHER)))

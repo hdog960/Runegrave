@@ -1,3 +1,4 @@
+import { threadObjectIn } from '../dist/js/run/firstThread.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHALLENGE_IDS } from '../dist/js/content/challenges.js';
@@ -21,7 +22,7 @@ const sideVictories={
 };
 
 function reachableCampaigns(sideProgress={}){
-  const progress={...sideProgress,routeVictories:{},endingVictories:{}};
+  const progress={...sideProgress,routeVictories:{},endingVictories:{},threadObjects:{}};
   const completed=new Map();
   const routes=[undefined,...Object.keys(CAMPAIGN_BRANCHES).sort()];
   let previousCount;
@@ -33,7 +34,7 @@ function reachableCampaigns(sideProgress={}){
       const last=path.at(-1);
       if(last.branch!==route)continue;
       const ending=campaignEndingIn(last.chapter,generation,route);
-      if(!ending)continue;
+      if(!ending&&route!=='first-thread')continue;
       const open=path.slice(0,-1).every(({chapter,branch},index)=>{
         const next=path[index+1];
         const edge=campaignEdges(chapter,generation,branch).find(candidate=>
@@ -43,7 +44,11 @@ function reachableCampaigns(sideProgress={}){
       if(!open)continue;
       completed.set(route,path);
       if(route)progress.routeVictories[route]=route;
-      progress.endingVictories[ending]=ending;
+      if(ending)progress.endingVictories[ending]=ending;
+      for(const {chapter} of path){
+        const object=threadObjectIn(chapter);
+        if(object)progress.threadObjects[object]=object;
+      }
     }
   }while(completed.size>previousCount);
   return {completed,progress};

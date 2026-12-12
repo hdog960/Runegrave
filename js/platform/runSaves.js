@@ -1,5 +1,7 @@
+import { campaignChapter } from '../run/routeGraph.js';
 import { isHoardTrial } from '../content/challenges.js';
 import { addWyrdOffering, readableWyrdProgress } from '../run/wyrdWell.js';
+import { FIRST_THREAD_GENERATION, threadObjectIn } from '../run/firstThread.js';
 import { campaignEndingFor, clearedAshenVault } from '../run/campaign.js';
 import { EMPTY_CODEX, mergeCodex, readableCodex } from '../run/codex.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from '../run/einherjar.js';
@@ -68,6 +70,14 @@ function recordProgress(previous, snapshot, savedAt) {
         const well = addWyrdOffering(profile.wyrdWell, attempt);
         if (well !== profile.wyrdWell)
             profile = { ...profile, wyrdWell: well };
+    }
+    const generation = snapshot.generation ?? 1;
+    if (generation >= FIRST_THREAD_GENERATION && !realm && !challenge) {
+        const object = threadObjectIn(campaignChapter(snapshot.floorNumber ?? 1, generation, branch));
+        if (object && !profile.threadObjects?.[object] && snapshot.inventory.relics.includes(object) &&
+            snapshot.cleared.some(([, drops]) => drops.some(drop => drop.collected && drop.relic?.id === object))) {
+            profile = { ...profile, threadObjects: { ...profile.threadObjects, [object]: attempt } };
+        }
     }
     const character = snapshot.character ?? 'wayfarer';
     if (realm) {

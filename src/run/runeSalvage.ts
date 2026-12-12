@@ -8,7 +8,7 @@ export const RUNEFORGE_RECIPES=[
 ] as const;
 
 export function canSalvage(relic:RelicDefinition):boolean {
-  return !relic.pools.some(pool=>pool==='celestial-quest'||pool==='artifact-archive'||pool==='fractured-craft');
+  return !relic.pools.some(pool=>pool==='celestial-quest'||pool==='artifact-archive'||pool==='fractured-craft'||pool==='thread-artifact');
 }
 
 export class RuneSalvage {

@@ -71,7 +71,7 @@ export class FirstSoulInventory {
   has(id:RelicId){return this.owned.has(id);}
   private countsAgainstCapacity(id:RelicId):boolean {
     const pools=this.registry.require(id).pools;
-    return !pools.includes('celestial-quest')&&!pools.includes('artifact-archive');
+    return !pools.includes('celestial-quest')&&!pools.includes('artifact-archive')&&!pools.includes('thread-artifact');
   }
   get hasRelicSpace():boolean {
     return this.owned.size<this.capacity||[...this.owned].filter(id=>this.countsAgainstCapacity(id)).length<this.capacity;

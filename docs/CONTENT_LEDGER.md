@@ -1,3 +1,7 @@
+## v0.77.0 — The First Thread
+
+- The First Thread adds two chapters, three hidden objects, eight foes, two guardians and 12 relics. The catalog has 537 relics, 200 regular foes and 75 guardians. Six story endings remain available.
+
 ## v0.76.0 — Crown of Yggdrasil
 
 - Three chapters, 12 new foes, three new guardians, 18 relics and a sixth ending. There are 34 heroes, 525 relics, 192 regular enemies and 73 guardians.

@@ -1,3 +1,9 @@
+## v0.77.0 — The First Thread
+
+- All 581 Node tests passed, including artifact room validation, all secret prerequisites, the mixed realms and the distinct boss attack schedules. All 58,945 earlier floor graphs and both generation-34 Hoard layouts matched v0.76.
+- Using prepared entrance checkpoints in both browsers, ordinary bombs revealed all three secret passages. Both recorded the finds, opened the Crown gate, cleared sixteen encounters and the two guardians, and earned the First Thread route mark. The branch’s final story ending remains scheduled for v0.88.
+- Both full browser audits passed and both approved two-tab updates precached all 244 modules while preserving and reopening Frost Crossing offline.
+
 ## v0.76.0 — Crown of Yggdrasil
 
 - All 578 Node tests passed, including the seeded reverse layouts, all Crown enemies, the three guardian schedules and their real arena geometry. All 56,665 earlier floor graphs and both generation-33 Hoard layouts matched v0.75.

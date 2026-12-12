@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.77.0 — The First Thread
+
+Find three lost objects beyond cracked walls and clear the Crown to enter the hidden First Thread. The next milestone adds Fatebound difficulty and completion records. Owner device and visual reviews remain open.
+
 ## v0.76.0 — Crown of Yggdrasil
 
 The Throne of Asgard and Serpent’s Coil endings open the Crown route. Travel back through three changed realms and challenge Odin Unbound. The next milestone is the hidden First Thread route. Owner device and visual reviews remain open.

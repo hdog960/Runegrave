@@ -1,3 +1,4 @@
+import { THREAD_BOSSES } from './threadGuardians.js';
 import { CROWN_BOSSES } from './crownGuardians.js';
 import { FAFNIR, FORSAKEN_FAFNIR } from './hoardBosses.js';
 import { ELITE_BOSSES } from './eliteBosses.js';
@@ -24,6 +25,7 @@ const wardenOffsets=[-.36,-.18,0,.18,.36];
 
 export const BOSS_CATALOG = {
   ...CROWN_BOSSES,
+  ...THREAD_BOSSES,
   ...CHECKPOINT_BOSSES,
   ...DEEP_REALM_BOSSES,
   ...ELITE_BOSSES,

@@ -5,7 +5,7 @@ export const RUNEFORGE_RECIPES = [
     { id: 'bellows-core', cost: 8 }
 ];
 export function canSalvage(relic) {
-    return !relic.pools.some(pool => pool === 'celestial-quest' || pool === 'artifact-archive' || pool === 'fractured-craft');
+    return !relic.pools.some(pool => pool === 'celestial-quest' || pool === 'artifact-archive' || pool === 'fractured-craft' || pool === 'thread-artifact');
 }
 export class RuneSalvage {
     scrap = 0;
