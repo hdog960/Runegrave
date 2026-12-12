@@ -1,3 +1,9 @@
+## v0.40.23 — Campaign hints after restore
+
+- All 470 Node tests passed. Chromium and WebKit 26.5 imported and reloaded an older campaign, a Frost Crossing checkpoint in a profile without a Niflheim victory, and the original Rootvault descent. The pause hint matched each restored route.
+- Chromium took Frost Pass after the Niflheim unlock arrived in an open Rootvault guardian room. The pause hint disappeared on entry into Frost Crossing and stayed hidden after reload. The run continued through Helheim and earned its route mark.
+- Both engines passed controls, backup recovery, and First Soul comparison. The approved update from v0.40.22 preserved two active runs through an offline restart in both engines.
+
 ## v0.40.22 — Route unlock notices
 
 - All 470 Node tests passed. The route notice checks the saved attempt and all gate requirements. Tests cover a missing record, a different attempt, an older campaign generation, and a gate on a parent route.

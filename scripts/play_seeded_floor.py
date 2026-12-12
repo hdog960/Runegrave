@@ -367,6 +367,7 @@ def finish_campaign_route(page,seed,paused):
     door(page,alternate)
     landing=state(page)
     assert landing['chapter']==branch and landing['realm']=='niflheim' and landing['midgardSite']==''
+    assert page.locator('#campaign-route-hint').get_attribute('hidden') is not None
     page.wait_for_function('''([seed,branch]) => (async () => {
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
@@ -377,6 +378,7 @@ def finish_campaign_route(page,seed,paused):
     })()''',arg=[seed,branch])
     page.reload()
     page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='frost-crossing'")
+    assert page.locator('#campaign-route-hint').get_attribute('hidden') is not None
     install_floor_tools(page,seed,None,branch)
     for chapter,realm in ((branch,'niflheim'),('halls-of-hel','helheim')):
         guardian=clear_campaign_chapter(page,chapter,realm)

@@ -7,7 +7,7 @@ import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
-import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignRouteGates } from './run/routeGraph.js';
+import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignPath, campaignRouteGates } from './run/routeGraph.js';
 import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter } from './content/characters.js';
 import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
@@ -98,15 +98,26 @@ function begin(session) {
         }
         const routeHint = document.querySelector('#campaign-route-hint');
         if (routeHint && !challengeId && !realmId) {
-            const olderRun = session.restore && (session.restore.generation ?? 1) < FLOOR_GENERATION;
             const updateRouteHint = () => {
-                const hint = campaignRouteGates(FLOOR_GENERATION, session.routeProgress()).map(({ from, to, parent, missing }) => {
+                const position = running.getCampaignPosition();
+                if (!position)
+                    return;
+                const { generation, branch, number } = position;
+                const progress = session.routeProgress();
+                const upcoming = campaignPath(generation, branch).slice(number - 1);
+                const gates = campaignRouteGates(generation, progress);
+                const hints = gates.filter(({ from, parent }) => upcoming.some(step => step.chapter === from && step.branch === parent))
+                    .map(({ from, to, parent, missing }) => {
                     const source = CAMPAIGN_CHAPTERS[from].title, destination = CAMPAIGN_CHAPTERS[to].title;
                     const route = parent ? ` on the ${CAMPAIGN_BRANCHES[parent].name} route` : '';
                     const actions = missing.map(routeRequirementText).join(' and ');
                     return actions ? `${actions.charAt(0).toUpperCase()}${actions.slice(1)} to open ${destination} after ${source}${route}.` :
-                        `${destination} is open after the ${source} guardian${route}${olderRun ? ' in new campaigns' : ''}.`;
-                }).join(' ');
+                        `${destination} is open after the ${source} guardian${route}.`;
+                });
+                if (generation < FLOOR_GENERATION && campaignRouteGates(FLOOR_GENERATION, progress).length > gates.length) {
+                    hints.push('Newer campaign routes require a new descent.');
+                }
+                const hint = hints.join(' ');
                 if (routeHint.textContent !== hint)
                     routeHint.textContent = hint;
                 const hidden = !hint;
@@ -115,6 +126,8 @@ function begin(session) {
             };
             updateRouteHint();
             window.addEventListener('runegrave:progress-refreshed', updateRouteHint);
+            window.addEventListener('runegrave:checkpoint', updateRouteHint);
+            window.addEventListener('runegrave:run-restored', updateRouteHint);
         }
         const chooser = document.querySelector('#character-choices');
         if (chooser)

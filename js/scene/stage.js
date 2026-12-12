@@ -1808,7 +1808,6 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         restoringRun = true;
         try {
             applyRun(snapshot);
-            return true;
         }
         catch (error) {
             if (before)
@@ -1820,6 +1819,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             restoringRun = false;
             syncFrameSchedule();
         }
+        window.dispatchEvent(new Event('runegrave:run-restored'));
+        return true;
     }
     const observer = new ResizeObserver(resize);
     observer.observe(parent);
@@ -1855,6 +1856,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     return {
         resize, getMetrics: () => metrics,
         getRoute: () => [...route],
+        getCampaignPosition: () => floor?.chapter ? { generation, branch, number: floor.number } : undefined,
         getInventory: () => inventory.state,
         getDonated: () => donated,
         getSupplies: () => supplies.state,

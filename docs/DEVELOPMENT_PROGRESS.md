@@ -60,6 +60,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.21 Return after a side-descent defeat | Locally verified on the route branch | Fallen side descents can return to the same campaign checkpoint and remain in Saga Codex history. 469 Node tests passed. |
 | v0.40.22 Route unlock notices | Locally verified on the route branch | A saved Niflheim victory points to Frost Pass on the clear screen. Chromium and WebKit checked that the notice waits for a successful save and appears after reload. 470 Node tests passed. |
 | v0.40.22 Compact result screens | Locally verified on the route branch | Chromium and WebKit checked clear and defeat at 600 × 320 with interrupted storage. Both downloaded the correct backup and restored the original campaign by touch. |
+| v0.40.23 Campaign hints after restore | Locally verified on the route branch | The pause menu tracks route choices still ahead. Chromium and WebKit restored an older campaign, a Frost Crossing checkpoint, and the original Rootvault run through the backup menu and reload. 470 Node tests passed. |
 
 ## Open qualification
 

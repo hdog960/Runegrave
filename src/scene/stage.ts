@@ -1412,12 +1412,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!metrics||!world){pendingRestore=snapshot;return true;}
     const before=saveRun();
     restoringRun=true;
-    try{applyRun(snapshot);return true;}
+    try{applyRun(snapshot);}
     catch(error){
       if(before)applyRun(before);
       console.warn('Runegrave could not restore this snapshot',error);
       return false;
     }finally{restoringRun=false;syncFrameSchedule();}
+    window.dispatchEvent(new Event('runegrave:run-restored'));
+    return true;
   }
   const observer=new ResizeObserver(resize);observer.observe(parent);
   resize();syncFrameSchedule();
@@ -1443,6 +1445,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   return {
     resize,getMetrics:()=>metrics,
     getRoute:()=>[...route],
+    getCampaignPosition:()=>floor?.chapter?{generation,branch,number:floor.number}:undefined,
     getInventory:()=>inventory.state,
     getDonated:()=>donated,
     getSupplies:()=>supplies.state,

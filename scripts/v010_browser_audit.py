@@ -292,6 +292,50 @@ def check_terminal_layout(page, overlay, selectors):
         }'''), f'{selector} is clipped or covered at {page.viewport_size}'
 
 
+def check_imported_route_hints(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        seed='route-backup-hints'
+        page.goto(base+'?seed='+seed)
+        check_floor(page,seed)
+        hint=page.locator('#campaign-route-hint')
+        locked_hint='Clear Niflheim to open Frost Crossing after Rootvault.'
+        assert hint.text_content()==locked_hint
+        page.locator('#pause-btn').click()
+        page.locator('#run-save-panel > summary').click()
+        with page.expect_download() as event:
+            page.locator('#export-run-btn').click()
+        original=json.loads(Path(event.value.path()).read_bytes())
+        original_run=original['run']
+        for overrides, chapter, expected in [
+            ({'generation':4},'rootvault','Newer campaign routes require a new descent.'),
+            ({'floorNumber':2,'branch':'frost-crossing'},'frost-crossing',''),
+            ({},'rootvault',locked_hint),
+        ]:
+            if not page.locator('#pause-overlay').is_visible():
+                page.locator('#pause-btn').click()
+            if page.locator('#run-save-panel').get_attribute('open') is None:
+                page.locator('#run-save-panel > summary').click()
+            backup={**original,'run':{**original_run,**overrides}}
+            page.locator('#import-run-file').set_input_files({
+                'name':'campaign-backup.json','mimeType':'application/json','buffer':json.dumps(backup).encode(),
+            })
+            page.wait_for_function("document.querySelector('[data-save-status]').textContent.startsWith('Run imported.')")
+            assert page.locator('canvas').get_attribute('data-chapter')==chapter
+            assert hint.text_content()==expected,(chapter,hint.text_content())
+            page.reload()
+            check_floor(page,seed)
+            assert page.locator('canvas').get_attribute('data-chapter')==chapter
+            assert hint.text_content()==expected,(chapter,hint.text_content())
+        assert not errors,errors
+        print(f'{engine}: campaign hints followed a legacy import, a Frost Crossing checkpoint, and the original descent.',flush=True)
+    finally:
+        context.close()
+
+
 def check_campaign_return(browser, base, mode, course, fallen=False):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -455,6 +499,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_imported_route_hints(browser,base)
             check_victory_write_recovery(browser,base)
             check_campaign_return(browser,base,'realm','niflheim')
             check_campaign_return(browser,base,'challenge','ember-watch')

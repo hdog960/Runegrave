@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.23 — Campaign hints after restore
+
+The pause menu bases route hints on the campaign you are playing. Once you pass the Rootvault guardian through Frost Pass, the menu stops pointing you back to that gate. A backup restored from an older layout tells you that newer routes require a new descent.
+
 ## v0.40.22 — Route unlock notices
 
 The victory screen names the campaign gates opened by the saved clear and the guardian room where they appear. A Niflheim victory points to Frost Pass after the Rootvault guardian.
