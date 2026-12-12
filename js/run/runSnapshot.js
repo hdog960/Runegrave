@@ -17,7 +17,8 @@ import { MAX_MUSPEL_HEAT } from '../health/muspelHeat.js';
 import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, requiresReveal } from './floorGraph.js';
-import { createHeroSystems } from './heroSystems.js';
+import { applyForetelling } from './foretelling.js';
+import { createHeroSystems, SPECTRAL_STEP_PERIOD } from './heroSystems.js';
 import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory } from './firstSoul.js';
 import { parseDiscoveries } from './codex.js';
@@ -244,6 +245,18 @@ export function parseRunSnapshot(value) {
                 return;
             floor = rewritten;
         }
+        if (value.foretelling !== undefined) {
+            const forecast = value.foretelling;
+            if (value.character !== 'fractured-hrafn' || !record(forecast) || !text(forecast.room, 32) || !text(forecast.reward, 80) ||
+                (record(rewrite) && rewrite.room === forecast.room))
+                return;
+            const changed = applyForetelling(floor, { room: forecast.room, reward: forecast.reward });
+            if (!changed)
+                return;
+            floor = changed;
+        }
+        if (value.spectralStep !== undefined && (value.character !== 'fractured-sigrun' || !finite(value.spectralStep, 0, SPECTRAL_STEP_PERIOD)))
+            return;
         if (value.frost !== undefined && !finite(value.frost, 0, floor.biome === 'niflheim' ? FROST_DURATION : 0))
             return;
         if (value.rooted !== undefined && !finite(value.rooted, 0, floor.biome === 'vanaheim' ? ROOT_SNARE_SECONDS : 0))

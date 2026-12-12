@@ -2,7 +2,7 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
   cursed?:number;starterRelic?:string;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
@@ -67,14 +67,20 @@ export const CHARACTER_CATALOG = {
     description:'Hold aim, then release when the charge is ready. Early or late releases lose the shot.'},
   'fractured-brynja':{name:'Fractured Brynja',short:'Fractured Brynja',hearts:4,bone:1,spirit:0,speed:92,ability:'shieldhand',
     profile:{damage:2.85,cooldown:.3,speed:245,range:244,knockback:16},
-    description:'Use raises or lowers the shield during combat. Aim moves the shield, which reflects frontal Soulshots and stops your own shots while raised.'}
+    description:'Use raises or lowers the shield during combat. Aim moves the shield, which reflects frontal Soulshots and stops your own shots while raised.'},
+  'fractured-hrafn':{name:'Fractured Hrafn',short:'Fractured Hrafn',hearts:3,bone:0,spirit:2,speed:102,ability:'foretell',
+    profile:{damage:1.95,cooldown:.28,speed:294,range:300,knockback:10},
+    description:'See an unvisited chamber and its relic. Use a quiet space to change that reward and lose foresight for the rest of this floor.'},
+  'fractured-sigrun':{name:'Fractured Sigrun',short:'Fractured Sigrun',hearts:2,bone:0,spirit:3,speed:114,ability:'spectralstep',
+    profile:{damage:2,cooldown:.27,speed:305,range:298,knockback:9},
+    description:'Hold movement to fly in pulses. Each spectral dash ignores low scenery and recovers before the next dash.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean;gjoll?:boolean;forge?:boolean;einherjar?:boolean;
-  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean
+  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean
 }>;
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
@@ -101,6 +107,8 @@ export function availableCharacters(victories:Readonly<Record<string,string>>,
   if(milestones.fracturedEira)playable.push('fractured-eira');
   if(milestones.fracturedSkadi)playable.push('fractured-skadi');
   if(milestones.fracturedBrynja)playable.push('fractured-brynja');
+  if(milestones.fracturedHrafn)playable.push('fractured-hrafn');
+  if(milestones.fracturedSigrun)playable.push('fractured-sigrun');
   return playable;
 }
 

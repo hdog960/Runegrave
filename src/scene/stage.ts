@@ -11,6 +11,7 @@ import type { InputSnapshot } from '../input/twinStick.js';
 import { FixedStepClock } from '../physics/fixedStep.js';
 import { makeRootvaultWorld, safeSpawn, isPositionFree, HERO_RADIUS, type CollisionWorld } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
+import { applyForetelling, drawForetelling, nextForetellingRoom, type Foretelling } from '../run/foretelling.js';
 import { createHeroSystems } from '../run/heroSystems.js';
 import { availableFusion, availableHearthOffering, FRACTURED_HEROES, isFracturedHero } from '../run/fracturedHeroes.js';
 import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
@@ -163,6 +164,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let revivalPact:RevivalPact|undefined;
   let featherSpent=false;
   let realityRewrite:RealityRewrite|undefined;
+  let foretelling:Foretelling|undefined;
   let spectralSeconds=0;
   let frost=0;
   let rooted=0;
@@ -177,7 +179,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const airborne=()=>hero.movement.airborne||forms.includes('valkyrie');
   const shotInfusions=()=>{
     const infusions=[...inventory.infusions()];
-    if(character==='sigrun'||spectralSeconds>0)infusions.push({element:'spectral',stacks:1});
+    if((character==='sigrun'||character==='fractured-sigrun')||spectralSeconds>0)infusions.push({element:'spectral',stacks:1});
     const twilight=tactics.twilightElement;
     if(twilight)infusions.push({element:twilight,stacks:1});
     return infusions;
@@ -346,7 +348,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function refreshChart():void {
     if(!chart||!chartPanel?.open||!floor||!floorRoom)return;
     const archiveOpen=hasArtifact(artifactProgress,'etched-spindle');
-    const foresight=character==='hrafn'||forms.includes('allseeing');
+    const foresight=character==='hrafn'||character==='fractured-hrafn'&&!foretelling||forms.includes('allseeing');
     const signature=JSON.stringify([floor.seed,floor.number,floorRoom.id,floor.condition,[...visited],[...revealedSecrets],archiveOpen,foresight]);
     if(signature===chartSignature)return;
     chartSignature=signature;
@@ -358,7 +360,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     updateText(characterName,seeds?archetype.short.toUpperCase():'WAYFARER');
     const charge=combat?.charging??0;
     const fracturedAction=availableFracturedAction();
-    updateText(characterAbility,fracturedAction?.label??combat?.precisionReadout??(charge>=CHARGE_MIN?'CHARGE READY':charge>0?'CHARGING':tactics.readout));
+    const forecastRoom=character==='fractured-hrafn'&&floor&&!foretelling?nextForetellingRoom(floor,visited,realityRewrite?.room):undefined;
+    const fateStatus=character==='fractured-hrafn'?(foretelling?'FORESIGHT SPENT':'FORESIGHT'):undefined;
+    updateText(characterAbility,fracturedAction?.label??fateStatus??hero.movement.spectralReadout??combat?.precisionReadout??(charge>=CHARGE_MIN?'CHARGE READY':charge>0?'CHARGING':tactics.readout));
     if(isFracturedHero(character))updateText(useButton?.querySelector('small')??null,
       character==='fractured-brynja'&&encounter?.snapshot.phase==='locked'?(tactics.shieldRaised?'LOWER':'RAISE'):fracturedAction?.button??'USE');
     const form=forms[0];
@@ -585,7 +589,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const description=concealedRelic?'REVEALED WHEN BOUND':displayRelic?.description||'GOLD PICKUP = NEW POWER';
       const patronHint=stationAction&&isPatronAction(stationAction)?patronCost(stationAction,donated,patronOath):undefined;
       const sacrificeHint=stationAction==='sacrifice'?altarCost(nearbyOffer!.station!.uses,oathDebt):undefined;
-      updateText(relicEffect,fracturedAction?.hint??realityHint??patronHint??sacrificeHint??(character==='hrafn'&&stationAction==='restock'?'FREE · REPLACE CURRENT STOCK':station?.hint??(price?`${price} SILVER · ${description}`:description)));
+      const forecastHint=forecastRoom?.relic?`CHAMBER ${forecastRoom.depth} · ${forecastRoom.relic.name.toUpperCase()}`:undefined;
+      updateText(relicEffect,fracturedAction?.hint??forecastHint??realityHint??patronHint??sacrificeHint??(character==='hrafn'&&stationAction==='restock'?'FREE · REPLACE CURRENT STOCK':station?.hint??(price?`${price} SILVER · ${description}`:description)));
     }
     updateText(relicLine,`${relicCount} RELICS`);
     if(patronReadout){
@@ -811,7 +816,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
      woundInk.paint(g!,W,H,reduced.matches);
     // A subtle flicker is a shape-independent i-frame indicator; no HUD covers the playfield.
     // Keep the real invulnerable actor visible with an authentic scar pose.
-    const visibleForms=character==='sigrun'&&!forms.includes('valkyrie')?[...forms,'valkyrie' as const]:forms;
+    const visibleForms=(character==='sigrun'||character==='fractured-sigrun')&&!forms.includes('valkyrie')?[...forms,'valkyrie' as const]:forms;
     paintTransformation(g!,actor,visibleForms,time,Math.hypot(walking.x,walking.y)>.15,reduced.matches);
     if(character==='fractured-brynja'&&tactics.shieldRaised)paintFracturedShield(g!,actor,lastAim);
     if(character==='brynja')paintBrynja(g!,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace);
@@ -1085,7 +1090,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!floor||!door)return;
     if(!door.edge){finishTrial();return;}
     branch=door.edge.branch??branch;
-    realityRewrite=undefined;
+    realityRewrite=undefined;foretelling=undefined;
     floor=createFloorGraph(floor.seed,floor.number+1,undefined,generation,branch);
     visited.clear();
     clearedRooms=new Map();
@@ -1186,6 +1191,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(character==='fractured-vargr'){
       const recipe=availableFusion(relics.filter(id=>id!==reflection));
       if(recipe)return {button:'FUSE',label:'FUSION READY',hint:`FUSE FOR ${RELIC_REGISTRY.require(recipe.result).name.toUpperCase()}`,recipe};
+    }else if(character==='fractured-hrafn'&&!foretelling){
+      const room=nextForetellingRoom(floor!,visited,realityRewrite?.room);
+      if(room?.relic)return {button:'ALTER',label:'FORESIGHT',hint:`TRADE FORESIGHT · ${room.relic.name.toUpperCase()}`,room};
     }else if(character==='fractured-eira'&&health.state.containers>1){
       const offer=availableHearthOffering(relics);
       if(offer)return {button:'OFFER',label:'HEARTH OFFERING',hint:`1 MORTAL CONTAINER · ${RELIC_REGISTRY.require(offer).name.toUpperCase()}`,offer};
@@ -1198,6 +1206,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!inventory.fuse(action.recipe.components,action.recipe.result,health))return false;
       discoveries.collect(action.recipe.result);
       updateText(pickupInfo,`FUSED · ${RELIC_REGISTRY.require(action.recipe.result).name.toUpperCase()}`);
+    }else if(action.room){
+      const forecast=drawForetelling(floor!,action.room,relicEligibility());
+      if(!forecast)return false;
+      const changed=applyForetelling(floor!,forecast);
+      if(!changed)return false;
+      foretelling=forecast;floor=changed;
+      updateText(pickupInfo,`FORESIGHT SPENT · NEW REWARD IN CHAMBER ${action.room.depth}`);
     }else if(action.offer){
       if(!inventory.canAcquire(action.offer)||!health.spendContainer())return false;
       inventory.acquire(action.offer,health);
@@ -1300,7 +1315,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     let message:string;
     if(action==='rewrite-chamber'){
       if(realityRewrite)return fail('THIS FLOOR ALREADY CHANGED');
-      const [room]=rewriteableRooms(floor!,floorRoom!,visited);
+      const [room]=rewriteableRooms(floor!,floorRoom!,visited).filter(candidate=>candidate.id!==foretelling?.room);
       if(!room)return fail('NO UNVISITED BATTLE REMAINS');
       const reward=drawRelicFromPool('reality-reward',relicEligibility(),roll);
       if(!reward)return fail('NO UNBOUND REALITY RELIC REMAINS');
@@ -1668,7 +1683,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const speed=archetype.speed*tactics.movementFactor*frostSpeed(frost)*rootSlow(rooted);
     const previousKills=encounter?.snapshot.kills??0;
     const tide=inSerpent()&&encounter?.snapshot.phase==='locked'?serpentFlow(chamberSeconds,inHeartCoil()).current:ZERO;
-    actor=hero.movement.step(physicalWorld,actor,{x:input.move.x*speed+tide.x,y:input.move.y*speed+tide.y},dt,flying);
+    actor=hero.movement.step(physicalWorld,actor,{x:input.move.x*speed,y:input.move.y*speed},dt,flying,tide);
     const moving=Math.hypot(actor.x-previous.x,actor.y-previous.y)>.2*speed*dt;
     tactics.step(dt,moving);
     if(Math.hypot(input.aim.x,input.aim.y)>.04)lastAim=input.aim;
@@ -1898,7 +1913,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
       einherjarTicks:einherjar?einherjarTicks:undefined,
-      revivalPact,realityRewrite,featherSpent:featherSpent||undefined,spectralSeconds:spectralSeconds||undefined,
+      revivalPact,realityRewrite,foretelling,spectralStep:hero.movement.pulseState,featherSpent:featherSpent||undefined,spectralSeconds:spectralSeconds||undefined,
       heat:inMuspelheim()?heat:undefined,
       challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,branch,frost,rooted,knownBrews:[...knownBrews],discoveries:discoveries.state(),familiars:squad.save()});
   }
@@ -1908,11 +1923,12 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     artifactProgress=snapshot.artifactProgress;
     revivalPact=snapshot.revivalPact;
     featherSpent=snapshot.featherSpent??false;
-    realityRewrite=snapshot.realityRewrite;
+    realityRewrite=snapshot.realityRewrite;foretelling=snapshot.foretelling;
     spectralSeconds=snapshot.spectralSeconds??0;
     einherjarTicks=snapshot.einherjarTicks??0;
     floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1,scenario,generation,branch);
     if(realityRewrite)floor=applyRealityRewrite(floor,realityRewrite,RELIC_REGISTRY.require(realityRewrite.reward))!;
+    if(foretelling)floor=applyForetelling(floor,foretelling)!;
     const room=floor.rooms[snapshot.room]!;
     attempt=snapshot.attempt;
     dead=false;complete=false;
@@ -1920,7 +1936,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(completeOverlay)completeOverlay.hidden=true;
     character=snapshot.character??'wayfarer';
     hero=createHeroSystems(character,true,challenge?.hearts);
-    hero.restore(snapshot);
+    hero.restore(snapshot);hero.movement.restorePulse(snapshot.spectralStep);
     ({definition:archetype,health,tactics,inventory}=hero);
     veteran=snapshot.veteran??false;
     challengeUnlocks=snapshot.challengeUnlocks??[];
@@ -2050,7 +2066,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       patronOath=undefined;
       oathDebt=false;
       artifactProgress=undefined;
-      revivalPact=undefined;featherSpent=false;realityRewrite=undefined;spectralSeconds=0;
+      revivalPact=undefined;featherSpent=false;realityRewrite=undefined;foretelling=undefined;spectralSeconds=0;
       einherjarTicks=0;
       frost=0;
       rooted=0;

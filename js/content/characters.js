@@ -62,7 +62,13 @@ export const CHARACTER_CATALOG = {
         description: 'Hold aim, then release when the charge is ready. Early or late releases lose the shot.' },
     'fractured-brynja': { name: 'Fractured Brynja', short: 'Fractured Brynja', hearts: 4, bone: 1, spirit: 0, speed: 92, ability: 'shieldhand',
         profile: { damage: 2.85, cooldown: .3, speed: 245, range: 244, knockback: 16 },
-        description: 'Use raises or lowers the shield during combat. Aim moves the shield, which reflects frontal Soulshots and stops your own shots while raised.' }
+        description: 'Use raises or lowers the shield during combat. Aim moves the shield, which reflects frontal Soulshots and stops your own shots while raised.' },
+    'fractured-hrafn': { name: 'Fractured Hrafn', short: 'Fractured Hrafn', hearts: 3, bone: 0, spirit: 2, speed: 102, ability: 'foretell',
+        profile: { damage: 1.95, cooldown: .28, speed: 294, range: 300, knockback: 10 },
+        description: 'See an unvisited chamber and its relic. Use a quiet space to change that reward and lose foresight for the rest of this floor.' },
+    'fractured-sigrun': { name: 'Fractured Sigrun', short: 'Fractured Sigrun', hearts: 2, bone: 0, spirit: 3, speed: 114, ability: 'spectralstep',
+        profile: { damage: 2, cooldown: .27, speed: 305, range: 298, knockback: 9 },
+        description: 'Hold movement to fly in pulses. Each spectral dash ignores low scenery and recovers before the next dash.' }
 };
 export const isCharacter = (value) => typeof value === 'string' && Object.hasOwn(CHARACTER_CATALOG, value);
 export const brynjaUnlocked = (bosses) => bosses.includes('ash-vowguard');
@@ -108,6 +114,10 @@ export function availableCharacters(victories, victor = {}, ashenClears = [], mi
         playable.push('fractured-skadi');
     if (milestones.fracturedBrynja)
         playable.push('fractured-brynja');
+    if (milestones.fracturedHrafn)
+        playable.push('fractured-hrafn');
+    if (milestones.fracturedSigrun)
+        playable.push('fractured-sigrun');
     return playable;
 }
 export function grantCharacterProtection(character, health) {

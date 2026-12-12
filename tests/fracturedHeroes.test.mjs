@@ -113,3 +113,48 @@ test('Brynja points a separate shield, reflects an incoming bolt, and saves rais
   assert.equal(restored.tactics.shieldContact(origin,aim,front,true),'reflect');
   assert.equal(parseRunSnapshot({...saved,character:'brynja'}),undefined);
 });
+
+test('Hrafn changes only the prize in one future battle and restores that same choice',async()=>{
+  const {nextForetellingRoom,drawForetelling,applyForetelling}=await import('../dist/js/run/foretelling.js');
+  const id='fractured-hrafn',systems=createHeroSystems(id,true);
+  const saved=snapshot({id,systems}),floor=createFloorGraph(saved.seed);
+  const recent=new Set([floor.start,floor.rooms[floor.start].doors.east]);
+  const target=nextForetellingRoom(floor,recent);
+  assert.equal(target.depth,2);
+  const eligibility={floor:1,character:id,generation:FLOOR_GENERATION,owned:[],veteran:false};
+  const choice=drawForetelling(floor,target,eligibility);
+  assert.deepEqual(drawForetelling(floor,target,eligibility),choice);
+  assert.notEqual(choice.reward,target.relic.id);
+  const changed=applyForetelling(floor,choice);
+  assert.ok(changed);
+  for(const room of Object.values(floor.rooms)){
+    const next=changed.rooms[room.id];
+    assert.deepEqual(next,room.id===choice.room?{...room,relic:next.relic}:room);
+  }
+  assert.deepEqual(parseRunSnapshot({...saved,foretelling:choice})?.foretelling,choice);
+  assert.equal(parseRunSnapshot({...saved,foretelling:{...choice,room:floor.boss}}),undefined);
+  assert.equal(parseRunSnapshot({...saved,foretelling:choice,character:'hrafn'}),undefined);
+});
+
+test('Sigrun moves in bounded spectral pulses, respects walls, and retains recovery through a save',async()=>{
+  const {makeRootvaultWorld}=await import('../dist/js/physics/world.js');
+  const id='fractured-sigrun',systems=createHeroSystems(id,true),{movement}=systems;
+  const world={...makeRootvaultWorld(420,285),solids:[]};
+  const velocity={x:110,y:0};
+  let actor={x:100,y:105};
+  for(let tick=0;tick<23;tick++)actor=movement.step(world,actor,velocity,1/120);
+  assert.ok(actor.x>120&&movement.airborne);
+  assert.equal(movement.spectralReadout,'STEP RECOVERING');
+  const stopped=actor;
+  for(let tick=0;tick<8;tick++)actor=movement.step(world,actor,velocity,1/120);
+  assert.deepEqual(actor,stopped);
+  const saved=snapshot({id,systems});
+  const restored=parseRunSnapshot({...saved,spectralStep:movement.pulseState});
+  assert.ok(restored);
+  const next=createHeroSystems(id,true).movement;
+  next.restorePulse(restored.spectralStep);
+  assert.equal(next.spectralReadout,'STEP RECOVERING');
+  for(let tick=0;tick<480;tick++)actor=next.step(world,actor,velocity,1/120);
+  assert.ok(actor.x<=world.width-9);
+  assert.equal(parseRunSnapshot({...saved,spectralStep:.2,character:'sigrun'}),undefined);
+});

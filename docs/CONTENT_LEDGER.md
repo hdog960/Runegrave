@@ -1,3 +1,7 @@
+## v0.63.0 — Fractured Hrafn and Sigrun
+
+- Two Fractured counterparts bring the roster to 23 heroes. Two awarded relics bring the total to 411.
+
 ## v0.62.0 — Fractured Skadi and Brynja
 
 - Two new Fractured counterparts bring the roster to 21. Two earned character relics bring the catalog to 409.

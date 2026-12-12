@@ -21,7 +21,9 @@ const unlockedFrom=(progress:PermanentProgress)=>availableCharacters(progress.vi
     fracturedVargr:progress.codex?.marks?.wayfarer?.includes('ending:hels-dominion'),
     fracturedEira:progress.codex?.marks?.eira?.includes('ending:hels-dominion'),
     fracturedSkadi:progress.codex?.marks?.skadi?.includes('ending:hels-dominion'),
-    fracturedBrynja:progress.codex?.marks?.brynja?.includes('ending:hels-dominion')
+    fracturedBrynja:progress.codex?.marks?.brynja?.includes('ending:hels-dominion'),
+    fracturedHrafn:progress.codex?.marks?.hrafn?.includes('ending:hels-dominion'),
+    fracturedSigrun:progress.codex?.marks?.sigrun?.includes('ending:hels-dominion')
   });
 const challengesFrom=(progress:PermanentProgress)=>Object.keys(progress.challengeVictories??{}).filter(isChallenge);
 const saveText=(text:string)=>{

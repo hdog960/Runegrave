@@ -128,6 +128,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.60 Fractured Character Systems | Locally verified on the route branch | Isolated relic capacity, healing sources, timed releases, body positions, movement and restoration passed targeted runtime tests and full browser audits. All 541 Node tests passed. |
 | v0.61 Fractured Vargr and Eira | Locally verified on the route branch | Both Fractured unlocks, exclusive rules and checkpoints played through the browser. Their saved marks grant distinct starter rewards. All 544 Node tests passed. |
 | v0.62 Fractured Skadi and Brynja | Locally verified on the route branch | Skadi released a precise shot, Brynja reflected a real Soulshot and restored her raised shield, and both browser audits passed. All 546 Node tests passed. |
+| v0.63 Fractured Hrafn and Sigrun | Locally verified on the route branch | Hrafn restored a changed future reward and earned it in battle. Sigrun restored her movement recovery. Both complete browser audits passed, alongside 548 Node tests. |
 
 ## Open qualification
 
@@ -139,7 +140,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.63, Fractured Hrafn and Sigrun. Verify the foresight trade and the spectral dash cycle under ordinary controls. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.64, Fractured Ulf and Nótt. Verify rage surges, independent shadow movement and the return to the physical body. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

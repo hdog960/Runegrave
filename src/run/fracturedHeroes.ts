@@ -6,7 +6,9 @@ export const FRACTURED_HEROES={
   'fractured-vargr':{minGeneration:21,standard:'wayfarer',endingReward:'vargrs-knot',rules:{relicCapacity:5}},
   'fractured-eira':{minGeneration:21,standard:'eira',endingReward:'eiras-ember',rules:{recovery:'ritual-only'}},
   'fractured-skadi':{minGeneration:22,standard:'skadi',endingReward:'skadis-needle',rules:{releaseWindow:{opens:.29,closes:.55,multiplier:1.65}}},
-  'fractured-brynja':{minGeneration:22,standard:'brynja',endingReward:'brynjas-rim',rules:{}}
+  'fractured-brynja':{minGeneration:22,standard:'brynja',endingReward:'brynjas-rim',rules:{}},
+  'fractured-hrafn':{minGeneration:23,standard:'hrafn',endingReward:'hrafns-omen',rules:{}},
+  'fractured-sigrun':{minGeneration:23,standard:'sigrun',endingReward:'sigruns-spur',rules:{travel:'spectral-step'}}
 } as const satisfies Record<string,{minGeneration:number;standard:CharacterId;endingReward:string;rules:HeroRules}>;
 export type FracturedHeroId=keyof typeof FRACTURED_HEROES;
 export function isFracturedHero(id:unknown):id is FracturedHeroId {

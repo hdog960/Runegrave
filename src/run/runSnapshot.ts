@@ -21,7 +21,8 @@ import type { RelicId } from '../content/relicRegistry.js';
 import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, requiresReveal, type FloorGeneration, type FloorRoom } from './floorGraph.js';
-import { createHeroSystems } from './heroSystems.js';
+import { applyForetelling, type Foretelling } from './foretelling.js';
+import { createHeroSystems, SPECTRAL_STEP_PERIOD } from './heroSystems.js';
 import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
 import { FirstSoulInventory, type RuneResource } from './firstSoul.js';
 import { parseDiscoveries, type DiscoverySave } from './codex.js';
@@ -49,7 +50,7 @@ export type RunSnapshot = Readonly<{
   tactics?:CharacterAbilitySave; aim?:Vec2;
   veteran?:boolean; donated?:number; patronOath?:PatronOath; oathDebt?:boolean; artifactProgress?:ArtifactStep;
   featherSpent?:true;
-  realityRewrite?:RealityRewrite;
+  realityRewrite?:RealityRewrite;foretelling?:Foretelling;spectralStep?:number;
   revivalPact?:RevivalPact; spectralSeconds?:number;
   visited?:string[];
   challenge?:ChallengeId; challengeUnlocks?:ChallengeId[];
@@ -214,6 +215,15 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       if(!rewritten)return;
       floor=rewritten;
     }
+    if(value.foretelling!==undefined){
+      const forecast=value.foretelling;
+      if(value.character!=='fractured-hrafn'||!record(forecast)||!text(forecast.room,32)||!text(forecast.reward,80)||
+        (record(rewrite)&&rewrite.room===forecast.room))return;
+      const changed=applyForetelling(floor,{room:forecast.room,reward:forecast.reward});
+      if(!changed)return;
+      floor=changed;
+    }
+    if(value.spectralStep!==undefined&&(value.character!=='fractured-sigrun'||!finite(value.spectralStep,0,SPECTRAL_STEP_PERIOD)))return;
     if(value.frost!==undefined&&!finite(value.frost,0,floor.biome==='niflheim'?FROST_DURATION:0))return;
     if(value.rooted!==undefined&&!finite(value.rooted,0,floor.biome==='vanaheim'?ROOT_SNARE_SECONDS:0))return;
     if(value.heat!==undefined&&(floor.biome!=='muspelheim'||!finite(value.heat,0,MAX_MUSPEL_HEAT)))return;

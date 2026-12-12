@@ -1,3 +1,9 @@
+## v0.63.0 — Fractured Hrafn and Sigrun
+
+- Fractured Hrafn can preview the next unvisited battle's relic and trade his floor foresight for another prize. The saved change leaves the battle and its doors in place.
+- Fractured Sigrun moves in spectral bursts. Her dash crosses low scenery. The recovery stays with the checkpoint and stops while paused.
+- Reach Hel’s Dominion with either standard counterpart to earn the Fractured form. Each earns a starter relic from its own ending mark.
+
 ## v0.62.0 — Fractured Skadi and Brynja
 
 - Fractured Skadi fires only when the player releases aim inside the visible precision window.

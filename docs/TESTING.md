@@ -1,3 +1,9 @@
+## v0.63.0 — Fractured Hrafn and Sigrun
+
+- All 548 Node tests passed. All 35,540 sampled earlier floor graphs matched v0.62.
+- Chromium used prepared earned Hrafn access, spent foresight, reloaded the same altered reward and won it in combat. WebKit exercised Sigrun’s dash and recovery in an earned profile, saved while recovering and resumed the movement cycle after reload.
+- Chromium and WebKit passed the full First Soul and mobile-layout audits. Both carried two saves through the approved update and played Frost Crossing offline.
+
 ## v0.62.0 — Fractured Skadi and Brynja
 
 - All 546 Node tests passed. Chromium and WebKit passed the full browser audit, installed all 219 modules before update approval, and restored two saves through offline Frost Crossing play. All 33,620 sampled earlier floor graphs matched v0.61.

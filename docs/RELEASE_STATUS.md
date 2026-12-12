@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.63.0 — Fractured Hrafn and Sigrun
+
+Fractured Hrafn may spend his foresight to change the next battle’s reward. Fractured Sigrun crosses low scenery in dashes with a recovery between them. Both abilities carry through a saved checkpoint.
+
 ## v0.62.0 — Fractured Skadi and Brynja
 
 Fractured Skadi’s Disciple fires a charged Soulbolt on a timed release. Fractured Brynja can move her raised shield with aim to block and return enemy Soulshots. Beat Hel’s Dominion with their standard forms to unlock them.

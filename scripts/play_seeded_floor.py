@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
-arguments.add_argument('--fractured-combat',choices=['skadi','brynja'],help='Exercise the earned precision or hand-shield kit through combat controls.')
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun'],help='Exercise the earned precision or hand-shield kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
@@ -796,6 +796,12 @@ def play_fractured_combat(page,base,kind):
     if page.locator('#guide-start-btn').is_visible():
         page.locator('#guide-start-btn').click()
     install_floor_tools(page,seed,None)
+    if kind=='hrafn':
+        forecast_hrafn(page,seed,hero)
+        return
+    if kind=='sigrun':
+        spectral_sigrun(page,seed,hero)
+        return
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
     readout=page.locator('[data-character-ability]')
@@ -855,6 +861,78 @@ def play_fractured_combat(page,base,kind):
     use.click()
     assert readout.inner_text()=='SHIELD LOWERED'
     print('Brynja aimed and reflected a hostile shot, kept the raised shield after reload, and lowered it with Use.',flush=True)
+
+
+def forecast_hrafn(page,seed,hero):
+    use=page.locator('#use-supply-btn')
+    assert 'ALTER' in use.inner_text()
+    assert 'TRADE FORESIGHT' in page.locator('[data-relic-effect]').inner_text()
+    original=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    page.locator('#pause-btn').click()
+    page.locator('#floor-chart-panel > summary').click()
+    before=page.locator('[data-chart-room="unexplored"]').count()
+    assert before>0
+    page.locator('#resume-btn').click()
+    use.click()
+    assert 'FORESIGHT SPENT' in page.locator('[data-pickup-info]').inner_text()
+    assert 'ALTER' not in use.inner_text()
+    predicate='''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed,hero))).run?.current?.foretelling??null;}
+      finally{db.close();}
+    }'''
+    wait_for_saved_state(page,'Hrafn’s foretold reward',predicate,[seed,hero])
+    choice=page.evaluate(predicate,[seed,hero])
+    assert choice['reward']!=original[choice['room']]['relic']['id']
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+    assert page.evaluate(predicate,[seed,hero])==choice
+    assert page.locator('[data-character-ability]').inner_text()=='FORESIGHT SPENT'
+    assert page.locator('[data-chart-room="unexplored"]').count()<before
+    install_floor_tools(page,seed,None)
+    door(page,original['0,0']['forward'])
+    for _ in range(8):
+        current=state(page)
+        if current['id']==choice['room']:
+            break
+        fight(page)
+        door(page,original[current['id']]['forward'])
+    assert state(page)['id']==choice['room']
+    fight(page)
+    loot(page,'relic')
+    assert choice['reward'] in state(page)['inventory']['relics']
+    print('Hrafn gave up foresight, restored the same prophecy, and earned the foretold reward in battle.',flush=True)
+
+
+def spectral_sigrun(page,seed,hero):
+    ability=page.locator('[data-character-ability]')
+    assert ability.inner_text()=='SPECTRAL STEP READY'
+    before=state(page)
+    step(page,move=(1,0),ms=130)
+    active=state(page)
+    assert active['x']>before['x']+20 and ability.inner_text()=='SPECTRAL DASH'
+    step(page,move=(1,0),ms=90)
+    rest=state(page)
+    assert ability.inner_text()=='STEP RECOVERING'
+    step(page,move=(1,0),ms=100)
+    assert abs(state(page)['x']-rest['x'])<.5
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Sigrun’s spectral recovery','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed,hero))).run?.current?.spectralStep>0;}
+      finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+    assert ability.inner_text()=='STEP RECOVERING'
+    assert abs(state(page)['x']-rest['x'])<2
+    step(page,move=(1,0),ms=300)
+    assert state(page)['x']>rest['x']+24
+    print('Sigrun dashed, stopped during recovery, and resumed the cycle from a restored checkpoint.',flush=True)
 
 
 def verify_fractured_rewards(page,base):

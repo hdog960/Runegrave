@@ -9,5 +9,7 @@ export const FRACTURED_RELICS = [
     crafted('fractured-vargr', 'vargrs-knot', 'Vargr’s Knot', 'forge', 'Your Fractured victory grants two silver on a combat clear.', { hooks: [clear('bonus-silver', 2)] }, 4),
     crafted('fractured-eira', 'eiras-ember', 'Eira’s Ember', 'divine', 'Your Fractured victory grants one Spirit Heart at the start of a descent.', { hooks: [gain('spirit', 2)] }, 4),
     crafted('fractured-skadi', 'skadis-needle', 'Skadi’s Needle', 'divine', 'Your Fractured victory grants Ice Soulbolts with increased reach.', { infusions: [imbue('ice')], modifiers: [scale('range', 1.14)] }, 4),
-    crafted('fractured-brynja', 'brynjas-rim', 'Brynja’s Rim', 'forge', 'Your Fractured victory grants a filled Bone Heart and stronger knockback.', { hooks: [gain('bone', 2)], modifiers: [scale('knockback', 1.21)] }, 4)
+    crafted('fractured-brynja', 'brynjas-rim', 'Brynja’s Rim', 'forge', 'Your Fractured victory grants a filled Bone Heart and stronger knockback.', { hooks: [gain('bone', 2)], modifiers: [scale('knockback', 1.21)] }, 4),
+    crafted('fractured-hrafn', 'hrafns-omen', 'Hrafn’s Omen', 'divine', 'Your Fractured victory grants one silver and half a Spirit Heart after combat.', { hooks: [clear('bonus-silver', 1), clear('spirit', 1)] }, 4),
+    crafted('fractured-sigrun', 'sigruns-spur', 'Sigrun’s Spur', 'divine', 'Your Fractured victory grants faster Spectral Soulbolts that seek enemies.', { projectiles: [rune('homing')], infusions: [imbue('spectral')], modifiers: [scale('speed', 1.14)] }, 4)
 ];
