@@ -25,6 +25,7 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION, type ArtifactStep } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes, type RareRoomId } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { DEEPER_OATHS_GENERATION, LAST_FEATHER } from './deeperOaths.js';
 import { SERPENT_GULLET_CHAMBERS, SERPENT_HEART_CHAMBERS } from './serpentChambers.js';
 import { CELESTIAL_GENERATION, CELESTIAL_SOURCES, type CelestialOffering } from './celestialSanctuary.js';
 import { HEL_EXPANSION_GENERATION } from './helSurety.js';
@@ -108,6 +109,7 @@ export type FloorRoom = Readonly<{
   reverseRunes?:true;
   cairnLevers?:readonly JotunLever[];
   celestial?:CelestialOffering;
+  deeperOath?:true;
   shopAdjustment?:number;
 }>;
 export function isBattleRoom(room:FloorRoom):boolean {
@@ -363,6 +365,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     let relic: RelicDefinition | undefined;
     if(room.kind==='celestial-guardian'&&celestialSource)relic=RELIC_REGISTRY.require(celestialSource.prize);
     if(room.rare==='crawlspace')relic=RELIC_REGISTRY.require('burrow-iron');
+    if(generation>=DEEPER_OATHS_GENERATION&&chapter==='valaskjalf'&&room.kind==='secret')relic=RELIC_REGISTRY.require(LAST_FEATHER);
     if (room === treasure) relic = hoard;
     else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
       relic = relics[combatIndex - Number(combatIndex > roomWithoutRelic)];
@@ -379,6 +382,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
       geometry, configuration:configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
       ...(room.kind==='cairn-gate'?{cairnLevers:cairnOrder(seed)}:{}),
+      ...(generation>=DEEPER_OATHS_GENERATION&&room.kind==='altar'?{deeperOath:true as const}:{}),
       ...(celestialOffering?{celestial:celestialOffering}:{}),
       ...(patronShrine?{patrons:true as const}:{}),...(artifact?{artifact}:{}),
       ...(room.rare==='reversal'&&reversedRunes(floorSeed)?{reverseRunes:true as const}:{}),boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:

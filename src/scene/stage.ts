@@ -15,6 +15,7 @@ import { CharacterTactics, REVENANT_SECONDS } from '../combat/characterTactics.j
 import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
 import { CHARGE_MIN } from '../combat/projectileRules.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
+import { MAX_OATH } from '../health/protection.js';
 import { HEART_PICKUP_NAMES, chamberHeart, isHeartPickup } from '../health/heartPickups.js';
 import { EmberTrial, emberPadFlags, touchesActiveEmber, type EmberPad } from '../health/emberTrial.js';
 import { drawEmberPads, drawEmberTrial, paintHazardMarkers } from '../health/healthArt.js';
@@ -33,6 +34,7 @@ import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, q
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep, type ArtifactStep } from '../run/artifactQuest.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+import { deeperHeart, DEEPER_OATHS_GENERATION, FEATHER_SECONDS, LAST_FEATHER, OATH_GIFT, OATH_PRICE } from '../run/deeperOaths.js';
 import { CELESTIAL_SOURCES, CELESTIAL_STATIONS, isCelestialOffering, type CelestialOffering } from '../run/celestialSanctuary.js';
 import { paintSerpent, paintSerpentCurrent, paintSerpentPools } from './serpentArt.js';
 import { serpentFlow, placeSerpentPools, serpentPoolFlags } from '../run/serpentFlow.js';
@@ -154,6 +156,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let oathDebt=false;
   let artifactProgress:ArtifactStep|undefined;
   let revivalPact:RevivalPact|undefined;
+  let featherSpent=false;
   let spectralSeconds=0;
   let frost=0;
   let rooted=0;
@@ -416,12 +419,23 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       setCanvasData('spiritUnits',String(protection.spirit));
       setCanvasData('cursedUnits',String(protection.cursed));
       setCanvasData('boneCount',String(protection.bone.length));
+      const special=[
+        {label:'Eternal',glyph:'✧',units:protection.eternal??0},
+        {label:'Golden',glyph:'¤',units:protection.golden??0},
+        {label:'Rot',glyph:'✹',units:protection.rot??0},
+        {label:'Oath',glyph:'ᚺ',units:protection.oath??0}
+      ];
+      for(const {label,units} of special)setCanvasData(`${label.toLowerCase()}Units`,String(units));
+      const filledBone=protection.bone.reduce((total,units)=>total+units,0);
       const badges=[protection.spirit?`◇ ${protection.spirit/2}`:'',protection.cursed?`◆ ${protection.cursed/2}`:'',
-        ...protection.bone.map(held=>`♧ ${held}/2`)].filter(Boolean).join(' · ');
+        ...special.filter(heart=>heart.units>0).map(heart=>`${heart.glyph} ${heart.units/2}`),
+        protection.bone.length?`♧ ${filledBone}/${protection.bone.length*2}`:''].filter(Boolean).join(' · ');
       if(protectionReadout){
         if(protectionReadout.hidden===Boolean(badges))protectionReadout.hidden=!badges;
         updateText(protectionReadout,badges);
-        const accessible=`Spirit Hearts ${protection.spirit/2}, Cursed Hearts ${protection.cursed/2}, Bone Hearts ${protection.bone.length}${protection.bone.length?`, filled ${protection.bone.map(units=>units/2).join(' and ')}`:''}`;
+        const accessible=[`Spirit Hearts ${protection.spirit/2}`,`Cursed Hearts ${protection.cursed/2}`,
+          ...special.filter(heart=>heart.units>0).map(heart=>`${heart.label} Hearts ${heart.units/2}`),
+          `Bone Hearts ${protection.bone.length}${protection.bone.length?`, filled ${protection.bone.map(units=>units/2).join(' and ')}`:''}`].join(', ');
         if(protectionReadout.getAttribute('aria-label')!==accessible)protectionReadout.setAttribute('aria-label',accessible);
       }
     }
@@ -974,7 +988,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     for(const [index,action] of actions.entries()){
       const id=`${room.id}:station:${action}`;
       if(drops.some(drop=>drop.id===id))continue;
-      const position=room.kind==='altar'||room.kind==='artifact-archive'?.50:actions.length>2?(index+1)/(actions.length+1):index===0?.30:.70;
+      const position=room.kind==='altar'&&actions.length===1||room.kind==='artifact-archive'?.50:actions.length>2?(index+1)/(actions.length+1):index===0?.30:.70;
       drops.push({id,kind:'station',x:width*position,y:(minY+maxY)/2+21,
         amount:1,collected:false,station:{action,uses:0}});
     }
@@ -1013,7 +1027,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(room.kind==='combat'&&room.depth%3===2)drops.push({id:`${room.id}:heart`,kind:'heart',x:width*.39,y:middleY+15,amount:2,collected:false});
     const equipment=room.kind==='combat'?chamberEquipment(room.depth):undefined;
     if(equipment)drops.push({id:`${room.id}:gear`,kind:'gear',equipment,x:width*.55,y:middleY+28,amount:1,collected:false});
-    const typedHeart=room.kind==='combat'?chamberHeart(room.depth):undefined;
+    const typedHeart=room.kind==='combat'?
+      (generation>=DEEPER_OATHS_GENERATION?deeperHeart(biome(),room.depth):undefined)??chamberHeart(room.depth):undefined;
     if(typedHeart)drops.push({...typedHeart,id:`${room.id}:protection`,x:width*.67,y:middleY+21,collected:false});
     for(const [index,reward] of chamberSupplies(room.kind,room.depth).entries()){
       drops.push({...reward,id:`${room.id}:supply:${index}`,x:width*(.35+index*.28),y:middleY-21,collected:false});
@@ -1056,13 +1071,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     clearedRooms=new Map();
     revealedSecrets.clear();roomProps.clear();restoredPropHp.clear();
     hoardUnsealed=false;chamberContacts=0;
+    const gainedMortalHeart=health.carryEternalForward();
     health.heal(2);
     enterFloorRoom(floor.rooms[floor.start]!,'east');
     const landing=combat?.getMovementWorld()??world!;
     actor=safeSpawn(landing);
     trial=createTrial(world!);
     const ending=campaignEndingIn(floor.chapter,generation,branch);
-    updateText(pickupInfo,ending?CAMPAIGN_ENDINGS[ending].arrival:`ENTERED · ${CAMPAIGN_CHAPTERS[door.edge.to].title.toUpperCase()}`);
+    updateText(pickupInfo,gainedMortalHeart?'ETERNAL HEART BECAME A MORTAL CONTAINER':ending?CAMPAIGN_ENDINGS[ending].arrival:`ENTERED · ${CAMPAIGN_CHAPTERS[door.edge.to].title.toUpperCase()}`);
     emitState();checkpoint();
   }
   function finishTrial(){
@@ -1177,6 +1193,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(isCelestialOffering(station.action))return useCelestialOffering(drop,station.action);
     if(isPatronAction(station.action))return usePatron(drop,station.action);
     if(station.action==='sacrifice')return useSacrifice(drop,station.uses);
+    if(station.action==='oath-heart')return buyOathHeart(drop,station.uses);
     const wallet={silver:inventory.state.silver,key:supplies.state.keys,bomb:supplies.state.bombs,donated};
     const roll=rngStream(floor!.seed,`economy:${floor!.number}:${floorRoom!.id}:${station.action}:${station.uses}`);
     const seer=character==='hrafn';
@@ -1211,6 +1228,20 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     drop.collected=quote.uses===STATION_TERMS[station.action].limit;
     if(station.action==='temper')bindRelic({...drop,kind:'relic',relic:RELIC_REGISTRY.require('brokkr-temper'),station:undefined});
     else updateText(pickupInfo,quote.message);
+    emitState();checkpoint();
+    return true;
+  }
+  function buyOathHeart(drop:RoomDrop,uses:number):boolean {
+    if((health.protection.oath??0)+OATH_GIFT>MAX_OATH){
+      updateText(pickupInfo,'OATH HEARTS FULL');return false;
+    }
+    if(!health.offerMortalHearts(OATH_PRICE)){
+      updateText(pickupInfo,'KEEP AT LEAST HALF A MORTAL HEART');return false;
+    }
+    health.grantProtection('oath',OATH_GIFT);
+    drop.station={action:'oath-heart',uses:uses+1};
+    drop.collected=uses+1>=STATION_TERMS['oath-heart'].limit;
+    updateText(pickupInfo,'BLOOD OATH · A BREAKING HEART STRIKES NEARBY FOES');
     emitState();checkpoint();
     return true;
   }
@@ -1601,6 +1632,23 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     encounter?.step(dt,actor,health,defend);
     if(magicPulse){magicPulse.remaining-=dt;if(magicPulse.remaining<=0)magicPulse=undefined;}
     if((encounter?.snapshot.kills??0)>previousKills)tactics.felledHostile();
+    const breaks=health.takeSpecialBreaks();
+    if(breaks.golden){
+      const before=inventory.state.silver;
+      inventory.awardSilver(breaks.golden*4);
+      const coins=inventory.state.silver-before;
+      if(coins)feedback.add(actor,'silver',coins);
+    }
+    if(breaks.oath&&!health.state.dead){
+      encounter?.shockwave(actor,72,3*breaks.oath);
+      magicPulse={origin:{...actor},remaining:.24,radius:72,color:'#f4b9a4'};
+      updateText(pickupInfo,'OATH HEART BROKEN · RETALIATION');
+    }
+    if(breaks.rot&&!health.state.dead){
+      encounter?.rotBurst(actor,breaks.rot);
+      magicPulse={origin:{...actor},remaining:.24,radius:85,color:'#c4dd83'};
+      updateText(pickupInfo,'ROT HEART BROKEN · POISON BURST');
+    }
     const charges=health.takeCurseRetaliation();
     if(charges&&!health.state.dead){
       const helbound=forms.includes('helbound'),radius=CURSE_PULSE_RADIUS*(helbound?1.6:1);
@@ -1677,6 +1725,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       emitState();checkpoint();
       return false;
     }
+    if(!featherSpent&&inventory.state.relics.includes(LAST_FEATHER)){
+      featherSpent=true;
+      health.revive(2);
+      spectralSeconds=FEATHER_SECONDS;
+      combat?.setInfusions(shotInfusions());
+      feedback.add(actor,'heal',health.state.units);
+      updateText(pickupInfo,'LAST FEATHER SPENT · SPECTRAL SOULBOLTS');
+      emitState();checkpoint();
+      return false;
+    }
     if(tactics.revive(health)){
       spectralSeconds=REVENANT_SECONDS;
       combat?.setInfusions(shotInfusions());
@@ -1727,7 +1785,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
       einherjarTicks:einherjar?einherjarTicks:undefined,
-      revivalPact,spectralSeconds:spectralSeconds||undefined,
+      revivalPact,featherSpent:featherSpent||undefined,spectralSeconds:spectralSeconds||undefined,
       heat:inMuspelheim()?heat:undefined,
       challengeUnlocks:[...challengeUnlocks],generation,realm:realmId,branch,frost,rooted,knownBrews:[...knownBrews],discoveries:discoveries.state(),familiars:squad.save()});
   }
@@ -1736,6 +1794,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     branch=snapshot.branch;
     artifactProgress=snapshot.artifactProgress;
     revivalPact=snapshot.revivalPact;
+    featherSpent=snapshot.featherSpent??false;
     spectralSeconds=snapshot.spectralSeconds??0;
     einherjarTicks=snapshot.einherjarTicks??0;
     floor=createFloorGraph(snapshot.seed,snapshot.floorNumber??1,scenario,generation,branch);
@@ -1876,7 +1935,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       patronOath=undefined;
       oathDebt=false;
       artifactProgress=undefined;
-      revivalPact=undefined;spectralSeconds=0;
+      revivalPact=undefined;featherSpent=false;spectralSeconds=0;
       einherjarTicks=0;
       frost=0;
       rooted=0;

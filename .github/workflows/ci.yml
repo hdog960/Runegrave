@@ -67,6 +67,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --realm muspelheim --seed lava-25 --require-muspel-heat
       - run: python scripts/play_seeded_floor.py --realm jotunheim --seed climb-3 --require-jotun-gate
       - run: python scripts/play_seeded_floor.py --require-hel-surety silver-surety
+      - run: python scripts/play_seeded_floor.py --require-advanced-health
       - uses: actions/upload-artifact@v4
         if: always()
         with:

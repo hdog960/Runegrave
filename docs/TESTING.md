@@ -1,3 +1,10 @@
+## v0.57.0 — Advanced Hearts and Last Feather
+
+- All 532 Node tests passed. They include protection order, loss effects, Eternal conversion, and save validation for the Last Feather.
+- Both browsers purchased Oath protection at an altar, restored it across reload, and broke it in live combat. Prepared checkpoints exercised Golden payment, Rot loss, Eternal conversion and the Last Feather in both engines. The Feather's spent state survived reload and a second lethal hit ended the run.
+- Chromium and WebKit measured 17 heroes' fully populated health readouts at 600 × 320 and passed the complete shell and First Soul audit. This was browser testing at a simulated landscape size.
+- All 25,940 sampled prior floor graphs matched v0.56. Both engines carried two saves across the approved v0.56 update and played Frost Crossing offline.
+
 ## v0.56.0 — Character Trials
 
 - All 528 Node tests passed. They cover the five starting kits, all distinct wave courses, hero-scoped snapshots, and rewards that remain exclusive to the assigned hero.

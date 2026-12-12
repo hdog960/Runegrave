@@ -22,6 +22,7 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { DEEPER_OATHS_GENERATION, LAST_FEATHER } from './deeperOaths.js';
 import { SERPENT_GULLET_CHAMBERS, SERPENT_HEART_CHAMBERS } from './serpentChambers.js';
 import { CELESTIAL_GENERATION, CELESTIAL_SOURCES } from './celestialSanctuary.js';
 import { HEL_EXPANSION_GENERATION } from './helSurety.js';
@@ -310,6 +311,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             relic = RELIC_REGISTRY.require(celestialSource.prize);
         if (room.rare === 'crawlspace')
             relic = RELIC_REGISTRY.require('burrow-iron');
+        if (generation >= DEEPER_OATHS_GENERATION && chapter === 'valaskjalf' && room.kind === 'secret')
+            relic = RELIC_REGISTRY.require(LAST_FEATHER);
         if (room === treasure)
             relic = hoard;
         else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
@@ -327,6 +330,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
             geometry, configuration: configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
             ...(room.kind === 'cairn-gate' ? { cairnLevers: cairnOrder(seed) } : {}),
+            ...(generation >= DEEPER_OATHS_GENERATION && room.kind === 'altar' ? { deeperOath: true } : {}),
             ...(celestialOffering ? { celestial: celestialOffering } : {}),
             ...(patronShrine ? { patrons: true } : {}), ...(artifact ? { artifact } : {}),
             ...(room.rare === 'reversal' && reversedRunes(floorSeed) ? { reverseRunes: true } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss :

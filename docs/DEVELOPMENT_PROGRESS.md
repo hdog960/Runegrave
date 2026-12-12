@@ -122,6 +122,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.54 The Serpent’s Coil | Locally verified on the route branch | Vargr and Eira cleared both serpent chapters and saved their ending. The three Ashen Vault exit labels fit at 600 × 320. All 521 Node tests passed. |
 | v0.55 Seventeen Standard Heroes | Locally verified on the route branch | All seven newly added heroes were earned and their abilities and individual saves verified in real browsers. All 525 Node tests passed. |
 | v0.56 Character Trials | Locally verified on the route branch | All five hero trials were completed through normal controls and granted their character-exclusive rewards. All 528 Node tests passed. |
+| v0.57 Advanced Hearts | Locally verified on the route branch | Chromium and WebKit broke Oath, Golden and Rot protection, converted Eternal protection, and revived exactly once with the Last Feather. All 17 health readouts fit 600 × 320. All 532 Node tests passed. |
 
 ## Open qualification
 
@@ -133,7 +134,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.57, advanced health and revival. Add the Eternal, Golden, Rot and Oath Hearts, their trade and loss effects, and the Last Feather, then check all hero readouts. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.58, the Reality Loom. Verify paid relic replacement, a persistent stat reflection, and a rewritten future battle and reward. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

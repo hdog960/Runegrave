@@ -29,6 +29,7 @@ export const STATION_TERMS = {
         gift: { kind: 'bone', units: 2 }, hint: '1 BOMB FOR 1 FILLED BONE HEART' },
     'divine-vow': { label: 'DIVINE VOW', rune: 'ᛋ', ink: '#f3dca7', price: DIVINE_PRICE, currency: 'silver', limit: 1, hint: 'OFFER SILVER TO THE GODS' },
     'jotunn-pledge': { label: 'JÖTUNN COVENANT', rune: 'ᚦ', ink: '#c2addc', price: 0, currency: 'silver', limit: 1, hint: 'TRADE A MORTAL CONTAINER' },
+    'oath-heart': { label: 'BLOOD OATH', rune: 'ᚺ', ink: '#f0b5a8', price: 0, currency: 'silver', limit: 2, hint: 'TRADE ONE MORTAL HEART FOR ONE OATH HEART' },
     sacrifice: { label: 'SACRIFICE ALTAR', rune: 'ᚺ', ink: '#f0a995', price: 0, currency: 'silver', limit: SACRIFICE_LIMIT, hint: 'OFFER MORTAL HEALTH' }
 };
 export const isEconomyAction = (action) => typeof action === 'string' && Object.hasOwn(STATION_TERMS, action);
@@ -48,7 +49,7 @@ export function roomStations(room, hero) {
     if (room.kind === 'cairn-gate')
         return JOTUN_LEVERS;
     if (room.kind === 'altar')
-        return ['sacrifice'];
+        return room.deeperOath ? ['sacrifice', 'oath-heart'] : ['sacrifice'];
     if (room.rare === 'wyrd')
         return ['wyrd-reroll'];
     if (room.rare === 'reversal')
@@ -66,7 +67,7 @@ export function quoteStation(station, wallet, rng, freeRestock = false) {
     const { action, uses } = station;
     if (isReversalPlate(action))
         return { ok: false, message: 'STEP ON THE FLOOR RUNE' };
-    if (isPatronAction(action) || isArtifactStep(action) || isJotunLever(action) || isHelSurety(action) || isCelestialOffering(action) || action === 'sacrifice')
+    if (isPatronAction(action) || isArtifactStep(action) || isJotunLever(action) || isHelSurety(action) || isCelestialOffering(action) || action === 'sacrifice' || action === 'oath-heart')
         return { ok: false, message: 'READ THE OFFER AT THE STATION' };
     const terms = STATION_TERMS[action];
     const price = action === 'restock' && freeRestock ? 0 : terms.price;

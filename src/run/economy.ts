@@ -42,6 +42,7 @@ export const STATION_TERMS = {
     gift:{kind:'bone',units:2},hint:'1 BOMB FOR 1 FILLED BONE HEART'},
   'divine-vow':{label:'DIVINE VOW',rune:'ᛋ',ink:'#f3dca7',price:DIVINE_PRICE,currency:'silver',limit:1,hint:'OFFER SILVER TO THE GODS'},
   'jotunn-pledge':{label:'JÖTUNN COVENANT',rune:'ᚦ',ink:'#c2addc',price:0,currency:'silver',limit:1,hint:'TRADE A MORTAL CONTAINER'},
+  'oath-heart':{label:'BLOOD OATH',rune:'ᚺ',ink:'#f0b5a8',price:0,currency:'silver',limit:2,hint:'TRADE ONE MORTAL HEART FOR ONE OATH HEART'},
   sacrifice:{label:'SACRIFICE ALTAR',rune:'ᚺ',ink:'#f0a995',price:0,currency:'silver',limit:SACRIFICE_LIMIT,hint:'OFFER MORTAL HEALTH'}
 } as const satisfies Record<string,Terms>;
 export type EconomyAction=keyof typeof STATION_TERMS;
@@ -56,11 +57,11 @@ export function stationsFor(source?:RelicSource,patrons=false):readonly EconomyA
   return patrons?[...ordinary,...PATRON_ACTIONS]:ordinary;
 }
 
-export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'|'artifact'|'rare'|'celestial'>,hero?:CharacterId):readonly EconomyAction[] {
+export function roomStations(room:Pick<FloorRoom,'kind'|'relicSource'|'patrons'|'artifact'|'rare'|'celestial'|'deeperOath'>,hero?:CharacterId):readonly EconomyAction[] {
   if(room.kind==='celestial-sanctuary'&&room.celestial)return [room.celestial];
   if(room.kind==='surety-crypt')return ['silver-surety','mortal-surety'];
   if(room.kind==='cairn-gate')return JOTUN_LEVERS;
-  if(room.kind==='altar')return ['sacrifice'];
+  if(room.kind==='altar')return room.deeperOath?['sacrifice','oath-heart']:['sacrifice'];
   if(room.rare==='wyrd')return ['wyrd-reroll'];
   if(room.rare==='reversal')return REVERSAL_PLATES;
   const regular=stationsFor(room.relicSource,room.patrons);
@@ -81,7 +82,7 @@ export type EconomyTransaction=Readonly<{ok:false;message:string}|{
 export function quoteStation(station:EconomyStation,wallet:EconomyWallet,rng:SeededRng,freeRestock=false):EconomyTransaction {
   const {action,uses}=station;
   if(isReversalPlate(action))return {ok:false,message:'STEP ON THE FLOOR RUNE'};
-  if(isPatronAction(action)||isArtifactStep(action)||isJotunLever(action)||isHelSurety(action)||isCelestialOffering(action)||action==='sacrifice')return {ok:false,message:'READ THE OFFER AT THE STATION'};
+  if(isPatronAction(action)||isArtifactStep(action)||isJotunLever(action)||isHelSurety(action)||isCelestialOffering(action)||action==='sacrifice'||action==='oath-heart')return {ok:false,message:'READ THE OFFER AT THE STATION'};
   const terms:Terms=STATION_TERMS[action];
   const price=action==='restock'&&freeRestock?0:terms.price;
   if(uses>=terms.limit)return {ok:false,message:'THIS OFFER HAS BEEN USED'};

@@ -1,3 +1,10 @@
+## v0.57.0 — Advanced Hearts and Last Feather
+
+- Trade a Mortal Heart for Oath protection at sacrifice altars. When the Oath breaks, it strikes nearby enemies. Golden Hearts pay silver and Rot Hearts release Poison.
+- Carry a full Eternal Heart into the next floor to add Mortal capacity. A partial Eternal Heart becomes Spirit protection.
+- The hidden Last Feather in Valaskjálf grants Spirit protection and one lethal-hit revival with a brief Spectral infusion.
+- The exterior health tray wraps at compact landscape sizes and gives a count for multiple Bone Hearts.
+
 ## v0.56.0 — Character Trials
 
 - Added Hearth Shift for Eira, Counterwatch for Brynja, Still Winter for Skadi, Last Breath for Runa, and Bell and Thunder for Hroth.

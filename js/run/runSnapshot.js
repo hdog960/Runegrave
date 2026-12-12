@@ -26,6 +26,7 @@ import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './
 import { isPatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep } from './artifactQuest.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
+import { DEEPER_OATHS_GENERATION, FEATHER_SECONDS, LAST_FEATHER } from './deeperOaths.js';
 import { CELESTIAL_SOURCES } from './celestialSanctuary.js';
 import { HEL_EXPANSION_GENERATION, isHelSurety, MAX_SPECTRAL_SECONDS } from './helSurety.js';
 import { runeOrder } from './rareRooms.js';
@@ -237,7 +238,7 @@ export function parseRunSnapshot(value) {
             return;
         if (value.spectralSeconds !== undefined) {
             const revivedByRuna = ability === 'revenant' && record(value.tactics) && value.tactics.revivalUsed === true;
-            const limit = pact === 'spent' ? MAX_SPECTRAL_SECONDS : revivedByRuna ? REVENANT_SECONDS : 0;
+            const limit = pact === 'spent' ? MAX_SPECTRAL_SECONDS : revivedByRuna ? REVENANT_SECONDS : value.featherSpent === true ? FEATHER_SECONDS : 0;
             if (limit === 0 || !finite(value.spectralSeconds, 0, limit) || value.outcome === 'dead' && value.spectralSeconds > 0)
                 return;
         }
@@ -257,6 +258,11 @@ export function parseRunSnapshot(value) {
             return;
         const inventory = new FirstSoulInventory();
         inventory.restore(value.inventory);
+        if (value.featherSpent !== undefined && (value.featherSpent !== true || generation < DEEPER_OATHS_GENERATION ||
+            !inventory.state.relics.includes(LAST_FEATHER)))
+            return;
+        if (generation < DEEPER_OATHS_GENERATION && ['oath', 'rot', 'eternal', 'golden'].some(kind => Object.hasOwn(health.protection, kind)))
+            return;
         if (inventory.state.relics.includes('gjoll-weave') !== (artifactProgress === 'woven-thread'))
             return;
         if (room.kind === 'celestial-guardian' && room.celestial && !inventory.state.relics.includes(CELESTIAL_SOURCES[room.celestial].key))

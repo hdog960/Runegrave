@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.57.0 — Advanced Hearts and Last Feather
+
+Altars can trade Mortal health for an Oath Heart that damages nearby foes when it breaks. Golden pays silver and Rot poisons. Bring Eternal protection into the next floor to convert it. Look for the Last Feather in a hidden chamber in Valaskjálf. It grants one revival and temporary Spectral bolts.
+
 ## v0.56.0 — Character Trials
 
 Five challenges add tailored starting abilities and gear. Earn the assigned hero to access a trial. Its completed run and reward are recorded under that hero.

@@ -1,3 +1,7 @@
+## v0.57.0 — Advanced Hearts and Last Feather
+
+- Adds four advanced protection types and the Last Feather, for 362 relics. The roster remains at 17 and the challenge count remains at 20.
+
 ## v0.56.0 — Character Trials
 
 - Five new character trials bring the total to 20. Each assigns a specific hero, a distinct gear kit, three waves, a guardian, and an earned reward for the same hero.

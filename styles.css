@@ -116,7 +116,8 @@
 @media(max-width:730px){.combat-readout{font-size:6px}.status-middle{letter-spacing:0}}
 
 /* v0.07 — Mortal Hearts are wholly in the left grip: never on the active combat canvas. */
-.heart-line[data-heart-icons]{min-height:17px;align-items:center;justify-content:center;gap:clamp(2px,.45vw,6px)}
+.grip-left .grip-inset{min-width:0}
+.heart-line[data-heart-icons]{min-height:17px;max-width:100%;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(2px,.45vw,6px)}
 .heart-icon{font-family:Georgia,serif;font-size:clamp(15px,2vw,21px);line-height:1.0}
 .mortal-full{color:#e5a18a;text-shadow:0 0 5px #ce6246}
 .mortal-half{color:#f3c58a;text-shadow:0 0 4px #e69c53}
@@ -279,7 +280,7 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 [data-descent=seeded] .grip-left .etched-line{display:none}
 .rune-key:not(:disabled){cursor:pointer;color:#f4ddaa;border-color:#be9d63}
 
-.protection-readout{color:#bfc4e8;font-weight:800;font-size:clamp(7px,.79vw,11px);text-align:center;max-width:100%;overflow-wrap:anywhere}
+.protection-readout{color:#bfc4e8;font-weight:800;font-size:clamp(7px,.79vw,11px);text-align:center;max-width:100%;white-space:normal;line-height:1.25}
 .protection-readout[hidden]{display:none}
 
 .equipped-items:empty{display:none}

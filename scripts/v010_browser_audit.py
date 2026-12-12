@@ -2032,6 +2032,71 @@ def check_ashen_branch_labels(browser, base):
         context.close()
 
 
+def check_advanced_health_layout(browser, base):
+    context=browser.new_context(viewport={'width':600,'height':320},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        page.goto(base+'__full_health_roster__')
+        heroes=page.evaluate('''async () => {
+          const {CHARACTER_CATALOG}=await import('./js/content/characters.js');
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const kinds={spirit:8,cursed:6,bone:2,eternal:2,golden:4,rot:4,oath:4};
+          const seed='hud-qualified-roster',floor=createFloorGraph(seed);
+          const heroes=Object.keys(CHARACTER_CATALOG);
+          const db=await openRunDatabase();
+          try{
+            await new Promise((resolve,reject)=>{
+              const tx=db.transaction('profiles','readwrite');
+              tx.objectStore('profiles').put({
+                victories:{'ash-clear':'ash-vowguard'},ashenClears:{wayfarer:'ash-clear'},
+                realmVictories:{niflheim:'ice',jotunheim:'giant',svartalfheim:'forge',muspelheim:'fire',alfheim:'light',vanaheim:'root'},
+                endingVictories:{'hels-dominion':'hel','debt-of-gjoll':'gjoll','throne-of-asgard':'asgard','serpents-coil':'coil'},
+                challengeVictories:{'ember-watch':'ember','iron-draft':'iron','einherjar-gauntlet':'gauntlet'}
+              },'local');
+              tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+            });
+            for(const character of heroes){
+              const health=new MortalHearts(12);
+              for(const [kind,amount] of Object.entries(kinds))health.grantProtection(kind,amount);
+              health.grantProtection('bone',2);health.grantProtection('bone',1);
+              const snapshot={attempt:`full-heart-${character}`,seed,character,room:floor.start,
+                outcome:'running',actor:{x:180,y:110},world:{x:420,y:235},health:health.exportSave(),
+                inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},
+                revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0,
+                generation:FLOOR_GENERATION};
+              await writeRun(db,runSlot(seed,character),0,snapshot);
+            }
+            return heroes;
+          }finally{db.close();}
+        }''')
+        assert len(heroes)==17
+        for hero in heroes:
+            page.goto(base+f'?seed=hud-qualified-roster&character={hero}',wait_until='domcontentloaded')
+            check_floor(page,'hud-qualified-roster')
+            canvas=page.locator('#gameplay-canvas')
+            assert canvas.get_attribute('data-character')==hero
+            assert canvas.get_attribute('data-heart-max')=='24'
+            readout=page.locator('[data-protection-readout]')
+            info=readout.get_attribute('aria-label')
+            assert all(label in info for label in ('Spirit Hearts','Cursed Hearts','Eternal Hearts','Golden Hearts','Rot Hearts','Oath Hearts','Bone Hearts'))
+            fits=page.evaluate('''()=>{
+              const items=[...document.querySelectorAll('[data-heart-icons],[data-protection-readout],[data-heart-readout],[data-character-ability]')];
+              const canvas=document.querySelector('canvas').getBoundingClientRect();
+              return items.map(item=>{
+                const box=item.getBoundingClientRect(),rail=item.closest('.grip').getBoundingClientRect();
+                return {label:item.textContent,overflow:item.scrollWidth>item.clientWidth||item.scrollHeight>item.clientHeight,
+                  fits:box.left>=rail.left&&box.top>=rail.top&&box.right<=rail.right&&box.bottom<=rail.bottom
+                    &&(box.right<=canvas.left||box.left>=canvas.right)};
+              });
+            }''')
+            assert all(entry['fits'] and not entry['overflow'] for entry in fits),(hero,fits)
+        print(f'{engine}: all 17 heroes kept every health readout within the exterior grips at 600 × 320.',flush=True)
+    finally:
+        context.close()
+
+
 def check_reweave_preserves_defeat(browser, base, page, switch_with_backup=False):
     page.wait_for_function('window.abortedSideWrites>0')
     page.locator('#restart-btn').click()
@@ -2394,6 +2459,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_resumed_save_conflict(browser,base)
             check_guardian_gate_labels(browser,base)
             check_ashen_branch_labels(browser,base)
+            check_advanced_health_layout(browser,base)
             check_imported_route_hints(browser,base)
             check_victory_write_recovery(browser,base)
             check_campaign_return(browser,base,'realm','niflheim')

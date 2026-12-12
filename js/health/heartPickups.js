@@ -1,4 +1,4 @@
-export const isHeartPickup = (kind) => kind === 'spirit' || kind === 'cursed' || kind === 'bone' || kind === 'balm';
+export const isHeartPickup = (kind) => kind === 'spirit' || kind === 'cursed' || kind === 'eternal' || kind === 'golden' || kind === 'rot' || kind === 'oath' || kind === 'bone' || kind === 'balm';
 const CHAMBER_HEARTS = {
     2: { kind: 'spirit', amount: 2 },
     3: { kind: 'bone', amount: 1 },
@@ -7,11 +7,12 @@ const CHAMBER_HEARTS = {
 };
 export const chamberHeart = (depth) => CHAMBER_HEARTS[depth];
 export const HEART_PICKUP_NAMES = {
-    spirit: 'SPIRIT HEART', cursed: 'CURSED HEART', bone: 'BONE HEART', balm: 'WYRD BALM'
+    spirit: 'SPIRIT HEART', cursed: 'CURSED HEART', oath: 'OATH HEART', eternal: 'ETERNAL HEART', golden: 'GOLDEN HEART', rot: 'ROT HEART', bone: 'BONE HEART', balm: 'WYRD BALM'
 };
 const HEART_PALETTE = {
     spirit: ['#293e57', '#9ddcfc', '◇'], cursed: ['#382941', '#db9be2', '◆'],
-    bone: ['#4b4b42', '#e7dec6', '♧'], balm: ['#3a4c41', '#e6d88c', '✚']
+    oath: ['#4d3a4b', '#efb7a0', 'ᚺ'], eternal: ['#3c4a58', '#dce7ff', '✧'], golden: ['#4f3f29', '#f5d280', '¤'],
+    rot: ['#3a4b38', '#c4dd83', '✹'], bone: ['#4b4b42', '#e7dec6', '♧'], balm: ['#3a4c41', '#e6d88c', '✚']
 };
 export function paintHeartPickup(g, at, kind) {
     const [shade, light, glyph] = HEART_PALETTE[kind];

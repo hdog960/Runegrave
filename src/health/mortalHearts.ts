@@ -91,6 +91,15 @@ export class MortalHearts {
     return {healed,converted:leftover?this.grantProtection('spirit',leftover):0};
   }
   takeCurseRetaliation():number {return this.shield.takeRetaliation();}
+  takeSpecialBreaks():ReturnType<HeartProtection['takeSpecialBreaks']>{return this.shield.takeSpecialBreaks();}
+  carryEternalForward():boolean {
+    if(this.dead)return false;
+    const eternal=this.shield.takeEternal();
+    if(eternal===0)return false;
+    if(eternal===2&&this.addContainer())return true;
+    this.shield.grant('spirit',eternal);
+    return false;
+  }
   /** Genuinely increases both maximum and current health; capped to twelve Mortal containers. */
   addContainer():boolean {
     if(this.dead||this.maxUnits>=24)return false;
