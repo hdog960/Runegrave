@@ -671,6 +671,75 @@ def check_imported_route_hints(browser, base):
         context.close()
 
 
+def check_save_after_storage_returns(browser, base):
+    for existing in (False,True):
+        context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
+        try:
+            context.add_init_script("""(() => {
+              window.blockStartupStorage=new URL(location.href).searchParams.has('storage-probe');
+              const open=IDBFactory.prototype.open;
+              IDBFactory.prototype.open=function(name,...args){
+                if(name==='runegrave-progress'&&window.blockStartupStorage){
+                  throw new DOMException('Test storage unavailable','InvalidStateError');
+                }
+                return open.call(this,name,...args);
+              };
+            })()""")
+            page=context.new_page()
+            realm=None if existing else 'niflheim'
+            url=base+'?seed=first-descent&character=eira'+('&realm=niflheim' if realm else '')
+
+            def saved_record():
+                return page.evaluate("""async realm => {
+                  const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+                  const db=await openRunDatabase();
+                  try{return (await readRun(db,runSlot('first-descent','eira',undefined,realm??undefined))).run??null;}
+                  finally{db.close();}
+                }""",arg=realm)
+
+            if existing:
+                page.goto(url)
+                check_floor(page)
+                enter_first_room(page)
+                page.locator('#pause-btn').click()
+                page.locator('#run-save-panel > summary').click()
+                page.locator('#save-run-btn').click()
+                page.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent==='Run saved on this device.'")
+                before=saved_record()
+                assert before and before['current']['room']=='1,0'
+            page.goto(url+'&storage-probe')
+            check_floor(page)
+            assert page.locator('canvas').get_attribute('data-character')=='eira'
+            if not existing:
+                enter_first_room(page)
+            page.locator('#pause-btn').click()
+            panel=page.locator('#run-save-panel')
+            panel.locator('summary').click()
+            assert panel.locator('[data-save-status]').text_content().startswith('Storage unavailable.')
+            page.evaluate('window.blockStartupStorage=false')
+            panel.locator('#save-run-btn').click()
+            page.wait_for_function("""existing => {
+              const status=document.querySelector('#run-save-panel [data-save-status]').textContent;
+              return status.startsWith(existing?'A saved run is available on this device.':'Run saved on this device.');
+            }""",arg=existing,timeout=5000)
+            recorded=saved_record()
+            assert recorded and recorded['current']['room']=='1,0'
+            if existing:
+                assert recorded==before
+                assert page.locator('canvas').get_attribute('data-floor-room')=='0,0'
+                with page.expect_download() as download:
+                    panel.locator('#export-run-btn').click()
+                backup=json.loads(Path(download.value.path()).read_bytes())
+                assert backup['run']['room']=='0,0'
+            page.goto(url)
+            check_floor(page,room='1,0')
+            assert page.locator('canvas').get_attribute('data-character')=='eira'
+        finally:
+            context.close()
+    print(f'{engine}: Save Now reconnected after launch, saved a fresh side descent, and protected an existing campaign.',
+          flush=True)
+
+
 def check_resumed_save_conflict(browser, base):
     for event in ('visibilitychange','pageshow'):
         context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
@@ -1328,6 +1397,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
             check_backup_slot_guidance(browser,base)
+            check_save_after_storage_returns(browser,base)
             check_resumed_save_conflict(browser,base)
             check_guardian_gate_labels(browser,base)
             check_imported_route_hints(browser,base)

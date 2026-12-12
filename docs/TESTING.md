@@ -1,3 +1,8 @@
+## v0.40.49 — Retry storage from Save Now
+
+- Chromium and WebKit 26.5 started with IndexedDB unavailable. When storage returned, Save Now saved Eira's Niflheim descent to the correct hero, realm, and replay slot. Reload reopened the combat room.
+- In a separate campaign fixture the retry found the existing checkpoint, offered an export of the open session, and left the stored record intact. All 474 Node tests passed. Both browsers preserved their runs and Eira's next Helheim checkpoint through the offline update from v0.40.48.
+
 ## v0.40.48 — Recover update offers when a tab returns
 
 - Chromium and WebKit 26.5 withheld both update notifications from the second tab during a real worker replacement. The foreground visibility and restored-page checks offered the active update when the tab returned. The tab kept its current run until approval, then reopened its saved room offline.

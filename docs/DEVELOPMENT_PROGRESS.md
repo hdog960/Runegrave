@@ -88,6 +88,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.46 Ignore delayed install notices for the active worker | Locally verified on the route branch | Chromium and WebKit kept the banner hidden on a replayed install notice for the current worker and reopened both saved runs offline after each tab approved the subsequent real update. 474 Node tests passed. |
 | v0.40.47 Warn when a returning tab has an older save | Locally verified on the route branch | Chromium and WebKit offered an export on return to a tab with an older checkpoint. Reload reopened the newer room saved by the other tab. 474 Node tests passed. |
 | v0.40.48 Recover update offers when a tab returns | Locally verified on the route branch | Chromium and WebKit offered the active update on return to a tab that missed both notifications. Each tab kept its descent until approval and reopened its checkpoint offline. 474 Node tests passed. |
+| v0.40.49 Retry storage from Save Now | Locally verified on the route branch | Chromium and WebKit reconnected after failed startup storage, saved Eira's side descent in its own slot, and protected an existing campaign checkpoint. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -103,6 +104,8 @@ The next content milestone is v0.41, The Throne of Asgard. Gate B player accepta
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 
 A Chromium fixture withheld the waiting and controller-change handlers and reproduced a missing update prompt on return. v0.40.48 checks the active and waiting workers when the page returns to view or is restored from the browser's back-forward cache.
+
+The next storage check covers a connection that closes during play. Chromium reproduced Save Now failing after the live IndexedDB connection closed.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

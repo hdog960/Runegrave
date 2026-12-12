@@ -47,8 +47,10 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     const matchesDescent = (snapshot) => (snapshot.character ?? 'wayfarer') === character &&
         snapshot.challenge === challenge && snapshot.realm === realm;
     const matchesSlot = (snapshot) => matchesDescent(snapshot) && (!seed || snapshot.seed === seed);
-    let slot = runSlot(seed);
+    const profileSlot = runSlot(seed);
+    let slot = runSlot(seed, character, challenge, realm);
     let db;
+    let canRetryStorage = false;
     let revision = 0;
     let restore;
     let needsRecovery = false;
@@ -58,7 +60,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let lastProgress = EMPTY_PROGRESS;
     try {
         db = await openRunDatabase();
-        const starting = await readRun(db, slot);
+        const starting = await readRun(db, profileSlot);
         unlocked = unlockedFrom(starting.progress);
         challenges = challengesFrom(starting.progress);
         character = unlocked.includes(requested) ? requested : 'wayfarer';
@@ -89,7 +91,8 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     catch {
         db?.close();
         db = undefined;
-        saveText('Storage unavailable. Export a backup to keep this run.');
+        canRetryStorage = true;
+        saveText('Storage unavailable. Try Save Now or export a backup.');
     }
     const wins = document.querySelector('[data-save-wins]');
     if (wins)
@@ -100,7 +103,35 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let preImportCheckpoint;
     let fingerprint = restore && !needsRecovery ? JSON.stringify(restore) : '';
     let portableBackup;
-    const progressUpdates = db && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('runegrave-progress') : undefined;
+    let progressUpdates;
+    function watchProgress() {
+        if (!db || progressUpdates || typeof BroadcastChannel === 'undefined')
+            return;
+        progressUpdates = new BroadcastChannel('runegrave-progress');
+        progressUpdates.addEventListener('message', () => void refreshProgress());
+    }
+    async function retryStorage() {
+        let connection;
+        try {
+            connection = await openRunDatabase();
+            const { run } = await readRun(connection, slot);
+            canRetryStorage = false;
+            if (run) {
+                connection.close();
+                requestBackup('A saved run is available on this device. Export this session before reloading to open that save.');
+                return false;
+            }
+            db = connection;
+        }
+        catch {
+            connection?.close();
+            saveText('Storage is still unavailable. Try Save Now again or export a backup.');
+            return false;
+        }
+        watchProgress();
+        await refreshProgress();
+        return true;
+    }
     async function refreshProgress(checkRevision = false) {
         if (!db)
             return;
@@ -240,7 +271,20 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     }
     function bind(stage) {
         controls = stage;
-        document.querySelector('#save-run-btn')?.addEventListener('click', () => void save(true));
+        const saveButton = document.querySelector('#save-run-btn');
+        saveButton?.addEventListener('click', async () => {
+            if (canRetryStorage) {
+                saveButton.disabled = true;
+                try {
+                    if (!await retryStorage())
+                        return;
+                }
+                finally {
+                    saveButton.disabled = false;
+                }
+            }
+            void save(true);
+        });
         document.querySelector('#export-run-btn')?.addEventListener('click', exportBackup);
         document.querySelector('#import-run-file')?.addEventListener('change', async (event) => {
             const picker = event.currentTarget;
@@ -294,7 +338,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             }
         });
         window.setInterval(() => void save(), 1_100);
-        progressUpdates?.addEventListener('message', () => void refreshProgress());
+        watchProgress();
         document.addEventListener('visibilitychange', () => {
             if (document.hidden)
                 void save();

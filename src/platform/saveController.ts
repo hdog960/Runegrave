@@ -49,8 +49,10 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     (snapshot.character??'wayfarer')===character&&
     snapshot.challenge===challenge&&snapshot.realm===realm;
   const matchesSlot=(snapshot:RunSnapshot)=>matchesDescent(snapshot)&&(!seed||snapshot.seed===seed);
-  let slot=runSlot(seed);
+  const profileSlot=runSlot(seed);
+  let slot=runSlot(seed,character,challenge,realm);
   let db:IDBDatabase|undefined;
+  let canRetryStorage=false;
   let revision=0;
   let restore:RunSnapshot|undefined;
   let needsRecovery=false;
@@ -60,7 +62,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let lastProgress:PermanentProgress=EMPTY_PROGRESS;
   try{
     db=await openRunDatabase();
-    const starting=await readRun(db,slot);
+    const starting=await readRun(db,profileSlot);
     unlocked=unlockedFrom(starting.progress);
     challenges=challengesFrom(starting.progress);
     character=unlocked.includes(requested)?requested:'wayfarer';
@@ -89,7 +91,8 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     saveText(preserveRecord?unavailable:needsRecovery?'Recovered the previous save.':restore?'Run restored.':'This run saves automatically.');
   }catch{
     db?.close();db=undefined;
-    saveText('Storage unavailable. Export a backup to keep this run.');
+    canRetryStorage=true;
+    saveText('Storage unavailable. Try Save Now or export a backup.');
   }
   const wins=document.querySelector<HTMLElement>('[data-save-wins]');
   if(wins)wins.textContent=`${progressCount} CAMPAIGN CLEARS RECORDED`;
@@ -100,7 +103,35 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let preImportCheckpoint:RunSnapshot|undefined;
   let fingerprint=restore&&!needsRecovery?JSON.stringify(restore):'';
   let portableBackup:RunBackup|undefined;
-  const progressUpdates=db&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('runegrave-progress'):undefined;
+  let progressUpdates:BroadcastChannel|undefined;
+
+  function watchProgress():void {
+    if(!db||progressUpdates||typeof BroadcastChannel==='undefined')return;
+    progressUpdates=new BroadcastChannel('runegrave-progress');
+    progressUpdates.addEventListener('message',()=>void refreshProgress());
+  }
+
+  async function retryStorage():Promise<boolean>{
+    let connection:IDBDatabase|undefined;
+    try{
+      connection=await openRunDatabase();
+      const {run}=await readRun(connection,slot);
+      canRetryStorage=false;
+      if(run){
+        connection.close();
+        requestBackup('A saved run is available on this device. Export this session before reloading to open that save.');
+        return false;
+      }
+      db=connection;
+    }catch{
+      connection?.close();
+      saveText('Storage is still unavailable. Try Save Now again or export a backup.');
+      return false;
+    }
+    watchProgress();
+    await refreshProgress();
+    return true;
+  }
 
   async function refreshProgress(checkRevision=false):Promise<void>{
     if(!db)return;
@@ -219,7 +250,15 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   }
   function bind(stage:RunControls):void {
     controls=stage;
-    document.querySelector('#save-run-btn')?.addEventListener('click',()=>void save(true));
+    const saveButton=document.querySelector<HTMLButtonElement>('#save-run-btn');
+    saveButton?.addEventListener('click',async()=>{
+      if(canRetryStorage){
+        saveButton.disabled=true;
+        try{if(!await retryStorage())return;}
+        finally{saveButton.disabled=false;}
+      }
+      void save(true);
+    });
     document.querySelector('#export-run-btn')?.addEventListener('click',exportBackup);
     document.querySelector<HTMLInputElement>('#import-run-file')?.addEventListener('change',async event=>{
       const picker=event.currentTarget as HTMLInputElement;
@@ -264,7 +303,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       }catch{saveText('This file could not be imported. Current play was preserved.');}
     });
     window.setInterval(()=>void save(),1_100);
-    progressUpdates?.addEventListener('message',()=>void refreshProgress());
+    watchProgress();
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)void save();
       else refreshOnReturn();

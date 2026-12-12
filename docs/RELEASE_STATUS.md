@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.49 — Retry storage from Save Now
+
+If Runegrave cannot open storage at launch, Save Now can retry the connection. If it finds an existing checkpoint, the save panel offers to export the current session before reloading.
+
 ## v0.40.48 — Recover update offers when a tab returns
 
 A returning tab checks for an update it missed while suspended. The tab keeps its descent open and applies the update once the player approves.
