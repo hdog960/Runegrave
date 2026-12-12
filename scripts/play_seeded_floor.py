@@ -53,6 +53,7 @@ arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','i
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
 arguments.add_argument('--require-fatebound',action='store_true',help='Unlock Fatebound, restore its own checkpoint, and clear Hel Unveiled.')
+arguments.add_argument('--require-loom-backup',action='store_true',help='Export a phase-four Loom checkpoint and import it on a separate profile.')
 arguments.add_argument('--require-loom',action='store_true',help='Traverse the Loom and unlock the seventh ending.')
 arguments.add_argument('--require-first-thread',action='store_true',help='Find the three hidden objects and clear their route.')
 arguments.add_argument('--require-crown',action='store_true',help='Take the Crown gate and complete all three reversed chapters.')
@@ -2615,6 +2616,75 @@ def play_first_thread(page,base):
     print('The First Thread required all three objects and recorded the cleared route.',flush=True)
 
 
+def verify_loom_backup(page, fresh_page, base):
+    seed='loom-backup-qualification'
+    page.goto(base+'/__loom_backup')
+    room=page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {makeChamberWorld}=await import('./js/run/roomGeometry.js');
+      const {placeFloorDoors}=await import('./js/run/floorDoors.js');
+      const {HostileEncounter}=await import('./js/enemies/encounters.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const branch='first-thread',floorNumber=10;
+      const floor=createFloorGraph(seed,floorNumber,undefined,FLOOR_GENERATION,branch);
+      const room=floor.rooms[floor.boss],world=makeChamberWorld(room.geometry);
+      const direction=Object.keys(room.doors)[0],actor=placeFloorDoors(world,[direction])[0].arrival;
+      const health=new MortalHearts(8);
+      health.grantProtection('spirit',6);
+      const fight=new HostileEncounter(world,'warden',actor,undefined,direction,room.boss);
+      const enemy=fight.enemies[0];
+      fight.hitAt(enemy,2,enemy.hp-21,{x:1,y:0});
+      if(fight.snapshot.bossPhase!==4)throw new Error('The Weaver did not enter phase four');
+      const checkpoint=parseRunSnapshot({attempt:seed,seed,branch,floorNumber,generation:FLOOR_GENERATION,
+        room:room.id,boss:room.boss,outcome:'running',actor,world:{x:world.width,y:world.height},
+        health:health.exportSave(),inventory:{silver:13,heartsRestored:0,
+          relics:['wyrd-fang','ash-anchor','hugin-lens','quenched-rivet','loom-witness']},
+        supplies:{keys:1,bombs:1},loadout:{},revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],
+        propHp:[],chamberSeconds:0,chamberContacts:0,encounter:fight.exportSave()});
+      if(!checkpoint)throw new Error('The phase-four checkpoint failed validation');
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed),0,checkpoint);}finally{db.close();}
+      return room;
+    }''',seed)
+    url=f'{base}/?seed={seed}'
+    page.goto(url)
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='unwritten-loom'")
+    assert state(page)['encounter']['bossPhase']==4
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    page.wait_for_function("document.querySelector('[data-save-status]').textContent==='Run saved on this device.'")
+    with page.expect_download() as transfer:
+        page.locator('#export-run-btn').click()
+    backup=Path(transfer.value.path()).read_bytes()
+    fresh_page.goto(url)
+    fresh_page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+    start=fresh_page.locator('#guide-start-btn')
+    if start.is_visible():
+        start.click()
+    fresh_page.locator('#pause-btn').click()
+    fresh_page.locator('#run-save-panel > summary').click()
+    fresh_page.locator('#import-run-file').set_input_files({'name':'loom.json','mimeType':'application/json','buffer':backup})
+    fresh_page.wait_for_function("document.querySelector('canvas').dataset.chapter==='unwritten-loom'")
+    restored=state(fresh_page)
+    assert restored['encounter']['bossPhase']==4 and restored['inventory']['silver']==13
+    install_floor_tools(fresh_page,seed,None,'first-thread')
+    fight(fresh_page)
+    door(fresh_page,'south' if 'north' in room['doors'] else 'north')
+    assert fresh_page.locator('#clear-heading').inner_text()=='The First Thread Unbound'
+    wait_for_saved_state(fresh_page,'the ending earned after porting the live checkpoint','''async seed=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed));
+        return run?.current?.outcome==='complete'&&progress.endingVictories?.['first-thread-unbound']===seed;
+      }finally{db.close();}
+    }''',seed)
+    print('Exported the live fourth phase, imported it on a fresh profile, then earned and saved the seventh ending.',flush=True)
+
+
 def play_unwritten_loom(page,base):
     seed='the-loom-qualification'
     page.goto(base+'/__loom_checkpoint')
@@ -4109,8 +4179,8 @@ try:
                 roomHeight:document.querySelector('canvas').dataset.geometry?Number(document.querySelector('canvas').dataset.roomHeight):stage.getMetrics()?.cameraHeight,
                 encounter:stage.getEncounter()?.snapshot, health:stage.getHealth(), protection:stage.getProtection(), inventory:stage.getInventory(), supplies:stage.getSupplies(), loadout:stage.getLoadout(), prop:stage.getRoomProp(),donated:stage.getDonated()});
             ''')
-        def opened_page():
-            page=context.new_page()
+        def opened_page(active_context=context):
+            page=active_context.new_page()
             page.on('pageerror',lambda error:errors.append(str(error)))
             page.route('**/js/main.js',read_only_snapshot)
             return page
@@ -4273,6 +4343,15 @@ try:
             raise SystemExit(0)
         if options.require_fatebound:
             play_fatebound(page,base)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_loom_backup:
+            second=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,
+                reduced_motion='reduce',service_workers='block')
+            second.clock.install(time=start)
+            second.clock.pause_at(start+timedelta(seconds=1))
+            verify_loom_backup(page,opened_page(second),base)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

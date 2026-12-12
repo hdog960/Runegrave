@@ -2,7 +2,7 @@
 
 ## v0.88.0 — The Unwritten Loom
 
-The three final forms and the seventh ending are ready for local owner playtesting. Balance, performance and save qualification follow on this build. Physical iPhone, installed Home Screen and controller checks remain open.
+The three final forms and the seventh ending are ready for local owner playtesting. The scripted balance checks and both browsers’ save checks passed. Headless WebKit still shows uneven frame pacing in one case that also occurred on v0.87. Physical iPhone, installed Home Screen and controller checks remain open. Development is paused at v0.88 for the owner’s visual discussion.
 
 ## v0.87.0 — Three New Forms
 

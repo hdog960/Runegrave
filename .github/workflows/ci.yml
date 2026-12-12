@@ -78,6 +78,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-hoard-trials
       - run: python scripts/play_seeded_floor.py --require-forsaken-hoard
       - run: python scripts/play_seeded_floor.py --require-loom
+      - run: python scripts/play_seeded_floor.py --require-loom-backup
       - run: python scripts/play_seeded_floor.py --require-last-forms
       - run: python scripts/play_seeded_floor.py --require-final-trial anvil-quittance
       - run: python scripts/play_seeded_floor.py --require-final-trial sealed-kindling

@@ -165,7 +165,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The current scope is final balance, performance and save qualification on v0.88. Further development pauses after those checks for discussion with the owner. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+Development is paused at v0.88 after balance, browser performance and save checks. The owner visual discussion and physical device testing are open. The WebKit frame pacing measurements and the reproducible checks are in [Testing](TESTING.md). The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 
