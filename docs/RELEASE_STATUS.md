@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.40 — Recover a missed update prompt
+
+If one tab activates an update before another tab sees it waiting, the second tab still shows the Update button. That tab keeps its current descent open until the player chooses Update.
+
 ## v0.40.39 — Pause when the landscape view is too shallow
 
 If the measured combat area is too shallow for the camera, the game shows the size warning and releases both thumbsticks. When the view fits again, Resume continues the active descent.

@@ -6,6 +6,8 @@ export async function preparePwa(prepareUpdate = async () => true) {
         return;
     const banner = document.getElementById('pwa-update');
     const apply = document.querySelector('#apply-update');
+    let controller = navigator.serviceWorker.controller;
+    let registration;
     let approvedWorker;
     let reloading = false;
     const reloadIfApproved = () => {
@@ -37,20 +39,38 @@ export async function preparePwa(prepareUpdate = async () => true) {
             }
         };
     };
-    navigator.serviceWorker.addEventListener('controllerchange', reloadIfApproved);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        const previous = controller;
+        controller = navigator.serviceWorker.controller;
+        if (approvedWorker && controller === approvedWorker) {
+            reloadIfApproved();
+            return;
+        }
+        // The first controller belongs to the initial installation. A replacement can
+        // arrive from another tab before this page sees the waiting worker.
+        if (!previous || !controller || controller === previous)
+            return;
+        if (approvedWorker) {
+            approvedWorker = undefined;
+            if (apply)
+                apply.disabled = false;
+        }
+        offerUpdate(registration?.waiting ?? controller);
+    });
     try {
-        const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
-        if (registration.waiting && navigator.serviceWorker.controller)
-            offerUpdate(registration.waiting);
-        registration.addEventListener('updatefound', () => {
-            const installing = registration.installing;
+        const current = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        registration = current;
+        if (current.waiting && navigator.serviceWorker.controller)
+            offerUpdate(current.waiting);
+        current.addEventListener('updatefound', () => {
+            const installing = current.installing;
             installing?.addEventListener('statechange', () => {
                 if (installing.state === 'installed' && navigator.serviceWorker.controller)
-                    offerUpdate(registration.waiting);
+                    offerUpdate(current.waiting);
             });
         });
         // Check for updates on launch, never interrupt a running game.
-        void registration.update().catch(() => { });
+        void current.update().catch(() => { });
     }
     catch (error) {
         console.warn('Runegrave offline installation unavailable:', error);

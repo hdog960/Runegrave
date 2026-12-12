@@ -12,8 +12,12 @@ arguments.add_argument('current',type=Path)
 arguments.add_argument('candidate',type=Path)
 arguments.add_argument('--engine',choices=['chromium','webkit'],default='chromium')
 arguments.add_argument('--two-tabs',action='store_true')
+arguments.add_argument('--missed-update-notice',action='store_true',
+                       help='Make the second tab miss the notification about the waiting worker.')
 arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
 options=arguments.parse_args()
+if options.missed_update_notice and not options.two_tabs:
+    arguments.error('--missed-update-notice requires --two-tabs.')
 roots=[options.current.resolve(),options.candidate.resolve()]
 for root in roots:
     if not (root/'sw.js').is_file():
@@ -173,11 +177,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 old_save=save_first_room(page,seed)
             page.wait_for_function('navigator.serviceWorker.controller')
             old_version=page.locator('.status-version').inner_text()
+            assert page.locator('#pwa-update').is_hidden(), 'The initial installation offered an update.'
             tabs=[(page,url,old_save)]
             if options.two_tabs:
                 second_seed='ice-2'
                 second=context.new_page()
                 second.on('pageerror',lambda error:errors.append(str(error)))
+                if options.missed_update_notice:
+                    second.add_init_script("""(() => {
+                      const prototype=ServiceWorkerRegistration.prototype;
+                      const listen=prototype.addEventListener;
+                      prototype.addEventListener=function(type,...args) {
+                        if(type!=='updatefound')return listen.call(this,type,...args);
+                      };
+                    })()""")
                 second_url=f'{base}?seed={second_seed}'
                 second.goto(second_url)
                 second.wait_for_function('navigator.serviceWorker.controller')
@@ -193,7 +206,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
               await registration.update();
             }''')
             for tab,_,tab_save in tabs:
-                tab.wait_for_function("document.querySelector('#pwa-update').hidden===false")
+                if options.missed_update_notice and tab==second:
+                    assert tab.locator('#pwa-update').is_hidden(), 'Second tab received the waiting-worker notice.'
+                else:
+                    tab.locator('#pwa-update').wait_for(state='visible')
                 assert tab.locator('.status-version').inner_text()==old_version
                 check_restored(tab,tab_save)
 
@@ -203,6 +219,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 second.wait_for_function("document.documentElement.dataset.auditControllerChanged==='true'")
                 assert second.locator('.status-version').inner_text()==old_version
                 check_restored(second,second_save)
+                if options.missed_update_notice:
+                    assert second.locator('#pwa-update').is_visible(), 'Second tab was never offered the activated update.'
+                    print('The second tab received the update offer after missing the waiting-worker notice.',flush=True)
                 print('The second run stayed open until its player approved the update.',flush=True)
                 assert approve_update(second,old_version)==new_version
                 check_restored(second,second_save)

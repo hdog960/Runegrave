@@ -1,3 +1,9 @@
+## v0.40.40 — Recover a missed update prompt
+
+- The Chromium audit reproduced a missing prompt on v0.40.39 when the second tab missed the waiting-worker event. With v0.40.40 loaded, Chromium and WebKit 26.5 offered the update when the replacement worker took over. The second tab kept its older build and current descent until its player approved.
+- The missed-notice audit used `--two-tabs --missed-update-notice --frost-crossing` and a disposable newer build. Both approved tabs reopened their saved runs offline. The regular two-tab update from v0.40.39 also kept both saves and Eira's next Helheim checkpoint.
+- All 474 Node tests passed. Both full browser audits passed, including First Soul and campaign save recovery.
+
 ## v0.40.39 — Pause when the landscape view is too shallow
 
 - Chromium and WebKit 26.5 opened at 1194 × 270 and showed the size warning until the viewport could fit the stage. Both also shrank an active descent to 1194 × 270 and 600 × 170 while both sticks were held. The warning replaced the playfield, both sticks released, and physics and frame requests stayed stopped. Returning to a valid landscape size required Resume and kept the hero and shot count unchanged until play continued.
