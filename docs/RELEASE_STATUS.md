@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.55 — Keep keyboard focus in victory and defeat
+
+Victory and defeat move keyboard focus into the result and keep Tab navigation there. The export and restart actions remain available by keyboard. Restart puts focus back in the playfield.
+
 ## v0.40.54 — Keep saving when part of the Saga Codex is damaged
 
 The Saga Codex opens with its readable discoveries, marks, and history when some stored entries are malformed. The next checkpoint also saves the repaired Codex and preserves existing realm clears.

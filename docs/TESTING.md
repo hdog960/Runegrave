@@ -1,3 +1,8 @@
+## v0.40.55 — Keep keyboard focus in victory and defeat
+
+- Chromium reproduced a campaign defeat that left focus outside the result. Chromium and WebKit 26.5 verified that both campaign results focused their dialogs at 600 × 320, kept Tab and Shift+Tab inside, exported a backup with Enter, and recovered the same result after reload. The R shortcut reopened the playfield with focus.
+- Both engines verified First Soul defeat with a test wound in the live practice room. Space activated Reweave and movement worked immediately after restart. All 474 Node tests passed. The approved offline update from v0.40.54 preserved both tabs and the next Helheim checkpoint in both engines.
+
 ## v0.40.54 — Keep saving when part of the Saga Codex is damaged
 
 - A local fixture injected malformed collections and a history row with an invalid date. Chromium reproduced the previous save failure. With the fix, Chromium and WebKit 26.5 displayed the intact history, preserved the Niflheim clear and readable discoveries and marks, and reopened the next combat room after saving and reloading.

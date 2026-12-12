@@ -551,6 +551,51 @@ def check_terminal_layout(page, overlay, selectors):
         }'''), f'{selector} is clipped or covered at {page.viewport_size}'
 
 
+def check_terminal_keyboard(page, overlay, first, last):
+    def focused(selector):
+        return page.locator(selector).evaluate('element=>element===document.activeElement')
+
+    assert focused(overlay),f'Keyboard focus did not move to {overlay}.'
+    for key,target in [('Shift+Tab',last),('Tab',first),('Shift+Tab',last),('Escape',last)]:
+        page.keyboard.press(key)
+        assert focused(target),f'{key} moved focus away from {target} in {overlay}.'
+
+
+def check_first_soul_defeat_keyboard(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390})
+    try:
+        page=context.new_page()
+        page.goto(base+'?mode=first-soul')
+        page.locator('#guide-start-btn').click()
+        # Inject one wound into the real First Soul health and result flow.
+        page.evaluate("""async () => {
+          const {EmberTrial}=await import('./js/health/emberTrial.js');
+          const step=EmberTrial.prototype.step;
+          EmberTrial.prototype.step=function(dt,actor,hearts,...args){
+            EmberTrial.prototype.step=step;
+            const outcome=step.call(this,dt,actor,hearts,...args);
+            hearts.hurt(hearts.state.units,'first-soul-keyboard-audit');
+            return outcome;
+          };
+        }""")
+        panel=page.locator('#death-overlay')
+        panel.wait_for(state='visible')
+        check_terminal_keyboard(page,'#death-overlay','#restart-btn','#restart-btn')
+        page.keyboard.press('Space')
+        panel.wait_for(state='hidden')
+        canvas=page.locator('#gameplay-canvas')
+        assert canvas.evaluate('element=>element===document.activeElement')
+        position=float(canvas.get_attribute('data-actor-x'))
+        page.keyboard.down('d')
+        try:
+            page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX>x+1",arg=position)
+        finally:
+            page.keyboard.up('d')
+        print(f'{engine}: First Soul kept defeat focus on Reweave and returned keyboard movement after restart.',flush=True)
+    finally:
+        context.close()
+
+
 def check_campaign_terminal_backup(browser, base, fallen):
     context=browser.new_context(viewport={'width':600,'height':320},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -609,11 +654,13 @@ def check_campaign_terminal_backup(browser, base, fallen):
         page.wait_for_function('window.terminalSaveFailed===true')
         status='#defeat-return-save-status' if fallen else '#campaign-return-save-status'
         export='#export-defeat-backup' if fallen else '#export-clear-backup'
+        restart='#restart-btn' if fallen else '#trial-new-run-btn'
+        check_terminal_keyboard(page,overlay,restart,export)
         assert page.locator(export).is_visible()
         check_terminal_layout(page,overlay,[status,export])
         page.wait_for_function("selector=>document.querySelector(selector).textContent.startsWith('Save unavailable.')",arg=status)
         with page.expect_download() as event:
-            page.locator(export).tap()
+            page.keyboard.press('Enter')
         run=json.loads(Path(event.value.path()).read_bytes())['run']
         assert run['attempt']==seed and run['outcome']==outcome and run['branch']=='frost-crossing'
         assert not page.locator('#return-after-defeat' if fallen else '#return-to-campaign').is_visible()
@@ -622,6 +669,10 @@ def check_campaign_terminal_backup(browser, base, fallen):
         page.reload()
         check_floor(page,seed,room)
         page.locator(overlay).wait_for(state='visible')
+        assert page.locator(':focus').get_attribute('id')==overlay[1:]
+        page.keyboard.press('r')
+        check_floor(page,seed)
+        assert page.locator(':focus').get_attribute('id')=='gameplay-canvas'
         print(f'{engine}: exported the campaign {"defeat" if fallen else "ending"} from its 600 × 320 result screen and reopened it after storage recovered.',flush=True)
     finally:
         context.close()
@@ -1607,6 +1658,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 raise SystemExit(0)
             check_grip_boundaries(browser,base)
             check_keyboard_dialogs(browser,base)
+            check_first_soul_defeat_keyboard(browser,base)
             check_first_soul_return(browser,base)
             check_adjusted_grips(browser,base)
             check_campaign_terminal_backup(browser,base,fallen=True)

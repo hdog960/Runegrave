@@ -149,7 +149,13 @@ export class TwinStickControls {
     }
     keydown(event) {
         const key = event.key.toLowerCase();
-        if (this.dead || document.documentElement.hasAttribute('data-camera-limited') || !this.pauseButton.getClientRects().length)
+        if (document.documentElement.hasAttribute('data-camera-limited') || !this.pauseButton.getClientRects().length)
+            return;
+        if (key === 'tab' && (this.dead || this.paused)) {
+            this.keepDialogFocus(event);
+            return;
+        }
+        if (this.dead)
             return;
         if (key === 'escape' || key === 'p') {
             if (event.repeat)
@@ -158,11 +164,8 @@ export class TwinStickControls {
             this.setPaused(!this.paused);
             return;
         }
-        if (this.paused) {
-            if (key === 'tab')
-                this.keepDialogFocus(event);
+        if (this.paused)
             return;
-        }
         const el = event.target;
         if (el?.matches('input,select,textarea,button'))
             return;
@@ -172,8 +175,11 @@ export class TwinStickControls {
             this.refreshStatus();
         }
     }
+    activeDialog() {
+        return document.querySelector('.pause-overlay[role="dialog"]:not([hidden])');
+    }
     keepDialogFocus(event) {
-        const dialog = document.querySelector('.pause-overlay[role="dialog"]:not([hidden])');
+        const dialog = this.activeDialog();
         if (!dialog)
             return;
         const controls = Array.from(dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'))
@@ -182,7 +188,7 @@ export class TwinStickControls {
         if (!first || !last)
             return;
         const next = event.shiftKey ? last : first;
-        if (!dialog.contains(focused) || focused === (event.shiftKey ? first : last) || (event.shiftKey && focused === dialog)) {
+        if (!dialog.contains(focused) || focused === dialog || focused === (event.shiftKey ? first : last)) {
             event.preventDefault();
             next.focus({ preventScroll: false });
         }
@@ -231,6 +237,7 @@ export class TwinStickControls {
     setDead(value) {
         if (this.destroyed)
             return;
+        const changed = this.dead !== value;
         this.dead = value;
         this.paused = false;
         this.overlay.hidden = true;
@@ -241,6 +248,10 @@ export class TwinStickControls {
         document.documentElement.dataset.dead = String(value);
         document.documentElement.dataset.paused = 'false';
         this.refreshStatus();
+        if (changed) {
+            const target = value ? this.activeDialog() : this.playfield;
+            target?.focus({ preventScroll: true });
+        }
     }
     setPreferences(input) {
         this.prefs = sanitizeSettings({ ...this.prefs, ...input });

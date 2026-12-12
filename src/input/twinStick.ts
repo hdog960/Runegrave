@@ -117,27 +117,29 @@ export class TwinStickControls {
   }
   private keydown(event:KeyboardEvent){
     const key=event.key.toLowerCase();
-    if(this.dead||document.documentElement.hasAttribute('data-camera-limited')||!this.pauseButton.getClientRects().length)return;
+    if(document.documentElement.hasAttribute('data-camera-limited')||!this.pauseButton.getClientRects().length)return;
+    if(key==='tab'&&(this.dead||this.paused)){this.keepDialogFocus(event);return;}
+    if(this.dead)return;
     if(key==='escape'||key==='p'){if(event.repeat)return;event.preventDefault();this.setPaused(!this.paused);return;}
-    if(this.paused){
-      if(key==='tab')this.keepDialogFocus(event);
-      return;
-    }
+    if(this.paused)return;
     const el=event.target as HTMLElement | null;
     if(el?.matches('input,select,textarea,button'))return;
     if(['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d','i','j','k','l'].includes(key)){
       event.preventDefault();this.held.add(key);this.refreshStatus();
     }
   }
+  private activeDialog(){
+    return document.querySelector<HTMLElement>('.pause-overlay[role="dialog"]:not([hidden])');
+  }
   private keepDialogFocus(event:KeyboardEvent){
-    const dialog=document.querySelector<HTMLElement>('.pause-overlay[role="dialog"]:not([hidden])');
+    const dialog=this.activeDialog();
     if(!dialog)return;
     const controls=Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]'))
       .filter(element=>element.tabIndex>=0&&!element.matches(':disabled, input[type="hidden"]')&&element.getClientRects().length);
     const first=controls[0],last=controls.at(-1),focused=document.activeElement;
     if(!first||!last)return;
     const next=event.shiftKey?last:first;
-    if(!dialog.contains(focused)||focused===(event.shiftKey?first:last)||(event.shiftKey&&focused===dialog)){
+    if(!dialog.contains(focused)||focused===dialog||focused===(event.shiftKey?first:last)){
       event.preventDefault();
       next.focus({preventScroll:false});
     }
@@ -177,6 +179,7 @@ export class TwinStickControls {
   }
   setDead(value:boolean){
     if(this.destroyed)return;
+    const changed=this.dead!==value;
     this.dead=value;this.paused=false;this.overlay.hidden=true;
     this.clearTransient();this.pauseButton.disabled=value;
     this.pauseButton.textContent=value?(document.documentElement.dataset.roomName==='COMPLETE'?'ᛉ CLEARED':'ᛉ FALLEN'):'ᛏ PAUSE';
@@ -184,6 +187,10 @@ export class TwinStickControls {
     document.documentElement.dataset.dead=String(value);
     document.documentElement.dataset.paused='false';
     this.refreshStatus();
+    if(changed){
+      const target=value?this.activeDialog():this.playfield;
+      target?.focus({preventScroll:true});
+    }
   }
   setPreferences(input:Partial<ControlPreferences>){
     this.prefs=sanitizeSettings({...this.prefs,...input});
