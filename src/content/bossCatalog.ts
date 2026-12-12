@@ -1,3 +1,5 @@
+import { CHECKPOINT_BOSSES } from './checkpointBosses.js';
+
 export type BossShot = Readonly<{offset:number;speed:number;damage:number}>;
 export type BossAttack = Readonly<{
   id:string;label:string;aim:'player'|'room'|'lead';windup:number;recovery:number;cooldown:number;shots:readonly BossShot[];
@@ -13,6 +15,7 @@ const ring=(count:number,offset:number,speed:number,damage=1)=>volley(Array.from
 const wardenOffsets=[-.36,-.18,0,.18,.36];
 
 export const BOSS_CATALOG = {
+  ...CHECKPOINT_BOSSES,
   'rootbound-warden': {
     name:'Rootbound Warden',short:'WARDEN',hp:28,radius:18,reward:{silver:12},
     phases:[

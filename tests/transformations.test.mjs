@@ -16,10 +16,37 @@ import { worldWithProp } from '../dist/js/run/chamberProps.js';
 const dt=1/120;
 const item=id=>RELIC_REGISTRY.require(id);
 
+test('the three new forms change healing, Bone protection and Soulbolt targeting after restore',()=>{
+  const acquire=(ids,hearts)=>{
+    const gear=new FirstSoulInventory();
+    ids.forEach(id=>gear.acquire(id,hearts));
+    const resumed=new FirstSoulInventory();resumed.restore(gear.state);
+    return resumed;
+  };
+  const roots=new MortalHearts(5);
+  roots.hurt(5,'form-check');
+  const rootsGear=acquire(['hearth-lintel','bog-needle','oath-briar'],roots);
+  const missing=roots.state.units;
+  rootsGear.roomCleared(roots);
+  assert.deepEqual(rootsGear.transformations(),['rootkeeper']);
+  assert.equal(roots.state.units,missing+2);
+  const armor=new MortalHearts(3);
+  const armorGear=acquire(['brokkr-temper','bellows-nail','iron-ekke'],armor);
+  assert.deepEqual(armorGear.transformations(),['runic']);
+  assert.deepEqual(armor.protection.bone,[]);
+  armorGear.roomCleared(armor);
+  assert.deepEqual(armor.protection.bone,[1]);
+  const sight=new MortalHearts(3);
+  assert.equal(acquire(['oracle-stave','prism-stem'],sight).projectileRules().homing,0);
+  const sightGear=acquire(['oracle-stave','prism-stem','wraith-hook'],sight);
+  assert.deepEqual(sightGear.transformations(),['allseeing']);
+  assert.equal(sightGear.projectileRules().homing,1);
+});
+
 test('both transformation sets require three distinct canonical relics and survive inventory restore',()=>{
   for(const [id,tags] of Object.entries(FORM_TAGS))assert.deepEqual(item(id).forms,tags);
   const labeled=['ash-anchor','ember-torque','forge-chime','storm-feather','opal-seal','glimmer-horn'].map(item);
-  assert.deepEqual(countTransformations([labeled[0],labeled[0],labeled[1]]),{muspel:2,valkyrie:0,norn:0,helbound:0,storm:0});
+  assert.deepEqual(countTransformations([labeled[0],labeled[0],labeled[1]]),{muspel:2,valkyrie:0,norn:0,helbound:0,storm:0,rootkeeper:0,runic:0,allseeing:0});
   assert.deepEqual(activeTransformations(labeled.slice(0,2)),[]);
   assert.deepEqual(activeTransformations(labeled.slice(0,3)),['muspel']);
   assert.deepEqual(activeTransformations(labeled.toReversed()),['muspel','valkyrie']);

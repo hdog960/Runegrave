@@ -1,7 +1,9 @@
+import { CHECKPOINT_BOSSES } from './checkpointBosses.js';
 const volley = (offsets, speed, damage = 1) => offsets.map(offset => ({ offset, speed, damage }));
 const ring = (count, offset, speed, damage = 1) => volley(Array.from({ length: count }, (_, i) => offset + i * 2 * Math.PI / count), speed, damage);
 const wardenOffsets = [-.36, -.18, 0, .18, .36];
 export const BOSS_CATALOG = {
+    ...CHECKPOINT_BOSSES,
     'rootbound-warden': {
         name: 'Rootbound Warden', short: 'WARDEN', hp: 28, radius: 18, reward: { silver: 12 },
         phases: [

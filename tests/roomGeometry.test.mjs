@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
+import { checkpointGeometry } from '../dist/js/run/checkpointChambers.js';
 import { makeChamberWorld, placeChamberPads, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, CHAMBER_PAD_RADIUS, fitRoomFrame } from '../dist/js/run/roomGeometry.js';
 import { encounterBudget, encounterCost } from '../dist/js/run/encounterSelection.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
@@ -29,7 +30,7 @@ test('seeded encounter selection is budgeted, weighted by depth, and samples dis
       if (room.depth===8) lateCost+=cost;
     }
   }
-  assert.deepEqual(used,new Set(ROOM_GEOMETRY_IDS));
+  assert.deepEqual(used,new Set([...ROOM_GEOMETRY_IDS,...checkpointGeometry('midgard')]));
   assert.ok(lateCost>earlyCost*1.35);
 });
 

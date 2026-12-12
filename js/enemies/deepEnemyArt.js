@@ -2,7 +2,9 @@ import { DEPTH_ENEMIES, depthShotOffsets } from '../content/deepEnemies.js';
 import { ENEMY_RANKS } from './enemyRanks.js';
 import { ASH_DASH } from './enemyTactics.js';
 import { elementalSpeed } from '../combat/elements.js';
+import { CHECKPOINT_ENEMY_ART } from './checkpointEnemyArt.js';
 const MASKS = {
+    ...CHECKPOINT_ENEMY_ART,
     'ash-hound': ['......s..', '...sssss.', '..sfsfsfs', '.sccccfss', 'scccccccc', 'scsccccss', '.ss.ssss.', '.s...s...'],
     'rime-moth': ['ss.....ss', 'scs...scs', 'sccstsccs', '.sccfccs.', '..stfts..', '..stfts..', '.sccfccs.', '.ss...ss.'],
     'spear-wight': ['...sss..t', '..scfcs.t', '...scs..t', '..scccs.t', '.scsccstt', '..scccs..', '..sc.cs..', '..ss.ss..'],

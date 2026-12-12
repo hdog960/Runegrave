@@ -56,7 +56,7 @@ test('the Lower Ferry uses the second doorway only after a prior Helheim ending'
 test('seeded shore chambers, grouped relics, and named foes appear in reachable rooms', () => {
   const encounters = new Set(), layouts = new Set(), foes = new Set(), doors = new Map();
   for (let index=0; index<240; index++) {
-    const floor=createFloorGraph(`shore-audit-${index}`,4,undefined,FLOOR_GENERATION,'gjoll-below');
+    const floor=createFloorGraph(`shore-audit-${index}`,4,undefined,12,'gjoll-below');
     assert.equal(floor.condition, 'spectral-tide');
     const rooms=Object.values(floor.rooms);
     assert.equal(rooms.find(room=>room.kind==='shrine').offerPool,'nastrond-covenant');

@@ -1,4 +1,5 @@
 import { BOSS_CATALOG, bossVolley } from '../content/bossCatalog.js';
+import { CHECKPOINT_BOSS_ART } from './checkpointBossArt.js';
 const JARL = [
     '.....s...s.....',
     '....sc...cs....',
@@ -49,6 +50,7 @@ const VOWGUARD = [
     '...sss...sss...'
 ];
 const NEW_BOSSES = {
+    ...CHECKPOINT_BOSS_ART,
     'fen-oath': {
         rows: ['..s.........s..', '..sc.......cs..', '...scs...scs...', '....scssscs....', '...sccfcfccs...',
             '..scccfffcccs..', '.sscscfcfcscss.', '.scccccccccccs.', 'sscccfcsfcccsss', 'sccscccscccsccs',

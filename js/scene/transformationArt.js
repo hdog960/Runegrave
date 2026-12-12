@@ -106,5 +106,37 @@ export function paintTransformation(g, at, forms, time, moving, reduced) {
             g.stroke();
         }
     }
+    if (forms.includes('rootkeeper')) {
+        g.strokeStyle = '#b1c083';
+        g.lineWidth = 1.4;
+        for (const side of [-1, 1]) {
+            g.beginPath();
+            g.moveTo(side * 8, 15);
+            g.lineTo(side * 16, 10);
+            g.lineTo(side * 21, 12);
+            g.moveTo(side * 16, 10);
+            g.lineTo(side * 19, 5);
+            g.stroke();
+        }
+    }
+    if (forms.includes('runic')) {
+        g.fillStyle = '#5f7079';
+        g.fillRect(-17, -9, 7, 18);
+        g.fillRect(10, -9, 7, 18);
+        g.fillStyle = '#e1c6a0';
+        g.fillRect(-17, -8, 6, 2);
+        g.fillRect(11, -8, 6, 2);
+    }
+    if (forms.includes('allseeing')) {
+        g.strokeStyle = '#e8e1ab';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(-9, -15);
+        g.quadraticCurveTo(0, -29, 9, -15);
+        g.quadraticCurveTo(0, -9, -9, -15);
+        g.stroke();
+        g.fillStyle = '#c5d4a0';
+        g.fillRect(-1, -19, 3, 5);
+    }
     g.restore();
 }

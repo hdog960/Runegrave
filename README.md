@@ -1,3 +1,7 @@
+## v0.49.0 development candidate — Alternate Route Checkpoint
+
+New descents meet 34 more enemies across the campaign and side realms. Seven optional champions and four arena trials add eleven guardians. Bind three matching relics to form the Rootkeeper, Runic Construct, or All-Seeing. The expanded candidate has ten heroes, 304 relics, 100 regular enemies, 35 bosses, eight transformations, 15 challenges, and three story endings.
+
 ## v0.48.0 development candidate — Ten Heroes
 
 Complete **The Debt of Gjöll** to unlock Nótt and her returning Spectral shots. Clear **Svartalfheim** to unlock Brokkr and temper his bolts at a merchant. Clear the **Einherjar Gauntlet** to unlock Mimir’s Echo and his seeking bolts. The relic catalog reaches 300, with new bargains across ten reward pools and five named pair effects.

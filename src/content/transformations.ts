@@ -8,7 +8,13 @@ export const TRANSFORMATIONS={
   helbound:{name:'Helbound',short:'HELBOUND FORM',required:3,
     description:'Gain a Cursed Heart. Your Cursed retaliation reaches farther and hits harder.'},
   storm:{name:'Raven of the Storm',short:'STORM RAVEN FORM',required:3,
-    description:'A Knot Raven joins you and marks enemies with Spectral strikes.'}
+    description:'A Knot Raven joins you and marks enemies with Spectral strikes.'},
+  rootkeeper:{name:'Rootkeeper',short:'ROOTKEEPER FORM',required:3,
+    description:'Restore half a Heart after every fight. Root snares expire twice as fast.'},
+  runic:{name:'Runic Construct',short:'RUNIC FORM',required:3,
+    description:'Gain half a Bone Heart after each combat clear.'},
+  allseeing:{name:'All-Seeing',short:'ALL-SEEING FORM',required:3,
+    description:'See the floor’s connected chambers ahead. Soulbolts seek nearby enemies.'}
 } as const;
 export type TransformationId=keyof typeof TRANSFORMATIONS;
 export const TRANSFORMATION_IDS=Object.keys(TRANSFORMATIONS) as TransformationId[];
@@ -23,5 +29,11 @@ export const FORM_TAGS:Readonly<Record<string,readonly TransformationId[]>>={
   'skadis-whorl':['valkyrie'],'dawn-votive':['valkyrie'],'glazier-pin':['valkyrie'],'ravens-needle':['valkyrie'],
   'bright-skein':['norn'],'eir-thread':['norn'],'vow-shard':['norn'],
   'mourner-vow':['helbound'],'hel-thread':['helbound'],'deadwoven-sash':['helbound'],
-  'river-toll':['storm'],'raven-hoard':['storm'],'glade-prism':['storm']
+  'river-toll':['storm'],'raven-hoard':['storm'],'glade-prism':['storm'],
+  'elm-tendon':['rootkeeper'],'hearth-lintel':['rootkeeper'],'bog-needle':['rootkeeper'],'sunbead-veil':['rootkeeper'],
+  'oath-briar':['rootkeeper'],'lantern-of-iron':['rootkeeper'],
+  'brokkr-temper':['runic'],'bellows-nail':['runic'],'salt-buckle':['runic'],'iron-oathwheel':['runic'],
+  'iron-ekke':['runic'],'iron-bees':['runic'],
+  'mimirs-sight':['allseeing'],'oracle-stave':['allseeing'],'whisper-stone':['allseeing'],'fox-ferrule':['allseeing'],
+  'prism-stem':['allseeing'],'wraith-hook':['allseeing']
 };

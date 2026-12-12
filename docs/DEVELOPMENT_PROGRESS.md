@@ -114,6 +114,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.46 Einherjar Gauntlet | Locally verified on the route branch | Both browsers earned entry, restored a paused clock and in-progress arena, cleared three guardians, unlocked the Brooch, and retained the fastest time after a slower run. 499 Node tests passed. |
 | v0.47 Rare Chambers | Locally verified on the route branch | Both browsers completed the Wyrd reroll, both Rune Reversal plates, the bomb-revealed crawlspace, and the hidden trader, then restored the saves and returned to the cleared rooms. 502 Node tests passed. |
 | v0.48 Ten Heroes and 300 Relics | Locally verified on the route branch | Both browsers earned all three heroes, used and restored their powers, and completed all three story endings. The 62 added relics and five pair effects bring the catalog to 300. 505 Node tests passed. |
+| v0.49 Alternate Route Checkpoint | Locally verified on the route branch | Both browsers cleared the four new trials and assembled the Runic Construct. The suite verified 2,385 playable room configurations and the catalogs reached 304 relics, ten heroes, 100 enemies, 35 bosses, eight forms and 15 challenges. 506 Node tests passed. |
 
 ## Open qualification
 
@@ -125,7 +126,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.49, Alternate Route Checkpoint. Grow the encounter catalog from 66 to 100 regular enemies and 24 to 35 bosses, complete eight transformations and 15 challenges, and verify at least 1,800 distinct playable room configurations. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.50, Muspelheim. Add a volcanic realm with a readable heat mechanic, its own creatures and encounters, fresh arena layouts, and distinct guardians. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

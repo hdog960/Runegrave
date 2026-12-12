@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.49.0 — Alternate Route Checkpoint
+
+New descents can meet 34 added enemies, seven optional campaign champions, and four new trials. Rootkeeper, Runic Construct, and All-Seeing add health recovery, Bone protection, and foresight with seeking Soulbolts. Earlier floor generations remain reproducible and First Soul is available for comparison.
+
 ## v0.48.0 — Ten Heroes and 300 Relics
 
 Three earned clears open Nótt, Brokkr, and Mimir’s Echo. Nótt starts with returning Spectral bolts, Brokkr can pay a merchant to temper his bolts, and Mimir’s Echo starts with seeking bolts that build Charm. Newly generated runs draw from the expanded catalog and can bind five named relic pairs. Earlier saves retain their offer pools.

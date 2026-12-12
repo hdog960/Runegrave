@@ -309,10 +309,11 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   function refreshChart():void {
     if(!chart||!chartPanel?.open||!floor||!floorRoom)return;
     const archiveOpen=hasArtifact(artifactProgress,'etched-spindle');
-    const signature=JSON.stringify([floor.seed,floor.number,floorRoom.id,floor.condition,[...visited],[...revealedSecrets],archiveOpen]);
+    const foresight=character==='hrafn'||forms.includes('allseeing');
+    const signature=JSON.stringify([floor.seed,floor.number,floorRoom.id,floor.condition,[...visited],[...revealedSecrets],archiveOpen,foresight]);
     if(signature===chartSignature)return;
     chartSignature=signature;
-    paintFloorChart(chart,floorChartNodes(floor,floorRoom.id,visited,revealedSecrets,character==='hrafn',archiveOpen));
+    paintFloorChart(chart,floorChartNodes(floor,floorRoom.id,visited,revealedSecrets,foresight,archiveOpen));
   }
   function emitState(){
     const forest=forestSite();
@@ -1433,7 +1434,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
             frost=FROST_DURATION;
           }else if(forest==='vanaheim'){
             if(rooted===0)chamberContacts++;
-            rooted=ROOT_SNARE_SECONDS;
+            rooted=ROOT_SNARE_SECONDS*(forms.includes('rootkeeper')?.5:1);
           }else{
             const damage=health.hurt(contact,pad.id,undertow?'curse-spirit':'normal');
             if(damage==='hurt'||damage==='dead'||damage==='converted')chamberContacts++;
@@ -1601,7 +1602,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(snapshot.aim)lastAim=snapshot.aim;
     const currentWorld=world!;
     const physical=propWorld??currentWorld;
-    const scaled=(point:Vector2)=>({x:point.x*currentWorld.width/snapshot.world.x,y:point.y*currentWorld.height/snapshot.world.y});
+    const scaleX=currentWorld.width/snapshot.world.x,scaleY=currentWorld.height/snapshot.world.y;
+    const scaled=(point:Vector2)=>({x:point.x*scaleX,y:point.y*scaleY});
     actor=safeSpawn(airborne()?airborneWorld(physical):physical,scaled(snapshot.actor));
     if(snapshot.encounter){
       if(!encounter){

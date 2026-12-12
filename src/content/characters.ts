@@ -31,7 +31,7 @@ export const CHARACTER_CATALOG = {
     description:'One Mortal Heart and three Spirit halves. Returning Soulbolts mark enemies with Spectral.'},
   brokkr:{name:'Brokkr, the Runeforger',short:'Brokkr',hearts:4,bone:1,spirit:0,speed:94,ability:'runeforge',
     profile:{damage:2.5,cooldown:.30,speed:225,range:241,knockback:14},
-    description:'Begin with a Bone Heart shell. Spend six silver at a merchant to temper your Soulbolts once per descent.'},
+    description:'Begin with half a Bone Heart. Spend six silver at a merchant to temper your Soulbolts once per descent.'},
   mimir:{name:'Mimir’s Echo',short:'Mimir’s Echo',hearts:2,bone:0,spirit:2,speed:102,ability:'oracle',starterRelic:'mimirs-sight',
     profile:{damage:1.9,cooldown:.29,speed:262,range:300,knockback:7},
     description:'Soulbolts turn toward nearby enemies and carry Charm.'}

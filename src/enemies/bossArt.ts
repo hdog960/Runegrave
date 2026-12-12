@@ -1,4 +1,5 @@
 import { BOSS_CATALOG, bossVolley, type BossId } from '../content/bossCatalog.js';
+import { CHECKPOINT_BOSS_ART } from './checkpointBossArt.js';
 import type { Enemy } from './encounters.js';
 
 const JARL=[
@@ -53,6 +54,7 @@ const VOWGUARD=[
 ];
 
 const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[];stone:string;body:string;glow:string}>>>>={
+  ...CHECKPOINT_BOSS_ART,
   'fen-oath':{
     rows:['..s.........s..','..sc.......cs..','...scs...scs...','....scssscs....','...sccfcfccs...',
       '..scccfffcccs..','.sscscfcfcscss.','.scccccccccccs.','sscccfcsfcccsss','sccscccscccsccs',

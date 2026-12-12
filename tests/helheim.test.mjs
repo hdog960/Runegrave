@@ -17,7 +17,7 @@ import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 test('Helheim adds a connected third chapter with its own encounters, relics, and final boss',()=>{
   const observed=new Set(),enemies=new Set();
   for(let index=0;index<150;index++){
-    const seed=`helheim-${index}`,floor=createFloorGraph(seed,3);
+    const seed=`helheim-${index}`,floor=createFloorGraph(seed,3,undefined,12);
     assert.equal(floor.biome,'helheim');
     assert.equal(floor.realm,undefined);
     assert.equal(floor.condition,'gjoll-lights');

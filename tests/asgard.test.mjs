@@ -43,7 +43,7 @@ test('both seeded Asgard chapters reach their exclusive encounters and reward po
       [3, 'shattered-causeway', 'sky-stair-keeper', 'causeway-chambers', 'asgard-hoard'],
       [4, 'valaskjalf', 'odins-echo', 'throne-chambers', 'asgard-throne-hoard']
     ]) {
-      const floor = createFloorGraph(`${seed}-${index}`, number, undefined, FLOOR_GENERATION, 'asgard');
+      const floor = createFloorGraph(`${seed}-${index}`, number, undefined, 12, 'asgard');
       assert.equal(floor.chapter, chapter);
       assert.equal(floor.biome, 'asgard');
       assert.equal(floor.condition, 'sky-seals');

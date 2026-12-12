@@ -3,8 +3,10 @@ import type { Enemy } from './encounters.js';
 import { ENEMY_RANKS } from './enemyRanks.js';
 import { ASH_DASH } from './enemyTactics.js';
 import { elementalSpeed } from '../combat/elements.js';
+import { CHECKPOINT_ENEMY_ART } from './checkpointEnemyArt.js';
 
 const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
+  ...CHECKPOINT_ENEMY_ART,
   'ash-hound':['......s..','...sssss.','..sfsfsfs','.sccccfss','scccccccc','scsccccss','.ss.ssss.','.s...s...'],
   'rime-moth':['ss.....ss','scs...scs','sccstsccs','.sccfccs.','..stfts..','..stfts..','.sccfccs.','.ss...ss.'],
   'spear-wight':['...sss..t','..scfcs.t','...scs..t','..scccs.t','.scsccstt','..scccs..','..sc.cs..','..ss.ss..'],

@@ -2350,7 +2350,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_campaign_return(browser,base,'realm','niflheim',fallen=True,return_with_backup=True)
             check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave='save')
             check_campaign_return(browser,base,'realm','niflheim',fallen=True,reweave='switch')
-            for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
+            page.goto(base+'?seed=first-descent')
+            check_floor(page,'first-descent')
+            shape_seeds=page.evaluate('''async base => {
+              const {createFloorGraph}=await import(new URL('js/run/floorGraph.js',base));
+              const {ROOM_VARIANTS}=await import(new URL('js/run/roomGeometry.js',base));
+              const found={};
+              for(let index=0;index<100&&Object.keys(found).length<4;index++){
+                const seed=`shape-${index}`;
+                const room=createFloorGraph(seed).rooms['1,0'];
+                const shape=ROOM_VARIANTS[room.geometry].shape;
+                found[shape]??=seed;
+              }
+              return found;
+            }''',arg=base)
+            assert set(shape_seeds)=={'standard','long','double','wide'}
+            for shape, seed in shape_seeds.items():
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)
                 enter_first_room(page)
@@ -2378,7 +2393,21 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 page.wait_for_function('''condition => condition === 'veiled-map'
                     ? document.querySelectorAll('[data-chart-room]').length === 1
                     : document.querySelectorAll('[data-chart-room]').length > 2''', arg=condition)
-            for seed, site in [('stonework-0','burial'), ('stonework-5','forge')]:
+            site_seeds=page.evaluate('''async base => {
+              const {createFloorGraph}=await import(new URL('js/run/floorGraph.js',base));
+              const {midgardSite}=await import(new URL('js/scene/midgardArt.js',base));
+              const found={};
+              for(let index=0;index<100&&Object.keys(found).length<3;index++){
+                const seed=`stonework-${index}`;
+                const floor=createFloorGraph(seed);
+                const room=floor.rooms['1,0'];
+                const site=midgardSite(floor.number,room.encounter?.family,room.relicSource??room.kind);
+                found[site]??=seed;
+              }
+              return found;
+            }''',arg=base)
+            assert {'burial','forge'}.issubset(site_seeds)
+            for site, seed in site_seeds.items():
                 page.goto(base + '?seed=' + seed)
                 check_floor(page,seed)
                 enter_first_room(page)

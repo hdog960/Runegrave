@@ -38,7 +38,23 @@ const CHALLENGE_REWARDS=[
     hooks:[{event:'acquire',effect:'cursed',amount:2}],modifiers:[]},
   {challenge:'einherjar-gauntlet',id:'einherjar-brooch',name:'Einherjar Brooch',rune:'ᛏ',form:'brooch',color:'#e6c28f',
     description:'Bolt damage rises by 2. Gain half a Spirit Heart after clearing a chamber.',
-    hooks:[{event:'room-clear',effect:'spirit',amount:1}],modifiers:[{stat:'damage',operation:'add',value:2}]}
+    hooks:[{event:'room-clear',effect:'spirit',amount:1}],modifiers:[{stat:'damage',operation:'add',value:2}]},
+  {challenge:'toll-road',id:'toll-signet',name:'Toll Signet',rune:'ᚠ',form:'brooch',color:'#d4b88d',
+    description:'Collect two extra silver from each pickup. Soulbolts ricochet once with stronger knockback.',
+    hooks:[{event:'collect-silver',effect:'bonus-silver',amount:2}],modifiers:[{stat:'knockback',operation:'multiply',value:1.17}],
+    projectiles:[{kind:'bounce',amount:1}]},
+  {challenge:'iron-draft',id:'draft-hammer',name:'Draft Hammer',rune:'ᚲ',form:'pin',color:'#e0aa88',
+    description:'Charged Soulbolts pierce and inflict two Fire stacks. Fire them at slower intervals.',
+    hooks:[],modifiers:[{stat:'cooldown',operation:'multiply',value:1.16}],projectiles:[{kind:'charge',amount:1},{kind:'pierce',amount:1}],
+    infusions:[{element:'fire',stacks:2}]},
+  {challenge:'thorn-law',id:'thorn-charter',name:'Thorn Charter',rune:'ᛒ',form:'pendant',color:'#becf9b',
+    description:'Gain a filled Bone Heart. Splitting bolts build Bleed and Poison.',
+    hooks:[{event:'acquire',effect:'bone',amount:2}],modifiers:[],projectiles:[{kind:'split',amount:1}],
+    infusions:[{element:'bleed',stacks:1},{element:'poison',stacks:1}]},
+  {challenge:'pale-ledger',id:'pale-reckoning',name:'Pale Reckoning',rune:'ᛚ',form:'torque',color:'#c2b0dd',
+    description:'Returning bolts carry Spectral. Take a Cursed half-heart after combat clears.',
+    hooks:[{event:'room-clear',effect:'cursed',amount:1}],modifiers:[],projectiles:[{kind:'return',amount:1}],
+    infusions:[{element:'spectral',stacks:1}]}
 ] as const satisfies readonly (Pick<RelicDefinition,'id'|'name'|'rune'|'description'|'hooks'|'modifiers'|'infusions'|'projectiles'>&
   {challenge:ChallengeId;form:NonNullable<RelicDefinition['visuals']['custom']>['form'];color:string})[];
 

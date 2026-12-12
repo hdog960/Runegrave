@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ARENA_ENEMY_IDS, ASGARD_ENEMY_IDS, DEPTH_ENEMIES, FOREST_ENEMY_IDS, HEL_ENEMY_IDS, NASTROND_ENEMY_IDS, NIFLHEIM_ENEMY_IDS, SVARTALFHEIM_ENEMY_IDS } from '../dist/js/content/deepEnemies.js';
+import { CHECKPOINT_ENEMIES } from '../dist/js/content/checkpointEnemies.js';
 import { HostileEncounter, ENEMY_KINDS, walkableRoute } from '../dist/js/enemies/encounters.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { isPositionFree } from '../dist/js/physics/world.js';
@@ -49,15 +50,15 @@ test('seed sampling reaches all 300 Ashen Vault configurations and every authore
   const selected=new Set();
   const enemies=new Set();
   for(let seed=0;seed<5_000;seed++){
-    const floor=createFloorGraph(`ash-layout-${seed}`,2);
+    const floor=createFloorGraph(`ash-layout-${seed}`,2,undefined,12);
     for(const room of Object.values(floor.rooms))if(room.kind==='combat'){
       selected.add(room.configuration);
       room.encounter.waves.flat().forEach(kind=>enemies.add(kind));
     }
   }
   assert.deepEqual(selected,new Set(ASHEN_ROOMS.map(room=>room.id)));
-  const realmOnly=[...NIFLHEIM_ENEMY_IDS,...SVARTALFHEIM_ENEMY_IDS,...FOREST_ENEMY_IDS,...HEL_ENEMY_IDS,...ARENA_ENEMY_IDS,...ASGARD_ENEMY_IDS,...NASTROND_ENEMY_IDS];
-  assert.deepEqual(new Set([...enemies,'husk-shard']),new Set(Object.keys(DEPTH_ENEMIES).filter(id=>!realmOnly.includes(id))));
+  const later=[...NIFLHEIM_ENEMY_IDS,...SVARTALFHEIM_ENEMY_IDS,...FOREST_ENEMY_IDS,...HEL_ENEMY_IDS,...ARENA_ENEMY_IDS,...ASGARD_ENEMY_IDS,...NASTROND_ENEMY_IDS,...Object.keys(CHECKPOINT_ENEMIES)];
+  assert.deepEqual(new Set([...enemies,'husk-shard']),new Set(Object.keys(DEPTH_ENEMIES).filter(id=>!later.includes(id))));
   assert.equal(ENEMY_KINDS.length+enemies.size+1,30);
 });
 

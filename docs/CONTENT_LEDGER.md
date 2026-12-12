@@ -1,3 +1,7 @@
+## v0.49.0 — Alternate Route Checkpoint
+
+Thirty-four new enemies appear across 56 authored encounters and three new gauntlets. Fourteen new room layouts bring the verified sample to 2,385 distinct geometry, wave, and strength combinations. Seven campaign champions and four trial guardians bring the boss roster to 35. Four trial rewards take the relic catalog to 304, with ten heroes, 100 regular enemies, eight transformations, 15 challenges, and three endings.
+
 ## v0.48.0 — Ten Heroes and 300 Relics
 
 Nótt, Brokkr, and Mimir’s Echo take the standard roster to ten. The 62 added relics bring the catalog to 300. They include three hero items and 59 collectibles in ten existing reward pools. Five relic pairs activate additional shot patterns, damage effects, or post-battle silver. The candidate has 66 regular enemies, 24 bosses, five transformations, 11 challenges, and three story endings.

@@ -15,10 +15,10 @@ test('the rare roll is independent and preserves existing rooms while giving eve
   let draws=0;
   for(let index=0;index<400;index++)for(const number of [1,2,3]){
     const seed=`rare-replay-${index}`;
-    const floor=createFloorGraph(seed,number);
+    const floor=createFloorGraph(seed,number,undefined,11);
     const old=createFloorGraph(seed,number,undefined,10);
     const rare=Object.values(floor.rooms).find(room=>room.rare);
-    assert.equal(rare?.rare,drawRareRoom(campaignFloorSeed(seed,number,FLOOR_GENERATION)));
+    assert.equal(rare?.rare,drawRareRoom(campaignFloorSeed(seed,number,11)));
     for(const prior of Object.values(old.rooms)){
       const {doors,...room}=floor.rooms[prior.id];
       assert.deepEqual({...room,doors:Object.fromEntries(Object.entries(doors).filter(([,id])=>id!==rare?.id))},prior);

@@ -1,3 +1,10 @@
+## v0.49.0 — Alternate Route Checkpoint
+
+- All 506 Node tests passed. The seeded chamber test spawned and cleared 2,385 distinct playable room configurations. All 34 new enemy identities appeared in the sample, and the boss tests validated every guardian’s advertised attacks and phase transitions. All 11,831 sampled earlier floor graphs matched v0.48.
+- Chromium and WebKit cleared The Toll Road, Iron Draft, Thorn Law, and The Pale Ledger from fresh profiles. Both used `python scripts/play_seeded_floor.py --require-new-hero brokkr --require-runic-form --seed runic-test-6` to earn the Runic Construct and restore it after defeating the Moss Lord and clearing the Gauntlet.
+- Both browsers earned Hel’s Dominion and then completed The Throne of Asgard and The Debt of Gjöll in independent runs. The original ending door stayed available beside the Lower Ferry.
+- Both engines preserved two descents through the approved v0.48 update and continued a Frost Crossing checkpoint offline. Both passed the full browser audit.
+
 ## v0.48.0 — Ten Heroes and 300 Relics
 
 - All 505 Node tests passed. The new cases check 62 distinct relic behaviors, ten source pools, all three earned characters, the one-time temper cost, five active relic pairs, and the original reward eligibility for earlier generations. All 10,751 sampled older graphs matched v0.47.

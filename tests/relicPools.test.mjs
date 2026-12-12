@@ -12,7 +12,7 @@ import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 const context={floor:2,character:'wayfarer',veteran:false,owned:[]};
 
 test('independent relic pools appear in eligible locations',()=>{
-  assert.equal(new Set(RELIC_SOURCES.flatMap(source=>RELIC_REGISTRY.forPool(source))).size,194);
+  assert.equal(new Set(RELIC_SOURCES.flatMap(source=>RELIC_REGISTRY.forPool(source))).size,198);
   for(let i=0;i<400;i++){
     for(const number of [1,2]){
       const floor=createFloorGraph(`sources-${i}`,number,undefined,8);

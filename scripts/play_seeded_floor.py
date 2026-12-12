@@ -33,6 +33,7 @@ arguments.add_argument('--require-artifacts',action='store_true',help='Assemble 
 arguments.add_argument('--require-gauntlet',action='store_true',help='Earn entry to the Einherjar Gauntlet and clear it from a fresh profile.')
 arguments.add_argument('--require-rare',choices=['wyrd','reversal','crawlspace','veiled-trader'],help='Discover and complete a seeded rare chamber.')
 arguments.add_argument('--require-new-hero',choices=['nott','brokkr','mimir'],help='Earn the hero and prove the starting power or tempering service.')
+arguments.add_argument('--require-runic-form',action='store_true',help='Assemble and reload Brokkr’s Runic Construct after earning his unlock.')
 arguments.add_argument('--require-roster',action='store_true')
 arguments.add_argument('--capture-dir',type=Path)
 options=arguments.parse_args()
@@ -56,6 +57,8 @@ if options.require_rare and (options.realm or options.challenge or options.requi
     arguments.error('--require-rare needs the main campaign.')
 if options.require_new_hero and (options.realm or options.challenge or options.require_asgard or options.require_lower_ferry or options.require_patron or options.require_altar or options.require_artifacts or options.require_gauntlet or options.require_rare):
     arguments.error('--require-new-hero runs the prerequisite for that hero.')
+if options.require_runic_form and options.require_new_hero!='brokkr':
+    arguments.error('--require-runic-form needs --require-new-hero brokkr.')
 SEED=options.seed
 elemental_seen=set()
 projectile_seen=set()
@@ -1013,6 +1016,48 @@ def play_new_hero(page,base,url,seed,hero):
       return d.character===hero&&d.floorRoom===room;}''',arg=[hero,room])
     assert relic in state(page)['inventory']['relics']
     print(f'Earned {hero}, used the new hero’s powers through normal play, and restored the correct checkpoint.',flush=True)
+    if options.require_runic_form:
+        play_runic_form(page,seed)
+
+
+def play_runic_form(page,seed):
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    shop=rooms[state(page)['id']]
+    assert shop['kind']=='shop'
+    door(page,next(iter(shop['doors'])))
+    prizes=set()
+    while 'runic' not in state(page)['transformations']:
+        room=rooms[state(page)['id']]
+        assert room['kind']=='combat'
+        if state(page)['phase']!='gate':
+            fight(page)
+        for kind in ('relic','heart','spirit','bone','cursed'):
+            loot(page,kind)
+        for direction,room_id in room['doors'].items():
+            side=rooms[room_id]
+            if side['kind'] in ('gauntlet','miniboss'):
+                if side['kind']=='miniboss':
+                    assert side['boss']=='moss-lord'
+                prize=clear_special_chamber(page,{'rooms':rooms},direction,room_id)
+                prizes.add(prize)
+        if 'runic' not in state(page)['transformations']:
+            door(page,room['forward'])
+    assert prizes=={'iron-ekke','bellows-nail'}
+    assert 'brokkr-temper' in state(page)['inventory']['relics']
+    checkpoint=state(page)['id']
+    wait_for_saved_state(page,'the complete Runic Construct set','''async ([seed,room]) => {
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const {run}=await readRun(db,runSlot(seed,'brokkr'));return run?.current?.room===room
+        &&['brokkr-temper','iron-ekke','bellows-nail'].every(id=>run.current.inventory.relics.includes(id));}
+      finally{db.close();}
+    }''',arg=[seed,checkpoint])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=checkpoint)
+    install_floor_tools(page,seed,None)
+    assert 'runic' in state(page)['transformations']
+    print('Defeated the Moss Lord, earned the Runic Construct through normal play, and restored the active form.',flush=True)
 
 
 def prepare_campaign_route(page,seed):

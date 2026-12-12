@@ -50,6 +50,29 @@ export const CHALLENGES = {
         seed: 'trial-einherjar-gauntlet', geometry: EINHERJAR_ARENAS[0].geometry, condition: 'calm', waves: [],
         boss: EINHERJAR_ARENAS[2].boss, art: 'fs-12', starterRelic: 'wyrd-fang', arenaRelic: EINHERJAR_ARENAS[0].relic,
         reward: 'Einherjar Brooch', bombs: 2, hearts: 5, shrineLocked: true
+    },
+    'toll-road': {
+        name: 'The Toll Road', risk: 'Three waves of hornets, sappers and rooted sentinels guard the Cairn Horn.',
+        seed: 'trial-toll-road', geometry: 'moss-vault', condition: 'blind-runes', waves: [['skull-hornet', 'grit-runner'], ['mound-sapper', 'root-clapper'], ['moss-sentinel', 'grit-runner']],
+        boss: 'cairn-horn', art: 'fs-03', starterRelic: 'ash-anchor', arenaRelic: 'burrow-iron', reward: 'Toll Signet', bombs: 2
+    },
+    'iron-draft': {
+        name: 'Iron Draft', risk: 'Molten strikes and a Quickened Crank Vessel. The landing shrine is closed.',
+        seed: 'trial-iron-draft', geometry: 'under-iron-arches', condition: 'pressure-surge', theme: 'svartalfheim', rank: 'quickened', shrineLocked: true,
+        waves: [['copper-shade', 'slag-sprite'], ['mine-chorister', 'anvil-knuckle'], ['crank-vessel', 'slag-borrower']],
+        boss: 'forge-captain', art: 'fs-02', starterRelic: 'dwarf-forged-edge', arenaRelic: 'night-shears', reward: 'Draft Hammer', bombs: 2
+    },
+    'thorn-law': {
+        name: 'Thorn Law', risk: 'Root snares thicken. Begin with two Mortal Hearts and fight the Thorn Magistrate.',
+        seed: 'trial-thorn-law', geometry: 'loam-hollows', condition: 'root-surge', theme: 'vanaheim', hearts: 2,
+        waves: [['bramble-crab', 'sap-asp'], ['fennel-witch', 'briar-boar'], ['loam-guard', 'fennel-witch', 'sap-asp']],
+        boss: 'thorn-magistrate', art: 'fs-13', starterRelic: 'heartwood-acorn', arenaRelic: 'elm-tendon', reward: 'Thorn Charter', bombs: 2
+    },
+    'pale-ledger': {
+        name: 'The Pale Ledger', risk: 'Dead lights rise around the crossing. Survive the Ironclad Shore Crusher.',
+        seed: 'trial-pale-ledger', geometry: 'echoing-crypt', condition: 'gjoll-lights', theme: 'helheim', rank: 'ironclad',
+        waves: [['dead-censer', 'mourning-shade'], ['mire-reclaimer', 'river-wight'], ['shore-crusher', 'dead-censer']],
+        boss: 'ghost-tallyman', art: 'fs-25', starterRelic: 'deadwoven-sash', arenaRelic: 'salt-sword', reward: 'Pale Reckoning', bombs: 3
     }
 };
 export const CHALLENGE_IDS = Object.keys(CHALLENGES);

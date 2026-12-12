@@ -23,7 +23,7 @@ test('Alfheim and Vanaheim each use eight local encounters, a distinct guardian 
   for(const {id,guardian,source,relic,foes} of forests){
     const observed=new Set(),localTemplates=new Set(),otherForest=forests.find(forest=>forest.id!==id);
     for(let i=0;i<120;i++){
-      const floor=createFloorGraph(`${id}-${i}`,1,id),rooms=Object.values(floor.rooms);
+      const floor=createFloorGraph(`${id}-${i}`,1,id,12),rooms=Object.values(floor.rooms);
       const battles=rooms.filter(room=>room.kind==='combat');
       assert.equal(battles.length,8);
       for(const battle of battles){

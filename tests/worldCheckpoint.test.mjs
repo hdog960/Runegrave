@@ -13,16 +13,17 @@ import { isPositionFree } from '../dist/js/physics/world.js';
 import { encounterPlan } from '../dist/js/run/firstSoul.js';
 import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
+import { CHECKPOINT_ENEMIES } from '../dist/js/content/checkpointEnemies.js';
 import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 
 test('world content counts include the Lower Ferry and arena foes appear in playable trials',()=>{
-  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,300);
+  assert.equal(RELIC_REGISTRY.items.length+RELIC_REGISTRY.activeItems.length,304);
   assert.equal(Object.keys(CHARACTER_CATALOG).length,10);
-  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,66);
-  assert.equal(BOSS_IDS.length,24);
-  assert.equal(TRANSFORMATION_IDS.length,5);
-  assert.equal(CHALLENGE_IDS.length,11);
+  assert.equal(Object.keys(DEPTH_ENEMIES).length+ENEMY_KINDS.length,100);
+  assert.equal(BOSS_IDS.length,35);
+  assert.equal(TRANSFORMATION_IDS.length,8);
+  assert.equal(CHALLENGE_IDS.length,15);
   const arenas=CHALLENGE_IDS.map(challengeDefinition).filter(challenge=>challenge.theme);
   assert.equal(new Set(arenas.map(challenge=>challenge.theme)).size,5);
   const hired=arenas.flatMap(challenge=>challenge.waves.flat());
@@ -36,18 +37,22 @@ test('world content counts include the Lower Ferry and arena foes appear in play
   }
 });
 
-test('at least 900 actual encounter and layout combinations spawn, clear, and have reachable exits',()=>{
+test('at least 1,800 actual encounter and layout combinations spawn, clear, and have reachable exits',()=>{
   const configurations=new Map();
-  const locations=[[1],[2],[3],...Object.keys(PLAYABLE_SIDE_REALMS).map(realm=>[1,realm])];
-  for(let index=0;index<360;index++)for(const [number,realm] of locations){
-    const floor=createFloorGraph(`configuration-ledger-${index}`,number,realm);
+  const foes=new Set();
+  const locations=[[1],[2],[3],[2,undefined,'frost-crossing'],[3,undefined,'asgard'],[4,undefined,'asgard'],[4,undefined,'gjoll-below'],
+    ...Object.keys(PLAYABLE_SIDE_REALMS).map(realm=>[1,realm])];
+  for(let index=0;index<400;index++)for(const [number,realm,branch] of locations){
+    const floor=createFloorGraph(`configuration-ledger-${index}`,number,realm,undefined,branch);
     for(const room of Object.values(floor.rooms)){
       if(room.kind!=='combat'&&room.kind!=='gauntlet')continue;
+      room.encounter.waves.flat().forEach(enemy=>foes.add(enemy));
       const key=JSON.stringify([room.geometry,room.encounter.waves,room.encounter.strength]);
       if(!configurations.has(key))configurations.set(key,room);
     }
   }
-  assert.equal(configurations.size,1124);
+  assert.ok(configurations.size>=1800,`${configurations.size} distinct playable rooms`);
+  assert.ok(Object.keys(CHECKPOINT_ENEMIES).every(enemy=>foes.has(enemy)));
   for(const room of configurations.values()){
     const world=makeChamberWorld(room.geometry),doors=placeFloorDoors(world,Object.keys(room.doors));
     const [entrance]=doors;

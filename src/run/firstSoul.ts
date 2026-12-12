@@ -94,14 +94,20 @@ export class FirstSoulInventory {
   }
   roomCleared(health:MortalHearts){
     const hooks=this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear');
+    const forms=this.transformations();
+    if(forms.includes('rootkeeper'))hooks.push({event:'room-clear',effect:'heal',amount:1});
     const reward=applyRelicRewards([...hooks,...this.synergies().flatMap(pair=>pair.hooks??[])],health);
     this.healed+=reward.healed;
     this.silver+=reward.silver;
+    if(forms.includes('runic'))health.grantProtection('bone',1);
   }
   profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
   infusions(){return [...this.relics.flatMap(relic=>relic.infusions??[]),...this.synergies().flatMap(pair=>pair.infusions??[])];}
-  projectileRules(){return compileProjectileRules([...this.relics.flatMap(relic=>relic.projectiles??[]),
-    ...this.synergies().flatMap(pair=>pair.projectiles??[])]);}
+  projectileRules(){
+    const runes=[...this.relics.flatMap(relic=>relic.projectiles??[]),...this.synergies().flatMap(pair=>pair.projectiles??[])];
+    if(this.transformations().includes('allseeing'))runes.push({kind:'homing',amount:1});
+    return compileProjectileRules(runes);
+  }
   synergies(){return activeRelicSynergies(this.owned);}
   transformations(){return activeTransformations(this.relics);}
   familiars(){return this.relics.flatMap(relic=>relic.familiar?[relic.familiar]:[]);}

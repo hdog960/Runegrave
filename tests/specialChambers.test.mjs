@@ -15,7 +15,7 @@ import { drawSpecialChambers, gauntletPadFlags, SPECIAL_GAUNTLETS, SPECIAL_GUARD
 test('each new chapter places two optional arena branches while old saved layouts retain their graph',()=>{
   const bosses=new Set(),gauntlets=new Set(),geometries=new Set();
   for(let i=0;i<600;i++)for(const number of [1,2,3]){
-    const seed=`special-room-${i}`,floor=createFloorGraph(seed,number),old=createFloorGraph(seed,number,undefined,3);
+    const seed=`special-room-${i}`,floor=createFloorGraph(seed,number,undefined,12),old=createFloorGraph(seed,number,undefined,3);
     assert.equal(floor.boss,old.boss);
     const kinds=['gauntlet','miniboss'];
     const rooms=Object.values(floor.rooms);
@@ -79,7 +79,7 @@ test('Frost Crossing shares the Ashen Vault optional arenas and uses its own see
 });
 
 test('both battles round trip in their active rooms and a miniboss never grants a campaign exit',()=>{
-  const seed='special-save',floor=createFloorGraph(seed);
+  const seed='special-save',floor=createFloorGraph(seed,1,undefined,4);
   for(const kind of ['miniboss','gauntlet']){
     const room=Object.values(floor.rooms).find(room=>room.kind===kind);
     const world=makeChamberWorld(room.geometry),direction=Object.keys(room.doors)[0];

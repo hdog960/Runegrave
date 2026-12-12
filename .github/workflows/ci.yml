@@ -55,6 +55,11 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-new-hero nott
       - run: python scripts/play_seeded_floor.py --require-new-hero brokkr
       - run: python scripts/play_seeded_floor.py --require-new-hero mimir
+      - run: python scripts/play_seeded_floor.py --challenge toll-road
+      - run: python scripts/play_seeded_floor.py --challenge iron-draft
+      - run: python scripts/play_seeded_floor.py --challenge thorn-law
+      - run: python scripts/play_seeded_floor.py --challenge pale-ledger
+      - run: python scripts/play_seeded_floor.py --require-new-hero brokkr --require-runic-form --seed runic-test-6
       - uses: actions/upload-artifact@v4
         if: always()
         with:

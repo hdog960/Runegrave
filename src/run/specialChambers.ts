@@ -1,8 +1,10 @@
 import type { BossId } from '../content/bossCatalog.js';
 import { rngStream } from '../core/rng.js';
 import type { FirstRoom } from './firstSoul.js';
-import { SPECIAL_GEOMETRY_IDS } from './roomGeometry.js';
+import { SPECIAL_GEOMETRY_IDS, type RoomGeometryId } from './roomGeometry.js';
 import type { CampaignChapter } from './routeGraph.js';
+import { CAMPAIGN_CHAPTERS } from './routeGraph.js';
+import { CHECKPOINT_GENERATION, checkpointGeometry } from './checkpointChambers.js';
 
 export const SPECIAL_GUARDIANS=['tithe-keeper','hearth-pursuer','grave-bailiff','runebound-jarless'] as const satisfies readonly BossId[];
 const GAUNTLET_WAVES:readonly FirstRoom['waves'][]=[
@@ -22,6 +24,7 @@ export const SPECIAL_GAUNTLETS:readonly FirstRoom[]=GAUNTLET_WAVES.map((waves,in
 }));
 
 type ChapterSpecials=Readonly<{gauntlets:readonly FirstRoom[];guardian:BossId;elite?:BossId}>;
+type SpecialDraw=Readonly<{guardian:{boss:BossId;geometry:RoomGeometryId};gauntlet:{encounter:FirstRoom;geometry:RoomGeometryId}}>;
 const [rootvaultChampion,ashenChampion,helheimChampion,eliteChampion]=SPECIAL_GUARDIANS;
 const ashenSpecials={gauntlets:SPECIAL_GAUNTLETS.slice(3,6),guardian:ashenChampion,elite:eliteChampion};
 const CHAPTER_SPECIALS:Readonly<Partial<Record<CampaignChapter,ChapterSpecials>>>={
@@ -30,9 +33,32 @@ const CHAPTER_SPECIALS:Readonly<Partial<Record<CampaignChapter,ChapterSpecials>>
   'frost-crossing':ashenSpecials,
   'halls-of-hel':{gauntlets:SPECIAL_GAUNTLETS.slice(6,9),guardian:helheimChampion,elite:eliteChampion}
 };
+const CHECKPOINT_GUARDIANS={
+  rootvault:'moss-lord','ashen-vault':'kiln-matron','frost-crossing':'white-reaver','halls-of-hel':'censer-keeper',
+  'shattered-causeway':'sun-judge',valaskjalf:'gold-harbinger','nastrond-shore':'wreck-king'
+} as const satisfies Readonly<Record<CampaignChapter,BossId>>;
+const CHECKPOINT_WAVES:Readonly<Partial<Record<CampaignChapter,FirstRoom['waves']>>>={
+  'shattered-causeway':[['gilded-orb','sky-fetch'],['spearlight','gilded-orb'],['sky-fetch','spearlight']],
+  valaskjalf:[['gilded-orb','gilded-orb'],['spearlight','sky-fetch'],['spearlight','gilded-orb','sky-fetch']],
+  'nastrond-shore':[['dead-censer','river-wight'],['shore-crusher','mire-reclaimer'],['dead-censer','shore-crusher']]
+};
 
-export function drawSpecialChambers(seed:string,chapter:CampaignChapter){
+export function drawSpecialChambers(seed:string,chapter:CampaignChapter,generation=4):SpecialDraw|undefined {
   const config=CHAPTER_SPECIALS[chapter];
+  if(generation>=CHECKPOINT_GENERATION){
+    const rng=rngStream(seed,'checkpoint-champion');
+    const extra=CHECKPOINT_WAVES[chapter];
+    const geometries=checkpointGeometry(CAMPAIGN_CHAPTERS[chapter].biome);
+    const index=rng.int(geometries.length);
+    const guardian={boss:CHECKPOINT_GUARDIANS[chapter],geometry:geometries[index]!};
+    if(extra){
+      const encounter:FirstRoom={id:`gauntlet-${chapter}`,title:'THE GAUNTLET',family:'FATE',rune:'ᚾ',accent:'#d4c1ae',waves:extra,strength:2};
+      return {guardian,gauntlet:{encounter,geometry:geometries[1-index]!}};
+    }
+    const legacy=drawSpecialChambers(seed,chapter,4);
+    if(legacy&&rng.int(3)!==0)return {...legacy,guardian};
+    return legacy;
+  }
   if(!config)return;
   const rng=rngStream(seed,'special-chambers');
   const gauntlet=config.gauntlets[rng.int(config.gauntlets.length)]!;

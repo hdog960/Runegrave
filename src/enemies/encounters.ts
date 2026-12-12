@@ -205,8 +205,9 @@ export class HostileEncounter {
   }
   /** Resize saved coordinates if a reader has a different gameplay viewport. */
   restore(save:EncounterSave,previousSize:Vec2):void {
+    const scaleX=this.world.width/previousSize.x,scaleY=this.world.height/previousSize.y;
     const enemies=save.enemies.map(enemy=>{
-      const point={x:enemy.x*this.world.width/previousSize.x,y:enemy.y*this.world.height/previousSize.y};
+      const point={x:enemy.x*scaleX,y:enemy.y*scaleY};
       const legal=enemy.alive?safeSpawn(this.world,point,enemy.radius):point;
       const bossCast=enemy.bossCast&&this.boss?.phases.flatMap(phase=>phase.attacks).find(attack=>attack.id===enemy.bossCast?.id);
       return {...enemy,...legal,bossCast,...(enemy.elements?{elements:structuredClone(enemy.elements)}:{})};

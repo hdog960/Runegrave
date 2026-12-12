@@ -21,6 +21,7 @@ import { EXIT_DIRECTIONS } from './wayfinding.js';
 import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes } from './rareRooms.js';
+import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
 };
@@ -96,6 +97,10 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
     const encounterStream = rngStream(floorSeed, 'descent:encounters');
     const geometryStream = rngStream(floorSeed, 'descent:chambers');
     const geometries = [...(realmFloor?.geometries ?? ROOM_GEOMETRY_IDS)];
+    if (generation >= CHECKPOINT_GENERATION) {
+        encounters.push(...checkpointChambers(biome, chapter));
+        geometries.push(...checkpointGeometry(biome));
+    }
     const rewards = rngStream(floorSeed, 'descent:rewards');
     const weight = (item) => RARITY_WEIGHTS[item.rarity];
     const hoard = pickWeighted(RELIC_REGISTRY.forPool(realmFloor?.hoardPool ?? (entryRewards ? 'hoard' : 'deep-hoard')), weight, rngStream(floorSeed, 'descent:hoard-reward'));
@@ -163,7 +168,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         const forge = choices[sanctuaryStream.int(choices.length)];
         addRoom(forge.room, forge.direction, 'forge', forge.room.depth);
     }
-    const specials = chapter && generation >= 4 ? drawSpecialChambers(floorSeed, chapter) : undefined;
+    const specials = chapter && generation >= 4 ? drawSpecialChambers(floorSeed, chapter, generation) : undefined;
     if (specials) {
         const specialLayout = rngStream(floorSeed, 'special-chamber-doors');
         for (const kind of ['miniboss', 'gauntlet']) {

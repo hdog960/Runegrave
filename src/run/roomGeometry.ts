@@ -53,8 +53,24 @@ const RARE_VARIANTS={
   'buried-crawlspace':{shape:'long',title:'Buried Crawlspace',weight:1,fixtures:[[.40,.33,31,35],[.53,.55,36,27],[.72,.75,19,35]],sockets:[]},
   'veiled-market':{shape:'wide',title:'Veiled Trader',weight:1,fixtures:[[.29,.25,46,19],[.68,.46,18,34],[.29,.74,46,19]],sockets:[]}
 } as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
+const CHECKPOINT_VARIANTS={
+  'moss-vault':{shape:'standard',title:'Moss Vault',weight:4,fixtures:[[.27,.28,30,16],[.49,.66,40,24],[.74,.40,19,30]],sockets:[]},
+  'broken-iron-way':{shape:'wide',title:'Broken Iron Way',weight:4,fixtures:[[.36,.36,40,20],[.64,.63,36,20]],sockets:[[.49,.45],[.73,.34]]},
+  'winter-barrows':{shape:'long',title:'Winter Barrows',weight:4,fixtures:[[.28,.44,29,45],[.48,.67,24,28],[.73,.40,36,24]],sockets:[]},
+  'door-of-rime':{shape:'standard',title:'Door of Rime',weight:4,fixtures:[[.31,.62,25,26],[.59,.38,39,30]],sockets:[[.34,.36],[.70,.61]]},
+  'furnace-crossing':{shape:'wide',title:'Furnace Crossing',weight:4,fixtures:[[.43,.35,52,22],[.57,.68,45,27]],sockets:[]},
+  'under-iron-arches':{shape:'long',title:'Under Iron Arches',weight:4,fixtures:[[.34,.35,22,48],[.68,.63,22,45]],sockets:[[.61,.27],[.47,.67]]},
+  'prismatic-dais':{shape:'standard',title:'Prismatic Dais',weight:4,fixtures:[[.27,.26,28,28],[.51,.64,44,24],[.73,.41,25,31]],sockets:[]},
+  'sunlight-steps':{shape:'long',title:'Sunlight Steps',weight:4,fixtures:[[.38,.35,36,24],[.54,.50,22,18],[.67,.68,42,25]],sockets:[[.33,.56],[.67,.32]]},
+  'briar-causeway':{shape:'standard',title:'Briar Causeway',weight:4,fixtures:[[.42,.31,51,24],[.58,.64,51,26]],sockets:[]},
+  'loam-hollows':{shape:'double',title:'Loam Hollows',weight:4,fixtures:[[.28,.38,18,37],[.71,.39,37,27],[.55,.72,37,20]],sockets:[[.43,.34],[.47,.56]]},
+  'spent-ferry':{shape:'wide',title:'Spent Ferry',weight:4,fixtures:[[.42,.28,64,22],[.61,.65,47,24]],sockets:[]},
+  'echoing-crypt':{shape:'long',title:'Echoing Crypt',weight:4,fixtures:[[.31,.32,27,30],[.65,.43,30,29],[.43,.72,24,31]],sockets:[[.27,.56],[.71,.60]]},
+  'spear-promenade':{shape:'wide',title:'Spear Promenade',weight:4,fixtures:[[.27,.48,27,47],[.55,.32,30,22],[.73,.57,30,32]],sockets:[]},
+  'struck-gallery':{shape:'double',title:'Struck Gallery',weight:4,fixtures:[[.34,.32,49,23],[.57,.68,49,24],[.74,.35,20,31]],sockets:[[.42,.50],[.30,.68]]}
+} as const satisfies Record<string,{shape:RoomShape;title:string;weight:number;fixtures:readonly Fixture[];sockets:readonly Socket[]}>;
 
-export const ROOM_VARIANTS={...STANDARD_VARIANTS,...SPECIAL_VARIANTS,...ASGARD_VARIANTS,...ASGARD_ARENAS,...NASTROND_VARIANTS,...NASTROND_ARENA,...RARE_VARIANTS};
+export const ROOM_VARIANTS={...STANDARD_VARIANTS,...SPECIAL_VARIANTS,...ASGARD_VARIANTS,...ASGARD_ARENAS,...NASTROND_VARIANTS,...NASTROND_ARENA,...RARE_VARIANTS,...CHECKPOINT_VARIANTS};
 export type RoomGeometryId=keyof typeof ROOM_VARIANTS;
 export const ROOM_GEOMETRY_IDS=Object.keys(STANDARD_VARIANTS) as (keyof typeof STANDARD_VARIANTS)[];
 export const SPECIAL_GEOMETRY_IDS=Object.keys(SPECIAL_VARIANTS) as (keyof typeof SPECIAL_VARIANTS)[];
