@@ -7,7 +7,8 @@ import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
-import { CAMPAIGN_CHAPTERS, campaignRealmGates } from './run/routeGraph.js';
+import { CAMPAIGN_CHAPTERS, campaignRouteGates } from './run/routeGraph.js';
+import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter } from './content/characters.js';
 import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
 import { isPlayableRealm, PLANNED_REALMS, PLAYABLE_SIDE_REALMS } from './content/realmCatalog.js';
@@ -56,11 +57,18 @@ if (!canvas)
     throw new Error('Missing center-only game canvas');
 let stage;
 const controls = new TwinStickControls(paused => stage?.setPaused(paused));
+function routeRequirementText({ kind, id }) {
+    if (kind === 'realm')
+        return `clear ${PLAYABLE_SIDE_REALMS[id].name}`;
+    if (kind === 'challenge')
+        return `clear ${challengeDefinition(id).name}`;
+    return `reach ${CAMPAIGN_ENDINGS[id].name}`;
+}
 function begin(session) {
     stage = mountStage(canvas, () => controls.snapshot, () => controls.setDead(true), firstSoul ? undefined : {
         initial: session?.restore?.seed ?? newSeed(), next: newSeed, character: session?.character, saved: session?.restore,
         onRestoreFailure: session?.restoreFailure, hasCampaignVictory: session?.hasCampaignVictory, challenge: challengeId, realm: realmId,
-        completedChallenges: session?.completedChallenges, hasEndingVictory: session?.hasEndingVictory, clearedRealms: session?.clearedRealms
+        completedChallenges: session?.completedChallenges, hasEndingVictory: session?.hasEndingVictory, routeProgress: session?.routeProgress
     });
     installFirstRunGuide(controls, !session?.restore);
     installRelicDiscovery(controls);
@@ -70,16 +78,20 @@ function begin(session) {
         const routeHint = document.querySelector('#campaign-route-hint');
         if (routeHint && !challengeId && !realmId) {
             const updateRouteHint = () => {
-                const cleared = session.clearedRealms();
-                routeHint.textContent = campaignRealmGates(FLOOR_GENERATION).map(({ from, to, realm: requiredRealm }) => {
+                const hint = campaignRouteGates(FLOOR_GENERATION, session.routeProgress()).map(({ from, to, missing }) => {
                     const source = CAMPAIGN_CHAPTERS[from].title, destination = CAMPAIGN_CHAPTERS[to].title;
-                    return cleared.includes(requiredRealm) ? `${destination} is open after the ${source} guardian in new campaigns.` :
-                        `Clear ${PLAYABLE_SIDE_REALMS[requiredRealm].name} to open ${destination} after ${source}.`;
+                    const actions = missing.map(routeRequirementText).join(' and ');
+                    return actions ? `${actions.charAt(0).toUpperCase()}${actions.slice(1)} to open ${destination} after ${source}.` :
+                        `${destination} is open after the ${source} guardian in new campaigns.`;
                 }).join(' ');
-                routeHint.hidden = !routeHint.textContent;
+                if (routeHint.textContent !== hint)
+                    routeHint.textContent = hint;
+                const hidden = !hint;
+                if (routeHint.hidden !== hidden)
+                    routeHint.hidden = hidden;
             };
             updateRouteHint();
-            window.addEventListener('runegrave:realm-clears-changed', updateRouteHint);
+            window.addEventListener('runegrave:progress-refreshed', updateRouteHint);
         }
         const chooser = document.querySelector('#character-choices');
         if (chooser)

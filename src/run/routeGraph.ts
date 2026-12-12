@@ -1,5 +1,6 @@
 import type { FloorBiome, PlayableRealmId } from '../content/realmCatalog.js';
-import type { FloorGeneration } from './campaign.js';
+import type { ChallengeId } from '../content/challenges.js';
+import type { CampaignEndingId, FloorGeneration } from './campaign.js';
 import { EXIT_DIRECTIONS, type ExitDirection } from './wayfinding.js';
 
 export const CAMPAIGN_CHAPTERS={
@@ -10,18 +11,32 @@ export const CAMPAIGN_CHAPTERS={
 } as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix?:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
 export type CampaignBranch='frost-crossing';
-type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:PlayableRealmId;minGeneration?:FloorGeneration}>;
+export type RouteProgress=Readonly<{
+  realmVictories?:Readonly<Partial<Record<PlayableRealmId,string>>>;
+  challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>;
+  endingVictories?:Readonly<Partial<Record<CampaignEndingId,string>>>;
+}>;
+export type RouteRequirement=
+  | Readonly<{kind:'realm';id:PlayableRealmId}>
+  | Readonly<{kind:'challenge';id:ChallengeId}>
+  | Readonly<{kind:'ending';id:CampaignEndingId}>;
+type RouteEdge=Readonly<{to:CampaignChapter;branch?:CampaignBranch;requires?:readonly RouteRequirement[];minGeneration?:FloorGeneration}>;
 export type CampaignExitDoor=Readonly<{direction:ExitDirection;edge?:RouteEdge}>;
 type CampaignStep=Readonly<{chapter:CampaignChapter;branch?:CampaignBranch}>;
+type RouteGate=Readonly<{from:CampaignChapter;to:CampaignChapter;missing:readonly RouteRequirement[]}>;
 
 export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]>>={
-  rootvault:[{to:'ashen-vault'},{to:'frost-crossing',branch:'frost-crossing',requires:'niflheim',minGeneration:5}],
+  rootvault:[{to:'ashen-vault'},{to:'frost-crossing',branch:'frost-crossing',requires:[{kind:'realm',id:'niflheim'}],minGeneration:5}],
   'ashen-vault':[{to:'halls-of-hel',minGeneration:3}],
   'frost-crossing':[{to:'halls-of-hel',minGeneration:5}],
   'halls-of-hel':[]
 };
 
 export const isCampaignBranch=(value:unknown):value is CampaignBranch=>value==='frost-crossing';
+
+function edgesInGeneration(chapter:CampaignChapter,generation:FloorGeneration):readonly RouteEdge[] {
+  return CAMPAIGN_EDGES[chapter].filter(edge=>generation>=(edge.minGeneration??1));
+}
 
 export function campaignPath(generation:FloorGeneration,branch?:CampaignBranch):readonly CampaignStep[] {
   const path:CampaignStep[]=[];
@@ -30,8 +45,7 @@ export function campaignPath(generation:FloorGeneration,branch?:CampaignBranch):
   while(chapter){
     if(path.some(step=>step.chapter===chapter))throw new RangeError('Campaign path contains a cycle');
     path.push({chapter,branch:enteredBranch});
-    const edges:readonly RouteEdge[]=CAMPAIGN_EDGES[chapter];
-    const eligible=edges.filter(edge=>generation>=(edge.minGeneration??1));
+    const eligible=edgesInGeneration(chapter,generation);
     // A saved branch records a past choice. Its original unlock is checked only at the gate.
     const next=(branch&&!enteredBranch?eligible.find(edge=>edge.branch===branch):undefined)??eligible.find(edge=>!edge.branch);
     enteredBranch=next?.branch??enteredBranch;
@@ -45,14 +59,22 @@ export function campaignChapter(floor:number,generation:FloorGeneration,branch?:
   if(step&&step.branch===branch)return step.chapter;
 }
 
-export function campaignExits(chapter:CampaignChapter,generation:FloorGeneration,clearedRealms:readonly PlayableRealmId[]):readonly RouteEdge[] {
-  return CAMPAIGN_EDGES[chapter].filter(edge=>generation>=(edge.minGeneration??1)&&(!edge.requires||clearedRealms.includes(edge.requires)));
+export function missingRouteRequirements(requirements:readonly RouteRequirement[],progress:RouteProgress):RouteRequirement[] {
+  return requirements.filter(requirement=>{
+    const {kind,id}=requirement;
+    const attempt=kind==='realm'?progress.realmVictories?.[id]:kind==='challenge'?progress.challengeVictories?.[id]:progress.endingVictories?.[id];
+    return typeof attempt!=='string'||attempt.length===0;
+  });
 }
 
-export function campaignRealmGates(generation:FloorGeneration):readonly {from:CampaignChapter;to:CampaignChapter;realm:PlayableRealmId}[] {
+export function campaignExits(chapter:CampaignChapter,generation:FloorGeneration,progress:RouteProgress):readonly RouteEdge[] {
+  return edgesInGeneration(chapter,generation).filter(edge=>!edge.requires||!missingRouteRequirements(edge.requires,progress).length);
+}
+
+export function campaignRouteGates(generation:FloorGeneration,progress:RouteProgress):readonly RouteGate[] {
   return (Object.keys(CAMPAIGN_EDGES) as CampaignChapter[]).flatMap(from=>
-    CAMPAIGN_EDGES[from].flatMap(edge=>edge.branch&&edge.requires&&generation>=(edge.minGeneration??1)?
-      [{from,to:edge.to,realm:edge.requires}]:[]));
+    edgesInGeneration(from,generation).flatMap(edge=>edge.branch&&edge.requires?.length?
+      [{from,to:edge.to,missing:missingRouteRequirements(edge.requires,progress)}]:[]));
 }
 
 export function campaignExitDoors(links:Readonly<Partial<Record<ExitDirection,string>>>,edges:readonly RouteEdge[]):CampaignExitDoor[] {

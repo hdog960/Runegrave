@@ -1,3 +1,10 @@
+## v0.40.9 — Route prerequisites
+
+- 459 Node tests passed, and 1,530 complete floor graphs matched v0.40.8 across old campaign generations, both routes, side realms, and challenges.
+- Chromium cleared the Ashen Vault route and unlocked Brynja and Skadi. It also cleared Frost Crossing after saving a Niflheim victory in another tab. The input, backup, offline recovery, and First Soul comparison audit passed.
+- In a disposable Chromium fixture, a gate required Niflheim, Ember Watch, and Hel’s Dominion. The hint refreshed across tabs for each record. The door opened after the last requirement, and the selected branch survived reload.
+- WebKit 26.5 completed Frost Crossing and recorded its route mark. Chromium and WebKit 26.5 preserved a live save through an approved v0.40.8 to v0.40.9 update and an offline reload.
+
 ## v0.40.8 — Frame scheduling
 
 - 458 Node tests passed. In a 450 ms Chromium sample, the old build ran 27 game callbacks under the guide and pause screens. v0.40.8 ran zero under each. In the active sample, HUD updates fell from 51 to 27 across 27 browser frames, while the fixed-step clock continued at 120 Hz.

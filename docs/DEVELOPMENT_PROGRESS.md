@@ -44,6 +44,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.6 Realm offering pools | Locally verified on the route branch | A realm can choose its own relic pool for a venue. The generated room supplies that pool for the draw, purchase, and save restore. 456 Node tests passed, and 11,700 seeded offers matched v0.40.5. |
 | v0.40.7 Chapter guardians | Locally verified on the route branch | Chapters choose their guardians and optional arenas. 458 Node tests passed, and 3,810 complete floor graphs matched v0.40.6. A four-chapter fixture confirmed guardian saves and ending credit on a longer route. |
 | v0.40.8 Frame scheduling | Locally verified on the route branch | The game stops requesting frames during menus and terminal states. The HUD uses state from the current browser frame, and combat keeps its 120 Hz simulation. 458 Node tests passed. |
+| v0.40.9 Route prerequisites | Locally verified on the route branch | Campaign gates and their pause-menu hints use the same saved realm, challenge, and ending records. A browser fixture verified a gate with three requirements and reloaded the chosen branch. 459 Node tests passed. |
 
 ## Open qualification
 

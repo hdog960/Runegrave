@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.9 — Route prerequisites
+
+An alternate gate can require several saved achievements. Realm clears, challenge victories, and story endings supply the proof. The pause-menu hint shows which requirements are still due. Frost Crossing opens after a Niflheim clear, and saved campaigns resume the branch they already chose.
+
 ## v0.40.8 — Frame scheduling
 
 The game suspends its animation loop when paused, hidden, or finished. It resumes when play returns, including after a save restore or restart. Normal HUD updates run once per browser frame after the fixed-step simulation. The simulation still uses 120 Hz steps.

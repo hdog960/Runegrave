@@ -1,7 +1,6 @@
 import { availableCharacters, isCharacter } from '../content/characters.js';
 import { clearedAshenVault } from '../run/campaign.js';
 import { isChallenge } from '../content/challenges.js';
-import { isPlayableRealm } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun } from './runSaves.js';
 const MAX_EXPORT_BYTES = 1_000_000;
@@ -74,13 +73,11 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let fingerprint = restore && !needsRecovery ? JSON.stringify(restore) : '';
     let exported = '';
     const progressUpdates = db && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('runegrave-progress') : undefined;
-    const clearedRealms = () => Object.entries(lastProgress.realmVictories ?? {}).flatMap(([id, attempt]) => attempt && isPlayableRealm(id) ? [id] : []);
     async function refreshProgress() {
         if (!db)
             return;
         try {
             const { progress } = await readRun(db, slot);
-            const previousRealms = clearedRealms().join();
             lastProgress = progress;
             if (wins)
                 wins.textContent = `${Object.keys(progress.victories ?? {}).length} CAMPAIGN CLEARS RECORDED`;
@@ -93,8 +90,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
                 challenges = nextChallenges;
                 window.dispatchEvent(new CustomEvent('runegrave:challenges-completed', { detail: challenges }));
             }
-            if (clearedRealms().join() !== previousRealms)
-                window.dispatchEvent(new Event('runegrave:realm-clears-changed'));
+            window.dispatchEvent(new Event('runegrave:progress-refreshed'));
         }
         catch { /* Use the last readable record if storage shuts down. */ }
     }
@@ -198,7 +194,7 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
         await refreshProgress();
         return lastProgress;
     }
-    return { restore, bind, character, unlocked, codexProgress, clearedRealms, hasCampaignVictory: () => unlocked.includes('brynja'),
+    return { restore, bind, character, unlocked, codexProgress, routeProgress: () => lastProgress, hasCampaignVictory: () => unlocked.includes('brynja'),
         hasEndingVictory: (id) => !!lastProgress.endingVictories?.[id], completedChallenges: () => challenges,
         saveBeforeSwitch: () => save(),
         restoreFailure: () => { preserveRecord = true; saveText('Saved run could not be restored. Existing data is preserved.'); },

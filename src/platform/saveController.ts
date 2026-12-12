@@ -1,7 +1,7 @@
 import { availableCharacters, isCharacter, type CharacterId } from '../content/characters.js';
 import { clearedAshenVault, type CampaignEndingId } from '../run/campaign.js';
 import { isChallenge, type ChallengeId } from '../content/challenges.js';
-import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
+import type { PlayableRealmId } from '../content/realmCatalog.js';
 import { parseRunSnapshot, record, type RunSnapshot } from '../run/runSnapshot.js';
 import { openRunDatabase, readRun, runSlot, RUN_SAVE_SCHEMA, EMPTY_PROGRESS, SaveConflictError, writeRun, type PermanentProgress } from './runSaves.js';
 
@@ -75,13 +75,11 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let fingerprint=restore&&!needsRecovery?JSON.stringify(restore):'';
   let exported='';
   const progressUpdates=db&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('runegrave-progress'):undefined;
-  const clearedRealms=()=>Object.entries(lastProgress.realmVictories??{}).flatMap(([id,attempt])=>attempt&&isPlayableRealm(id)?[id]:[]);
 
   async function refreshProgress():Promise<void>{
     if(!db)return;
     try{
       const {progress}=await readRun(db,slot);
-      const previousRealms=clearedRealms().join();
       lastProgress=progress;
       if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} CAMPAIGN CLEARS RECORDED`;
       const nextUnlocked=unlockedFrom(progress),nextChallenges=challengesFrom(progress);
@@ -93,7 +91,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
         challenges=nextChallenges;
         window.dispatchEvent(new CustomEvent('runegrave:challenges-completed',{detail:challenges}));
       }
-      if(clearedRealms().join()!==previousRealms)window.dispatchEvent(new Event('runegrave:realm-clears-changed'));
+      window.dispatchEvent(new Event('runegrave:progress-refreshed'));
     }catch{ /* Use the last readable record if storage shuts down. */ }
   }
 
@@ -173,7 +171,7 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     await refreshProgress();
     return lastProgress;
   }
-  return {restore,bind,character,unlocked,codexProgress,clearedRealms,hasCampaignVictory:()=>unlocked.includes('brynja'),
+  return {restore,bind,character,unlocked,codexProgress,routeProgress:()=>lastProgress,hasCampaignVictory:()=>unlocked.includes('brynja'),
     hasEndingVictory:(id:CampaignEndingId)=>!!lastProgress.endingVictories?.[id],completedChallenges:()=>challenges,
     saveBeforeSwitch:()=>save(),
     restoreFailure:()=>{preserveRecord=true;saveText('Saved run could not be restored. Existing data is preserved.');},

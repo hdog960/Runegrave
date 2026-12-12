@@ -1,4 +1,4 @@
-import { campaignExitDoors, campaignExits, CAMPAIGN_CHAPTERS, type CampaignBranch, type CampaignExitDoor } from '../run/routeGraph.js';
+import { campaignExitDoors, campaignExits, CAMPAIGN_CHAPTERS, type CampaignBranch, type CampaignExitDoor, type RouteProgress } from '../run/routeGraph.js';
 import { FamiliarSquad } from '../run/familiarSquad.js';
 import { paintFamiliars } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
@@ -93,7 +93,7 @@ export function stageMetrics(cssWidth:number,cssHeight:number,devicePixelRatio=1
 function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,h);}
 
 type FloorSeeds = Readonly<{initial:string; next:()=>string;character?:CharacterId;saved?:RunSnapshot;
-  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;hasEndingVictory?:(id:CampaignEndingId)=>boolean;clearedRealms?:()=>readonly PlayableRealmId[];challenge?:ChallengeId;realm?:PlayableRealmId;
+  onRestoreFailure?:()=>void;hasCampaignVictory?:()=>boolean;hasEndingVictory?:(id:CampaignEndingId)=>boolean;routeProgress?:()=>RouteProgress;challenge?:ChallengeId;realm?:PlayableRealmId;
   completedChallenges?:()=>readonly ChallengeId[]}>;
 const newAttempt=()=>`run-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
@@ -661,7 +661,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const room=floorRoom!;
     if(entering){
       const chapter=floor?.chapter;
-      const exits=chapter&&room.kind==='boss'?campaignExits(chapter,generation,seeds?.clearedRealms?.()??[]):[];
+      const exits=chapter&&room.kind==='boss'?campaignExits(chapter,generation,seeds?.routeProgress?.()??{}):[];
       exitDoors=room.kind==='boss'?campaignExitDoors(room.doors,exits):[];
     }
     floorDoors=placeFloorDoors(world!,EXIT_DIRECTIONS.filter(direction=>room.doors[direction]!==undefined||exitDoors.some(door=>door.direction===direction)));

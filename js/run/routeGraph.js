@@ -6,12 +6,15 @@ export const CAMPAIGN_CHAPTERS = {
     'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim' }
 };
 export const CAMPAIGN_EDGES = {
-    rootvault: [{ to: 'ashen-vault' }, { to: 'frost-crossing', branch: 'frost-crossing', requires: 'niflheim', minGeneration: 5 }],
+    rootvault: [{ to: 'ashen-vault' }, { to: 'frost-crossing', branch: 'frost-crossing', requires: [{ kind: 'realm', id: 'niflheim' }], minGeneration: 5 }],
     'ashen-vault': [{ to: 'halls-of-hel', minGeneration: 3 }],
     'frost-crossing': [{ to: 'halls-of-hel', minGeneration: 5 }],
     'halls-of-hel': []
 };
 export const isCampaignBranch = (value) => value === 'frost-crossing';
+function edgesInGeneration(chapter, generation) {
+    return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1));
+}
 export function campaignPath(generation, branch) {
     const path = [];
     let chapter = 'rootvault';
@@ -20,8 +23,7 @@ export function campaignPath(generation, branch) {
         if (path.some(step => step.chapter === chapter))
             throw new RangeError('Campaign path contains a cycle');
         path.push({ chapter, branch: enteredBranch });
-        const edges = CAMPAIGN_EDGES[chapter];
-        const eligible = edges.filter(edge => generation >= (edge.minGeneration ?? 1));
+        const eligible = edgesInGeneration(chapter, generation);
         // A saved branch records a past choice. Its original unlock is checked only at the gate.
         const next = (branch && !enteredBranch ? eligible.find(edge => edge.branch === branch) : undefined) ?? eligible.find(edge => !edge.branch);
         enteredBranch = next?.branch ?? enteredBranch;
@@ -34,12 +36,19 @@ export function campaignChapter(floor, generation, branch) {
     if (step && step.branch === branch)
         return step.chapter;
 }
-export function campaignExits(chapter, generation, clearedRealms) {
-    return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1) && (!edge.requires || clearedRealms.includes(edge.requires)));
+export function missingRouteRequirements(requirements, progress) {
+    return requirements.filter(requirement => {
+        const { kind, id } = requirement;
+        const attempt = kind === 'realm' ? progress.realmVictories?.[id] : kind === 'challenge' ? progress.challengeVictories?.[id] : progress.endingVictories?.[id];
+        return typeof attempt !== 'string' || attempt.length === 0;
+    });
 }
-export function campaignRealmGates(generation) {
-    return Object.keys(CAMPAIGN_EDGES).flatMap(from => CAMPAIGN_EDGES[from].flatMap(edge => edge.branch && edge.requires && generation >= (edge.minGeneration ?? 1) ?
-        [{ from, to: edge.to, realm: edge.requires }] : []));
+export function campaignExits(chapter, generation, progress) {
+    return edgesInGeneration(chapter, generation).filter(edge => !edge.requires || !missingRouteRequirements(edge.requires, progress).length);
+}
+export function campaignRouteGates(generation, progress) {
+    return Object.keys(CAMPAIGN_EDGES).flatMap(from => edgesInGeneration(from, generation).flatMap(edge => edge.branch && edge.requires?.length ?
+        [{ from, to: edge.to, missing: missingRouteRequirements(edge.requires, progress) }] : []));
 }
 export function campaignExitDoors(links, edges) {
     // Keep the default stair or ending exit in its original position.
