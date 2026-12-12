@@ -137,6 +137,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.69 Broken Fates | Locally verified on the route branch | 500 relics, 14 forms and 25 trials. Both browsers earned Dragon’s Reckoning and verified the new forms. Full controls, layout and offline regressions passed. |
 | v0.70 Fractured Lokk and Asta | Locally verified on the route branch | All three masks worked in real combat. Asta’s two-charge rotation survived a saved cast and replenished after battle. All 565 Node tests passed. |
 | v0.71 Fractured Fen and Ivar | Locally verified on the route branch | Chromium restored a wolf command between its two strikes. WebKit restored Ivar’s first oath and paid the higher second pledge. All 567 Node tests passed. |
+| v0.72 Fractured Dagr, Dusk and Runa | Locally verified on the route branch | Dusk fought while Dagr took a real hit. Runa paid for a revival, survived lethal damage once and retained the spent rite through reload. All 569 Node tests passed. |
 
 ## Open qualification
 
@@ -148,7 +149,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.72, Fractured Dagr and Dusk and Fractured Runa. Verify the exposed twin, mixed heart protection and the spent revival rite. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.73, Fractured Hroth and the full roster. Verify the giant hammer and audit all 34 hero starts and save slots. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

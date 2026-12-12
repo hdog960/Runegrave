@@ -14,6 +14,7 @@ import { SoulboltCombat } from '../combat/soulbolts.js';
 import { RuneSalvage, canSalvage } from '../run/runeSalvage.js';
 import { applyForetelling, drawForetelling, nextForetellingRoom, type Foretelling } from '../run/foretelling.js';
 import { createHeroSystems } from '../run/heroSystems.js';
+import { ASH_RITE_SECONDS, AshRite } from '../run/ashRite.js';
 import { IronCovenant, WolfPack } from '../run/fracturedCovenants.js';
 import { lokkMask, runeProfile, RuneSpells } from '../run/fracturedRunes.js';
 import { availableFusion, availableHearthOffering, FRACTURED_HEROES, isFracturedHero } from '../run/fracturedHeroes.js';
@@ -191,6 +192,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const runeSpells=new RuneSpells();
   const pack=new WolfPack();
   const covenant=new IronCovenant();
+  const ashRite=new AshRite();
+  const duskAwake=()=>character==='fractured-dagr'&&hero.movement.activeBody==='echo';
   let mask:ReturnType<typeof lokkMask>|undefined;
   const activeRunePower=()=>character==='fractured-asta'?runeSpells.active:mask;
   const shotInfusions=()=>{
@@ -198,6 +201,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const power=activeRunePower();
     if(power)infusions.push(power.infusion);
     if(character==='fractured-mimir'&&hero.movement.activeBody==='echo')infusions.push({element:'charm',stacks:1});
+    if(character==='fractured-dagr')infusions.push({element:duskAwake()?'spectral':'fire',stacks:1});
     if(character==='sigrun'||character==='fractured-sigrun'||character==='fractured-nott'&&hero.movement.activeBody==='echo'||spectralSeconds>0)infusions.push({element:'spectral',stacks:1});
     const twilight=tactics.twilightElement;
     if(twilight)infusions.push({element:twilight,stacks:1});
@@ -340,7 +344,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(!combat)return;
     const power=activeRunePower();
     const profile=runeProfile(inventory.profile(),power);
-    combat.setProfile(character==='fractured-ivar'?{...profile,damage:profile.damage+covenant.damage}:profile);
+    const damage=character==='fractured-ivar'?covenant.damage:character==='fractured-dagr'&&!duskAwake()?.5:0;
+    combat.setProfile({...profile,damage:profile.damage+damage});
     combat.setInfusions(shotInfusions());
     combat.setProjectileRules(inventory.projectileRules(power?.projectile?[power.projectile]:[]));
   }
@@ -396,13 +401,16 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       character==='fractured-lokk'?mask?.name.toUpperCase()??'MASK ON ENTRY':
       character==='fractured-asta'?runeSpells.readout:
       character==='fractured-fen'?pack.readout:
-      character==='fractured-ivar'?covenant.readout:undefined;
+      character==='fractured-ivar'?covenant.readout:
+      character==='fractured-dagr'?duskAwake()?'DAGR EXPOSED':'DUSK EXPOSED':
+      character==='fractured-runa'?ashRite.readout:undefined;
     updateText(characterAbility,fracturedAction?.label??fateStatus??hero.movement.spectralReadout??combat?.precisionReadout??(charge>=CHARGE_MIN?'CHARGE READY':charge>0?'CHARGING':tactics.readout));
     if(isFracturedHero(character))updateText(useButton?.querySelector('small')??null,
       character==='fractured-brynja'&&encounter?.snapshot.phase==='locked'?(tactics.shieldRaised?'LOWER':'RAISE'):
         character==='fractured-asta'&&encounter?.snapshot.phase==='locked'?'CAST':
         character==='fractured-fen'&&encounter?.snapshot.phase==='locked'?(pack.attacking?'RECALL':'HUNT'):
-        canSwitchShadow()?hero.movement.activeBody==='echo'?'RETURN':character==='fractured-mimir'?'PROJECT':'SHIFT':fracturedAction?.button??'USE');
+        canSwitchShadow()?character==='fractured-dagr'?'SHIFT':hero.movement.activeBody==='echo'?'RETURN':
+          character==='fractured-mimir'?'PROJECT':'SHIFT':fracturedAction?.button??'USE');
     const form=forms[0];
     updateText(relicHeading,!form?'FATEBOUND RELICS':forms.length>1?`${forms.length} FORMS BOUND`:TRANSFORMATIONS[form].short);
     const rules=floorRules();
@@ -865,9 +873,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const resting=hero.movement.save()?.resting;
     if(resting&&shadowIntegrity>0){
       const restingIsShadow=hero.movement.activeBody==='body';
-      g!.save();g!.globalAlpha=restingIsShadow?.48:.72;
-      if(character==='fractured-nott'||character==='fractured-mimir')
-        paintCharacter(g!,character,resting,time,ZERO,lastAim,false,reduced.matches,0,restingIsShadow);
+      g!.save();g!.globalAlpha=character==='fractured-dagr'?.8:restingIsShadow?.48:.72;
+      if(character==='fractured-nott'||character==='fractured-mimir'||character==='fractured-dagr')
+        paintCharacter(g!,character,resting,time,ZERO,lastAim,false,reduced.matches,character==='fractured-dagr'?health.state.grace:0,restingIsShadow);
       g!.restore();
     }
     if(character==='fractured-brynja'&&tactics.shieldRaised)paintFracturedShield(g!,actor,lastAim);
@@ -1179,6 +1187,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const gainedMortalHeart=health.carryEternalForward();
     if(inventory.transformations().includes('threadbearer'))health.grantProtection('eternal',1);
     health.heal(2);
+    if(ashRite.save()==='spent'){ashRite.restore();spectralSeconds=0;}
     enterFloorRoom(floor.rooms[floor.start]!,'east');
     const landing=combat?.getMovementWorld()??world!;
     actor=safeSpawn(landing);
@@ -1271,13 +1280,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     bindCombatRunes();
     return activated;
   }
-  function hasSecondBody():boolean {return character==='fractured-nott'||character==='fractured-mimir';}
+  function hasSecondBody():boolean{return character==='fractured-nott'||character==='fractured-mimir'||character==='fractured-dagr';}
   function vulnerableActor():Vector2 {
-    return character==='fractured-mimir'&&hero.movement.activeBody==='echo'?hero.movement.restingPosition??actor:actor;
+    return character==='fractured-dagr'||character==='fractured-mimir'&&hero.movement.activeBody==='echo'?
+      hero.movement.restingPosition??actor:actor;
   }
   function startShadow(physical:CollisionWorld):void {
     const resting=safeSpawn(physical,{x:actor.x+(actor.x<physical.width/2?42:-42),y:actor.y});
-    hero.movement.reset(resting);
+    hero.movement.reset(resting,character==='fractured-dagr'?hero.movement.activeBody:'body');
     shadowIntegrity=2;
   }
   function canSwitchShadow():boolean {
@@ -1291,9 +1301,10 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const next=hero.movement.switchBodies(physical,actor,forced);
     if(!next)return false;
     actor=next;walking=ZERO;firing=false;
-    combat?.setInfusions(shotInfusions());
+    bindCombatRunes();
     const echo=hero.movement.activeBody==='echo';
-    const text=forced?'SHADOW DISPERSED':echo?(character==='fractured-mimir'?'PROJECTION SENT · BODY EXPOSED':'SHADOW AWAKE'):'BODY AWAKE';
+    const text=character==='fractured-dagr'?echo?'DUSK AWAKE · DAGR EXPOSED':'DAGR AWAKE · DUSK EXPOSED':
+      forced?'SHADOW DISPERSED':echo?(character==='fractured-mimir'?'PROJECTION SENT · BODY EXPOSED':'SHADOW AWAKE'):'BODY AWAKE';
     updateText(pickupInfo,text);
     emitState();checkpoint();
     return true;
@@ -1312,6 +1323,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     }else if(character==='fractured-hrafn'&&!foretelling){
       const room=nextForetellingRoom(floor!,visited,realityRewrite?.room);
       if(room?.relic)return {button:'ALTER',label:'FORESIGHT',hint:`TRADE FORESIGHT · ${room.relic.name.toUpperCase()}`,room};
+    }else if(character==='fractured-runa'&&!floorRoom.boss&&ashRite.ready){
+      return {button:'BIND',label:ashRite.readout,hint:'OFFER ONE MORTAL HEART · REVIVE ONCE',ashRite:true};
     }else if(character==='fractured-ivar'&&!floorRoom.boss&&covenant.offer){
       const {cost,seconds}=covenant.offer;
       return {button:'SWEAR',label:covenant.readout,hint:`OFFER ${cost} HALF-HEARTS · CLEAR A FIGHT IN ${seconds}s WITHOUT A WOUND`,covenant:true};
@@ -1339,6 +1352,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!changed)return false;
       foretelling=forecast;floor=changed;
       updateText(pickupInfo,`FORESIGHT SPENT · NEW REWARD IN CHAMBER ${action.room.depth}`);
+    }else if(action.ashRite){
+      if(!ashRite.arm(health)){updateText(pickupInfo,'KEEP AT LEAST HALF A MORTAL HEART');return false;}
+      updateText(pickupInfo,'ASH RITE BOUND · REVIVAL READY');
     }else if(action.covenant){
       if(!covenant.pledge(health)){updateText(pickupInfo,'KEEP AT LEAST HALF A MORTAL HEART');return false;}
       updateText(pickupInfo,'IRON OATH SWORN · NEXT BATTLE');
@@ -1837,7 +1853,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     frost=Math.max(0,frost-dt);
     rooted=Math.max(0,rooted-dt);
     if(character==='fractured-asta'&&runeSpells.step(dt))bindCombatRunes();
-    const formSpeed=(forms.includes('stormstride')?1.14:1)*(mask?.stride??1);
+    const formSpeed=(forms.includes('stormstride')?1.14:1)*(mask?.stride??1)*(duskAwake()?1.13:1);
     const speed=archetype.speed*formSpeed*tactics.movementFactor*frostSpeed(frost)*rootSlow(rooted);
     const previousKills=encounter?.snapshot.kills??0;
     const tide=inSerpent()&&encounter?.snapshot.phase==='locked'?serpentFlow(chamberSeconds,inHeartCoil()).current:ZERO;
@@ -1982,7 +1998,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(checkDeath())return;
     for(let i=sparks.length-1;i>=0;i--){sparks[i]!.life-=dt;if(sparks[i]!.life<=0)sparks.splice(i,1);}
     if(floorRoom){
-      const door=hero.movement.activeBody==='body'&&floorDoorsOpen()&&floorDoors.find(({point,direction})=>{
+      const door=(hero.movement.activeBody==='body'||character==='fractured-dagr')&&floorDoorsOpen()&&floorDoors.find(({point,direction})=>{
         if(!floorDoorAvailable(direction)||needsHoardKey(direction)||concealedPassage(direction)||
           Math.hypot(actor.x-point.x,actor.y-point.y)>=FLOOR_DOOR_RADIUS)return false;
         const alternate=availableExits.some(door=>door.direction===direction&&door.edge?.branch);
@@ -2004,6 +2020,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function checkDeath():boolean {
     if(!health.state.dead)return false;
+    if(character==='fractured-runa'&&ashRite.revive(health)){
+      spectralSeconds=ASH_RITE_SECONDS;
+      combat?.setInfusions(shotInfusions());
+      magicPulse={origin:{...actor},remaining:.24,radius:34,color:'#ebd1f2'};
+      feedback.add(actor,'heal',health.state.units);
+      updateText(pickupInfo,'ASH RITE SPENT · SPECTRAL SOULBOLTS');
+      emitState();checkpoint();return false;
+    }
     if(isHelSurety(revivalPact)){
       const term=HEL_REVIVAL_TERMS[revivalPact];
       revivalPact='spent';
@@ -2076,7 +2100,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       revealed:[...revealedSecrets],hoardUnlocked:hoardUnsealed,cleared:[...clearedRooms],currentDrops:drops,propHp:[...propHp],
       encounter:encounter?.exportSave(),bomb,trial:trial?.exportState(),chamberSeconds,chamberContacts,
       tactics:tactics.exportSave(),aim:lastAim,runeSpells:character==='fractured-asta'?runeSpells.save():undefined,
-      wolfPack:character==='fractured-fen'?pack.save():undefined,ironCovenant:character==='fractured-ivar'?covenant.save():undefined,veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
+      wolfPack:character==='fractured-fen'?pack.save():undefined,ironCovenant:character==='fractured-ivar'?covenant.save():undefined,ashRite:ashRite.save(),veteran,donated,patronOath,oathDebt:oathDebt||undefined,artifactProgress,visited:[...visited],challenge:challengeId,
       einherjarTicks:einherjar?einherjarTicks:undefined,hoardDelay:hoardDelay||undefined,wyrdWellPaid:wyrdWellPaid||undefined,
       revivalPact,realityRewrite,foretelling,spectralStep:hero.movement.pulseState,
       bodies,shadowIntegrity:character==='fractured-nott'&&bodies?shadowIntegrity:undefined,
@@ -2105,7 +2129,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     hero=createHeroSystems(character,true,challenge?.hearts);
     hero.restore(snapshot);hero.movement.restorePulse(snapshot.spectralStep);salvage.restore(snapshot.salvageScrap);
     ({definition:archetype,health,tactics,inventory}=hero);
-    runeSpells.restore(snapshot.runeSpells);pack.restore(snapshot.wolfPack);covenant.restore(snapshot.ironCovenant);
+    runeSpells.restore(snapshot.runeSpells);pack.restore(snapshot.wolfPack);covenant.restore(snapshot.ironCovenant);ashRite.restore(snapshot.ashRite);
     veteran=snapshot.veteran??false;
     challengeUnlocks=snapshot.challengeUnlocks??[];
     donated=snapshot.donated??0;
@@ -2140,7 +2164,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const resting=safeSpawn(physical,scaled(snapshot.bodies.resting));
       hero.movement.restore(physical,{...snapshot.bodies,resting});
       shadowIntegrity=snapshot.shadowIntegrity??2;
-      combat?.setInfusions(shotInfusions());
+      bindCombatRunes();
     }
     if(snapshot.encounter){
       if(!encounter){
@@ -2236,7 +2260,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       health.reset();grantCharacterProtection(archetype,health);tactics.restore();hero.movement.reset();feedback.reset();woundInk.reset();motionTrails.reset();inventory.reset();forms=[];wake.reset();dead=false;complete=false;mode='practice';encounter=undefined;paused=false;restarts++;resetFrameClock();
       roomIndex=-1;currentRoom=undefined;gateDirection='east';
       squad.restore();supplies.reset();loadout.reset();knownBrews.clear();discoveries.restore();hoardUnsealed=false;bomb=undefined;magicPulse=undefined;
-      salvage.restore();runeSpells.restore();pack.restore();covenant.restore();mask=undefined;generation=FLOOR_GENERATION;grantStartingKit();
+      salvage.restore();runeSpells.restore();pack.restore();covenant.restore();ashRite.restore();mask=undefined;generation=FLOOR_GENERATION;grantStartingKit();
       donated=0;hoardDelay=0;wyrdWellPaid=false;
       patronOath=undefined;
       oathDebt=false;

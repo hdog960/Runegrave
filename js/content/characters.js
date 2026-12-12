@@ -92,7 +92,13 @@ export const CHARACTER_CATALOG = {
         description: 'Aim at an enemy and Use to send two wolves. They strike in turn and cause Bleed. Use again to recall them.' },
     'fractured-ivar': { name: 'Fractured Ivar', short: 'Fractured Ivar', hearts: 5, bone: 1, spirit: 0, speed: 94, ability: 'ironcovenant',
         profile: { damage: 2.25, cooldown: .32, speed: 231, range: 245, knockback: 16 },
-        description: 'Pay Mortal health to swear an oath. Clear the next battle quickly and without a wound to gain Bone protection and stronger Soulbolts. Three oaths cost progressively more.' }
+        description: 'Pay Mortal health to swear an oath. Clear the next battle quickly and without a wound to gain Bone protection and stronger Soulbolts. Three oaths cost progressively more.' },
+    'fractured-dagr': { name: 'Fractured Dagr and Dusk', short: 'Fractured Dagr / Dusk', hearts: 3, bone: 0, spirit: 2, speed: 104, ability: 'twinlight',
+        profile: { damage: 2, cooldown: .285, speed: 267, range: 252, knockback: 10 },
+        description: 'Use to control Dagr or Dusk. They occupy separate positions and share health. Enemies hunt the inactive twin. Dagr’s Fire bolts hit harder, and Dusk moves faster with Spectral bolts.' },
+    'fractured-runa': { name: 'Fractured Runa', short: 'Fractured Runa', hearts: 4, bone: 0, spirit: 0, cursed: 2, speed: 103, ability: 'ashrite',
+        profile: { damage: 2.2, cooldown: .30, speed: 248, range: 265, knockback: 11 },
+        description: 'Use in a quiet spot to offer one Mortal Heart. The rite revives Runa once with three half-hearts and briefly grants Spectral Soulbolts. The next floor renews the rite.' }
 };
 export const isCharacter = (value) => typeof value === 'string' && Object.hasOwn(CHARACTER_CATALOG, value);
 export const brynjaUnlocked = (bosses) => bosses.includes('ash-vowguard');
@@ -158,6 +164,10 @@ export function availableCharacters(victories, victor = {}, ashenClears = [], mi
         playable.push('fractured-fen');
     if (milestones.fracturedIvar)
         playable.push('fractured-ivar');
+    if (milestones.fracturedDagr)
+        playable.push('fractured-dagr');
+    if (milestones.fracturedRuna)
+        playable.push('fractured-runa');
     return playable;
 }
 export function grantCharacterProtection(character, health) {

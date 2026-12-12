@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.72.0 — Fractured Dagr, Dusk and Runa
+
+Fractured Dagr and Dusk share Hearts across two positions, and Fractured Runa can bind a revival before combat. The next milestone is Fractured Hroth and the full 34-hero roster. Owner device and visual reviews are open.
+
 ## v0.71.0 — Fractured Fen and Ivar
 
 Fractured Fen can direct and recall two wolves. Fractured Ivar can pledge Mortal health before a battle to earn Bone protection and stronger bolts. The next milestone is Fractured Dagr and Dusk and Fractured Runa. Owner device and visual reviews are open.

@@ -1,3 +1,9 @@
+## v0.72.0 — Fractured Dagr, Dusk and Runa
+
+- Fractured Dagr and Dusk occupy separate positions and share health. Switch at any time outside the short recovery. Enemies target the resting twin. Dagr fires harder Fire bolts and Dusk moves faster with Spectral bolts.
+- Fractured Runa can offer one Mortal Heart in a quiet space to bind a single revival. Losing the last Heart invokes the rite and grants temporary Spectral bolts. A new campaign floor renews a spent rite.
+- Clear Hel’s Dominion with the standard counterparts to earn both Fractured heroes. They earn separate starter relics.
+
 ## v0.71.0 — Fractured Fen and Ivar
 
 - Fractured Fen aims a command at a foe and sends two wolves, each with a separate Bleed strike. Use recalls the pack. The target and recovery save with the battle.

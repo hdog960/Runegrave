@@ -1,3 +1,4 @@
+import { TWIN_LIGHT_SWITCH_SECONDS } from './ashRite.js';
 export const FRACTURED_GENERATION = 21;
 export const FRACTURED_HEROES = {
     'fractured-vargr': { minGeneration: 21, standard: 'wayfarer', endingReward: 'vargrs-knot', rules: { relicCapacity: 5 } },
@@ -13,7 +14,9 @@ export const FRACTURED_HEROES = {
     'fractured-lokk': { minGeneration: 30, standard: 'lokk', endingReward: 'lokks-mask-pin', rules: {} },
     'fractured-asta': { minGeneration: 30, standard: 'asta', endingReward: 'astas-rune-casket', rules: {} },
     'fractured-fen': { minGeneration: 31, standard: 'fen', endingReward: 'fens-pack-knot', rules: {} },
-    'fractured-ivar': { minGeneration: 31, standard: 'ivar', endingReward: 'ivars-oath-ring', rules: {} }
+    'fractured-ivar': { minGeneration: 31, standard: 'ivar', endingReward: 'ivars-oath-ring', rules: {} },
+    'fractured-dagr': { minGeneration: 32, standard: 'dagr', endingReward: 'twilight-fibula', rules: { twinBodies: { switchSeconds: TWIN_LIGHT_SWITCH_SECONDS } } },
+    'fractured-runa': { minGeneration: 32, standard: 'runa', endingReward: 'runas-ash-vial', rules: {} }
 };
 export function isFracturedHero(id) {
     return typeof id === 'string' && Object.hasOwn(FRACTURED_HEROES, id);

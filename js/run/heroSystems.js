@@ -92,9 +92,9 @@ export class HeroMovement {
         this.delay = this.twin.switchSeconds;
         return { ...next };
     }
-    reset(resting) {
+    reset(resting, active = 'body') {
         this.resting = this.twin && resting ? { ...resting } : undefined;
-        this.active = 'body';
+        this.active = this.resting ? active : 'body';
         this.delay = 0;
         this.pulse = 0;
     }

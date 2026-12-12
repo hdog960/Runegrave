@@ -1,3 +1,4 @@
+import { ASH_RITE_SECONDS, TWIN_LIGHT_SWITCH_SECONDS } from './ashRite.js';
 import { IVAR_TERMS, PACK_CHARGE_SECONDS, PACK_RECOVERY } from './fracturedCovenants.js';
 import { ASTA_RUNES, RUNE_CAPACITY, RUNE_SECONDS } from './fracturedRunes.js';
 import { campaignPath, isCampaignBranch } from './routeGraph.js';
@@ -231,10 +232,10 @@ export function parseRunSnapshot(value) {
         }
         if (value.bodies !== undefined) {
             const bodies = value.bodies;
-            const shadow = value.character === 'fractured-nott', oracle = value.character === 'fractured-mimir';
-            if ((!shadow && !oracle) || !record(bodies) || !vector(bodies.resting) ||
+            const shadow = value.character === 'fractured-nott', oracle = value.character === 'fractured-mimir', twins = value.character === 'fractured-dagr';
+            if ((!shadow && !oracle && !twins) || !record(bodies) || !vector(bodies.resting) ||
                 !finite(bodies.resting.x, 0, value.world.x) || !finite(bodies.resting.y, 0, value.world.y) ||
-                (bodies.active !== 'body' && bodies.active !== 'echo') || !finite(bodies.delay, 0, shadow ? .35 : .48))
+                (bodies.active !== 'body' && bodies.active !== 'echo') || !finite(bodies.delay, 0, twins ? TWIN_LIGHT_SWITCH_SECONDS : shadow ? .35 : .48))
                 return;
             if (shadow ? (!whole(value.shadowIntegrity, 0, 2) || bodies.active === 'echo' && !value.shadowIntegrity) : value.shadowIntegrity !== undefined)
                 return;
@@ -286,9 +287,12 @@ export function parseRunSnapshot(value) {
         if (pact !== undefined && (generation < HEL_EXPANSION_GENERATION || floor.biome !== 'helheim' || value.realm || value.challenge ||
             pact !== 'spent' && (!isHelSurety(pact) || value.outcome === 'dead')))
             return;
+        if (value.ashRite !== undefined && (value.character !== 'fractured-runa' ||
+            value.ashRite !== 'bound' && value.ashRite !== 'spent' || value.outcome === 'dead' && value.ashRite === 'bound'))
+            return;
         if (value.spectralSeconds !== undefined) {
             const revivedByRuna = ability === 'revenant' && record(value.tactics) && value.tactics.revivalUsed === true;
-            const limit = pact === 'spent' ? MAX_SPECTRAL_SECONDS : revivedByRuna ? REVENANT_SECONDS : value.featherSpent === true ? FEATHER_SECONDS : 0;
+            const limit = Math.max(pact === 'spent' ? MAX_SPECTRAL_SECONDS : 0, revivedByRuna ? REVENANT_SECONDS : 0, value.featherSpent === true ? FEATHER_SECONDS : 0, value.ashRite === 'spent' ? ASH_RITE_SECONDS : 0);
             if (limit === 0 || !finite(value.spectralSeconds, 0, limit) || value.outcome === 'dead' && value.spectralSeconds > 0)
                 return;
         }

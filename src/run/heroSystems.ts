@@ -91,8 +91,8 @@ export class HeroMovement {
     this.resting={...current};this.active=this.active==='body'?'echo':'body';this.delay=this.twin.switchSeconds;
     return {...next};
   }
-  reset(resting?:Vec2):void {
-    this.resting=this.twin&&resting?{...resting}:undefined;this.active='body';this.delay=0;this.pulse=0;
+  reset(resting?:Vec2,active:HeroBodiesSave['active']='body'):void {
+    this.resting=this.twin&&resting?{...resting}:undefined;this.active=this.resting?active:'body';this.delay=0;this.pulse=0;
   }
   save():HeroBodiesSave|undefined {
     if(this.resting)return {resting:{...this.resting},active:this.active,delay:this.delay};

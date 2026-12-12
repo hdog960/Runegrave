@@ -27,7 +27,9 @@ const unlockedFrom = (progress) => availableCharacters(progress.victories ?? {},
     fracturedLokk: progress.codex?.marks?.lokk?.includes('ending:hels-dominion'),
     fracturedAsta: progress.codex?.marks?.asta?.includes('ending:hels-dominion'),
     fracturedFen: progress.codex?.marks?.fen?.includes('ending:hels-dominion'),
-    fracturedIvar: progress.codex?.marks?.ivar?.includes('ending:hels-dominion')
+    fracturedIvar: progress.codex?.marks?.ivar?.includes('ending:hels-dominion'),
+    fracturedDagr: progress.codex?.marks?.dagr?.includes('ending:hels-dominion'),
+    fracturedRuna: progress.codex?.marks?.runa?.includes('ending:hels-dominion')
 });
 const challengesFrom = (progress) => Object.keys(progress.challengeVictories ?? {}).filter(isChallenge);
 const saveText = (text) => {

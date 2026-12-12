@@ -173,6 +173,16 @@ const HEROES = {
         cells: ['...t...t......', '...ststs......', '..sttttts.....', '..sfttfts.....', '..spffpts.tt..', '...sptps..ttt.',
             '.sstpptssstt..', '.spttpptssst..', '.sptpppts..t..', '..stpptts..t..', '..sptptps..t..', '..sppppps.....',
             '.spppsppps....', '.sss...sss....', '..ss...ss.....'], palette: { s: '#33333d', p: '#64698a', f: '#b6ab9d', t: '#e4d5bc' }, light: '#f7e3c2'
+    },
+    'fractured-dagr': {
+        cells: ['...t..t.......', '...stts.......', '..stfftss.....', '..sfttfts..t..', '...sftfs...tt.', '...ssps...ttt.',
+            '..spttps.tft..', '.spttppsstt...', '.sptptps.t....', '..sptpps.t....', '..spppps.t....', '..spttps......',
+            '.spptpps......', '.sss.sss......', '..ss..ss......'], palette: { s: '#352b36', p: '#965c65', f: '#d9a484', t: '#f5c976' }, light: '#ffd585'
+    },
+    'fractured-runa': {
+        cells: ['....t.........', '...stss.......', '..sttfts......', '..sfttfs...t..', '...sffts..tft.', '...sstss..ttt.',
+            '..spttps.tst..', '.sppttpssst...', '.sptpptst.t...', '..sptpps..t...', '..stpptps.t...', '.sppptpps.....',
+            '.spppspps.....', '..sss.sss.....', '..ss...ss.....'], palette: { s: '#343044', p: '#6d5586', f: '#bfbdca', t: '#d7bae9' }, light: '#f0dbff'
     }
 };
 export function paintCharacter(g, hero, point, time, move, aim, firing, reduced, grace, dusk = false) {

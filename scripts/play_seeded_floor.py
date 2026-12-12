@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
-arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta','fen','ivar'],help='Exercise a Fractured hero’s kit through combat controls.')
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir','lokk','asta','fen','ivar','dagr','runa'],help='Exercise a Fractured hero’s kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--require-forsaken-hoard',action='store_true',help='Earn the harder Hoard, exercise both Wyrd donations, and save both modes.')
@@ -772,7 +772,7 @@ def play_fractured_hero(page,base,seed,standard):
 
 def play_fractured_combat(page,base,kind):
     hero=f'fractured-{kind}'
-    seed='shield-audit-28'
+    seed='ash-rite-38' if kind=='runa' else 'shield-audit-28'
     if kind=='lokk':
         seed=page.evaluate('''async ()=>{
           const {createFloorGraph}=await import('./js/run/floorGraph.js');
@@ -845,6 +845,12 @@ def play_fractured_combat(page,base,kind):
         return
     if kind=='ivar':
         fulfill_ivar(page,seed,hero)
+        return
+    if kind=='dagr':
+        switch_dagr(page,seed,hero)
+        return
+    if kind=='runa':
+        revive_runa(page,seed,hero)
         return
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
@@ -1082,6 +1088,99 @@ def fulfill_ivar(page,seed,hero):
     assert state(page)['health']['units']==before['health']['units']-2
     assert readout.inner_text()=='OATH AWAITS BATTLE'
     print('Ivar paid half a Heart for his first vow, restored the countdown, completed the fight unwounded, and paid the higher second pledge.',flush=True)
+
+
+def switch_dagr(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[state(page)['id']]['forward'])
+    ability=page.locator('[data-character-ability]')
+    use=page.locator('#use-supply-btn')
+    assert ability.inner_text()=='DUSK EXPOSED'
+    for _ in range(60):
+        vector=approach_archer(page,110)
+        if not vector:
+            break
+        step(page,move=vector,ms=70)
+    dagr=state(page)
+    use.click()
+    dusk=state(page)
+    assert ability.inner_text()=='DAGR EXPOSED'
+    assert ((dusk['x']-dagr['x'])**2+(dusk['y']-dagr['y'])**2)**.5>25
+    for _ in range(170):
+        if state(page)['health']['hits']>dagr['health']['hits']:
+            break
+        step(page,ms=70)
+    exposed=state(page)
+    assert exposed['health']['hits']>dagr['health']['hits']
+    assert abs(exposed['x']-dusk['x'])<2 and not exposed['health']['dead']
+    assert exposed['protection']['spirit']<dagr['protection']['spirit']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'both twin positions','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed,hero))).run?.current?.bodies.active==='echo';}
+      finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=dagr['id'])
+    install_floor_tools(page,seed,None)
+    assert ability.inner_text()=='DAGR EXPOSED'
+    assert abs(state(page)['x']-dusk['x'])<2
+    fight(page)
+    assert 'spectral' in elemental_seen,elemental_seen
+    for kind in ('relic','heart','silver','spirit','bone'):
+        loot(page,kind)
+    door(page,graph[dagr['id']]['forward'])
+    assert ability.inner_text()=='DAGR EXPOSED'
+    use.click()
+    assert ability.inner_text()=='DUSK EXPOSED'
+    print('Dusk moved and cast while Dagr took a real hit on their shared Spirit protection. Both positions and the active twin survived reload.',flush=True)
+
+
+def revive_runa(page,seed,hero):
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    ability=page.locator('[data-character-ability]')
+    use=page.locator('#use-supply-btn')
+    before=state(page)
+    assert 'BIND' in use.inner_text()
+    use.click()
+    assert state(page)['health']['units']==before['health']['units']-2
+    assert ability.inner_text()=='ASH RITE BOUND'
+    door(page,graph[before['id']]['forward'])
+    room=state(page)['id']
+    for _ in range(420):
+        if ability.inner_text()=='ASH RITE SPENT':
+            break
+        direction=approach_archer(page,82)
+        step(page,move=direction,ms=70)
+    revived=state(page)
+    assert ability.inner_text()=='ASH RITE SPENT',(ability.inner_text(),revived)
+    assert revived['health']['units']==3 and revived['spectralSeconds']>0
+    assert revived['protection']['cursed']==0
+    assert not page.locator('#death-overlay').is_visible()
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Runa’s spent ash rite','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed,hero));
+        return run?.current?.ashRite==='spent'&&run.current.health.mortal.units===3&&run.current.spectralSeconds>0;
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    install_floor_tools(page,seed,None)
+    assert ability.inner_text()=='ASH RITE SPENT' and state(page)['spectralSeconds']>0
+    for _ in range(240):
+        if page.locator('#death-overlay').is_visible():
+            break
+        step(page,move=approach_archer(page,78),ms=70)
+    assert page.locator('#death-overlay').is_visible()
+    print('Runa paid Mortal health, revived once after losing Cursed protection, restored the resulting Spectral state, then fell on the next lethal blow.',flush=True)
 
 
 def forecast_hrafn(page,seed,hero):

@@ -1,3 +1,4 @@
+import { TWIN_LIGHT_SWITCH_SECONDS } from './ashRite.js';
 import type { CharacterId } from '../content/characters.js';
 import type { HeroRules } from './heroSystems.js';
 
@@ -16,7 +17,9 @@ export const FRACTURED_HEROES={
   'fractured-lokk':{minGeneration:30,standard:'lokk',endingReward:'lokks-mask-pin',rules:{}},
   'fractured-asta':{minGeneration:30,standard:'asta',endingReward:'astas-rune-casket',rules:{}},
   'fractured-fen':{minGeneration:31,standard:'fen',endingReward:'fens-pack-knot',rules:{}},
-  'fractured-ivar':{minGeneration:31,standard:'ivar',endingReward:'ivars-oath-ring',rules:{}}
+  'fractured-ivar':{minGeneration:31,standard:'ivar',endingReward:'ivars-oath-ring',rules:{}},
+  'fractured-dagr':{minGeneration:32,standard:'dagr',endingReward:'twilight-fibula',rules:{twinBodies:{switchSeconds:TWIN_LIGHT_SWITCH_SECONDS}}},
+  'fractured-runa':{minGeneration:32,standard:'runa',endingReward:'runas-ash-vial',rules:{}}
 } as const satisfies Record<string,{minGeneration:number;standard:CharacterId;endingReward:string;rules:HeroRules}>;
 export type FracturedHeroId=keyof typeof FRACTURED_HEROES;
 export function isFracturedHero(id:unknown):id is FracturedHeroId {

@@ -1,3 +1,9 @@
+## v0.72.0 — Fractured Dagr, Dusk and Runa
+
+- All 569 Node tests passed, including twin position and arrival ownership and Runa’s paid revival through a mixed pool of Mortal and Cursed Hearts. All 52,825 sampled earlier floor graphs and both shipped Hoard layouts matched v0.71.
+- In prepared earned profiles, Chromium restored both positions after Dagr took a real hit while Dusk was active. Dusk applied Spectral and remained selected through a door. WebKit paid for the rite, exhausted the Cursed protection, survived the first lethal blow, reopened the saved spectral state and fell on the next lethal blow.
+- Both full browser audits passed, including all 33 exterior hero HUDs and First Soul. Both approved two-tab updates preserved active saves, installed 234 compiled modules and continued Frost Crossing offline.
+
 ## v0.71.0 — Fractured Fen and Ivar
 
 - All 567 Node tests passed, including both wolf strikes, recall, all three pledge terms and the failed oath paths. All 50,905 sampled earlier floor graphs and both previous Hoard layouts matched v0.70.

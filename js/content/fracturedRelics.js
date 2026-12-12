@@ -22,5 +22,7 @@ export const FRACTURED_RELICS = [
     crafted('fractured-lokk', 'lokks-mask-pin', 'Lokk’s Mask Pin', 'specialty', 'Your Fractured victory gives Soulbolts a ricochet and increases knockback.', { projectiles: [rune('bounce')], modifiers: [scale('knockback', 1.15)] }, 4),
     crafted('fractured-asta', 'astas-rune-casket', 'Asta’s Rune Casket', 'forge', 'Your Fractured victory grants stronger Fire Soulbolts that travel farther.', { infusions: [imbue('fire')], modifiers: [scale('range', 1.17)] }, 4),
     crafted('fractured-fen', 'fens-pack-knot', 'Fen’s Pack Knot', 'specialty', 'Your Fractured victory gives Soulbolts Bleed and stronger knockback.', { infusions: [imbue('bleed')], modifiers: [scale('knockback', 1.13)] }, 4),
-    crafted('fractured-ivar', 'ivars-oath-ring', 'Ivar’s Oath Ring', 'forge', 'Your Fractured victory grants a Bone Heart and heavier Soulbolts.', { hooks: [gain('bone', 2)], modifiers: [add('damage', .3)] }, 4)
+    crafted('fractured-ivar', 'ivars-oath-ring', 'Ivar’s Oath Ring', 'forge', 'Your Fractured victory grants a Bone Heart and heavier Soulbolts.', { hooks: [gain('bone', 2)], modifiers: [add('damage', .3)] }, 4),
+    crafted('fractured-dagr', 'twilight-fibula', 'Twilight Fibula', 'divine', 'Your Fractured victory grants Soulbolts that apply both Fire and Spectral.', { infusions: [imbue('fire'), imbue('spectral')] }, 4),
+    crafted('fractured-runa', 'runas-ash-vial', 'Runa’s Ash Vial', 'divine', 'Your Fractured victory grants half a Cursed Heart and faster Spectral Soulbolts.', { hooks: [gain('cursed', 1)], infusions: [imbue('spectral')], modifiers: [scale('speed', 1.16)] }, 4)
 ];

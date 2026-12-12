@@ -1,3 +1,7 @@
+## v0.72.0 — Fractured Dagr, Dusk and Runa
+
+- Adds Fractured Dagr and Dusk and Fractured Runa, bringing the roster to 33. Twilight Fibula and Runa’s Ash Vial bring the relic count to 506.
+
 ## v0.71.0 — Fractured Fen and Ivar
 
 - Adds Fractured Fen and Ivar, bringing the roster to 31. Fen’s Pack Knot and Ivar’s Oath Ring raise the catalog to 504 relics.
