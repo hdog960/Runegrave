@@ -1672,6 +1672,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         // displayed after the simulation has genuinely stopped.
         onDeath();
         emitState();
+        checkpoint();
         return true;
     }
     const frameIsActive = () => hasViewport && !stopped && !document.hidden && !paused && !dead && !complete;

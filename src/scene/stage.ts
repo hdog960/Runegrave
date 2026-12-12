@@ -1316,7 +1316,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     // No further simulation when the thread breaks. The replacement menu is only
     // displayed after the simulation has genuinely stopped.
     onDeath();
-    emitState();
+    emitState();checkpoint();
     return true;
   }
   const frameIsActive=()=>hasViewport&&!stopped&&!document.hidden&&!paused&&!dead&&!complete;

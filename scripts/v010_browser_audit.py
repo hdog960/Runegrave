@@ -484,12 +484,17 @@ def check_replay_save_seeds(browser, base):
         page.wait_for_function("document.querySelector('canvas').dataset.floorSeed")
         assert canvas.get_attribute('data-floor-seed')==seed,canvas.get_attribute('data-floor-seed')
         check_floor(page,seed,expected_room)
-        page.wait_for_function('''async seed=>{
+        assert page.evaluate('''async seed=>{
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try{
-            const {run}=await readRun(db,runSlot(seed));
-            return run?.current?.seed===seed&&run.revision>=3;
+            const slot=runSlot(seed),deadline=performance.now()+3_000;
+            while(performance.now()<deadline){
+              const {run}=await readRun(db,slot);
+              if(run?.current?.seed===seed&&run.revision>=3)return true;
+              await new Promise(resolve=>setTimeout(resolve,50));
+            }
+            return false;
           }finally{db.close();}
         }''',arg=seed)
         page.reload()
@@ -574,6 +579,15 @@ def check_guardian_gate_labels(browser, base):
 def check_campaign_return(browser, base, mode, course, fallen=False):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
+        check_defeat_checkpoint=fallen and mode=='challenge'
+        if check_defeat_checkpoint:
+            context.add_init_script('''(()=>{
+              const interval=window.setInterval.bind(window);
+              window.setInterval=(callback,delay,...args)=>{
+                if(delay===1100){window.periodicSaveDisabled=true;return 0;}
+                return interval(callback,delay,...args);
+              };
+            })()''')
         page=context.new_page()
         errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
@@ -645,6 +659,26 @@ def check_campaign_return(browser, base, mode, course, fallen=False):
             if not page.locator('#death-overlay').is_visible():
                 page.keyboard.press('b')
             page.locator('#death-overlay').wait_for(state='visible')
+            if check_defeat_checkpoint:
+                assert page.evaluate('window.periodicSaveDisabled===true')
+                assert page.evaluate('''async course=>{
+                  const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+                  const db=await openRunDatabase();
+                  try{
+                    const slot=runSlot(undefined,'wayfarer',course),deadline=performance.now()+3_000;
+                    while(performance.now()<deadline){
+                      const {run,progress}=await readRun(db,slot);
+                      if(run?.current?.outcome==='dead'&&run.current.attempt==='return-audit'&&
+                        progress.codex?.history.filter(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead').length===1)return true;
+                      await new Promise(resolve=>setTimeout(resolve,50));
+                    }
+                    return false;
+                  }finally{db.close();}
+                }''',arg=course), 'The defeat was not saved before navigation or periodic saving.'
+                page.reload()
+                check_floor(page,checkpoint['seed'],checkpoint['room'])
+                page.locator('#death-overlay').wait_for(state='visible')
+                print(f'{engine}: saved the Ember Watch defeat without periodic saving and reopened the defeat screen after reload.',flush=True)
         else:
             walk_to_exit(page,checkpoint['room'])
         overlay='#death-overlay' if fallen else '#trial-clear-overlay'

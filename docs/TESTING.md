@@ -1,3 +1,9 @@
+## v0.40.31 — Save defeats when they happen
+
+- All 473 Node tests passed. Chromium and WebKit 26.5 recorded the Ember Watch defeat and one Codex entry before navigation with periodic saves disabled. Both reopened at the same defeat screen and returned to the original seeded campaign.
+- The replay recovery and offline update audits now wait for the committed checkpoint. Both browsers also repeated the generation 6 fixture and confirmed the offline Helheim checkpoint stayed on generation 5.
+- Chromium finished Frost Crossing through Helheim. Both engines passed First Soul comparison and the approved two-tab offline update from v0.40.30.
+
 ## v0.40.30 — Replay checkpoints match their seed
 
 - All 473 Node tests passed. Chromium and WebKit 26.5 recovered a previous Frost Crossing checkpoint whose seed matched the replay link, wrote it as the current checkpoint, and restored it after reload. A replay with only a mismatched checkpoint opened the requested seed and preserved the stored record. The unseeded campaign reopened its stored run.

@@ -1,5 +1,5 @@
 /* RUNEGRAVE offline shell v0.40. New builds wait for player-approved refresh. */
-const CACHE_NAME = 'runegrave-shell-v0.40.30';
+const CACHE_NAME = 'runegrave-shell-v0.40.31';
 const ASSETS = [
   './', './index.html', './styles.css', './js/main.js',
   './js/core/version.js', './js/core/rng.js', './js/core/ids.js', './js/content/realmCatalog.js', './js/content/relicRegistry.js', './js/content/ashenRelics.js', './js/content/sourceRelics.js', './js/content/elementalRelics.js', './js/content/projectileRelics.js', './js/content/transformations.js', './js/content/challenges.js', './js/content/challengeRelics.js', './js/content/synergyRelics.js', './js/content/bossCatalog.js', './js/content/characters.js', './js/content/deepEnemies.js',

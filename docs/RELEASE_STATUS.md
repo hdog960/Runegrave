@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.31 — Save defeats when they happen
+
+The defeat screen triggers a checkpoint immediately. When the write completes, the game can reopen at the defeat screen and the Saga Codex records the fallen descent.
+
 ## v0.40.30 — Replay checkpoints match their seed
 
 A replay link restores a checkpoint for the seed in the link. If its current checkpoint belongs to a different seed, the loader can recover a matching previous checkpoint. A replay missing a match opens the requested map and preserves the stored record. The main campaign still reopens its saved seed.
