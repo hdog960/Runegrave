@@ -1,4 +1,5 @@
 import { CHECKPOINT_BOSSES } from './checkpointBosses.js';
+import { JOTUN_BOSSES } from './jotunBosses.js';
 import { MUSPEL_BOSS_DEFINITIONS } from './muspelBosses.js';
 
 export type BossShot = Readonly<{offset:number;speed:number;damage:number}>;
@@ -18,6 +19,7 @@ const wardenOffsets=[-.36,-.18,0,.18,.36];
 export const BOSS_CATALOG = {
   ...CHECKPOINT_BOSSES,
   ...MUSPEL_BOSS_DEFINITIONS,
+  ...JOTUN_BOSSES,
   'rootbound-warden': {
     name:'Rootbound Warden',short:'WARDEN',hp:28,radius:18,reward:{silver:12},
     phases:[

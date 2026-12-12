@@ -1,3 +1,9 @@
+## v0.51.0 — Jötunheim
+
+- All 513 Node tests passed. The new cases check rockfall warning and strike phases, reserved exits, the six giant-ruin enemies, both guardians, and rejection of out-of-order chain saves. All 17,175 sampled older floor graphs matched v0.50.
+- Chromium and WebKit each opened the Cairn Gate across a reload and defeated both guardians. The last runs fought the Stone Matron in Chromium and the Ridge Father in WebKit at 600 × 320. Each run took a real rockfall hit, rejected the wrong chain, restored the first pull and claimed the Counterweight.
+- Both browsers passed the full browser audit and continued Eira’s Frost Crossing checkpoint offline after an approved two-tab update from v0.50.
+
 ## v0.50.0 — Muspelheim
 
 - Chromium and WebKit entered Muspelheim from fresh profiles, raised the heat gauge, paused it, reloaded a warm checkpoint, and took an actual scald. Both browsers defeated the Cinder Thegn on `lava-25` and the Basalt Queen on `lava-92`, then confirmed their saved victories.

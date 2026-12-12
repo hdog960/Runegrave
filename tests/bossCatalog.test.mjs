@@ -6,6 +6,9 @@ import { BOSS_CATALOG, BOSS_IDS, DEFAULT_BOSS, bossPhaseAt } from '../dist/js/co
 import { HostileEncounter } from '../dist/js/enemies/encounters.js';
 import { MortalHearts } from '../dist/js/health/mortalHearts.js';
 import { makeRootvaultWorld, isPositionFree } from '../dist/js/physics/world.js';
+import { JOTUN_BOSSES } from '../dist/js/content/jotunBosses.js';
+import { makeChamberWorld } from '../dist/js/run/roomGeometry.js';
+import { placeFloorDoors } from '../dist/js/run/floorDoors.js';
 import { createFloorGraph } from '../dist/js/run/floorGraph.js';
 import { threatStatus } from '../dist/js/scene/threatReadout.js';
 
@@ -57,14 +60,14 @@ test('all seeded boss identities are reachable and stable across replay', () => 
     seen.add(frost.rooms[frost.boss].boss);
     const forge=createFloorGraph(seed,1,'svartalfheim');
     seen.add(forge.rooms[forge.boss].boss);
-    for(const realm of ['alfheim','vanaheim','muspelheim']){
+    for(const realm of ['alfheim','vanaheim','muspelheim','jotunheim']){
       const forest=createFloorGraph(seed,1,realm);
       seen.add(forest.rooms[forest.boss].boss);
     }
   }
   for(const id of CHALLENGE_IDS)seen.add(challengeDefinition(id).boss);
   assert.deepEqual(seen,new Set(BOSS_IDS));
-  assert.equal(seen.size,37);
+  assert.equal(seen.size,39);
 });
 
 test('every boss advertises and executes its actual scheduled projectile patterns', () => {
@@ -93,9 +96,13 @@ test('every boss advertises and executes its actual scheduled projectile pattern
 
 test('bosses spawn legally in compact rooms, transition on real damage, and unlock the exit once', () => {
   for(const id of BOSS_IDS){
-    const world=makeRootvaultWorld(420,148);
-    const start={x:207,y:95};
-    const battle=new HostileEncounter(world,'warden',start,undefined,'north',id);
+    // Jötunn guardians always use Giant’s Hall. Its world geometry stays fixed when
+    // the camera shrinks, so probe its real arrival as well as the legacy arena.
+    const giant=Object.hasOwn(JOTUN_BOSSES,id);
+    const world=giant?makeChamberWorld('giants-hall'):makeRootvaultWorld(420,148);
+    const entry=giant?'west':'north';
+    const start=giant?placeFloorDoors(world,[entry,'east'])[0].arrival:{x:207,y:95};
+    const battle=new HostileEncounter(world,'warden',start,undefined,entry,id);
     const enemy=battle.enemies[0];
     const definition=BOSS_CATALOG[id];
     assert.ok(isPositionFree(world,enemy,enemy.radius));

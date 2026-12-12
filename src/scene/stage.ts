@@ -33,6 +33,7 @@ import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, q
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep, type ArtifactStep } from '../run/artifactQuest.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+import { CAIRN_STATIONS, isJotunLever, JOTUN_GATE_REWARD, type JotunLever } from '../run/jotunGate.js';
 import { isReversalPlate, RARE_ROOMS, runeOrder } from '../run/rareRooms.js';
 import { floorCondition } from '../run/floorConditions.js';
 import { floorChartNodes, paintFloorChart } from '../platform/floorChart.js';
@@ -45,6 +46,8 @@ import { frostPadFlags, frostSpeed, FROST_DURATION, placeFrostPads } from '../he
 import { paintFrostPads, paintNiflheim } from './niflheimArt.js';
 import { forgeContact, forgeHazardFlags, isPress, placeForgeHazards } from '../health/forgeHazards.js';
 import { paintForgeHazards, paintSvartalfheim } from './svartalfheimArt.js';
+import { paintCairnGate, paintJotunheim, paintRockfalls } from './jotunheimArt.js';
+import { placeRockfalls, rockfallFlags } from '../health/jotunHazards.js';
 import { paintLavaVents, paintMuspelheim } from './muspelheimArt.js';
 import { HEAT_AFTER_SCALD, lavaVentFlags, MAX_MUSPEL_HEAT, MUSPEL_SCALD, placeLavaVents, stepMuspelHeat } from '../health/muspelHeat.js';
 import { deadLightFlags, placeDeadLights, placeUndertow, undertowFlags } from '../health/helHazards.js';
@@ -125,6 +128,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   const biome=()=>floor?.biome??'midgard';
   const inNiflheim=()=>biome()==='niflheim';
   const inSvartalfheim=()=>biome()==='svartalfheim';
+  const inJotunheim=()=>biome()==='jotunheim';
   const inMuspelheim=()=>biome()==='muspelheim';
   const forestSite=()=>{const value=biome();return value==='alfheim'||value==='vanaheim'?value:undefined;};
   const scenario=challengeId??realmId;
@@ -354,7 +358,9 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const service=floorRoom?.kind==='shop'||floorRoom?.kind==='shrine'||floorRoom?.kind==='forge'||floorRoom?.kind==='altar';
     const rare=floorRoom?.rare;
     const reversal=rare==='reversal'?reversalHint():undefined;
+    const cairn=floorRoom?.kind==='cairn-gate'?cairnHint():undefined;
     const th=rare?{label:RARE_ROOMS[rare].name.toUpperCase(),detail:reversal??(missingRelic?'CLAIM · RETURN':offerAvailable?'APPROACH THE OFFERING · USE':'GO TO THE DOOR'),tone:'calm',fraction:0}
+      :cairn?{label:'CAIRN GATE',detail:cairn,tone:'calm',fraction:0}
       :floorRoom?.kind==='artifact-archive'?{label:'GJÖLL ARCHIVE',detail:offerAvailable?'APPROACH THE LOOM · USE':'RETURN TO THE HALLS',tone:'calm',fraction:0}
       :floorRoom?.kind==='secret'?{label:'HIDDEN CACHE',detail:floorRoom.artifact?'SEARCH THE CACHE · USE':'USE CHEST',tone:'calm',fraction:0}
       :service?{label:floorRoom!.kind==='altar'?'SACRIFICE ALTAR':RELIC_SOURCE_LABELS[floorRoom!.relicSource!],
@@ -479,7 +485,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const doorChoices=floorRoom&&exitOpen&&visibleDoors.length>1
       ?visibleDoors.map(door=>`${EXIT_LABELS[door.direction].arrow} ${needsHoardKey(door.direction)?'KEY':floorDoorLabel(door.direction)}`).join(' · ')
       :undefined;
-    setRootData('roomPhase',doorChoices??reversal??(service&&offerAvailable?'APPROACH THE OFFERING · PRESS USE':
+    setRootData('roomPhase',doorChoices??reversal??cairn??(service&&offerAvailable?'APPROACH THE OFFERING · PRESS USE':
       challenge&&mode==='crypt'&&!exitOpen?'CLEAR THREE WAVES · DEFEAT THE GUARDIAN':
       floorRoom?.kind==='secret'?'USE CHEST · RETURN THROUGH THE DOOR':mode==='treasure'
       ?(missingRelic?'CLAIM THE GOLD RELIC':'RETURN THROUGH THE DOOR')
@@ -536,7 +542,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       artifactReadout.hidden=!artifactProgress;
       updateText(artifactReadout,artifactProgress?artifactClue(artifactProgress):'');
     }
-    const heading=mode==='practice'?(inNiflheim()?'FROZEN LANDING':inSvartalfheim()?'MINE LANDING':inMuspelheim()?'CINDER LANDING':
+    const heading=mode==='practice'?(inNiflheim()?'FROZEN LANDING':inSvartalfheim()?'MINE LANDING':inMuspelheim()?'CINDER LANDING':inJotunheim()?'SCREE LANDING':
       forest==='alfheim'?'SUNLIT GATE':forest?'ROOTED GATE':inNastrond()?'LOWER FERRY LANDING':inHel()?'GJÖLL LANDING':
         inAsgard()&&floor?.chapter?CAMPAIGN_CHAPTERS[floor.chapter].title:'ROOTVAULT ANTECHAMBER'):
       mode==='crypt'?((biome()!=='midgard'||floorRoom?.kind==='gauntlet')&&currentRoom?currentRoom.title:
@@ -635,6 +641,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       const signature=`${floor!.seed}:${floor!.number}:${floorRoom.id}`;
       if(inNiflheim())paintNiflheim(g!,world,signature);
       else if(inSvartalfheim())paintSvartalfheim(g!,world,signature);
+      else if(inJotunheim())paintJotunheim(g!,world);
       else if(inMuspelheim())paintMuspelheim(g!,world,signature);
       else if(forest)paintForest(g!,world,forest,signature);
       else if(inNastrond())paintNastrond(g!,world,signature,floorRoom.kind==='boss');
@@ -669,6 +676,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(floorRoom?.kind==='gauntlet')paintGauntletPads(g!,chamberEmbers);
     else if(inNiflheim())paintFrostPads(g!,chamberEmbers);
     else if(inSvartalfheim())paintForgeHazards(g!,chamberEmbers);
+    else if(inJotunheim())paintRockfalls(g!,chamberEmbers,time,reduced.matches);
     else if(inMuspelheim())paintLavaVents(g!,chamberEmbers,time,reduced.matches);
     else if(forest)paintForestHazards(g!,chamberEmbers,forest);
     else if(inNastrond())paintUndertow(g!,chamberEmbers);
@@ -683,6 +691,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(forms.includes('muspel'))paintEmberWake(g!,wake);
     const source=floorRoom?.relicSource;
     if(floorRoom?.rare)paintRareChamber(g!,world,floorRoom.rare);
+    if(floorRoom?.kind==='cairn-gate')paintCairnGate(g!,world,3-pendingCairnLevers().length);
     if(floorRoom?.kind==='artifact-archive'){
       const loom=drops.find(drop=>drop.station?.action==='woven-thread');
       paintGjollLoom(g!,loom?.x??W*.5,(loom?.y??H*.5)-9,artifactProgress==='woven-thread');
@@ -759,6 +768,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(destination.kind==='gauntlet')return 'GAUNTLET';
     if(destination.kind==='altar')return 'ALTAR';
     if(destination.kind==='oath-arena')return 'OATH PORTAL';
+    if(destination.kind==='cairn-gate')return 'CAIRN GATE';
     if(destination.kind==='artifact-archive')return 'GJÖLL ARCHIVE';
     if(destination.rare)return RARE_ROOMS[destination.rare].door;
     if(destination.kind==='boss')return 'BOSS';
@@ -832,6 +842,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const combatRoom=isBattleRoom(room);
     chamberEmbers=room.kind!=='gauntlet'&&inNiflheim()&&combatRoom?placeFrostPads(world,reserved,room.depth>=4):
       inSvartalfheim()&&combatRoom?placeForgeHazards(world,reserved):
+      inJotunheim()&&combatRoom?placeRockfalls(world,reserved,room.kind==='boss'):
       inMuspelheim()&&combatRoom?placeLavaVents(world,reserved,room.kind==='boss'):
       forest&&combatRoom?placeForestHazards(world,reserved,forest):
       inNastrond()&&combatRoom?placeUndertow(world,reserved,room.kind==='boss'):
@@ -1110,6 +1121,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       updateText(pickupInfo,'SOULBOLTS ALREADY TEMPERED');return false;
     }
     if(isArtifactStep(station.action))return useArtifact(drop,station.action);
+    if(isJotunLever(station.action))return useCairnLever(drop,station.action);
     if(isPatronAction(station.action))return usePatron(drop,station.action);
     if(station.action==='sacrifice')return useSacrifice(drop,station.uses);
     const wallet={silver:inventory.state.silver,key:supplies.state.keys,bomb:supplies.state.bombs,donated};
@@ -1146,6 +1158,23 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     drop.collected=quote.uses===STATION_TERMS[station.action].limit;
     if(station.action==='temper')bindRelic({...drop,kind:'relic',relic:RELIC_REGISTRY.require('brokkr-temper'),station:undefined});
     else updateText(pickupInfo,quote.message);
+    emitState();checkpoint();
+    return true;
+  }
+  function pendingCairnLevers():readonly JotunLever[] {
+    return (floorRoom?.cairnLevers??[]).filter(action=>!drops.some(drop=>drop.station?.action===action&&drop.collected));
+  }
+  function cairnHint():string {
+    const next=pendingCairnLevers()[0];
+    return next?`MASON’S MARK · ${CAIRN_STATIONS[next].label}`:'GATE LIFTED · RETURN';
+  }
+  function useCairnLever(drop:RoomDrop,action:JotunLever):boolean {
+    const remaining=pendingCairnLevers();
+    if(action!==remaining[0]){updateText(pickupInfo,cairnHint());return false;}
+    drop.station={action,uses:1};
+    drop.collected=true;
+    if(remaining.length===1)bindRelic({...drop,kind:'relic',relic:RELIC_REGISTRY.require(JOTUN_GATE_REWARD),station:undefined});
+    else updateText(pickupInfo,cairnHint());
     emitState();checkpoint();
     return true;
   }
@@ -1439,15 +1468,15 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       for(const pad of chamberEmbers){
         const {active,warning}=gauntlet?gauntletPadFlags(hazardTime,pad.phase):inNiflheim()?frostPadFlags(hazardTime,pad.phase):inSvartalfheim()?forgeHazardFlags(hazardTime,pad):
           forest?forestHazardFlags(hazardTime,pad.phase,forest):undertow?undertowFlags(hazardTime,pad.phase):inHel()?deadLightFlags(hazardTime,pad.phase):
-          inAsgard()?skySealFlags(hazardTime,pad.phase):inMuspelheim()?lavaVentFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
+          inAsgard()?skySealFlags(hazardTime,pad.phase):inMuspelheim()?lavaVentFlags(hazardTime,pad.phase):inJotunheim()?rockfallFlags(hazardTime,pad.phase):emberPadFlags(hazardTime,pad.phase);
         pad.active=active&&!roomRewardPlaced;
         pad.warning=warning&&!roomRewardPlaced;
         if(inMuspelheim()&&!gauntlet){
           if(!flying&&touchesActiveEmber(pad,actor))lavaContact=pad;
           continue;
         }
-        const contact=inSvartalfheim()?forgeContact(pad,actor):touchesActiveEmber(pad,actor)?(gauntlet?2:1):0;
-        if(contact&&(!flying||inSvartalfheim()&&isPress(pad)||inHel()||inAsgard())){
+        const contact=inSvartalfheim()?forgeContact(pad,actor):touchesActiveEmber(pad,actor)?(gauntlet||inJotunheim()?2:1):0;
+        if(contact&&(!flying||inSvartalfheim()&&isPress(pad)||inHel()||inAsgard()||inJotunheim())){
           if(inNiflheim()&&!gauntlet){
             if(frost===0)chamberContacts++;
             frost=FROST_DURATION;

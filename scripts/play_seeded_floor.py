@@ -25,6 +25,7 @@ arguments.add_argument('--require-forms',action='store_true')
 arguments.add_argument('--require-treasure',action='store_true')
 arguments.add_argument('--require-special',action='store_true')
 arguments.add_argument('--require-route',action='store_true')
+arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
@@ -42,6 +43,8 @@ if options.challenge and options.realm:
     arguments.error('Choose a challenge or a realm.')
 if options.require_route and options.realm!='niflheim':
     arguments.error('--require-route needs --realm niflheim.')
+if options.require_jotun_gate and options.realm!='jotunheim':
+    arguments.error('--require-jotun-gate needs --realm jotunheim.')
 if options.require_muspel_heat and options.realm!='muspelheim':
     arguments.error('--require-muspel-heat needs --realm muspelheim.')
 if options.require_asgard and (options.realm or options.challenge):
@@ -325,17 +328,17 @@ def equip_consumable(page, identity):
 
 def install_floor_tools(page, seed, scenario, branch=None):
     page.evaluate('''async ([seed,scenario,branch]) => {
-          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign,lava]=await Promise.all([
+          const [graph,doors,world,encounters,wayfinding,geometry,bombs,props,health,economy,forms,routes,campaign,lava,rockfall]=await Promise.all([
             './js/run/floorGraph.js','./js/run/floorDoors.js','./js/physics/world.js',
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js',
-            './js/run/routeGraph.js','./js/run/campaign.js','./js/health/muspelHeat.js'
+            './js/run/routeGraph.js','./js/run/campaign.js','./js/health/muspelHeat.js','./js/health/jotunHazards.js'
           ].map(path=>import(path)));
           const steps=scenario?[]:routes.campaignPath(graph.FLOOR_GENERATION,branch||undefined);
           const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario)]:
             [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,graph.FLOOR_GENERATION,step.branch))];
           const placedDoors=new Map();
-          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,
+          window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,...rockfall,
             rooms(state){return floors[state.floorNumber].rooms;},
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
@@ -440,6 +443,50 @@ def check_muspel_heat(page,seed):
         raise AssertionError(('Continued exposure did not scald',state(page)))
     assert state(page)['health']['source'].startswith('lava-vent:')
     print('Lava raised the HUD heat, paused and restored its value, and scalded the hero on continued exposure.',flush=True)
+
+
+def check_jotun_rockfall(page):
+    current=state(page)
+    circle=page.evaluate('''state=>{
+      const tools=window.floorTools,doors=tools.roomDoors(state);
+      const world=tools.makeChamberWorld(state.geometry);
+      return tools.placeRockfalls(world,[doors.find(door=>door.direction==='west').arrival,
+        ...doors.flatMap(door=>[door.arrival,door.point])],false)[0];
+    }''',current)
+    navigate(page,circle,'cross')
+    for _ in range(76):
+        current=state(page)
+        if current['hazardHits'] and current['health']['source'].startswith('jotun-rockfall:'):
+            print('Took a live rockfall strike from a marked circle.',flush=True)
+            return
+        step(page,ms=49)
+    raise AssertionError(('No rockfall strike landed',state(page)))
+
+
+def check_cairn_gate(page,venue,seed):
+    order=venue['cairnLevers']
+    def used(current):
+        return {drop['station']['action'] for drop in current['drops'] if drop.get('station') and drop['collected']}
+    assert 'MASON’S MARK' in page.locator('html').get_attribute('data-room-phase')
+    _,out_of_order=use_station(page,order[1])
+    assert not used(out_of_order)
+    _,after=use_station(page,order[0])
+    assert used(after)=={order[0]}
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    page.wait_for_function("document.querySelector('[data-save-status]').textContent==='Run saved on this device.'",polling=100)
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=venue['id'])
+    install_floor_tools(page,seed,'jotunheim')
+    assert used(state(page))=={order[0]}
+    for lever in order[1:]:
+        _,after=use_station(page,lever)
+    assert used(after)==set(order)
+    assert after['inventory']['relics'].count('cairn-counterweight')==1
+    if page.locator('#relic-reveal-continue').is_visible():
+        page.locator('#relic-reveal-continue').click()
+    print('Lifted the Cairn Gate by its marked chains and kept the first pull across reload.',flush=True)
 
 
 def earn_hel_ending(page,seed,unlocks):
@@ -1352,7 +1399,10 @@ try:
             assert page.locator('#gameplay-canvas').get_attribute('data-realm')==options.realm
             if options.require_muspel_heat:
                 check_muspel_heat(page,SEED)
+            if options.require_jotun_gate:
+                check_jotun_rockfall(page)
             forged=[]
+            opened_cairn=False
             forest_event=False
             for depth in range(1,9):
                 room=graph['rooms'][state(page)['id']]
@@ -1365,6 +1415,11 @@ try:
                     if venue['kind']=='forge':
                         door(page,direction)
                         forged.extend(claim_offer(page,'forge') for _ in range(2))
+                        door(page,next(iter(venue['doors'])))
+                    elif venue['kind']=='cairn-gate' and options.require_jotun_gate:
+                        door(page,direction)
+                        check_cairn_gate(page,venue,SEED)
+                        opened_cairn=True
                         door(page,next(iter(venue['doors'])))
                     elif venue['kind']=='shrine' and options.realm in ('alfheim','vanaheim'):
                         door(page,direction)
@@ -1379,9 +1434,19 @@ try:
                         forest_event=True
                         door(page,next(iter(venue['doors'])))
                 door(page,room['forward'])
+            if options.require_jotun_gate:
+                assert opened_cairn
             room=graph['rooms'][graph['boss']]
             assert state(page)['encounter']['bossId']==room['boss']
+            if options.require_jotun_gate:
+                original=page.viewport_size
+                page.set_viewport_size({'width':600,'height':320})
+                step(page,ms=150)
+                assert state(page)['gridWidth']==500 and state(page)['gridHeight']==225
             fight(page)
+            if options.require_jotun_gate:
+                page.set_viewport_size(original)
+                step(page,ms=150)
             door(page,'south' if 'north' in room['doors'] else 'north')
             assert page.locator('#trial-clear-overlay').is_visible()
             if options.realm=='niflheim':
@@ -1439,7 +1504,7 @@ try:
             assert not errors,errors
             evidence={'niflheim':'encountered frost slowing','svartalfheim':'paid for both forge upgrades and encountered machinery damage',
                 'alfheim':'drew Spirit at the lightwell','vanaheim':'traded for Bone protection and encountered a root snare',
-                'muspelheim':'survived the volcanic halls'}[options.realm]
+                'muspelheim':'survived the volcanic halls','jotunheim':'crossed the giant ruins'}[options.realm]
             print(f'Cleared {options.realm} against {guardian}, {evidence}, and saved the realm victory.',flush=True)
             browser.close()
             raise SystemExit(0)

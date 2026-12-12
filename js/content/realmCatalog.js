@@ -6,6 +6,8 @@ export const REALM_NAMES = {
 export const PLANNED_REALMS = Object.entries(REALM_NAMES).map(([slug, name]) => ({ id: contentId('realm', slug), name }));
 assertUniqueIds(PLANNED_REALMS.map(realm => realm.id));
 export const PLAYABLE_SIDE_REALMS = {
+    jotunheim: { name: REALM_NAMES.jotunheim, entry: 'Climb into Jötunheim',
+        description: 'Cross the giant ruins, dodge falling stone, and lift the cairn gate.' },
     niflheim: { name: REALM_NAMES.niflheim, entry: 'Descend into Niflheim',
         description: 'Ice traps slow your movement. Defeat the guardian of the frozen halls.' },
     svartalfheim: { name: REALM_NAMES.svartalfheim, entry: 'Descend into Svartalfheim',

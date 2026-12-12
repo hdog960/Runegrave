@@ -5,6 +5,12 @@ import { elementalSpeed } from '../combat/elements.js';
 import { CHECKPOINT_ENEMY_ART } from './checkpointEnemyArt.js';
 const MASKS = {
     ...CHECKPOINT_ENEMY_ART,
+    'scree-hound': ['....s.s..', '...sscs..', '..sccfsss', 'sscctccfs', 'sccccccss', '.scccsccs', '..ss.sss.', '.ss..ss..'],
+    'ridge-tosser': ['..ss...ss', '.sccs.scs', '.sfcstscs', '..scssss.', '.sccfscs.', 'sccccs...', '..scscs..', '.sss.sss.'],
+    'rune-hauler': ['...ssss..', '..scfcfs.', '..scccsc.', '.sssctsss', 'scccttccs', 'scccttccs', '.sccsccs.', '.sss.sss.'],
+    'barrow-troll': ['ss.....ss', 'sccsssccs', '.scfcfcs.', '..scccct.', '.sccfcccs', 'sccsccscs', 'ss.sccs.s', '..sss.ss.'],
+    'cairn-crone': ['....st...', '...scts..', '..sctcs..', '...sfcst.', '..sccs.t.', '.scccstt.', 'scccccs..', 'sssssss..'],
+    'slope-wraith': ['...s...s.', '..sss.s..', '.sfcfss..', 'sccfcs...', '.sscss...', '..scccs..', '.sscs.ss.', 's.s....s.'],
     'ash-phoenix': ['s.......s', 'sf.....fs', '.scs.scs.', '..scfcs..', '..sftfs..', '...sfs...', '...sts...', '..s.s.s..'],
     'cinder-witch': ['....t....', '...sfs...', '..scccs..', '.stfcfts.', '..scfcs..', '.sctctcs.', 'sccctcccs', 'ss.sss.ss'],
     'basalt-brute': ['..ssss...', '.stcctss.', 'sctffctts', 'sccctcccs', 'ssstctsss', 'scsctcscs', '..scccs..', '.sss.sss.'],

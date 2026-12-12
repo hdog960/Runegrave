@@ -55,6 +55,14 @@ const VOWGUARD=[
 
 const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[];stone:string;body:string;glow:string}>>>>={
   ...CHECKPOINT_BOSS_ART,
+  'ridge-father':{stone:'#2d363c',body:'#66696a',glow:'#e4bc8e',rows:[
+    '...s.......s...','...ss.sss.ss...','....scssscs....','...sccfcfccs...','sssscctctccssss',
+    'scsccccfccccscs','scsscccccccsscs','sccscccfcccsccs','scsccctctcccsss','.sscccccccccss.',
+    '..ssccc.cccss..','...scss.sscs...','...ssss.ssss...']},
+  'stone-matron':{stone:'#293345',body:'#606780',glow:'#e7d1a3',rows:[
+    '...s...s...s...','...s..sfs..s...','..sfsscfcssfs..','..ssccccfccss..',
+    '.scccfcfcfcccs.','scsccccfccccscs','sscccffcffcccss','sccscctctccsccs',
+    '.ssscctctccsss.','..sscccccccss..','...sscccccss...','..ssss...ssss..','..ssss...ssss..']},
   'cinder-thegn':{stone:'#3d2a31',body:'#884b42',glow:'#ffd19f',rows:[
     '..s....f.......','..ss..sfs......','...scscfcs..f..','....sccfccs.fs.','...sccfcfcs.fs.','..sscccfcscsfs.',
     '.sccsccfccsccs.','scccscfffcscccs','sccccccfccscccs','.sscccscccssss.','..sccss.ssccs..','...scs...scs...','...sss...sss...']},

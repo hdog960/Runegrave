@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.51.0 — Jötunheim
+
+Climb into Jötunheim from Pause. Rockfall circles flash before stones land. Follow the mason’s mark in the Cairn Gate to lift the three chains and bind the Counterweight. Defeat the Ridge Father or the Stone Matron for a separate realm victory.
+
 ## v0.50.0 — Muspelheim
 
 Descend into Muspelheim from the pause menu. Lava vents warn before they flare. Move off active vents until the heat gauge cools. Full heat queues a one-heart scald, including when a recent blow briefly protects you from damage. Defeat one of two volcanic guardians and the realm mark is saved with the Saga Codex. The main campaign, comparison mode, and earlier saved routes remain available.

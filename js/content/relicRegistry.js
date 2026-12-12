@@ -17,6 +17,7 @@ import { ASGARD_RELICS } from './asgardRelics.js';
 import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
+import { JOTUN_RELICS } from './jotunRelics.js';
 import { MUSPEL_RELICS } from './muspelRelics.js';
 import { SYNERGY_RELICS } from './synergyRelics.js';
 export const RELIC_ART_IDS = ['wyrd-fang', 'skald-drum', 'storm-feather', 'hugin-lens', 'ash-anchor', 'shieldroot', 'eir-thread', 'raven-hoard'];
@@ -27,7 +28,7 @@ export const RELIC_POOLS = [...FIRST_FLOOR_POOLS, 'deep-rootvault', 'deep-hoard'
     'causeway-chambers', 'throne-chambers', 'asgard-hoard', 'asgard-throne-hoard', 'asgard-shrine',
     'nastrond-chambers', 'nastrond-hoard', 'nastrond-covenant', 'divine-favor', 'jotunn-covenant', 'altar-offering', 'altar-oath-prize',
     'artifact-archive', 'wyrd-stock', 'reversed-runes', 'buried-spoils', 'veiled-stock', 'hero-gear',
-    'muspel-chambers', 'muspel-hoard', 'muspel-shrine', 'ending', ...RELIC_SOURCES];
+    'muspel-chambers', 'muspel-hoard', 'muspel-shrine', 'jotun-chambers', 'jotun-hoard', 'jotun-shrine', 'jotun-gate', 'ending', ...RELIC_SOURCES];
 const RELIC_FORMS = ['torque', 'compass', 'knife', 'skein', 'spur', 'lantern', 'pendant', 'spindle', 'pin', 'brooch', 'crown', 'bell'];
 export const RARITY_WEIGHTS = { common: 8, uncommon: 4, rare: 2 };
 export const COMBAT_STATS = ['damage', 'cooldown', 'speed', 'range', 'knockback'];
@@ -157,6 +158,7 @@ const PASSIVE_RELICS = [
     ...RARE_ROOM_RELICS,
     ...EXPANDED_RELICS,
     ...MUSPEL_RELICS,
+    ...JOTUN_RELICS,
     ...SPECIAL_RELICS,
     ...SAGA_RELICS,
     { id: 'dwarf-forged-edge', name: 'Dwarf-Forged Edge', rune: 'ᛏ', description: 'Temper your Soulbolts for higher damage and one extra pierce.',

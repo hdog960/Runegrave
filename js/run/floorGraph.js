@@ -4,7 +4,7 @@ import { rngStream } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
-import { ASGARD_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
+import { ASGARD_GEOMETRY_IDS, JOTUN_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS } from './roomGeometry.js';
 import { drawSpecialChambers } from './specialChambers.js';
 import { HEL_CHAMBERS, NASTROND_CHAMBERS } from './helChambers.js';
 import { CAUSEWAY_CHAMBERS, THRONE_CHAMBERS } from './asgardChambers.js';
@@ -22,6 +22,8 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { cairnOrder } from './jotunGate.js';
+import { JOTUN_CHAMBERS } from './jotunChambers.js';
 import { MUSPEL_CHAMBERS } from './muspelChambers.js';
 export const OPPOSITE_DOOR = {
     north: 'south', south: 'north', east: 'west', west: 'east'
@@ -49,6 +51,9 @@ const REALM_FLOORS = {
     muspelheim: { encounters: MUSPEL_CHAMBERS, bosses: ['cinder-thegn', 'basalt-queen'], condition: () => 'furnace-heat', shrine: 'divine', depthBonus: 4,
         chamberPool: 'muspel-chambers', hoardPool: 'muspel-hoard', arena: 'crown-of-scales', geometries: [...MUSPEL_GEOMETRY_IDS, ...ROOM_GEOMETRY_IDS.slice(0, 5)],
         offerPools: { divine: 'muspel-shrine' } },
+    jotunheim: { encounters: JOTUN_CHAMBERS, bosses: ['ridge-father', 'stone-matron'], condition: () => 'rockfall',
+        shrine: 'divine', depthBonus: 4, arena: 'giants-hall', geometries: [...JOTUN_GEOMETRY_IDS, ...ROOM_GEOMETRY_IDS.slice(0, 5)],
+        chamberPool: 'jotun-chambers', hoardPool: 'jotun-hoard', offerPools: { divine: 'jotun-shrine' } },
     helheim: { encounters: HEL_CHAMBERS, condition: () => 'gjoll-lights', depthBonus: 6, hoardPool: 'hel-hoard', chamberPool: 'hel-chambers' },
     asgard: { ...ASGARD_FLOOR, encounters: CAUSEWAY_CHAMBERS, chamberPool: 'causeway-chambers', arena: 'sky-stair-arena' }
 };
@@ -172,6 +177,12 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         const forge = choices[sanctuaryStream.int(choices.length)];
         addRoom(forge.room, forge.direction, 'forge', forge.room.depth);
     }
+    if (realm === 'jotunheim') {
+        const openings = serviceBranches();
+        const choices = openings.length ? openings : [{ room: start, direction: 'west' }];
+        const landing = choices[rngStream(floorSeed, 'jotun:gate-location').int(choices.length)];
+        addRoom(landing.room, landing.direction, 'cairn-gate', landing.room.depth);
+    }
     const specials = chapter && generation >= 4 ? drawSpecialChambers(floorSeed, chapter, generation) : undefined;
     if (specials) {
         const specialLayout = rngStream(floorSeed, 'special-chamber-doors');
@@ -221,7 +232,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
         ['ironclad', 'quickened'] : ['quickened', 'ironclad'];
     const venue = { treasure: 'treasure', boss: 'boss', secret: 'secret', shop: 'shop',
         shrine: realmFloor?.shrine ?? (entryRewards ? 'divine' : 'covenant'), forge: 'forge', miniboss: 'miniboss', gauntlet: 'gauntlet',
-        altar: undefined, 'oath-arena': 'miniboss', 'artifact-archive': undefined, rare: undefined };
+        altar: undefined, 'oath-arena': 'miniboss', 'artifact-archive': undefined, rare: undefined, 'cairn-gate': undefined };
     for (const room of occupied.values()) {
         const combatIndex = room.depth - 1;
         let encounter;
@@ -231,6 +242,8 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             geometry = rare.geometry;
         if (room === boss)
             geometry = realmFloor?.arena;
+        if (room.kind === 'cairn-gate')
+            geometry = 'cairn-gate';
         if (room.kind === 'oath-arena')
             geometry = 'ring-of-witnesses';
         if (room.kind === 'miniboss')
@@ -264,6 +277,7 @@ export function createFloorGraph(seed, number = 1, scenario, generation = FLOOR_
             room.kind !== 'secret' ? undefined : chapter === 'rootvault' ? 'root-imprint' : chapter === 'ashen-vault' ? 'etched-spindle' : undefined;
         rooms[room.id] = Object.freeze({ ...room, doors: Object.freeze(room.doors), encounter: configuration?.encounter ?? encounter,
             geometry, configuration: configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
+            ...(room.kind === 'cairn-gate' ? { cairnLevers: cairnOrder(seed) } : {}),
             ...(patronShrine ? { patrons: true } : {}), ...(artifact ? { artifact } : {}),
             ...(room.rare === 'reversal' && reversedRunes(floorSeed) ? { reverseRunes: true } : {}), boss: room === boss ? bossId : room.kind === 'miniboss' ? specials.guardian.boss :
                 room.kind === 'oath-arena' ? 'stone-witness' : undefined });

@@ -102,6 +102,12 @@ function parseDrops(value, room, hero, generation) {
         if (pressed(second) && !pressed(first))
             return;
     }
+    if (room.cairnLevers) {
+        const pressed = room.cairnLevers.map(action => drops.some(drop => drop.station?.action === action && drop.collected));
+        const firstOpen = pressed.indexOf(false);
+        if (firstOpen !== -1 && pressed.slice(firstOpen + 1).some(Boolean))
+            return;
+    }
     return drops;
 }
 function parseEncounter(value, contract, boss) {

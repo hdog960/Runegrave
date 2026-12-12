@@ -1,3 +1,8 @@
+## v0.51.0 — Jötunheim
+
+- Four large ruin layouts, the wide Giant’s Hall and an optional Cairn Gate provide six original chambers. Rockfall circles warn before they deliver a full Heart of damage.
+- Six giant-ruin creatures and two three-phase guardians bring the catalog to 112 enemies and 39 bosses. Eleven functional relics, including the Cairn Counterweight, bring it to 327.
+
 ## v0.50.0 — Muspelheim
 
 - Five authored volcanic layouts include a dedicated arena for the Cinder Thegn and Basalt Queen. Ten authored Muspelheim fights supply eight combat chambers per run.

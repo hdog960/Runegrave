@@ -116,6 +116,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.48 Ten Heroes and 300 Relics | Locally verified on the route branch | Both browsers earned all three heroes, used and restored their powers, and completed all three story endings. The 62 added relics and five pair effects bring the catalog to 300. 505 Node tests passed. |
 | v0.49 Alternate Route Checkpoint | Locally verified on the route branch | Both browsers cleared the four new trials and assembled the Runic Construct. The suite verified 2,385 playable room configurations and the catalogs reached 304 relics, ten heroes, 100 enemies, 35 bosses, eight forms and 15 challenges. 506 Node tests passed. |
 | v0.50 Muspelheim | Locally verified on the route branch | Both browsers defeated both volcanic guardians and verified heat, pause, recovery, scalding and saved victories. All 510 Node tests passed. |
+| v0.51 Jötunheim | Locally verified on the route branch | Both browsers defeated both giant guardians, took rockfall damage, opened the Cairn Gate across reload, and saved the victory. All 513 Node tests passed. |
 
 ## Open qualification
 
@@ -127,7 +128,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.51, Jötunheim. Build giant ruins, a counterweight puzzle, falling rock hazards, oversized enemies, and boss arenas fitted to the landscape playfield. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.52, Helheim expansion. Add spectral encounters, a hidden resurrection bargain, and another floor effect while keeping the existing endings readable and accessible. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

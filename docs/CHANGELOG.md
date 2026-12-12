@@ -1,3 +1,8 @@
+## v0.51.0 — Jötunheim
+
+- Added Jötunheim’s ruined mountain halls, marked rockfalls, and the Ridge Father and Stone Matron.
+- Added the Cairn Gate and eleven relics. Each chain pull saves, and the final pull grants the Cairn Counterweight.
+
 ## v0.50.0 — Muspelheim
 
 - Added a volcanic descent with six fire creatures, the Cinder Thegn, the Basalt Queen, and twelve realm relics.
