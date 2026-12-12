@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.10 — Route names and completion records
+
+Campaign routes have their own names and IDs for saves, Saga Codex marks, and run history. Doors still show their destination chapter. Existing Frost Crossing saves and marks keep their IDs, and a history entry with an unfamiliar route still displays its known ending.
+
 ## v0.40.9 — Route prerequisites
 
 An alternate gate can require several saved achievements. Realm clears, challenge victories, and story endings supply the proof. The pause-menu hint shows which requirements are still due. Frost Crossing opens after a Niflheim clear, and saved campaigns resume the branch they already chose.

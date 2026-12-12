@@ -1,4 +1,4 @@
-import { CAMPAIGN_CHAPTERS, isCampaignBranch } from '../run/routeGraph.js';
+import { CAMPAIGN_BRANCHES, isCampaignBranch } from '../run/routeGraph.js';
 import { BOSS_CATALOG, BOSS_IDS } from '../content/bossCatalog.js';
 import { CHARACTER_CATALOG } from '../content/characters.js';
 import { CHALLENGES, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
@@ -49,7 +49,7 @@ function markName(mark) {
     if (family === 'realm' && isPlayableRealm(id))
         return PLAYABLE_SIDE_REALMS[id].name;
     if (family === 'route' && isCampaignBranch(id))
-        return CAMPAIGN_CHAPTERS[id].title;
+        return CAMPAIGN_BRANCHES[id].name;
     if (family === 'ending' && isCampaignEnding(id))
         return CAMPAIGN_ENDINGS[id].name;
 }
@@ -64,17 +64,16 @@ function characterMarks(progress, character) {
     return [...marks].map(markName).filter((name) => !!name);
 }
 function runName(run) {
+    const branch = isCampaignBranch(run.branch) ? CAMPAIGN_BRANCHES[run.branch].name : undefined;
     if (isCampaignEnding(run.ending)) {
         const { name } = CAMPAIGN_ENDINGS[run.ending];
-        return run.branch ? `${name} via ${CAMPAIGN_CHAPTERS[run.branch].title}` : name;
+        return branch ? `${name} via ${branch}` : name;
     }
     if (run.challenge && isChallenge(run.challenge))
         return CHALLENGES[run.challenge].name;
     if (run.realm && isPlayableRealm(run.realm))
         return PLAYABLE_SIDE_REALMS[run.realm].name;
-    if (run.branch)
-        return CAMPAIGN_CHAPTERS[run.branch].title;
-    return 'Campaign';
+    return branch ?? 'Campaign';
 }
 export function codexSection(category, progress) {
     const codex = progress.codex ?? EMPTY_CODEX;

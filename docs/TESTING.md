@@ -1,3 +1,10 @@
+## v0.40.10 — Route names and completion records
+
+- 460 Node tests passed. All 1,530 generated floor graphs matched v0.40.9 across the five campaign generations, both routes, side realms, and challenges.
+- A disposable build saved and resumed the Outer Road route in the Frost Crossing chapter. Its Saga Codex used Outer Road in the mark and ending history.
+- Chromium and WebKit 26.5 cleared Niflheim, unlocked Frost Crossing in an already open campaign, restored the chosen route, and completed Hel’s Dominion. The Chromium input, backup, offline recovery, and First Soul comparison audit passed.
+- Chromium and WebKit 26.5 preserved two active runs through an approved update from v0.40.9 and restored both offline. The separately served playtest remains on v0.39.
+
 ## v0.40.9 — Route prerequisites
 
 - 459 Node tests passed, and 1,530 complete floor graphs matched v0.40.8 across old campaign generations, both routes, side realms, and challenges.

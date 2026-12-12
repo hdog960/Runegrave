@@ -5,13 +5,16 @@ export const CAMPAIGN_CHAPTERS = {
     'frost-crossing': { title: 'Frost Crossing', gate: 'FROST PASS', biome: 'niflheim', seedSuffix: 'campaign-frost-crossing' },
     'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim' }
 };
+export const CAMPAIGN_BRANCHES = {
+    'frost-crossing': { name: 'Frost Crossing' }
+};
 export const CAMPAIGN_EDGES = {
     rootvault: [{ to: 'ashen-vault' }, { to: 'frost-crossing', branch: 'frost-crossing', requires: [{ kind: 'realm', id: 'niflheim' }], minGeneration: 5 }],
     'ashen-vault': [{ to: 'halls-of-hel', minGeneration: 3 }],
     'frost-crossing': [{ to: 'halls-of-hel', minGeneration: 5 }],
     'halls-of-hel': []
 };
-export const isCampaignBranch = (value) => value === 'frost-crossing';
+export const isCampaignBranch = (value) => typeof value === 'string' && Object.hasOwn(CAMPAIGN_BRANCHES, value);
 function edgesInGeneration(chapter, generation) {
     return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1));
 }

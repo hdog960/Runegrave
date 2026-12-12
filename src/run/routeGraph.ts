@@ -10,7 +10,10 @@ export const CAMPAIGN_CHAPTERS={
   'halls-of-hel':{title:'The Halls of Hel',gate:'HEL DESCENT',biome:'helheim'}
 } as const satisfies Readonly<Record<string,{title:string;gate:string;biome:FloorBiome;seedSuffix?:string}>>;
 export type CampaignChapter=keyof typeof CAMPAIGN_CHAPTERS;
-export type CampaignBranch='frost-crossing';
+export const CAMPAIGN_BRANCHES={
+  'frost-crossing':{name:'Frost Crossing'}
+} as const;
+export type CampaignBranch=keyof typeof CAMPAIGN_BRANCHES;
 export type RouteProgress=Readonly<{
   realmVictories?:Readonly<Partial<Record<PlayableRealmId,string>>>;
   challengeVictories?:Readonly<Partial<Record<ChallengeId,string>>>;
@@ -32,7 +35,8 @@ export const CAMPAIGN_EDGES:Readonly<Record<CampaignChapter,readonly RouteEdge[]
   'halls-of-hel':[]
 };
 
-export const isCampaignBranch=(value:unknown):value is CampaignBranch=>value==='frost-crossing';
+export const isCampaignBranch=(value:unknown):value is CampaignBranch=>
+  typeof value==='string'&&Object.hasOwn(CAMPAIGN_BRANCHES,value);
 
 function edgesInGeneration(chapter:CampaignChapter,generation:FloorGeneration):readonly RouteEdge[] {
   return CAMPAIGN_EDGES[chapter].filter(edge=>generation>=(edge.minGeneration??1));

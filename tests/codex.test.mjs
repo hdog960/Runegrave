@@ -81,4 +81,17 @@ test('only a completed campaign finale grants an ending mark',()=>{
   const crossing=mergeCodex(undefined,{...final,generation:5,branch:'frost-crossing'},now);
   assert.deepEqual(crossing.marks.wayfarer,['guardian:hel','route:frost-crossing','ending:hels-dominion']);
   assert.match(codexSection('history',{codex:crossing}).entries[0].name,/Hel’s Dominion via Frost Crossing/);
+  assert.match(codexSection('marks',{codex:crossing}).entries[0].note,/Frost Crossing/);
+});
+
+test('Codex history displays available details for unrecognized routes',()=>{
+  const recorded=mergeCodex(undefined,{...starting,outcome:'complete',floorNumber:3,boss:'hel'},now);
+  const [ended]=recorded.history;
+  const codex={...recorded,history:[
+    {...ended,branch:'retired-route'},
+    {...ended,outcome:'dead',ending:undefined,branch:'constructor'}
+  ]};
+  const [clear,fall]=codexSection('history',{codex}).entries;
+  assert.match(clear.name,/ · Hel’s Dominion$/);
+  assert.match(fall.name,/ · Campaign$/);
 });

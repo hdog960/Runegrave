@@ -1,4 +1,4 @@
-import { CAMPAIGN_CHAPTERS, isCampaignBranch } from '../run/routeGraph.js';
+import { CAMPAIGN_BRANCHES, isCampaignBranch } from '../run/routeGraph.js';
 import { BOSS_CATALOG, BOSS_IDS } from '../content/bossCatalog.js';
 import { CHARACTER_CATALOG, type CharacterId } from '../content/characters.js';
 import { CHALLENGES, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
@@ -51,7 +51,7 @@ function markName(mark:CompletionMark):string|undefined {
   if(family==='guardian')return BOSS_CATALOG[id as keyof typeof BOSS_CATALOG]?.name;
   if(family==='challenge'&&isChallenge(id))return CHALLENGES[id].name;
   if(family==='realm'&&isPlayableRealm(id))return PLAYABLE_SIDE_REALMS[id].name;
-  if(family==='route'&&isCampaignBranch(id))return CAMPAIGN_CHAPTERS[id].title;
+  if(family==='route'&&isCampaignBranch(id))return CAMPAIGN_BRANCHES[id].name;
   if(family==='ending'&&isCampaignEnding(id))return CAMPAIGN_ENDINGS[id].name;
 }
 
@@ -65,14 +65,14 @@ function characterMarks(progress:PermanentProgress,character:CharacterId):string
 }
 
 function runName(run:CodexRun):string {
+  const branch=isCampaignBranch(run.branch)?CAMPAIGN_BRANCHES[run.branch].name:undefined;
   if(isCampaignEnding(run.ending)){
     const {name}=CAMPAIGN_ENDINGS[run.ending];
-    return run.branch?`${name} via ${CAMPAIGN_CHAPTERS[run.branch].title}`:name;
+    return branch?`${name} via ${branch}`:name;
   }
   if(run.challenge&&isChallenge(run.challenge))return CHALLENGES[run.challenge].name;
   if(run.realm&&isPlayableRealm(run.realm))return PLAYABLE_SIDE_REALMS[run.realm].name;
-  if(run.branch)return CAMPAIGN_CHAPTERS[run.branch].title;
-  return 'Campaign';
+  return branch??'Campaign';
 }
 
 export function codexSection(category:string,progress:PermanentProgress):Section {
