@@ -1,3 +1,8 @@
+## v0.40.53 — Fetch fresh assets before offering an offline update
+
+- A local server set `Cache-Control: max-age=600` on app assets. Chromium reproduced an earlier worker putting v0.40.52 JavaScript into the v0.40.53 offline cache.
+- With the fix, Chromium and WebKit 26.5 found the new HTML, CSS, entry script, and version module in the waiting cache before either tab approved. Both tabs applied the update separately, reopened their checkpoints offline, and Eira reached and saved Helheim. All 474 Node tests passed.
+
 ## v0.40.52 — Include the unsaved recovery checkpoint in exports
 
 - Chromium and WebKit 26.5 blocked writes, entered a combat room, and imported the earlier antechamber checkpoint. Opening First Soul waited for an export. The JSON contained the active antechamber and the unsaved pre-import combat room. After returning, Restore recovery copy imported the combat room, and reload reopened it.

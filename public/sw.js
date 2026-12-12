@@ -1,5 +1,5 @@
 /* RUNEGRAVE offline shell v0.40. New builds wait for player-approved refresh. */
-const CACHE_NAME = 'runegrave-shell-v0.40.52';
+const CACHE_NAME = 'runegrave-shell-v0.40.53';
 const ASSETS = [
   './', './index.html', './styles.css', './js/main.js',
   './js/core/version.js', './js/core/rng.js', './js/core/ids.js', './js/content/realmCatalog.js', './js/content/relicRegistry.js', './js/content/ashenRelics.js', './js/content/sourceRelics.js', './js/content/elementalRelics.js', './js/content/projectileRelics.js', './js/content/transformations.js', './js/content/challenges.js', './js/content/challengeRelics.js', './js/content/synergyRelics.js', './js/content/bossCatalog.js', './js/content/characters.js', './js/content/deepEnemies.js',
@@ -8,7 +8,9 @@ const ASSETS = [
   './icons/runegrave-180.png', './icons/runegrave-192.png', './icons/runegrave-512.png'
 ];
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map((file) => new URL(file, self.registration.scope)))));
+  // A new worker must fetch the release even while the previous assets are fresh in the HTTP cache.
+  const releaseRequest = (file) => new Request(new URL(file, self.registration.scope), { cache:'reload' });
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map(releaseRequest))));
   // Intentional: never force an open game tab to reload during a future run.
 });
 self.addEventListener('activate', (event) => {

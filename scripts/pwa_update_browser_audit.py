@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+from re import search
 from socket import create_connection
 from threading import Thread
 
@@ -20,6 +21,8 @@ arguments.add_argument('--delayed-install-notice',action='store_true',
 arguments.add_argument('--resume-after-update',choices=['visibilitychange','pageshow'],
                        help='Return the second tab after it missed both worker notifications.')
 arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
+arguments.add_argument('--cache-http-assets',action='store_true',
+                       help='Serve application assets with the same ten-minute HTTP freshness as GitHub Pages.')
 storage_options=arguments.add_mutually_exclusive_group()
 storage_options.add_argument('--blocked-save',action='store_true',
                        help='Interrupt saving, export the active checkpoint, and restore it after updating.')
@@ -46,7 +49,8 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
-        self.send_header('Cache-Control','no-store')
+        cacheable=options.cache_http_assets and self.path.partition('?')[0]!='/sw.js'
+        self.send_header('Cache-Control','max-age=600' if cacheable else 'no-store')
         super().end_headers()
 
 def enter_first_room(page):
@@ -317,6 +321,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                     tab.locator('#pwa-update').wait_for(state='visible')
                 assert tab.locator('.status-version').inner_text()==old_version
                 check_restored(tab,tab_save)
+            if options.cache_http_assets:
+                cache_name=search(r"const CACHE_NAME = '([^']+)'", (roots[1]/'sw.js').read_text())[1]
+                for path in ('index.html','styles.css','js/main.js','js/core/version.js'):
+                    cached_asset=page.evaluate("""async ([cacheName,path]) => {
+                      const response=await caches.match(new URL(path,location.href),{cacheName});
+                      return response?.text();
+                    }""",arg=[cache_name,path])
+                    assert cached_asset==(roots[1]/path).read_text(),f'The waiting worker cached stale or missing {path}.'
+                print('The waiting worker cached the new release with the prior HTTP assets still fresh.',flush=True)
 
             interrupted=back_up_after_interrupted_update(page,old_version) if options.blocked_save else None
             expected_x=None

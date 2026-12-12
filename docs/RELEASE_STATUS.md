@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.53 — Fetch fresh assets before offering an offline update
+
+The waiting offline worker fetches the candidate’s application assets even when the browser still has fresh copies from the previous release. Each open tab still applies the update after the player approves it.
+
 ## v0.40.52 — Include the unsaved recovery checkpoint in exports
 
 If storage remains unavailable after an import, Export includes the active checkpoint and the pre-import recovery copy in the same file. Select **Restore recovery copy** when importing that file to open the earlier checkpoint.
