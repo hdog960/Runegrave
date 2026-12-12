@@ -7,6 +7,11 @@ import { CHECKPOINT_ENEMY_ART } from './checkpointEnemyArt.js';
 
 const MASKS:Readonly<Record<DepthEnemyId,readonly string[]>>={
   ...CHECKPOINT_ENEMY_ART,
+  'brine-scale':['...s.s...','..sftfs..','.sctctcs.','sccfcfccs','.sccfcss.','..sctcs..','...sccs..','....ss...'],
+  'venom-tongue':['...ssss..','..scfcfs.','.scccccts','sctccttss','.sccctcs.','..scccs..','..sc.cs..','.sss.sss.'],
+  'scale-keeper':['..sssss..','.stcctcs.','stcfffcts','sccctcccs','sctctctcs','ssctctcss','..scscs..','.sss.sss.'],
+  'marrow-eel':['ss.......','scs..ss..','sccssccs.','.sctcfcfs','..sccctcs','...scss..','.sccs....','..ss.....'],
+  'undertow-singer':['..s...s..','..ss.ss..','...sfs...','..scfcs..','.scccccst','sctctctss','.sccccc..','sss.sss..'],
   'sun-disc':['...sss...','..sftfs..','.sftttfs.','sftcfctfs','sftccctfs','.sftttfs.','..sftfs..','...sss...'],
   'gilt-javelin':['...s....t','..sfs..tt','..scts.tt','.scfcs.tt','sccccs.t.','..scts.t.','..sc.sc..','.sss.sss.'],
   'bridge-engine':['ss.....ss','ssccsccss','.sctctcs.','sctffftcs','sctctctcs','sscctccss','..scccs..','.sss.sss.'],

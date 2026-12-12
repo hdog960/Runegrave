@@ -1,3 +1,9 @@
+## v0.54.0 — The Serpent’s Coil
+
+- All 521 Node tests passed. The new cases verify both prerequisites, both campaign guardians, the fourth ending record, and the warned current. All 22,095 sampled v0.53 floor graphs were unchanged.
+- Vargr completed the entire unlock and ending in Chromium, including both currents and both guardians. Eira earned the prerequisites and entered the Gullet in real WebKit play. A second WebKit run resumed Eira at a prepared Ashen Vault checkpoint, cleared both chapters, saved her ending and carried the Broken Coil into a new run.
+- Chromium and WebKit checked the Jötunheim entrance and both Serpent route prerequisites. Both verified all three Ashen Vault exits at 600 × 320, 667 × 375 and 844 × 390. The full browser audit and the approved two-tab update preserved earlier descents, including the Frost Crossing continuation offline.
+
 ## v0.53.0 — Asgard Expansion
 
 - All 518 Node tests passed. The new cases cover both chapter layouts, all five divine constructs, the linked sanctuary and court rewards, and rejection of saves with an unrecorded lens. All 20,415 sampled earlier floor graphs matched v0.52.

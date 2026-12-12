@@ -38,11 +38,14 @@ const CHECKPOINT_WAVES = {
 export function drawSpecialChambers(seed, chapter, generation = 4) {
     const config = CHAPTER_SPECIALS[chapter];
     if (generation >= CHECKPOINT_GENERATION) {
+        const boss = CHECKPOINT_GUARDIANS[chapter];
+        if (!boss)
+            return;
         const rng = rngStream(seed, 'checkpoint-champion');
         const extra = CHECKPOINT_WAVES[chapter];
         const geometries = checkpointGeometry(CAMPAIGN_CHAPTERS[chapter].biome);
         const index = rng.int(geometries.length);
-        const guardian = { boss: CHECKPOINT_GUARDIANS[chapter], geometry: geometries[index] };
+        const guardian = { boss, geometry: geometries[index] };
         if (extra) {
             const encounter = { id: `gauntlet-${chapter}`, title: 'THE GAUNTLET', family: 'FATE', rune: 'ᚾ', accent: '#d4c1ae', waves: extra, strength: 2 };
             return { guardian, gauntlet: { encounter, geometry: geometries[1 - index] } };

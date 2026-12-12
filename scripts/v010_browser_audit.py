@@ -1344,8 +1344,9 @@ def check_imported_route_hints(browser, base):
         frost_hint='Clear Niflheim to open Frost Crossing after Rootvault.'
         asgard_hint='Reach Hel’s Dominion to open The Shattered Causeway after Ashen Vault.'
         ferry_hint='Reach Hel’s Dominion to open The Shore of Náströnd after The Halls of Hel.'
+        serpent_hint='Reach Hel’s Dominion and clear Jötunheim to open The Serpent’s Gullet after Ashen Vault.'
         new_run='Newer campaign routes require a new descent.'
-        locked_hint=f'{frost_hint} {asgard_hint} {ferry_hint}'
+        locked_hint=f'{frost_hint} {asgard_hint} {serpent_hint} {ferry_hint}'
         assert hint.text_content()==locked_hint
         page.locator('#pause-btn').click()
         page.locator('#run-save-panel > summary').click()
@@ -1357,6 +1358,7 @@ def check_imported_route_hints(browser, base):
             ({'generation':4},'rootvault',new_run),
             ({'generation':5},'rootvault',f'{frost_hint} {new_run}'),
             ({'generation':6},'rootvault',f'{frost_hint} {asgard_hint} {new_run}'),
+            ({'generation':15},'rootvault',f'{frost_hint} {asgard_hint} {ferry_hint} {new_run}'),
             ({'floorNumber':2,'branch':'frost-crossing'},'frost-crossing',''),
             ({},'rootvault',locked_hint),
         ]:
@@ -1979,6 +1981,51 @@ def check_guardian_gate_labels(browser, base):
         context.close()
 
 
+def check_ashen_branch_labels(browser, base):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        seed='ashen-branch-labels'
+        page.goto(base+'__ashen_labels_probe__')
+        room=page.evaluate('''async seed=>{
+          const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+          const {MortalHearts}=await import('./js/health/mortalHearts.js');
+          const {makeRootvaultWorld,safeSpawn}=await import('./js/physics/world.js');
+          const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+          const world=makeRootvaultWorld(420,235);
+          const snapshot=(name,seed,number,realm,outcome)=>{
+            const floor=createFloorGraph(seed,number,realm);
+            return {attempt:name,seed,realm,generation:FLOOR_GENERATION,floorNumber:number,
+              room:floor.boss,boss:floor.rooms[floor.boss].boss,outcome,actor:safeSpawn(world),
+              world:{x:world.width,y:world.height},health:new MortalHearts().exportSave(),
+              inventory:{silver:0,heartsRestored:0,relics:[]},supplies:{keys:0,bombs:0},loadout:{},
+              revealed:[],hoardUnlocked:false,cleared:[[floor.boss,[]]],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0};
+          };
+          const ashen=snapshot('ashen-branches',seed,2,undefined,'running');
+          const db=await openRunDatabase();
+          try{
+            const jotun=snapshot('jotun-opened','jotun-gate-audit',1,'jotunheim','complete');
+            await writeRun(db,runSlot(jotun.seed,'wayfarer',undefined,'jotunheim'),0,jotun);
+            const hel=snapshot('hel-opened','hel-gate-audit',3,undefined,'complete');
+            await writeRun(db,runSlot(hel.seed),0,hel);
+            await writeRun(db,runSlot(seed),0,ashen);
+          }finally{db.close();}
+          return ashen.room;
+        }''',arg=seed)
+        page.goto(base+'?seed='+seed)
+        status=page.locator('[data-run-status]')
+        for width,height in ((600,320),(667,375),(844,390)):
+            page.set_viewport_size({'width':width,'height':height})
+            check_floor(page,seed,room)
+            labels=status.inner_text()
+            assert all(label in labels for label in ('HEL DESCENT','SKY STAIR','WORLD SERPENT MAW')),(width,height,labels)
+            sizes=status.evaluate('element=>[element.scrollWidth,element.clientWidth,element.scrollHeight,element.clientHeight]')
+            assert sizes[0]<=sizes[1] and sizes[2]<=sizes[3],(width,height,labels,sizes)
+        print(f'{engine}: all three Ashen Vault exits fit at 600 × 320, 667 × 375 and 844 × 390.',flush=True)
+    finally:
+        context.close()
+
+
 def check_reweave_preserves_defeat(browser, base, page, switch_with_backup=False):
     page.wait_for_function('window.abortedSideWrites>0')
     page.locator('#restart-btn').click()
@@ -2340,6 +2387,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_save_after_connection_closes(browser,base)
             check_resumed_save_conflict(browser,base)
             check_guardian_gate_labels(browser,base)
+            check_ashen_branch_labels(browser,base)
             check_imported_route_hints(browser,base)
             check_victory_write_recovery(browser,base)
             check_campaign_return(browser,base,'realm','niflheim')

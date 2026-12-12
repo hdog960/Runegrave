@@ -102,9 +102,21 @@ const CELESTIAL_SHRINES = {
     'glass-meridian': { shape: 'wide', title: 'Glass Meridian', weight: 1, fixtures: [[.28, .67, 21, 28], [.72, .34, 21, 28]], sockets: [] },
     'advocates-court': { shape: 'double', title: 'Advocate’s Court', weight: 1, fixtures: [[.30, .31, 23, 28], [.70, .31, 23, 28], [.30, .71, 23, 28], [.70, .71, 23, 28]], sockets: [] }
 };
+const SERPENT_VARIANTS = {
+    'sediment-door': { shape: 'standard', title: 'Sediment Door', weight: 5, fixtures: [[.36, .40, 31, 22], [.67, .65, 29, 20]], sockets: [] },
+    'vein-bridge': { shape: 'wide', title: 'Vein Bridge', weight: 6, fixtures: [[.30, .29, 41, 29], [.70, .70, 41, 29]], sockets: [] },
+    'white-ribs': { shape: 'long', title: 'White Ribs', weight: 6, fixtures: [[.28, .31, 24, 57], [.68, .65, 25, 56]], sockets: [] },
+    'farmed-silt': { shape: 'double', title: 'Farmed Silt', weight: 4, fixtures: [[.29, .34, 35, 34], [.67, .34, 36, 34], [.48, .70, 56, 22]], sockets: [] },
+    'molted-filaments': { shape: 'wide', title: 'Molted Filaments', weight: 4, fixtures: [[.28, .65, 50, 21], [.54, .37, 28, 39], [.75, .64, 30, 29]], sockets: [] }
+};
+const SERPENT_ARENAS = {
+    'jaw-hinge': { shape: 'wide', title: 'Jaw Hinge', weight: 1, fixtures: [[.29, .41, 25, 30], [.70, .66, 21, 28]], sockets: [] },
+    'heart-lattice': { shape: 'double', title: 'Heart Lattice', weight: 1, fixtures: [[.30, .34, 23, 33], [.72, .34, 23, 34], [.40, .72, 29, 25], [.73, .71, 25, 30]], sockets: [] }
+};
 export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA,
-    ...RARE_VARIANTS, ...CHECKPOINT_VARIANTS, ...MUSPEL_VARIANTS, ...MUSPEL_ARENA, ...JOTUN_VARIANTS, ...JOTUN_ARENAS, ...HEL_ECHO_VARIANTS, ...HEL_HIDDEN_ARENAS, ...CELESTIAL_VARIANTS, ...CELESTIAL_SHRINES };
+    ...RARE_VARIANTS, ...CHECKPOINT_VARIANTS, ...MUSPEL_VARIANTS, ...MUSPEL_ARENA, ...JOTUN_VARIANTS, ...JOTUN_ARENAS, ...HEL_ECHO_VARIANTS, ...HEL_HIDDEN_ARENAS, ...CELESTIAL_VARIANTS, ...CELESTIAL_SHRINES, ...SERPENT_VARIANTS, ...SERPENT_ARENAS };
 export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
+export const SERPENT_GEOMETRY_IDS = Object.keys(SERPENT_VARIANTS);
 export const CELESTIAL_GEOMETRY_IDS = Object.keys(CELESTIAL_VARIANTS);
 export const HEL_ECHO_GEOMETRY_IDS = Object.keys(HEL_ECHO_VARIANTS);
 export const JOTUN_GEOMETRY_IDS = Object.keys(JOTUN_VARIANTS);

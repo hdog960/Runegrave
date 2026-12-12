@@ -160,7 +160,7 @@
 .guide-stone .guide-start{min-height:31px;background:linear-gradient(#537464,#2d5149);font-size:clamp(9px,.95vw,12px);border:2px solid #dfc18d}
 .guide-replay-btn{width:100%;background:#263d3a;border:1px solid #d9bd81;padding:5px;color:#f3dfb0;font:bold clamp(8px,.85vw,10px) system-ui;touch-action:manipulation;letter-spacing:.03em}
 .screen-footer .run-state{color:#e5d5a9;font-weight:900;letter-spacing:0;font-size:clamp(7px,.82vw,11px);max-width:65%;overflow:hidden;text-overflow:ellipsis}
-html[data-route-choice="true"] .screen-footer .run-state{font-size:clamp(9px,1vw,13px);max-width:none}
+html[data-route-choice="true"] .screen-footer .run-state{font-size:clamp(8px,1vw,13px);max-width:none;min-width:0;white-space:normal;line-height:1.25}
 html[data-archive-choice="true"] .screen-footer .run-state{font-size:clamp(7px,.9vw,11px);max-width:none;white-space:normal;line-height:1.12}
 @media (orientation:landscape) and (max-height:340px){.guide-step{padding:2px 5px;min-height:21px}.guide-stone{gap:2px;padding:5px}.guide-stone .guide-intro{font-size:8px}.guide-stone .guide-warning{font-size:7px!important}.guide-stone small{font-size:6px}}
 

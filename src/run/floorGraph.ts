@@ -5,7 +5,7 @@ import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicPool, type RelicSource } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
-import { ASGARD_GEOMETRY_IDS, CELESTIAL_GEOMETRY_IDS, HEL_ECHO_GEOMETRY_IDS, JOTUN_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
+import { ASGARD_GEOMETRY_IDS, CELESTIAL_GEOMETRY_IDS, HEL_ECHO_GEOMETRY_IDS, JOTUN_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, SERPENT_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { drawSpecialChambers } from './specialChambers.js';
 import { HEL_CHAMBERS, HEL_ECHO_CHAMBERS, NASTROND_CHAMBERS } from './helChambers.js';
 import { CAUSEWAY_CHAMBERS, CELESTIAL_CAUSEWAY, CELESTIAL_THRONE, THRONE_CHAMBERS } from './asgardChambers.js';
@@ -25,6 +25,7 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION, type ArtifactStep } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes, type RareRoomId } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { SERPENT_GULLET_CHAMBERS, SERPENT_HEART_CHAMBERS } from './serpentChambers.js';
 import { CELESTIAL_GENERATION, CELESTIAL_SOURCES, type CelestialOffering } from './celestialSanctuary.js';
 import { HEL_EXPANSION_GENERATION } from './helSurety.js';
 import { cairnOrder, type JotunLever } from './jotunGate.js';
@@ -55,7 +56,12 @@ type RealmFloor=Readonly<{
 const ASGARD_FLOOR={condition:()=>'sky-seals',shrine:'divine',depthBonus:7,hoardPool:'asgard-hoard',
   geometries:[...ASGARD_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,6)],
   offerPools:{divine:'asgard-shrine'}} as const satisfies Omit<RealmFloor,'encounters'>;
+const SERPENT_FLOOR={condition:()=>'serpent-current',depthBonus:6,arena:'jaw-hinge',shrine:'covenant',
+  chamberPool:'serpent-chambers',hoardPool:'serpent-hoard',geometries:[...SERPENT_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,5)]} as const satisfies
+  Omit<RealmFloor,'encounters'>;
 const CHAPTER_FLOORS:Readonly<Partial<Record<CampaignChapter,RealmFloor>>>={
+  'serpent-heart':{...SERPENT_FLOOR,encounters:SERPENT_HEART_CHAMBERS,depthBonus:7,arena:'heart-lattice',
+    chamberPool:'serpent-heart-chambers',hoardPool:'serpent-heart-hoard'},
   valaskjalf:{...ASGARD_FLOOR,encounters:THRONE_CHAMBERS,depthBonus:8,
     chamberPool:'throne-chambers',hoardPool:'asgard-throne-hoard',arena:'empty-throne-arena'},
   'nastrond-shore':{encounters:NASTROND_CHAMBERS,condition:()=>'spectral-tide',shrine:'covenant',depthBonus:8,
@@ -74,7 +80,8 @@ const REALM_FLOORS:Readonly<Record<Exclude<FloorBiome,'midgard'>,RealmFloor>>={
     shrine:'divine',depthBonus:4,arena:'giants-hall',geometries:[...JOTUN_GEOMETRY_IDS,...ROOM_GEOMETRY_IDS.slice(0,5)],
     chamberPool:'jotun-chambers',hoardPool:'jotun-hoard',offerPools:{divine:'jotun-shrine'}},
   helheim:{encounters:HEL_CHAMBERS,condition:()=>'gjoll-lights',depthBonus:6,hoardPool:'hel-hoard',chamberPool:'hel-chambers'},
-  asgard:{...ASGARD_FLOOR,encounters:CAUSEWAY_CHAMBERS,chamberPool:'causeway-chambers',arena:'sky-stair-arena'}
+  asgard:{...ASGARD_FLOOR,encounters:CAUSEWAY_CHAMBERS,chamberPool:'causeway-chambers',arena:'sky-stair-arena'},
+  serpent:{...SERPENT_FLOOR,encounters:SERPENT_GULLET_CHAMBERS}
 };
 const MAX_SEED_LENGTH = 160;
 

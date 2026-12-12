@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.54.0 — The Serpent’s Coil
+
+A Jötunheim victory and Hel’s Dominion open the World Serpent Maw beside the Ashen Vault exit. Currents push the hero across the Gullet and Heart Coil, with warnings before each change. Defeat the Warden of the Jaws and Jörmungandr to unravel the Coil and earn its relic. The Saga Codex records the hero who reached the ending.
+
 ## v0.53.0 — Asgard Expansion
 
 The Shattered Causeway and Valaskjálf gain celestial rooms, constructs, and optional sanctuaries. Align the Sun Lens to challenge the Meridian Sentinel. Carry the Sigil into Valaskjálf to align the Star Lens and challenge the Vault Advocate. Both rewards save with the descent. Odin’s Echo remains the guardian of the original Asgard ending.

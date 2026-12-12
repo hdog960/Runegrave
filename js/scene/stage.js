@@ -33,6 +33,8 @@ import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/s
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep } from '../run/artifactQuest.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
 import { CELESTIAL_SOURCES, CELESTIAL_STATIONS, isCelestialOffering } from '../run/celestialSanctuary.js';
+import { paintSerpent, paintSerpentCurrent, paintSerpentPools } from './serpentArt.js';
+import { serpentFlow, placeSerpentPools, serpentPoolFlags } from '../run/serpentFlow.js';
 import { HEL_REVIVAL_TERMS, HEL_SURETY_STATIONS, isHelSurety } from '../run/helSurety.js';
 import { CAIRN_STATIONS, isJotunLever, JOTUN_GATE_REWARD } from '../run/jotunGate.js';
 import { isReversalPlate, RARE_ROOMS, runeOrder } from '../run/rareRooms.js';
@@ -135,6 +137,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     const inHel = () => biome() === 'helheim';
     const inNastrond = () => floor?.chapter === 'nastrond-shore';
     const inAsgard = () => biome() === 'asgard';
+    const inSerpent = () => biome() === 'serpent';
+    const inHeartCoil = () => floor?.chapter === 'serpent-heart';
     const completedEndings = new Set();
     let challengeUnlocks = seeds?.completedChallenges?.() ?? [];
     let veteran = seeds?.hasCampaignVictory?.() ?? false;
@@ -414,6 +418,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             updateText(pactReadout, spectralSeconds > 0 ? `SPECTRAL ${Math.ceil(spectralSeconds)}S` :
                 revivalPact === 'spent' ? 'SURETY SPENT' : revivalPact ? 'SURETY READY' : '');
         }
+        const serpentCurrent = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current.x : 0;
+        setCanvasData('serpentCurrent', String(serpentCurrent));
         setCanvasData('heartUnits', String(hs.units));
         setCanvasData('heartMax', String(hs.maxUnits));
         if (inMuspelheim()) {
@@ -621,7 +627,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 floorRoom?.geometry ? ROOM_VARIANTS[floorRoom.geometry].title : currentRoom?.title || 'FIRST SOUL CHAMBER') :
                 mode === 'treasure' ? (floorRoom?.relicSource ? RELIC_SOURCE_LABELS[floorRoom.relicSource] : 'TREASURE CHAMBER') :
                     mode === 'warden' ? BOSS_CATALOG[floorRoom?.boss ?? DEFAULT_BOSS].name : 'DESCENT CLEARED';
-        updateText(floorLabel, `${REALM_NAMES[biome()]} · ${heading}`.toUpperCase());
+        const area = biome();
+        updateText(floorLabel, `${area === 'serpent' ? 'World Serpent' : REALM_NAMES[area]} · ${heading}`.toUpperCase());
         // Health may tick at 120 Hz, but the external heart DOM is only rebuilt when
         // a heart is actually damaged, healed, gained or reset.
         const heartSignature = `${hs.units}/${hs.maxUnits}`;
@@ -761,6 +768,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 paintNastrond(g, world, signature, floorRoom.kind === 'boss');
             else if (inHel())
                 paintHelHall(g, world, signature, floorRoom.kind === 'boss');
+            else if (inSerpent())
+                paintSerpent(g, world, inHeartCoil());
             else if (inAsgard())
                 paintAsgardHall(g, world, signature, floor?.chapter === 'valaskjalf' && floorRoom.kind === 'boss');
             else if (site)
@@ -805,6 +814,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintForgeHazards(g, chamberEmbers);
         else if (inJotunheim())
             paintRockfalls(g, chamberEmbers, time, reduced.matches);
+        else if (inSerpent()) {
+            paintSerpentPools(g, chamberEmbers);
+            if (encounter?.snapshot.phase === 'locked')
+                paintSerpentCurrent(g, world, chamberSeconds, inHeartCoil());
+        }
         else if (inMuspelheim())
             paintLavaVents(g, chamberEmbers, time, reduced.matches);
         else if (forest)
@@ -1033,15 +1047,16 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const combatRoom = isBattleRoom(room);
         chamberEmbers = room.kind !== 'gauntlet' && inNiflheim() && combatRoom ? placeFrostPads(world, reserved, room.depth >= 4) :
             inSvartalfheim() && combatRoom ? placeForgeHazards(world, reserved) :
-                inJotunheim() && combatRoom ? placeRockfalls(world, reserved, room.kind === 'boss') :
-                    inMuspelheim() && combatRoom ? placeLavaVents(world, reserved, room.kind === 'boss') :
-                        forest && combatRoom ? placeForestHazards(world, reserved, forest) :
-                            inNastrond() && combatRoom ? placeUndertow(world, reserved, room.kind === 'boss') :
-                                inHel() && combatRoom && room.kind !== 'gauntlet' ? placeDeadLights(world, reserved) :
-                                    inAsgard() && combatRoom ? placeSkySeals(world, reserved, floor?.chapter === 'valaskjalf') :
-                                        room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
-                                            ...point, id: `${room.kind === 'gauntlet' ? 'gauntlet-spike' : 'chamber-ember'}:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
-                                        })) : [];
+                inSerpent() && combatRoom ? placeSerpentPools(world, reserved, room.kind === 'boss') :
+                    inJotunheim() && combatRoom ? placeRockfalls(world, reserved, room.kind === 'boss') :
+                        inMuspelheim() && combatRoom ? placeLavaVents(world, reserved, room.kind === 'boss') :
+                            forest && combatRoom ? placeForestHazards(world, reserved, forest) :
+                                inNastrond() && combatRoom ? placeUndertow(world, reserved, room.kind === 'boss') :
+                                    inHel() && combatRoom && room.kind !== 'gauntlet' ? placeDeadLights(world, reserved) :
+                                        inAsgard() && combatRoom ? placeSkySeals(world, reserved, floor?.chapter === 'valaskjalf') :
+                                            room.geometry ? placeChamberPads(room.geometry, world, reserved).map((point, id) => ({
+                                                ...point, id: `${room.kind === 'gauntlet' ? 'gauntlet-spike' : 'chamber-ember'}:${id}`, radius: CHAMBER_PAD_RADIUS, phase: -id * 1.1, active: false, warning: false
+                                            })) : [];
         const propKind = room.kind === 'combat' ? propKindAt(room.depth) : undefined;
         chamberProp = roomProps.get(room.id);
         if (!chamberProp && propKind) {
@@ -1895,13 +1910,15 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             discoveries.seconds += dt;
         walking = input.move;
         firing = input.firing;
+        const serpentDoorReady = inSerpent() && floorDoorsOpen();
         const physicalWorld = propWorld ?? combat?.getMovementWorld() ?? world;
         const flying = airborne();
         const previous = actor;
         frost = Math.max(0, frost - dt);
         rooted = Math.max(0, rooted - dt);
         const speed = archetype.speed * frostSpeed(frost) * rootSlow(rooted);
-        actor = moveCircle(flying ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * speed, y: input.move.y * speed }, dt, HERO_RADIUS);
+        const tide = inSerpent() && encounter?.snapshot.phase === 'locked' ? serpentFlow(chamberSeconds, inHeartCoil()).current : ZERO;
+        actor = moveCircle(flying ? airborneWorld(physicalWorld) : physicalWorld, actor, { x: input.move.x * speed + tide.x, y: input.move.y * speed + tide.y }, dt, HERO_RADIUS);
         const moving = Math.hypot(actor.x - previous.x, actor.y - previous.y) > .2 * speed * dt;
         tactics.step(dt, moving);
         if (Math.hypot(input.aim.x, input.aim.y) > .04)
@@ -1927,7 +1944,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             for (const pad of chamberEmbers) {
                 const { active, warning } = gauntlet ? gauntletPadFlags(hazardTime, pad.phase) : inNiflheim() ? frostPadFlags(hazardTime, pad.phase) : inSvartalfheim() ? forgeHazardFlags(hazardTime, pad) :
                     forest ? forestHazardFlags(hazardTime, pad.phase, forest) : undertow ? undertowFlags(hazardTime, pad.phase) : hollowChoir ? hollowChoirFlags(hazardTime, pad.phase) : inHel() ? deadLightFlags(hazardTime, pad.phase) :
-                        inAsgard() ? skySealFlags(hazardTime, pad.phase) : inMuspelheim() ? lavaVentFlags(hazardTime, pad.phase) : inJotunheim() ? rockfallFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
+                        inAsgard() ? skySealFlags(hazardTime, pad.phase) : inMuspelheim() ? lavaVentFlags(hazardTime, pad.phase) : inSerpent() ? serpentPoolFlags(hazardTime, pad.phase) : inJotunheim() ? rockfallFlags(hazardTime, pad.phase) : emberPadFlags(hazardTime, pad.phase);
                 pad.active = active && !roomRewardPlaced;
                 pad.warning = warning && !roomRewardPlaced;
                 if (inMuspelheim() && !gauntlet) {
@@ -2052,8 +2069,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                     Math.hypot(actor.x - point.x, actor.y - point.y) >= FLOOR_DOOR_RADIUS)
                     return false;
                 const alternate = availableExits.some(door => door.direction === direction && door.edge?.branch);
-                // The hero must step into an alternate door that unlocks underfoot.
-                return !alternate || Math.hypot(previous.x - point.x, previous.y - point.y) >= FLOOR_DOOR_RADIUS;
+                // The current can carry a hero onto a threshold before the chamber opens.
+                if (inSerpent() && !serpentDoorReady)
+                    return false;
+                return !(alternate || inSerpent()) || Math.hypot(previous.x - point.x, previous.y - point.y) >= FLOOR_DOOR_RADIUS;
             });
             if (door) {
                 const target = floorRoom.doors[door.direction];

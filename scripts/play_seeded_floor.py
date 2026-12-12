@@ -28,6 +28,7 @@ arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-surety'],help='Earn a Helheim revival pact and exercise it through lethal combat.')
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
+arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
@@ -51,6 +52,8 @@ if options.require_jotun_gate and options.realm!='jotunheim':
     arguments.error('--require-jotun-gate needs --realm jotunheim.')
 if options.require_muspel_heat and options.realm!='muspelheim':
     arguments.error('--require-muspel-heat needs --realm muspelheim.')
+if options.require_serpent and (options.realm or options.challenge):
+    arguments.error('--require-serpent needs a fresh campaign and side descent.')
 if options.require_celestial and (options.realm or options.challenge):
     arguments.error('--require-celestial needs a fresh campaign.')
 if options.require_asgard and (options.realm or options.challenge):
@@ -102,7 +105,7 @@ def state(page):
       return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:result.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
               phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGates:d.alternateGates.split(',').filter(Boolean),
               bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed,
-              hazardHits:+d.hazardHits,heat:Number(d.heat??0),revivalPact:d.revivalPact,spectralSeconds:+d.spectralSeconds,ready:document.documentElement.dataset.doorReady==='true'};
+              hazardHits:+d.hazardHits,heat:Number(d.heat??0),revivalPact:d.revivalPact,spectralSeconds:+d.spectralSeconds,serpentCurrent:+d.serpentCurrent,ready:document.documentElement.dataset.doorReady==='true'};
     }''')
 
 
@@ -123,13 +126,16 @@ def step(page, move=None, aim=None, ms=120):
     page.clock.run_for(ms)
 
 
-def navigate(page, target, purpose):
+def navigate(page, target, purpose, direction=None):
     before = state(page)
     for _ in range(100):
         current = state(page)
         if current['id'] != before['id'] or current['mode']=='complete':
             assert purpose=='door', (before, current)
             break
+        if direction:
+            target=page.evaluate('''([state,direction])=>
+              window.floorTools.roomDoors(state).find(door=>door.direction===direction).point''',[current,direction])
         if page.locator('#relic-reveal-continue').is_visible():
             page.locator('#relic-reveal-continue').click()
         if purpose in ('near','prop','offer','cross') and ((current['x']-target['x'])**2+(current['y']-target['y'])**2)**.5 < (30 if purpose=='prop' else 12 if purpose=='offer' else 3 if purpose=='cross' else 20):
@@ -280,7 +286,7 @@ def door(page, direction, purpose='door'):
     })
     ''',[current,direction])
     assert destination.get('point'), ('Could not find a door', direction, current)
-    navigate(page,destination['point'],purpose)
+    navigate(page,destination['point'],purpose,direction=direction)
     if purpose=='door' and destination.get('room'):
         assert state(page)['id']==destination['room'], ('Entered the wrong doorway',destination,state(page))
 
@@ -346,6 +352,12 @@ def install_floor_tools(page, seed, scenario, branch=None):
           const placedDoors=new Map();
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,...lava,...rockfall,...hel,
             rooms(state){return floors[state.floorNumber].rooms;},
+            campaignExits(state){
+              const floor=floors[state.floorNumber],room=floor.rooms[state.id];
+              const branch=steps[state.floorNumber-1]?.branch;
+              return routes.campaignExitDoors(room.doors,routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION,branch),
+                Boolean(campaign.campaignEndingIn(floor.chapter,graph.FLOOR_GENERATION,branch)));
+            },
             roomDoors(state){
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
               if(placedDoors.has(key))return placedDoors.get(key);
@@ -588,6 +600,122 @@ def earn_hel_ending(page,seed,unlocks):
     assert page.locator('#clear-heading').inner_text()=='Hel’s Dominion'
     page.wait_for_function("gate=>document.querySelector('#clear-route-unlocks').textContent.includes(gate)",arg=unlocks,polling=100)
     print(f'Earned Hel’s Dominion and its {unlocks} unlock in a fresh profile.',flush=True)
+
+
+def play_serpents_coil(page,base,seed,hero):
+    side_seed='climb-3'
+    page.locator('#pause-btn').click()
+    realm_link=page.locator('[data-realm-link="jotunheim"]')
+    assert realm_link.is_visible() and 'realm=jotunheim' in realm_link.get_attribute('href')
+    side_url=realm_link.get_attribute('href')
+    page.goto(f'{base}/{side_url}&seed={side_seed}')
+    page.wait_for_function("document.querySelector('canvas').dataset.realm==='jotunheim'")
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    install_floor_tools(page,side_seed,'jotunheim')
+    side=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,side[state(page)['id']]['forward'])
+    for _ in range(8):
+        room=side[state(page)['id']]
+        fight(page)
+        for item in ('relic','silver','heart','bomb','spirit','cursed','bone'):
+            loot(page,item)
+        door(page,room['forward'])
+    guard=side[state(page)['id']]
+    fight(page)
+    door(page,'south' if 'north' in guard['doors'] else 'north')
+    wait_for_saved_state(page,'the Jötunheim realm victory','''async side=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return !!(await readRun(db,runSlot(side,'wayfarer',undefined,'jotunheim'))).progress.realmVictories?.jotunheim;}
+      finally{db.close();}
+    }''',side_seed)
+    page.goto(f'{base}/?{urlencode({"seed":seed})}')
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    earn_hel_ending(page,seed,'WORLD SERPENT MAW')
+    page.locator('#trial-new-run-btn').click()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    if hero!='wayfarer':
+        choose_character(page,hero)
+    install_floor_tools(page,seed,None,'serpents-coil')
+    guardian=clear_campaign_chapter(page,'rootvault','midgard')
+    door(page,'south' if 'north' in guardian['doors'] else 'north')
+    clear_campaign_chapter(page,'ashen-vault','midgard')
+    original=page.viewport_size
+    page.set_viewport_size({'width':600,'height':320})
+    step(page,ms=150)
+    route_status=page.locator('[data-run-status]')
+    assert all(label in route_status.inner_text() for label in ('HEL DESCENT','SKY STAIR','WORLD SERPENT MAW'))
+    assert route_status.evaluate('element=>element.scrollWidth<=element.clientWidth&&element.scrollHeight<=element.clientHeight')
+    page.set_viewport_size(original)
+    page.wait_for_function('''() => {
+      const bounds=document.querySelector('canvas').parentElement.getBoundingClientRect();
+      return Math.abs(window.__floorAudit().roomHeight-420*bounds.height/bounds.width)<0.001;
+    }''',polling=100)
+    step(page,ms=150)
+    available=page.evaluate('''state=>{
+      const {campaignExits}=window.floorTools;
+      return campaignExits(state).find(exit=>exit.edge?.branch==='serpents-coil')?.direction;
+    }''',state(page))
+    assert available in state(page)['alternateGates']
+    current=state(page)
+    point=page.evaluate('([state,direction])=>window.floorTools.roomDoors(state).find(door=>door.direction===direction).point',
+                        [current,available])
+    if (current['x']-point['x'])**2+(current['y']-point['y'])**2<16**2:
+        retreat={'west':[1,0],'east':[-1,0],'north':[0,1],'south':[0,-1]}
+        step(page,move=retreat[available],ms=230)
+    door(page,available)
+    wait_for_saved_state(page,'the Serpent’s Gullet entry','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed,hero));
+        return run?.current?.branch==='serpents-coil'&&run.current.floorNumber===3;
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='serpent-gullet'")
+    install_floor_tools(page,seed,None,'serpents-coil')
+    for chapter,boss in (('serpent-gullet','jaws-warden'),('serpent-heart','jormungandr')):
+        assert state(page)['chapter']==chapter
+        rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+        door(page,rooms[state(page)['id']]['forward'])
+        observed_drift=False
+        for _ in range(34):
+            before=state(page)
+            step(page,ms=150)
+            after=state(page)
+            if before['serpentCurrent']>=32 and after['x']>before['x']+1:
+                observed_drift=True
+                break
+        assert observed_drift,'The flow never displaced the idle actor'
+        for _ in range(8):
+            room=rooms[state(page)['id']]
+            fight(page)
+            for item in ('relic','silver','heart','key','bomb','spirit','cursed','bone','balm'):
+                loot(page,item)
+            door(page,room['forward'])
+        guardian=rooms[state(page)['id']]
+        assert guardian['boss']==boss
+        fight(page)
+        door(page,'south' if 'north' in guardian['doors'] else 'north')
+        print(f'{hero} rode the current through {chapter} and defeated {boss}.',flush=True)
+    assert page.locator('#clear-heading').inner_text()=='The Serpent’s Coil'
+    wait_for_saved_state(page,'the Serpent’s Coil ending and hero mark','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed,hero));
+        return run?.current?.outcome==='complete'&&progress.endingVictories?.['serpents-coil']===run.current.attempt&&
+          progress.codex?.marks?.[hero]?.includes('route:serpents-coil');
+      }finally{db.close();}
+    }''',[seed,hero])
+    page.locator('#trial-new-run-btn').click()
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    assert state(page)['character']==hero and 'broken-coil' in state(page)['inventory']['relics']
+    print(f'{hero} saved The Serpent’s Coil and carried the Broken Coil into a new descent.',flush=True)
 
 
 def play_asgard(page,seed,celestial=False):
@@ -1483,6 +1611,11 @@ try:
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
+        if options.require_serpent:
+            play_serpents_coil(page,base,SEED,options.require_serpent)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.require_asgard or options.require_celestial:
             play_asgard(page,SEED,celestial=options.require_celestial)
             assert not errors,errors

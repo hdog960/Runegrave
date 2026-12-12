@@ -51,6 +51,16 @@ const VOWGUARD = [
 ];
 const NEW_BOSSES = {
     ...CHECKPOINT_BOSS_ART,
+    'jaws-warden': { stone: '#33423b', body: '#6f8165', glow: '#d7e4ae', rows: [
+            'ss...........ss', 'scs...sss...scs', '.sccsscscssccs.', '..sscfcccfcss..', '...sccfcfccs...',
+            '..scccfccfccs..', '.sccsccfccsccs.', 'sccsctcctcscscc', 'ss.scccccccs.ss', '...sccs.sccs...',
+            '...scss.sscs...', '..ssss...ssss..', '..sss.....sss..'
+        ] },
+    jormungandr: { stone: '#2e3d3c', body: '#657c62', glow: '#dce593', rows: [
+            'sss............', 'sccc..........s', 'sctcc....s...ss', '.sctcs...s..scs', '..sctcsssssccs.',
+            '...sccctctccs..', '...sccfccfccs..', '..scccffffcccs.', '.sctcccccctcccs', 'sccssctctcssscs',
+            'ss...sscss....s', '....scctccs....', '....sssssss....'
+        ] },
     'meridian-sentinel': { stone: '#403b3f', body: '#a88a61', glow: '#fff0ad', rows: [
             '.......s.......', '....sssfsss....', '...scffcffcs...', '..scfcccccfcs..', '.scccfcccfcccs.',
             'sccscfcfcfcsccs', 'sccscccfcccsccs', '.scccfcfcfcccs.', '..scfcccccfcs..', '...sccscccs....',

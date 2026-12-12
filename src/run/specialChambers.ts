@@ -33,10 +33,10 @@ const CHAPTER_SPECIALS:Readonly<Partial<Record<CampaignChapter,ChapterSpecials>>
   'frost-crossing':ashenSpecials,
   'halls-of-hel':{gauntlets:SPECIAL_GAUNTLETS.slice(6,9),guardian:helheimChampion,elite:eliteChampion}
 };
-const CHECKPOINT_GUARDIANS={
+const CHECKPOINT_GUARDIANS:Readonly<Partial<Record<CampaignChapter,BossId>>>={
   rootvault:'moss-lord','ashen-vault':'kiln-matron','frost-crossing':'white-reaver','halls-of-hel':'censer-keeper',
   'shattered-causeway':'sun-judge',valaskjalf:'gold-harbinger','nastrond-shore':'wreck-king'
-} as const satisfies Readonly<Record<CampaignChapter,BossId>>;
+};
 const CHECKPOINT_WAVES:Readonly<Partial<Record<CampaignChapter,FirstRoom['waves']>>>={
   'shattered-causeway':[['gilded-orb','sky-fetch'],['spearlight','gilded-orb'],['sky-fetch','spearlight']],
   valaskjalf:[['gilded-orb','gilded-orb'],['spearlight','sky-fetch'],['spearlight','gilded-orb','sky-fetch']],
@@ -46,11 +46,13 @@ const CHECKPOINT_WAVES:Readonly<Partial<Record<CampaignChapter,FirstRoom['waves'
 export function drawSpecialChambers(seed:string,chapter:CampaignChapter,generation=4):SpecialDraw|undefined {
   const config=CHAPTER_SPECIALS[chapter];
   if(generation>=CHECKPOINT_GENERATION){
+    const boss=CHECKPOINT_GUARDIANS[chapter];
+    if(!boss)return;
     const rng=rngStream(seed,'checkpoint-champion');
     const extra=CHECKPOINT_WAVES[chapter];
     const geometries=checkpointGeometry(CAMPAIGN_CHAPTERS[chapter].biome);
     const index=rng.int(geometries.length);
-    const guardian={boss:CHECKPOINT_GUARDIANS[chapter],geometry:geometries[index]!};
+    const guardian={boss,geometry:geometries[index]!};
     if(extra){
       const encounter:FirstRoom={id:`gauntlet-${chapter}`,title:'THE GAUNTLET',family:'FATE',rune:'ᚾ',accent:'#d4c1ae',waves:extra,strength:2};
       return {guardian,gauntlet:{encounter,geometry:geometries[1-index]!}};

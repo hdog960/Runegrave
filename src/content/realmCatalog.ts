@@ -21,6 +21,6 @@ export const PLAYABLE_SIDE_REALMS={
     description:'Lava vents heat your armor. Move off their glowing mouths before you scald.'}
 } as const;
 export type PlayableRealmId=keyof typeof PLAYABLE_SIDE_REALMS;
-export type FloorBiome=PlayableRealmId|'midgard'|'helheim'|'asgard';
+export type FloorBiome=PlayableRealmId|'midgard'|'helheim'|'asgard'|'serpent';
 export const isPlayableRealm=(value:unknown):value is PlayableRealmId=>
   typeof value==='string'&&Object.hasOwn(PLAYABLE_SIDE_REALMS,value);

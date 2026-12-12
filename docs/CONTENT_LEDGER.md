@@ -1,3 +1,9 @@
+## v0.54.0 — The Serpent’s Coil
+
+- Two new chapters add 18 authored encounter plans, five floor layouts, two arenas, five serpent creatures, and two guardians. The new chapter relics, hoards, and ending prize bring the catalog to 352.
+- Combat currents reverse and physically move the hero. Venom pools warn before striking. The gauge and route labels leave the center gameplay canvas clear.
+
+
 ## v0.53.0 — Asgard Expansion
 
 - Four celestial layouts, two sanctuaries, and two independent guardian arenas extend Asgard. Eight authentic encounters feature five new divine constructs.

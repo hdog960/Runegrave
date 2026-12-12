@@ -1,3 +1,10 @@
+## v0.54.0 — The Serpent’s Coil
+
+- Added the World Serpent Maw, two serpent chapters, a reversing current, the Warden of the Jaws, and Jörmungandr.
+- Clear Jötunheim and finish Hel’s Dominion to open the new path after the Ash Vowguard. Its ending awards the Broken Coil.
+- Added the Jötunheim Pause link and wrapped the Ashen Vault exit labels in compact landscape.
+
+
 ## v0.53.0 — Asgard Expansion
 
 - Added the Meridian and Vault Sanctuaries, two independent guardians, five celestial constructs, and four linked quest relics.

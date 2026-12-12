@@ -2,7 +2,7 @@ import { NIFLHEIM_BOSSES, ROOTVAULT_ALTERNATE_BOSSES, ROOTVAULT_BASE_BOSSES } fr
 import { rngStream } from '../core/rng.js';
 import { CAMPAIGN_CHAPTERS, campaignChapter, campaignEdges, campaignPath } from './routeGraph.js';
 // Append each new generation so existing checkpoints keep their original layouts.
-const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const FLOOR_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const FLOOR_GENERATION = FLOOR_GENERATIONS.at(-1);
 export const isFloorGeneration = (value) => FLOOR_GENERATIONS.some(generation => generation === value);
 export const CAMPAIGN_ENDINGS = {
@@ -21,6 +21,13 @@ export const CAMPAIGN_ENDINGS = {
         arrival: 'Odin’s seat is empty. Something still watches the worlds through it.',
         revelation: 'The Echo remembers Odin pulling the first root loose to find the fate of the gods. He went below to follow it and left a voice on his throne to answer in his place.',
         epilogue: 'You break the seal that binds the voice to the seat. For the first time since Odin left, Asgard can hear what is happening below.'
+    },
+    'serpents-coil': {
+        chapter: 'serpent-heart', minGeneration: 16, boss: 'jormungandr',
+        name: 'The Serpent’s Coil', reward: 'broken-coil',
+        arrival: 'The sea is behind the ribs. Find a foothold before the current turns.',
+        revelation: 'Jörmungandr shows you roots dragged into the sea by a knot in the thread of fate. The serpent bit down to hold them while they healed.',
+        epilogue: 'You sever the knot. As the roots rise, the sea withdraws from the mouth of the great coil.'
     },
     'debt-of-gjoll': {
         chapter: 'nastrond-shore', minGeneration: 7, boss: 'oath-eater',
@@ -53,7 +60,9 @@ const CHAPTER_GUARDIANS = {
     'halls-of-hel': () => HELS_DOMINION.boss,
     'shattered-causeway': () => 'sky-stair-keeper',
     valaskjalf: () => CAMPAIGN_ENDINGS['throne-of-asgard'].boss,
-    'nastrond-shore': () => CAMPAIGN_ENDINGS['debt-of-gjoll'].boss
+    'nastrond-shore': () => CAMPAIGN_ENDINGS['debt-of-gjoll'].boss,
+    'serpent-gullet': () => 'jaws-warden',
+    'serpent-heart': () => CAMPAIGN_ENDINGS['serpents-coil'].boss
 };
 export function campaignGuardian(chapter, floorSeed, generation) {
     return CHAPTER_GUARDIANS[chapter](floorSeed, generation);

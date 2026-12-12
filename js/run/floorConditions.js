@@ -16,6 +16,7 @@ export const FLOOR_CONDITIONS = {
     'spectral-tide': { kind: 'curse', label: 'SPECTRAL TIDE', description: 'Marked pools flash before the tide turns Spirit protection into Cursed protection or deals damage.' },
     'sky-seals': { kind: 'curse', label: 'SKY SEALS', description: 'The floor seals warn before two strikes from above. Step clear until the second strike passes.' },
     'root-surge': { kind: 'curse', label: 'ROOT SURGE', description: 'Vanaheim briars warn and awaken more frequently.', emberRate: 1.4 },
+    'serpent-current': { kind: 'curse', label: 'SERPENT CURRENT', description: 'The living current pushes you across the chamber. Floor arrows warn before it turns.' },
     'hollow-choir': { kind: 'curse', label: 'HOLLOW CHOIR', description: 'Pale circles sing twice. Their echoes can turn Spirit protection into Cursed protection.' },
     rockfall: { kind: 'curse', label: 'ROCKFALL', description: 'The stone circles warn before boulders fall. Move clear when they appear.' },
     'furnace-heat': { kind: 'curse', label: 'FURNACE HEAT', description: 'Stay clear of active lava vents. Heat builds quickly and cools when you step away.' }

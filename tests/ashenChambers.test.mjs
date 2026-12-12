@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ARENA_ENEMY_IDS, ASGARD_ENEMY_IDS, DEPTH_ENEMIES, FOREST_ENEMY_IDS, HEL_ENEMY_IDS, NASTROND_ENEMY_IDS, NIFLHEIM_ENEMY_IDS, SVARTALFHEIM_ENEMY_IDS } from '../dist/js/content/deepEnemies.js';
 import { CHECKPOINT_ENEMIES } from '../dist/js/content/checkpointEnemies.js';
+import { SERPENT_ENEMIES } from '../dist/js/content/serpentEnemies.js';
 import { CELESTIAL_ENEMIES } from '../dist/js/content/celestialEnemies.js';
 import { HEL_EXPANSION_ENEMIES } from '../dist/js/content/helExpansionEnemies.js';
 import { JOTUN_ENEMIES } from '../dist/js/content/jotunEnemies.js';
@@ -61,7 +62,7 @@ test('seed sampling reaches all 300 Ashen Vault configurations and every authore
     }
   }
   assert.deepEqual(selected,new Set(ASHEN_ROOMS.map(room=>room.id)));
-  const later=[...NIFLHEIM_ENEMY_IDS,...SVARTALFHEIM_ENEMY_IDS,...FOREST_ENEMY_IDS,...HEL_ENEMY_IDS,...ARENA_ENEMY_IDS,...ASGARD_ENEMY_IDS,...NASTROND_ENEMY_IDS,...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(MUSPEL_ENEMIES),...Object.keys(JOTUN_ENEMIES),...Object.keys(HEL_EXPANSION_ENEMIES),...Object.keys(CELESTIAL_ENEMIES)];
+  const later=[...NIFLHEIM_ENEMY_IDS,...SVARTALFHEIM_ENEMY_IDS,...FOREST_ENEMY_IDS,...HEL_ENEMY_IDS,...ARENA_ENEMY_IDS,...ASGARD_ENEMY_IDS,...NASTROND_ENEMY_IDS,...Object.keys(CHECKPOINT_ENEMIES),...Object.keys(MUSPEL_ENEMIES),...Object.keys(JOTUN_ENEMIES),...Object.keys(HEL_EXPANSION_ENEMIES),...Object.keys(CELESTIAL_ENEMIES),...Object.keys(SERPENT_ENEMIES)];
   assert.deepEqual(new Set([...enemies,'husk-shard']),new Set(Object.keys(DEPTH_ENEMIES).filter(id=>!later.includes(id))));
   assert.equal(ENEMY_KINDS.length+enemies.size+1,30);
 });

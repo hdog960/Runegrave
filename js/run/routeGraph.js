@@ -6,22 +6,28 @@ export const CAMPAIGN_CHAPTERS = {
     'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim', seedSuffix: 'campaign-floor:3' },
     'shattered-causeway': { title: 'The Shattered Causeway', gate: 'SKY STAIR', biome: 'asgard', seedSuffix: 'asgard-causeway' },
     'valaskjalf': { title: 'Valaskjálf', gate: 'THRONE GATE', biome: 'asgard', seedSuffix: 'asgard-throne' },
+    'serpent-gullet': { title: 'The Serpent’s Gullet', gate: 'WORLD SERPENT MAW', biome: 'serpent', seedSuffix: 'serpent-gullet' },
+    'serpent-heart': { title: 'The Heart Coil', gate: 'HEART COIL', biome: 'serpent', seedSuffix: 'serpent-heart' },
     'nastrond-shore': { title: 'The Shore of Náströnd', gate: 'LOWER FERRY', biome: 'helheim', seedSuffix: 'nastrond-shore' }
 };
 const branches = {
     'frost-crossing': { name: 'Frost Crossing' },
     asgard: { name: 'Asgard Ascent' },
-    'gjoll-below': { name: 'Beyond Gjöll' }
+    'gjoll-below': { name: 'Beyond Gjöll' },
+    'serpents-coil': { name: 'The Serpent’s Coil' }
 };
 export const CAMPAIGN_BRANCHES = branches;
 export const CAMPAIGN_EDGES = {
     rootvault: [{ to: 'ashen-vault' }, { to: 'frost-crossing', branch: 'frost-crossing', requires: [{ kind: 'realm', id: 'niflheim' }], minGeneration: 5 }],
     'ashen-vault': [{ to: 'halls-of-hel', minGeneration: 3 },
-        { to: 'shattered-causeway', branch: 'asgard', requires: [{ kind: 'ending', id: 'hels-dominion' }], minGeneration: 6 }],
+        { to: 'shattered-causeway', branch: 'asgard', requires: [{ kind: 'ending', id: 'hels-dominion' }], minGeneration: 6 },
+        { to: 'serpent-gullet', branch: 'serpents-coil', requires: [{ kind: 'ending', id: 'hels-dominion' }, { kind: 'realm', id: 'jotunheim' }], minGeneration: 16 }],
     'frost-crossing': [{ to: 'halls-of-hel', minGeneration: 5 }],
     'halls-of-hel': [{ to: 'nastrond-shore', branch: 'gjoll-below', requires: [{ kind: 'ending', id: 'hels-dominion' }], minGeneration: 7 }],
     'shattered-causeway': [{ to: 'valaskjalf', minGeneration: 6 }],
     valaskjalf: [],
+    'serpent-gullet': [{ to: 'serpent-heart', minGeneration: 16 }],
+    'serpent-heart': [],
     'nastrond-shore': []
 };
 export const isCampaignBranch = (value) => typeof value === 'string' && Object.hasOwn(CAMPAIGN_BRANCHES, value);
