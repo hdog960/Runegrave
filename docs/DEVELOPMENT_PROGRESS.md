@@ -130,6 +130,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.62 Fractured Skadi and Brynja | Locally verified on the route branch | Skadi released a precise shot, Brynja reflected a real Soulshot and restored her raised shield, and both browser audits passed. All 546 Node tests passed. |
 | v0.63 Fractured Hrafn and Sigrun | Locally verified on the route branch | Hrafn restored a changed future reward and earned it in battle. Sigrun restored her movement recovery. Both complete browser audits passed, alongside 548 Node tests. |
 | v0.64 Fractured Ulf and Nótt | Locally verified on the route branch | Ulf surged after four wounds and restored it. Nótt switched between two positions and restored the outcome when real enemy shots dispersed the shadow. All 550 Node tests passed. |
+| v0.65 Fractured Brokkr and Mimir | Locally verified on the route branch | Brokkr dismantled ordinary relics and challenge starters and saved the forged results. Mimir exposed his real body during a projection and restored both positions. All 552 Node tests passed. |
 
 ## Open qualification
 
@@ -141,7 +142,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.65, Fractured Brokkr and Mimir. Verify that salvaged relics fund crafted upgrades and that a projected consciousness leaves its ordinary body vulnerable. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.66, elite enemies and optional champions. Verify the new pursuit attacks and their saved warnings across the campaign. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

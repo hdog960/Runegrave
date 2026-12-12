@@ -17,6 +17,7 @@ import { MAX_MUSPEL_HEAT } from '../health/muspelHeat.js';
 import { campaignEndingFor, isFloorGeneration } from './campaign.js';
 import { propKindAt } from './chamberProps.js';
 import { createFloorGraph, isBattleRoom, requiresReveal } from './floorGraph.js';
+import { canSalvage, MAX_SCRAP } from './runeSalvage.js';
 import { applyForetelling } from './foretelling.js';
 import { createHeroSystems, SPECTRAL_STEP_PERIOD } from './heroSystems.js';
 import { FRACTURED_HEROES, isFracturedHero } from './fracturedHeroes.js';
@@ -227,13 +228,17 @@ export function parseRunSnapshot(value) {
         }
         if (value.bodies !== undefined) {
             const bodies = value.bodies;
-            if (value.character !== 'fractured-nott' || !record(bodies) || !vector(bodies.resting) ||
+            const shadow = value.character === 'fractured-nott', oracle = value.character === 'fractured-mimir';
+            if ((!shadow && !oracle) || !record(bodies) || !vector(bodies.resting) ||
                 !finite(bodies.resting.x, 0, value.world.x) || !finite(bodies.resting.y, 0, value.world.y) ||
-                (bodies.active !== 'body' && bodies.active !== 'echo') || !finite(bodies.delay, 0, .35) ||
-                !whole(value.shadowIntegrity, 0, 2) || bodies.active === 'echo' && !value.shadowIntegrity)
+                (bodies.active !== 'body' && bodies.active !== 'echo') || !finite(bodies.delay, 0, shadow ? .35 : .48))
+                return;
+            if (shadow ? (!whole(value.shadowIntegrity, 0, 2) || bodies.active === 'echo' && !value.shadowIntegrity) : value.shadowIntegrity !== undefined)
                 return;
         }
         else if (value.shadowIntegrity !== undefined)
+            return;
+        if (value.salvageScrap !== undefined && (value.character !== 'fractured-brokkr' || !whole(value.salvageScrap, 1, MAX_SCRAP)))
             return;
         const floorNumber = value.floorNumber ?? 1;
         if (!whole(floorNumber, 1))
@@ -304,6 +309,8 @@ export function parseRunSnapshot(value) {
         if (inventory.state.relics.some(id => RELIC_REGISTRY.require(id).pools.includes('fractured-craft') &&
             (!isFracturedHero(snapshotHero) || !RELIC_REGISTRY.require(id).eligibility?.character ||
                 RELIC_REGISTRY.require(id).eligibility?.character !== snapshotHero)))
+            return;
+        if (snapshotHero === 'fractured-brokkr' && inventory.state.relics.some(id => canSalvage(RELIC_REGISTRY.require(id))))
             return;
         if (inventory.state.reflection !== undefined && generation < REALITY_GENERATION)
             return;

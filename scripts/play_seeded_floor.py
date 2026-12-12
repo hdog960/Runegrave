@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 arguments = ArgumentParser(description=__doc__)
-arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott'],help='Exercise the earned precision or hand-shield kit through combat controls.')
+arguments.add_argument('--fractured-combat',choices=['skadi','brynja','hrafn','sigrun','ulf','nott','brokkr','mimir'],help='Exercise the earned precision or hand-shield kit through combat controls.')
 arguments.add_argument('--fractured-reward',action='store_true',help='Exercise the two earned Fractured starter rewards with prepared completed checkpoints.')
 arguments.add_argument('--fractured-hero',choices=['wayfarer','eira'],help='Earn and exercise a Fractured hero through ordinary controls.')
 arguments.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
@@ -808,6 +808,12 @@ def play_fractured_combat(page,base,kind):
     if kind=='nott':
         twin_nott(page,seed,hero)
         return
+    if kind=='brokkr':
+        salvage_brokkr(page,base,seed,hero)
+        return
+    if kind=='mimir':
+        project_mimir(page,seed,hero)
+        return
     graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
     door(page,graph[state(page)['id']]['forward'])
     readout=page.locator('[data-character-ability]')
@@ -1028,6 +1034,97 @@ def twin_nott(page,seed,hero):
     page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=physical['id'])
     assert ability.inner_text()=='SHADOW DISPERSED'
     print('Nótt moved her shadow independently, returned to her body after two hostile shots, and reopened that save.',flush=True)
+
+
+def salvage_brokkr(page,base,seed,hero):
+    use=page.locator('#use-supply-btn')
+    status=page.locator('[data-character-ability]')
+    assert status.inner_text()=='RUNE SCRAP 0'
+    assert 'FORGE' in use.inner_text()
+    use.click()
+    assert 'REQUIRES 4 SCRAP' in page.locator('[data-pickup-info]').inner_text()
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    for _ in range(5):
+        if int(status.inner_text().split()[-1])>=4:
+            break
+        door(page,graph[state(page)['id']]['forward'])
+        fight(page)
+        loot(page,'relic')
+        loot(page,'heart')
+    before=int(status.inner_text().split()[-1])
+    assert before>=4 and state(page)['inventory']['relics']==[]
+    if 'FORGE' not in use.inner_text():
+        door(page,next(direction for direction,target in graph[state(page)['id']]['doors'].items()
+                       if graph[target]['depth']==graph[state(page)['id']]['depth']-1))
+    assert 'FORGE' in use.inner_text()
+    use.click()
+    assert status.inner_text()==f'RUNE SCRAP {before-4}'
+    assert state(page)['inventory']['relics']==['rune-rivet']
+    room=state(page)['id']
+    wait_for_saved_state(page,'Brokkr’s forged rivet','''async ([seed,hero,scrap])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed,hero));
+        return run?.current?.inventory.relics.includes('rune-rivet')&&(run.current.salvageScrap??0)===scrap;
+      }finally{db.close();}
+    }''',[seed,hero,before-4])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert state(page)['inventory']['relics']==['rune-rivet']
+    assert status.inner_text()==f'RUNE SCRAP {before-4}'
+    page.goto(f'{base}/?challenge=ember-watch&character={hero}')
+    page.wait_for_function("document.querySelector('canvas').dataset.challenge==='ember-watch'")
+    assert state(page)['inventory']['relics']==[]
+    starter_scrap=status.inner_text()
+    assert int(starter_scrap.split()[-1])>0
+    page.reload()
+    page.wait_for_function("document.querySelector('canvas').dataset.challenge==='ember-watch'")
+    assert state(page)['character']==hero and state(page)['inventory']['relics']==[]
+    assert status.inner_text()==starter_scrap
+    print('Brokkr dismantled an ordinary relic, forged the Rune Rivet, and restored the upgrade and remaining scrap.',flush=True)
+
+
+def project_mimir(page,seed,hero):
+    use=page.locator('#use-supply-btn')
+    ability=page.locator('[data-character-ability]')
+    chart=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,chart[state(page)['id']]['forward'])
+    for _ in range(80):
+        direction=approach_archer(page,110)
+        if not direction:
+            break
+        step(page,move=direction,ms=70)
+    body=state(page)
+    assert 'PROJECT' in use.inner_text()
+    use.click()
+    assert ability.inner_text()=='BODY EXPOSED'
+    moved=state(page)
+    assert ((moved['x']-body['x'])**2+(moved['y']-body['y'])**2)**.5>25
+    for _ in range(250):
+        if state(page)['health']['hits']>body['health']['hits']:
+            break
+        step(page,ms=70)
+    exposed=state(page)
+    assert exposed['health']['hits']>body['health']['hits'],exposed['encounter']['shots']
+    assert abs(exposed['x']-moved['x'])<2 and not exposed['health']['dead']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'Mimir’s attached body','''async ([seed,hero])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return (await readRun(db,runSlot(seed,hero))).run?.current?.bodies.active==='echo';}
+      finally{db.close();}
+    }''',[seed,hero])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=body['id'])
+    assert ability.inner_text()=='BODY EXPOSED'
+    assert abs(state(page)['x']-moved['x'])<2
+    use.click()
+    assert ability.inner_text()=='PROJECTION READY'
+    assert abs(state(page)['x']-body['x'])<2 and abs(state(page)['y']-body['y'])<2
+    print('Mimir projected while his body took a real hostile hit, restored both positions, and returned to his body.',flush=True)
 
 
 def verify_fractured_rewards(page,base):

@@ -1,3 +1,7 @@
+## v0.65.0 — Fractured Brokkr and Mimir
+
+- The first ten Fractured counterparts bring the roster to 27 heroes. Three crafted parts and two awarded starter relics bring the catalog to 418.
+
 ## v0.64.0 — Fractured Ulf and Nótt
 
 - Two Fractured counterparts bring the roster to 25. Two exclusive earned starter relics bring the total to 413.

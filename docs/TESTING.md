@@ -1,3 +1,9 @@
+## v0.65.0 — Fractured Brokkr and Mimir
+
+- All 552 Node tests passed. All 39,380 sampled earlier floor graphs matched v0.64.
+- Both full browser audits passed during qualification, including First Soul and the 27-hero health layout. Brokkr’s trial starter handling was then exercised on the exact build in both engines. Both approved two-tab updates installed all compiled modules and played Frost Crossing offline.
+- In prepared earned profiles, both browsers dismantled a relic, purchased a crafted part and reopened the remaining scrap, and verified a challenge starter is converted before saving. WebKit also projected Mimir, took a real hit at his physical body and restored the two positions before returning to the body.
+
 ## v0.64.0 — Fractured Ulf and Nótt
 
 - All 550 Node tests passed. Both full browser audits passed, measuring the health rails for all 25 heroes at 600 × 320. Both approved PWA updates preserved two saves and continued to Helheim offline. All 37,460 sampled earlier floor graphs matched v0.63.

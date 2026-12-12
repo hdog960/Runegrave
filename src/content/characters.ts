@@ -2,7 +2,7 @@ import { SOULBOLT_STATS, type CombatProfile } from '../combat/soulbolts.js';
 import { WALK_SPEED } from '../physics/world.js';
 import type { ProtectionKind } from '../health/protection.js';
 
-export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep'|'berserk'|'shadowbody';
+export type CharacterAbility='stride'|'hearth'|'focus'|'guard'|'foresight'|'flight'|'frenzy'|'shade'|'runeforge'|'oracle'|'mirror'|'forgefire'|'hunt'|'bulwark'|'twilight'|'revenant'|'stormcall'|'fusion'|'hearthprice'|'precision'|'shieldhand'|'foretell'|'spectralstep'|'berserk'|'shadowbody'|'salvage'|'oraclebody';
 export type CharacterDefinition = Readonly<{name:string;short:string;hearts:number;bone:number;spirit:number;
   cursed?:number;starterRelic?:string;speed:number;profile:CombatProfile;ability:CharacterAbility;description:string}>;
 export const CHARACTER_CATALOG = {
@@ -79,14 +79,20 @@ export const CHARACTER_CATALOG = {
     description:'Wounds build a stronger frenzy. At four stacks, Ulf surges in the direction he aims before regaining his footing.'},
   'fractured-nott':{name:'Fractured Nótt',short:'Fractured Nótt',hearts:2,bone:0,spirit:2,speed:105,ability:'shadowbody',
     profile:{damage:1.86,cooldown:.27,speed:296,range:258,knockback:10},
-    description:'Use to switch between Nótt and an independent shadow. The shadow passes through foes, but two Soulshots send it back to its body.'}
+    description:'Use to switch between Nótt and an independent shadow. The shadow passes through foes, but two Soulshots send it back to its body.'},
+  'fractured-brokkr':{name:'Fractured Brokkr',short:'Fractured Brokkr',hearts:4,bone:2,spirit:0,speed:92,ability:'salvage',
+    profile:{damage:2.25,cooldown:.32,speed:234,range:249,knockback:12},
+    description:'Ordinary relics break into rune scrap. Use a quiet space to forge weapon parts from the scrap you gathered.'},
+  'fractured-mimir':{name:'Fractured Mimir’s Echo',short:'Fractured Mimir',hearts:3,bone:0,spirit:1,speed:102,ability:'oraclebody',
+    profile:{damage:2,cooldown:.28,speed:277,range:277,knockback:9},
+    description:'Use to send a tethered consciousness from your body. It moves and fires Charm Soulbolts while enemies keep attacking your physical body.'}
 } as const satisfies Record<string,CharacterDefinition>;
 export type CharacterId = keyof typeof CHARACTER_CATALOG;
 export const isCharacter=(value:unknown):value is CharacterId=>typeof value==='string'&&Object.hasOwn(CHARACTER_CATALOG,value);
 export const brynjaUnlocked=(bosses:readonly string[]):boolean=>bosses.includes('ash-vowguard');
 
 type HeroMilestones=Readonly<{niflheim?:boolean;hel?:boolean;emberWatch?:boolean;gjoll?:boolean;forge?:boolean;einherjar?:boolean;
-  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean;fracturedUlf?:boolean;fracturedNott?:boolean
+  twilight?:boolean;mountain?:boolean;fire?:boolean;growth?:boolean;coil?:boolean;throne?:boolean;peal?:boolean;fracturedVargr?:boolean;fracturedEira?:boolean;fracturedSkadi?:boolean;fracturedBrynja?:boolean;fracturedHrafn?:boolean;fracturedSigrun?:boolean;fracturedUlf?:boolean;fracturedNott?:boolean;fracturedBrokkr?:boolean;fracturedMimir?:boolean
 }>;
 
 export function availableCharacters(victories:Readonly<Record<string,string>>,
@@ -117,6 +123,8 @@ export function availableCharacters(victories:Readonly<Record<string,string>>,
   if(milestones.fracturedSigrun)playable.push('fractured-sigrun');
   if(milestones.fracturedUlf)playable.push('fractured-ulf');
   if(milestones.fracturedNott)playable.push('fractured-nott');
+  if(milestones.fracturedBrokkr)playable.push('fractured-brokkr');
+  if(milestones.fracturedMimir)playable.push('fractured-mimir');
   return playable;
 }
 

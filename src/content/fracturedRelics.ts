@@ -29,5 +29,15 @@ export const FRACTURED_RELICS:readonly RelicDefinition[]=[
     {projectiles:[rune('homing')],infusions:[imbue('spectral')],modifiers:[scale('speed',1.14)]},4),
   crafted('fractured-ulf','ulfs-clasp','Ulf’s Clasp','forge','Your Fractured victory grants a Cursed Heart and stronger Soulbolts.',
     {hooks:[gain('cursed',2)],modifiers:[add('damage',.42)]},4),
-  crafted('fractured-nott','notts-lantern','Nótt’s Lantern','divine','Your Fractured victory grants a Knot Raven companion.',{familiar:'raven'},4)
+  crafted('fractured-nott','notts-lantern','Nótt’s Lantern','divine','Your Fractured victory grants a Knot Raven companion.',{familiar:'raven'},4),
+  crafted('fractured-brokkr','rune-rivet','Rune Rivet','forge','Forge a heavier Soulbolt with stronger knockback.',
+    {modifiers:[add('damage',.55),scale('knockback',1.16)]},4),
+  crafted('fractured-brokkr','runic-ferrule','Runic Ferrule','forge','Forge a longer, piercing Soulbolt.',
+    {modifiers:[scale('range',1.23)],projectiles:[rune('pierce')]},4),
+  crafted('fractured-brokkr','bellows-core','Bellows Core','forge','Forge faster Soulbolts that apply Fire.',
+    {modifiers:[scale('cooldown',.86)],infusions:[imbue('fire')]},4),
+  crafted('fractured-brokkr','brokkrs-brand','Brokkr’s Brand','forge','Your Fractured victory grants half a Bone Heart and faster Soulbolts.',
+    {hooks:[gain('bone',1)],modifiers:[scale('speed',1.12)]},4),
+  crafted('fractured-mimir','mimirs-echo-stone','Mimir’s Echo Stone','divine','Your Fractured victory grants seeking Soulbolts with increased reach.',
+    {projectiles:[rune('homing')],modifiers:[scale('range',1.18)]},4)
 ];

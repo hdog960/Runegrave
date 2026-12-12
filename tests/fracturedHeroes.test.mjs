@@ -200,3 +200,43 @@ test('Nótt maintains separate body positions and can return to the real body wh
   assert.equal(parseRunSnapshot({...saved,shadowIntegrity:0}),undefined);
   assert.equal(parseRunSnapshot({...saved,character:'nott'}),undefined);
 });
+
+test('Brokkr dismantles a material relic, spends bounded scrap, and restores real forged effects',async()=>{
+  const {RuneSalvage,canSalvage}=await import('../dist/js/run/runeSalvage.js');
+  const {RELIC_REGISTRY}=await import('../dist/js/content/relicRegistry.js');
+  const id='fractured-brokkr',systems=createHeroSystems(id,true),{health,inventory}=systems;
+  const scrap=new RuneSalvage(),material=RELIC_REGISTRY.require('hugin-lens');
+  assert.ok(canSalvage(material));
+  assert.equal(scrap.spend(1),false);
+  assert.ok(scrap.dismantle(material)>0);
+  if(scrap.amount<4)scrap.dismantle(material);
+  const recipe=scrap.nextRecipe(inventory.state.relics);
+  const previous=scrap.amount;
+  assert.ok(scrap.spend(recipe.cost));
+  assert.ok(inventory.acquire(recipe.id,health));
+  assert.equal(scrap.amount,previous-recipe.cost);
+  assert.ok(inventory.profile().damage>systems.definition.profile.damage);
+  assert.equal(scrap.nextRecipe(inventory.state.relics).id,'runic-ferrule');
+  const save={...snapshot({id,systems}),salvageScrap:scrap.amount||undefined};
+  assert.ok(parseRunSnapshot(save));
+  assert.equal(parseRunSnapshot({...save,inventory:{...save.inventory,relics:[recipe.id,material.id]}}),undefined);
+  assert.equal(parseRunSnapshot({...save,salvageScrap:100}),undefined);
+});
+
+test('Mimir’s projection has a distinct tether and saves a physical body without a shadow resource',async()=>{
+  const {makeRootvaultWorld}=await import('../dist/js/physics/world.js');
+  const id='fractured-mimir',systems=createHeroSystems(id,true),{movement}=systems;
+  const world={...makeRootvaultWorld(420,285),solids:[]};
+  const body={x:115,y:105},projection={x:160,y:105};
+  movement.reset(projection);
+  let actor=movement.switchBodies(world,body);
+  assert.deepEqual(actor,projection);
+  for(let tick=0;tick<300;tick++)actor=movement.step(world,actor,{x:110,y:0},1/120);
+  assert.ok(actor.x>body.x+131&&actor.x<=body.x+138);
+  assert.deepEqual(movement.restingPosition,body);
+  const saved={...snapshot({id,systems}),bodies:movement.save()};
+  assert.ok(parseRunSnapshot(saved));
+  assert.equal(parseRunSnapshot({...saved,shadowIntegrity:2}),undefined);
+  assert.equal(parseRunSnapshot({...saved,character:'mimir'}),undefined);
+  assert.deepEqual(movement.switchBodies(world,actor),body);
+});

@@ -79,7 +79,7 @@ test('the LIVE player health-loss code binds enemy/ember coordinates, but not fi
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
  const src=read('../dist/js/scene/stage.js');
  assert.match(src,/health\.totalUnits < previousHealthUnits/);
- assert.match(src,/woundInk\.record\(actor, hurtSource, sourceEnemy \|\| sourcePad,/);
+ assert.match(src,/woundInk\.record\(threatened, hurtSource, sourceEnemy \|\| sourcePad,/);
  assert.match(src,/woundInk\.paint\(g, W, H, reduced\.matches\)/);
  assert.match(src,/woundInk\.step\(dt\)/);
  assert.match(src,/woundInk\.reset\(\)/);

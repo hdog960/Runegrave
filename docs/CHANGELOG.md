@@ -1,3 +1,9 @@
+## v0.65.0 — Fractured Brokkr and Mimir
+
+- Fractured Brokkr dismantles ordinary relics and trial starters into rune scrap. He can forge three lasting parts when combat is quiet.
+- Fractured Mimir can project a tethered consciousness and steer its Soulbolts. Enemies still target his physical body, and the checkpoint preserves both positions.
+- Both counterparts unlock after their standard hero clears Hel’s Dominion. They earn their own starter relics and Codex records.
+
 ## v0.64.0 — Fractured Ulf and Nótt
 
 - Fractured Ulf gains damage with each wound. At four stacks his frenzy surges along his aim, then recedes.

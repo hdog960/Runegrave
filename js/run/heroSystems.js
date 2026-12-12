@@ -47,7 +47,8 @@ export class HeroMovement {
         this.airborne = airborne;
         this.twin = twin;
         this.spectral = spectral;
-        if (twin && (!Number.isFinite(twin.switchSeconds) || twin.switchSeconds <= 0 || twin.switchSeconds > 10))
+        if (twin && (!Number.isFinite(twin.switchSeconds) || twin.switchSeconds <= 0 || twin.switchSeconds > 10 ||
+            twin.tether !== undefined && (!Number.isFinite(twin.tether) || twin.tether < 32 || twin.tether > 300)))
             throw new RangeError('Invalid body-switch cooldown');
     }
     get pulseState() { return this.spectral && this.pulse > 0 ? this.pulse : undefined; }
@@ -69,9 +70,17 @@ export class HeroMovement {
                 this.pulse = SPECTRAL_STEP_PERIOD;
             scale = this.pulse > SPECTRAL_STEP_PERIOD - SPECTRAL_STEP_TRAVEL ? 2.3 : 0;
         }
-        return moveCircle(this.airborne || flying ? airborneWorld(world) : world, point, { x: velocity.x * scale + ambient.x, y: velocity.y * scale + ambient.y }, dt, HERO_RADIUS);
+        const next = moveCircle(this.airborne || flying ? airborneWorld(world) : world, point, { x: velocity.x * scale + ambient.x, y: velocity.y * scale + ambient.y }, dt, HERO_RADIUS);
+        if (this.twin?.tether && this.active === 'echo' && this.resting) {
+            const radius = this.twin.tether;
+            const distance = (target) => Math.hypot(target.x - this.resting.x, target.y - this.resting.y);
+            if (distance(next) > radius && distance(next) >= distance(point))
+                return point;
+        }
+        return next;
     }
     get activeBody() { return this.active; }
+    get restingPosition() { return this.resting; }
     get bodyReady() { return !!this.resting && this.delay === 0; }
     switchBodies(world, current, forcedReturn = false) {
         if (!this.twin || !this.resting || !isPositionFree(world, this.resting, HERO_RADIUS) ||

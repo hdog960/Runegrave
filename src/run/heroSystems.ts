@@ -14,7 +14,7 @@ export type HeroRules=Readonly<{
   releaseWindow?:ReleaseWindow;
   travel?:'ground'|'airborne'|'spectral-step';
   revival?:false|Readonly<{units:number;seconds:number}>;
-  twinBodies?:Readonly<{switchSeconds:number}>;
+  twinBodies?:Readonly<{switchSeconds:number;tether?:number}>;
 }>;
 const STANDARD_REVIVAL={units:2,seconds:REVENANT_SECONDS};
 
@@ -52,7 +52,8 @@ export class HeroMovement {
   private delay=0;
   private pulse=0;
   constructor(readonly airborne:boolean,private readonly twin?:HeroRules['twinBodies'],readonly spectral=false){
-    if(twin&&(!Number.isFinite(twin.switchSeconds)||twin.switchSeconds<=0||twin.switchSeconds>10))
+    if(twin&&(!Number.isFinite(twin.switchSeconds)||twin.switchSeconds<=0||twin.switchSeconds>10||
+      twin.tether!==undefined&&(!Number.isFinite(twin.tether)||twin.tether<32||twin.tether>300)))
       throw new RangeError('Invalid body-switch cooldown');
   }
   get pulseState():number|undefined {return this.spectral&&this.pulse>0?this.pulse:undefined;}
@@ -71,10 +72,17 @@ export class HeroMovement {
       if(this.pulse===0&&Math.hypot(velocity.x,velocity.y)>.01)this.pulse=SPECTRAL_STEP_PERIOD;
       scale=this.pulse>SPECTRAL_STEP_PERIOD-SPECTRAL_STEP_TRAVEL?2.3:0;
     }
-    return moveCircle(this.airborne||flying?airborneWorld(world):world,point,
+    const next=moveCircle(this.airborne||flying?airborneWorld(world):world,point,
       {x:velocity.x*scale+ambient.x,y:velocity.y*scale+ambient.y},dt,HERO_RADIUS);
+    if(this.twin?.tether&&this.active==='echo'&&this.resting){
+      const radius=this.twin.tether;
+      const distance=(target:Vec2)=>Math.hypot(target.x-this.resting!.x,target.y-this.resting!.y);
+      if(distance(next)>radius&&distance(next)>=distance(point))return point;
+    }
+    return next;
   }
   get activeBody():HeroBodiesSave['active'] {return this.active;}
+  get restingPosition():Vec2|undefined {return this.resting;}
   get bodyReady():boolean {return !!this.resting&&this.delay===0;}
   switchBodies(world:CollisionWorld,current:Vec2,forcedReturn=false):Vec2|undefined {
     if(!this.twin||!this.resting||!isPositionFree(world,this.resting,HERO_RADIUS)||

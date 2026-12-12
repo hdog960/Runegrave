@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.65.0 — Fractured Brokkr and Mimir
+
+Fractured Brokkr turns ordinary relics into scrap and forges stronger bolts. Fractured Mimir sends his consciousness into the chamber while his body remains in danger. The game saves each kit in its own character slot.
+
 ## v0.64.0 — Fractured Ulf and Nótt
 
 Fractured Ulf surges after four wounds. Fractured Nótt has a second body under the same controls. Use switches to the shadow and back. Two Soulshots disperse the shadow for the chamber.
