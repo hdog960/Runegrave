@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.47 — Warn when a returning tab has an older save
+
+When a campaign tab comes back and another tab has saved a newer checkpoint for that run, Save and Backup opens in the older tab. The player can export the open descent or reload to play the saved checkpoint.
+
 ## v0.40.46 — Ignore delayed install notices for the active worker
 
 The update prompt ignores an install notice for the worker already controlling Runegrave. A waiting update or an update activated in another tab still requires the player's approval.

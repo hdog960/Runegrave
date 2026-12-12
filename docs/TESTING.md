@@ -1,3 +1,8 @@
+## v0.40.47 — Warn when a returning tab has an older save
+
+- Chromium and WebKit 26.5 opened the same campaign slot in two tabs and saved the second tab in the next room. A foreground visibility event and a restored-page event both opened Save and Backup in the older tab. Its export contained the older room, and reloading it opened the newer checkpoint.
+- All 474 Node tests passed. Both browsers preserved their saved runs through the approved offline update from v0.40.46 and saved the next Helheim checkpoint.
+
 ## v0.40.46 — Ignore delayed install notices for the active worker
 
 - A WebKit audit reproduced a false offer on v0.40.45 by replaying an install event for the worker already controlling the page. On v0.40.46, Chromium and WebKit 26.5 kept the banner hidden under that event order.

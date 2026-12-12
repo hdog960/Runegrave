@@ -86,6 +86,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.44 Explain which descent can import a backup | Locally verified on the route branch | Chromium and WebKit identified the correct hero, realm, or replay when a valid backup was opened in the wrong place. The live run and saved record stayed intact. 474 Node tests passed. |
 | v0.40.45 Keep the checkpoint from before a backup import | Locally verified on the route branch | Chromium and WebKit injected a failed import write, then kept the pre-import room as the recovery checkpoint while committing the imported run and its queued defeat. 474 Node tests passed. |
 | v0.40.46 Ignore delayed install notices for the active worker | Locally verified on the route branch | Chromium and WebKit kept the banner hidden on a replayed install notice for the current worker and reopened both saved runs offline after each tab approved the subsequent real update. 474 Node tests passed. |
+| v0.40.47 Warn when a returning tab has an older save | Locally verified on the route branch | Chromium and WebKit offered an export on return to a tab with an older checkpoint. Reload reopened the newer room saved by the other tab. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -99,6 +100,8 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, realm, guardians, gate labels, offering pools, and ending reward. v0.41 still needs the divine halls, guardian fights, authored treasure and shrine rewards, and a playable ending for the story of Odin's absence.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
+
+The next update check is for a tab that returns after missing both worker notifications. A Chromium fixture withheld the waiting and controller-change handlers and reproduced a missing update prompt on return.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

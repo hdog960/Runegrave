@@ -671,6 +671,65 @@ def check_imported_route_hints(browser, base):
         context.close()
 
 
+def check_resumed_save_conflict(browser, base):
+    for event in ('visibilitychange','pageshow'):
+        context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
+        try:
+            first=context.new_page()
+            url=base+'?seed=first-descent'
+            first.goto(url)
+            check_floor(first)
+            first.locator('#pause-btn').click()
+            first.locator('#run-save-panel > summary').click()
+            first.locator('#save-run-btn').click()
+            first.wait_for_function("document.querySelector('#run-save-panel [data-save-status]').textContent==='Run saved on this device.'")
+            first.locator('#run-save-panel > summary').click()
+            first.evaluate("""() => {
+              Object.defineProperty(document,'hidden',{value:true,configurable:true});
+              document.dispatchEvent(new Event('visibilitychange'));
+            }""")
+            second=context.new_page()
+            second.goto(url)
+            check_floor(second)
+            if second.locator('#resume-btn').is_visible():
+                second.locator('#resume-btn').click()
+            enter_first_room(second)
+            second.locator('#pause-btn').click()
+            second.locator('#run-save-panel > summary').click()
+            second.locator('#save-run-btn').click()
+            assert second.evaluate("""async () => {
+              const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+              const db=await openRunDatabase();
+              try{
+                const slot=runSlot('first-descent'),deadline=performance.now()+3_000;
+                while(performance.now()<deadline){
+                  if((await readRun(db,slot)).run?.current?.room==='1,0')return true;
+                  await new Promise(resolve=>setTimeout(resolve,50));
+                }
+                return false;
+              }finally{db.close();}
+            }""")
+            first.evaluate("""event => {
+              Object.defineProperty(document,'hidden',{value:false,configurable:true});
+              if(event==='pageshow')window.dispatchEvent(new PageTransitionEvent(event,{persisted:true}));
+              else document.dispatchEvent(new Event(event));
+            }""",arg=event)
+            panel=first.locator('#run-save-panel')
+            first.locator('#run-save-panel[open]').wait_for(state='visible',timeout=5000)
+            assert 'Another tab' in panel.locator('[data-save-status]').text_content()
+            assert first.locator('#gameplay-canvas').get_attribute('data-floor-room')=='0,0'
+            assert first.locator('#pause-overlay').is_visible()
+            with first.expect_download() as download:
+                panel.locator('#export-run-btn').click()
+            payload=json.loads(Path(download.value.path()).read_bytes())
+            assert payload['run']['room']=='0,0'
+            first.reload()
+            check_floor(first,room='1,0')
+        finally:
+            context.close()
+    print(f'{engine}: a returning tab offered a backup while the newer checkpoint stayed in storage.',flush=True)
+
+
 def check_backup_slot_guidance(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -1269,6 +1328,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_replay_save_seeds(browser,base)
             check_backup_repair(browser,base)
             check_backup_slot_guidance(browser,base)
+            check_resumed_save_conflict(browser,base)
             check_guardian_gate_labels(browser,base)
             check_imported_route_hints(browser,base)
             check_victory_write_recovery(browser,base)

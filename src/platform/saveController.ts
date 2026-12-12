@@ -102,10 +102,11 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
   let portableBackup:RunBackup|undefined;
   const progressUpdates=db&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('runegrave-progress'):undefined;
 
-  async function refreshProgress():Promise<void>{
+  async function refreshProgress(checkRevision=false):Promise<void>{
     if(!db)return;
     try{
-      const {progress}=await readRun(db,slot);
+      const {run,progress}=await readRun(db,slot);
+      if(checkRevision&&run&&run.revision>revision)protectNewerSave();
       lastProgress=progress;
       if(wins)wins.textContent=`${Object.keys(progress.victories??{}).length} CAMPAIGN CLEARS RECORDED`;
       const nextUnlocked=unlockedFrom(progress),nextChallenges=challengesFrom(progress);
@@ -119,6 +120,18 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       }
       window.dispatchEvent(new Event('runegrave:progress-refreshed'));
     }catch{ /* Use the last readable record if storage shuts down. */ }
+  }
+  function refreshOnReturn():void {
+    // Check behind pending writes so this tab never mistakes its own save for another tab's.
+    writeTail=writeTail.then(async saved=>{
+      await refreshProgress(true);
+      return saved;
+    });
+  }
+  function protectNewerSave():void {
+    db?.close();
+    db=undefined;
+    requestBackup('Another tab has a newer save. Export this run to keep its progress, or reload to open the newer save.');
   }
 
   async function commit(snapshot:RunSnapshot,explicit:boolean,priorResults:readonly RunSnapshot[],
@@ -139,10 +152,8 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
       }
       return true;
     }catch(error){
-      if(error instanceof SaveConflictError){
-        db.close();db=undefined;
-        saveText('Another tab owns the newer save. Export this run to keep its progress.');
-      }else saveText('Save unavailable. Export this run to keep its progress.');
+      if(error instanceof SaveConflictError)protectNewerSave();
+      else saveText('Save unavailable. Export this run to keep its progress.');
       return false;
     }
   }
@@ -256,9 +267,9 @@ export async function startRunSaves(seed:string|undefined,requested:CharacterId=
     progressUpdates?.addEventListener('message',()=>void refreshProgress());
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)void save();
-      else void refreshProgress();
+      else refreshOnReturn();
     });
-    window.addEventListener('pageshow',event=>{if(event.persisted)void refreshProgress();});
+    window.addEventListener('pageshow',event=>{if(event.persisted)refreshOnReturn();});
     window.addEventListener('pagehide',()=>void save());
     window.addEventListener('runegrave:checkpoint',()=>void save());
     void refreshProgress();

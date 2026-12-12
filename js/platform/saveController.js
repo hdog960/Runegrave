@@ -101,11 +101,13 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
     let fingerprint = restore && !needsRecovery ? JSON.stringify(restore) : '';
     let portableBackup;
     const progressUpdates = db && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('runegrave-progress') : undefined;
-    async function refreshProgress() {
+    async function refreshProgress(checkRevision = false) {
         if (!db)
             return;
         try {
-            const { progress } = await readRun(db, slot);
+            const { run, progress } = await readRun(db, slot);
+            if (checkRevision && run && run.revision > revision)
+                protectNewerSave();
             lastProgress = progress;
             if (wins)
                 wins.textContent = `${Object.keys(progress.victories ?? {}).length} CAMPAIGN CLEARS RECORDED`;
@@ -121,6 +123,18 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             window.dispatchEvent(new Event('runegrave:progress-refreshed'));
         }
         catch { /* Use the last readable record if storage shuts down. */ }
+    }
+    function refreshOnReturn() {
+        // Check behind pending writes so this tab never mistakes its own save for another tab's.
+        writeTail = writeTail.then(async (saved) => {
+            await refreshProgress(true);
+            return saved;
+        });
+    }
+    function protectNewerSave() {
+        db?.close();
+        db = undefined;
+        requestBackup('Another tab has a newer save. Export this run to keep its progress, or reload to open the newer save.');
     }
     async function commit(snapshot, explicit, priorResults, previousCheckpoint) {
         if (!db || preserveRecord)
@@ -145,11 +159,8 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             return true;
         }
         catch (error) {
-            if (error instanceof SaveConflictError) {
-                db.close();
-                db = undefined;
-                saveText('Another tab owns the newer save. Export this run to keep its progress.');
-            }
+            if (error instanceof SaveConflictError)
+                protectNewerSave();
             else
                 saveText('Save unavailable. Export this run to keep its progress.');
             return false;
@@ -288,10 +299,10 @@ export async function startRunSaves(seed, requested = 'wayfarer', challenge, rea
             if (document.hidden)
                 void save();
             else
-                void refreshProgress();
+                refreshOnReturn();
         });
         window.addEventListener('pageshow', event => { if (event.persisted)
-            void refreshProgress(); });
+            refreshOnReturn(); });
         window.addEventListener('pagehide', () => void save());
         window.addEventListener('runegrave:checkpoint', () => void save());
         void refreshProgress();
