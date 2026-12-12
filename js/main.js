@@ -65,6 +65,7 @@ if (modeLink) {
 }
 const modeText = {
     '#guide-advance': 'Clear each fight, pick up rewards, then take DEEPER or BOSS. Side doors lead to treasure and other discoveries.',
+    '#pause-route': 'Follow DEEPER or BOSS toward this floor’s guardian. Explore side doors for shops, treasure, and other discoveries.',
     '#keyboard-guide': 'WASD / ARROWS MOVE · IJKL AIM AND FIRE · B BOMB · E EQUIP/USE · Q RELIC · F ITEM · ESC PAUSE',
     '#gamepad-pause-guide': 'GAMEPAD · D-PAD UP/DOWN BROWSE · LEFT/RIGHT ADJUST · BOTTOM SELECT / USE · LEFT FACE BOMB · TOP RELIC · RIGHT FACE BACK / ITEM · MENU PAUSE / RESUME',
     '#clear-heading': 'ROOTVAULT DESCENT CLEARED',
@@ -136,11 +137,9 @@ function begin(session) {
         const hero = CHARACTER_CATALOG[session?.character ?? requested];
         const mission = challenge ? `${challenge.name}. ${challenge.risk}${unlockHint}` : realm ? realm.description :
             `You’re ${hero.short}, beneath the World Tree. Defeat the Rootvault guardian to reach the Ashen Vault.`;
-        for (const selector of ['#guide-intro', '#pause-route']) {
-            const text = document.querySelector(selector);
-            if (text)
-                text.textContent = mission;
-        }
+        const intro = document.querySelector('#guide-intro');
+        if (intro)
+            intro.textContent = mission;
     }
     const restored = session?.restore;
     installFirstRunGuide(controls, !restored || restored.room === '0,0' && restored.outcome === 'running');
