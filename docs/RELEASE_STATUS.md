@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.59 — Scroll Saga Codex entries with the D-pad
+
+Focus the Saga Codex list with the D-pad. Up and Down scroll through its entries until the list reaches an edge. Left and Right move back to the surrounding menu controls.
+
 ## v0.40.58 — Adjust settings and Codex categories with the D-pad
 
 Use Up and Down to reach a control in Pause. Left and Right adjust grip size, grip height, and thumbstick dead zone while the slider stays focused. They also change the focused Saga Codex category.

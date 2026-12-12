@@ -1,3 +1,9 @@
+## v0.40.59 — Scroll Saga Codex entries with the D-pad
+
+- Chromium reproduced D-pad Down moving out of the Codex while challenge entries remained below the visible area. At 600 × 320, Chromium and WebKit 26.5 scrolled down and up while the list kept focus. Both engines reached the list’s end and moved to the next control, returned to the category at the top, and left the list with Right.
+- Both engines cleared all three Ember Watch waves and its guardian with simulated standard gamepad stick input and verified the saved relic reward. All 474 Node tests passed. The offline update from v0.40.58 preserved two descents and saved Eira’s next Helheim checkpoint in both browsers.
+- With the origin shut down, both browsers opened a cached campaign under `/Runegrave/`, moved and fired using the simulated gamepad, and paused after its disconnect.
+
 ## v0.40.58 — Adjust settings and Codex categories with the D-pad
 
 - Chromium reproduced D-pad Right moving focus off the size slider. Both Chromium and WebKit 26.5 now adjust size, height, and dead zone in the campaign and First Soul, leave the focused control in place, and persist the changed grip settings. The campaign also changed Codex categories, checked the first category boundary, and resumed play with Menu.

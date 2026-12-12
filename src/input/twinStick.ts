@@ -212,12 +212,19 @@ export class TwinStickControls {
     const targets=this.dialogTargets(dialog);
     const active=document.activeElement;
     const current=targets.findIndex(target=>target===active);
+    const focused=targets[current];
     if(action==='accept'){
-      const target=targets[current]??dialog.querySelector<HTMLButtonElement>('button.resume-btn');
+      const target=focused??dialog.querySelector<HTMLButtonElement>('button.resume-btn');
       target?.click();
       return true;
     }
-    if((action==='left'||action==='right')&&this.adjustGamepadValue(targets[current],action==='left'?-1:1))return true;
+    if((action==='left'||action==='right')&&this.adjustGamepadValue(focused,action==='left'?-1:1))return true;
+    if((action==='up'||action==='down')&&focused?.hasAttribute('data-gamepad-scroll')){
+      const before=focused.scrollTop;
+      const amount=Math.max(24,focused.clientHeight-24);
+      focused.scrollTop+=action==='up'?-amount:amount;
+      if(focused.scrollTop!==before)return true;
+    }
     const backwards=action==='up'||action==='left';
     const next=current<0?(backwards?targets.at(-1):targets[0]):
       targets[(current+targets.length+(backwards?-1:1))%targets.length];

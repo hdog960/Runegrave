@@ -258,7 +258,8 @@ def check_standard_gamepad(browser, base):
     neutral=[0,0,0,0]
     engaged=[.85,0,0,-.9]
     for query in ('?seed=first-descent','?mode=first-soul'):
-        context=browser.new_context(viewport={'width':844,'height':390},service_workers='block')
+        viewport={'width':600,'height':320} if query=='?seed=first-descent' else {'width':844,'height':390}
+        context=browser.new_context(viewport=viewport,service_workers='block')
         try:
             page=context.new_page()
             page.add_init_script("""(() => {
@@ -379,6 +380,37 @@ def check_standard_gamepad(browser, base):
                 assert page.locator('#codex-category').input_value()=='items'
                 press(14)
                 assert page.locator('#codex-category').input_value()=='items'
+                for _ in range(3):
+                    press(15)
+                assert page.locator('#codex-category').input_value()=='challenges'
+                entries=page.locator('#codex-entries')
+                page.wait_for_function("""() => {
+                  const list=document.querySelector('#codex-entries');
+                  return list.scrollHeight>list.clientHeight+20;
+                }""")
+                press(13)
+                assert focused('#codex-entries')
+                assert entries.evaluate('list=>list.scrollTop')==0
+                press(13)
+                assert focused('#codex-entries'),'D-pad Down skipped the remaining Codex entries.'
+                assert entries.evaluate('list=>list.scrollTop')>0
+                press(12)
+                assert focused('#codex-entries')
+                assert entries.evaluate('list=>list.scrollTop')==0
+                press(12)
+                assert focused('#codex-category')
+                press(13)
+                assert focused('#codex-entries')
+                press(15)
+                assert focused('#floor-chart-panel > summary')
+                press(12)
+                assert focused('#codex-entries')
+                for _ in range(12):
+                    press(13)
+                    if not focused('#codex-entries'):
+                        break
+                assert focused('#floor-chart-panel > summary')
+                assert entries.evaluate('list=>Math.abs(list.scrollHeight-list.clientHeight-list.scrollTop)<2')
             press(9)
             page.locator('#pause-overlay').wait_for(state='hidden')
             feed()
@@ -402,7 +434,7 @@ def check_standard_gamepad(browser, base):
                 page.keyboard.up('a')
         finally:
             context.close()
-    print(f'{engine}: the gamepad drove combat in both modes, adjusted grips, browsed the Codex, and released safely on disconnect.',flush=True)
+    print(f'{engine}: the gamepad drove combat in both modes, adjusted grips, scrolled the Codex, and released safely on disconnect.',flush=True)
 
 
 def check_motion_preference(browser, base):
