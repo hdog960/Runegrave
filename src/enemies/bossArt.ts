@@ -55,6 +55,14 @@ const VOWGUARD=[
 
 const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[];stone:string;body:string;glow:string}>>>>={
   ...CHECKPOINT_BOSS_ART,
+  'meridian-sentinel':{stone:'#403b3f',body:'#a88a61',glow:'#fff0ad',rows:[
+    '.......s.......','....sssfsss....','...scffcffcs...','..scfcccccfcs..','.scccfcccfcccs.',
+    'sccscfcfcfcsccs','sccscccfcccsccs','.scccfcfcfcccs.','..scfcccccfcs..','...sccscccs....',
+    '...sccs.sccs...','...scss.sscs...','...ssss.ssss...']},
+  'vault-advocate':{stone:'#372c40',body:'#86758e',glow:'#f9d7dd',rows:[
+    's......s......s','.s....sfs....s.','..ssssfcsssss..','...sccfcfccs...','..sccfcccfccs..',
+    '.scccctctcccs..','scccfccfccfcccs','sccscccccccsccs','.sccsctctcsccs.','..scccfcccscc..',
+    '...sccs.sccs...','...scs...scs...','...sss...sss...']},
   'ridge-father':{stone:'#2d363c',body:'#66696a',glow:'#e4bc8e',rows:[
     '...s.......s...','...ss.sss.ss...','....scssscs....','...sccfcfccs...','sssscctctccssss',
     'scsccccfccccscs','scsscccccccsscs','sccscccfcccsccs','scsccctctcccsss','.sscccccccccss.',

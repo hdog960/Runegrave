@@ -1,3 +1,8 @@
+## v0.53.0 — Asgard Expansion
+
+- Added the Meridian and Vault Sanctuaries, two independent guardians, five celestial constructs, and four linked quest relics.
+- The Meridian Sigil allows the second lens to open the Advocate’s Court. Both lenses and combat rewards save with the active descent.
+
 ## v0.52.0 — Helheim Expansion
 
 - Added four Helheim layouts, six spectral enemies, and the Hollow Choir condition.

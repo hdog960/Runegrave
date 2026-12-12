@@ -135,3 +135,38 @@ export function paintSkySeals(g, seals) {
         g.restore();
     }
 }
+export function paintCelestialSanctuary(g, world, aligned, stars, time, reduced) {
+    const x = world.width / 2, y = world.minY + 24;
+    const light = stars ? '#e9cdea' : '#f9dda1';
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = '#312a3d';
+    g.fillRect(-65, -10, 130, 42);
+    g.fillStyle = '#89745f';
+    g.fillRect(-54, 18, 108, 13);
+    g.fillStyle = '#b8a27d';
+    g.fillRect(-57, 17, 114, 3);
+    g.strokeStyle = light;
+    g.lineWidth = 1.5;
+    for (const side of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(side * 28, 2, 16, 13, side * .35, 0, Math.PI * 2);
+        g.stroke();
+    }
+    g.strokeStyle = '#aa8e62';
+    g.beginPath();
+    g.arc(0, -3, 17, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = aligned ? light : '#605367';
+    g.beginPath();
+    g.arc(0, -3, 8, 0, Math.PI * 2);
+    g.fill();
+    if (aligned) {
+        const glimmer = reduced ? 0 : Math.sin(time * 2);
+        for (let index = 0; index < 7; index++) {
+            const theta = index * Math.PI * 2 / 7 + glimmer * .12;
+            g.fillRect(Math.round(Math.cos(theta) * 20) - 1, Math.round(Math.sin(theta) * 20) - 4, 2, 2);
+        }
+    }
+    g.restore();
+}

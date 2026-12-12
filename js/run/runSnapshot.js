@@ -26,6 +26,7 @@ import { DONATION_LIMIT, isEconomyAction, roomStations, STATION_TERMS } from './
 import { isPatronOath } from './patrons.js';
 import { ARTIFACT_CHAPTERS, ARTIFACT_GENERATION, hasArtifact, isArtifactStep } from './artifactQuest.js';
 import { EINHERJAR_CHALLENGE, validEinherjarTicks } from './einherjar.js';
+import { CELESTIAL_SOURCES } from './celestialSanctuary.js';
 import { HEL_EXPANSION_GENERATION, isHelSurety, MAX_SPECTRAL_SECONDS } from './helSurety.js';
 import { runeOrder } from './rareRooms.js';
 import { CHESTS, RunSupplies } from './supplies.js';
@@ -242,6 +243,8 @@ export function parseRunSnapshot(value) {
         inventory.restore(value.inventory);
         if (inventory.state.relics.includes('gjoll-weave') !== (artifactProgress === 'woven-thread'))
             return;
+        if (room.kind === 'celestial-guardian' && room.celestial && !inventory.state.relics.includes(CELESTIAL_SOURCES[room.celestial].key))
+            return;
         new RunSupplies().restore(value.supplies);
         new RunLoadout().restore(value.loadout);
         if (!Array.isArray(value.revealed) || value.revealed.length > Object.keys(floor.rooms).length || new Set(value.revealed).size !== value.revealed.length ||
@@ -265,7 +268,8 @@ export function parseRunSnapshot(value) {
             if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || keys.has(entry[0]))
                 return;
             const clearedRoom = floor.rooms[entry[0]];
-            if (!clearedRoom)
+            if (!clearedRoom || clearedRoom.kind === 'celestial-guardian' && clearedRoom.celestial &&
+                !inventory.state.relics.includes(CELESTIAL_SOURCES[clearedRoom.celestial].key))
                 return;
             const drops = parseDrops(entry[1], clearedRoom, value.character, generation);
             if (!drops)
@@ -281,6 +285,14 @@ export function parseRunSnapshot(value) {
         const currentDrops = parseDrops(value.currentDrops, room, value.character, generation);
         if (!currentDrops)
             return;
+        const sanctuary = Object.values(floor.rooms).find(area => area.kind === 'celestial-sanctuary');
+        if (sanctuary?.celestial) {
+            const source = CELESTIAL_SOURCES[sanctuary.celestial];
+            const recorded = room.id === sanctuary.id ? currentDrops : cleared.find(([id]) => id === sanctuary.id)?.[1] ?? [];
+            const aligned = recorded.some(drop => drop.collected && drop.station?.action === sanctuary.celestial);
+            if (aligned !== inventory.state.relics.includes(source.key))
+                return;
+        }
         const suretyCrypt = Object.values(floor.rooms).find(area => area.kind === 'surety-crypt');
         if (suretyCrypt) {
             const records = room.id === suretyCrypt.id ? currentDrops : cleared.find(([id]) => id === suretyCrypt.id)?.[1] ?? [];

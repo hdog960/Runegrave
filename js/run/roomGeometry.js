@@ -90,9 +90,22 @@ const HEL_ECHO_VARIANTS = {
 const HEL_HIDDEN_ARENAS = {
     'surety-crypt': { shape: 'wide', title: 'Surety Crypt', weight: 1, fixtures: [[.20, .33, 23, 43], [.80, .33, 23, 43], [.51, .69, 33, 19]], sockets: [] }
 };
+const CELESTIAL_VARIANTS = {
+    'sun-spokes': { shape: 'wide', title: 'Sun Spokes', weight: 5, fixtures: [[.31, .37, 24, 41], [.67, .63, 24, 41]], sockets: [] },
+    'vault-ring': { shape: 'double', title: 'Vault Ring', weight: 5, fixtures: [[.35, .32, 28, 29], [.65, .32, 28, 29], [.35, .68, 27, 29], [.65, .68, 27, 29]], sockets: [] },
+    'measured-ascent': { shape: 'long', title: 'Measured Ascent', weight: 5, fixtures: [[.33, .31, 44, 20], [.69, .69, 44, 20], [.52, .50, 26, 23]], sockets: [] },
+    'sun-wheel': { shape: 'standard', title: 'Sun Wheel', weight: 5, fixtures: [[.32, .35, 35, 18], [.62, .67, 36, 21]], sockets: [] }
+};
+const CELESTIAL_SHRINES = {
+    'meridian-shrine': { shape: 'wide', title: 'Meridian Sanctuary', weight: 1, fixtures: [[.25, .33, 27, 25], [.74, .33, 28, 25]], sockets: [] },
+    'orbit-shrine': { shape: 'double', title: 'Vault Sanctuary', weight: 1, fixtures: [[.24, .36, 29, 37], [.76, .36, 29, 37], [.50, .70, 29, 27]], sockets: [] },
+    'glass-meridian': { shape: 'wide', title: 'Glass Meridian', weight: 1, fixtures: [[.28, .67, 21, 28], [.72, .34, 21, 28]], sockets: [] },
+    'advocates-court': { shape: 'double', title: 'Advocate’s Court', weight: 1, fixtures: [[.30, .31, 23, 28], [.70, .31, 23, 28], [.30, .71, 23, 28], [.70, .71, 23, 28]], sockets: [] }
+};
 export const ROOM_VARIANTS = { ...STANDARD_VARIANTS, ...SPECIAL_VARIANTS, ...ASGARD_VARIANTS, ...ASGARD_ARENAS, ...NASTROND_VARIANTS, ...NASTROND_ARENA,
-    ...RARE_VARIANTS, ...CHECKPOINT_VARIANTS, ...MUSPEL_VARIANTS, ...MUSPEL_ARENA, ...JOTUN_VARIANTS, ...JOTUN_ARENAS, ...HEL_ECHO_VARIANTS, ...HEL_HIDDEN_ARENAS };
+    ...RARE_VARIANTS, ...CHECKPOINT_VARIANTS, ...MUSPEL_VARIANTS, ...MUSPEL_ARENA, ...JOTUN_VARIANTS, ...JOTUN_ARENAS, ...HEL_ECHO_VARIANTS, ...HEL_HIDDEN_ARENAS, ...CELESTIAL_VARIANTS, ...CELESTIAL_SHRINES };
 export const ROOM_GEOMETRY_IDS = Object.keys(STANDARD_VARIANTS);
+export const CELESTIAL_GEOMETRY_IDS = Object.keys(CELESTIAL_VARIANTS);
 export const HEL_ECHO_GEOMETRY_IDS = Object.keys(HEL_ECHO_VARIANTS);
 export const JOTUN_GEOMETRY_IDS = Object.keys(JOTUN_VARIANTS);
 export const MUSPEL_GEOMETRY_IDS = Object.keys(MUSPEL_VARIANTS);

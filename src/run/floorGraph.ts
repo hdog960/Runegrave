@@ -5,10 +5,10 @@ import { rngStream, type SeededRng } from '../core/rng.js';
 import { FIRST_SOUL_ROOMS, type FirstRoom } from './firstSoul.js';
 import { RARITY_WEIGHTS, RELIC_REGISTRY, type RelicDefinition, type RelicPool, type RelicSource } from '../content/relicRegistry.js';
 import { pickWeighted, selectEncounter } from './encounterSelection.js';
-import { ASGARD_GEOMETRY_IDS, HEL_ECHO_GEOMETRY_IDS, JOTUN_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
+import { ASGARD_GEOMETRY_IDS, CELESTIAL_GEOMETRY_IDS, HEL_ECHO_GEOMETRY_IDS, JOTUN_GEOMETRY_IDS, MUSPEL_GEOMETRY_IDS, NASTROND_GEOMETRY_IDS, ROOM_GEOMETRY_IDS, ROOM_VARIANTS, type RoomGeometryId } from './roomGeometry.js';
 import { drawSpecialChambers } from './specialChambers.js';
 import { HEL_CHAMBERS, HEL_ECHO_CHAMBERS, NASTROND_CHAMBERS } from './helChambers.js';
-import { CAUSEWAY_CHAMBERS, THRONE_CHAMBERS } from './asgardChambers.js';
+import { CAUSEWAY_CHAMBERS, CELESTIAL_CAUSEWAY, CELESTIAL_THRONE, THRONE_CHAMBERS } from './asgardChambers.js';
 import { ASHEN_ENCOUNTERS, ASHEN_ROOMS } from './ashChambers.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
 import { campaignFloorSeed, campaignGuardian, drawGuardian, FLOOR_GENERATION, type FloorGeneration } from './campaign.js';
@@ -25,6 +25,7 @@ import { hasOathPortal } from './sacrificeAltar.js';
 import { ARTIFACT_GENERATION, type ArtifactStep } from './artifactQuest.js';
 import { drawRareRoom, RARE_ROOMS, RARE_ROOM_GENERATION, reversedRunes, type RareRoomId } from './rareRooms.js';
 import { CHECKPOINT_GENERATION, checkpointChambers, checkpointGeometry } from './checkpointChambers.js';
+import { CELESTIAL_GENERATION, CELESTIAL_SOURCES, type CelestialOffering } from './celestialSanctuary.js';
 import { HEL_EXPANSION_GENERATION } from './helSurety.js';
 import { cairnOrder, type JotunLever } from './jotunGate.js';
 import { JOTUN_CHAMBERS } from './jotunChambers.js';
@@ -82,7 +83,7 @@ export type FloorRoom = Readonly<{
   id: string;
   x: number;
   y: number;
-  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet' | 'altar' | 'oath-arena' | 'artifact-archive' | 'rare' | 'cairn-gate' | 'surety-crypt';
+  kind: 'start' | 'combat' | 'treasure' | 'secret' | 'boss' | 'shop' | 'shrine' | 'forge' | 'miniboss' | 'gauntlet' | 'altar' | 'oath-arena' | 'artifact-archive' | 'rare' | 'cairn-gate' | 'surety-crypt' | 'celestial-sanctuary' | 'celestial-guardian';
   depth: number;
   forward?: ExitDirection;
   doors: Readonly<DoorLinks>;
@@ -99,6 +100,7 @@ export type FloorRoom = Readonly<{
   rare?:RareRoomId;
   reverseRunes?:true;
   cairnLevers?:readonly JotunLever[];
+  celestial?:CelestialOffering;
   shopAdjustment?:number;
 }>;
 export function isBattleRoom(room:FloorRoom):boolean {
@@ -165,6 +167,8 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
   const chapterFloor=chapter?CHAPTER_FLOORS[chapter]:undefined;
   const realmFloor=chapterFloor??(biome==='midgard'?undefined:REALM_FLOORS[biome]);
   const expandedHel=generation>=HEL_EXPANSION_GENERATION&&(chapter==='halls-of-hel'||chapter==='nastrond-shore');
+  const celestial=generation<CELESTIAL_GENERATION?undefined:chapter==='shattered-causeway'?'meridian-sanctuary':
+    chapter==='valaskjalf'?'vault-sanctuary':undefined;
   const rootvault=chapter==='rootvault';
   const entryRewards=rootvault||realm!==undefined;
   const encounters = [...(realmFloor?.encounters??(rootvault?FIRST_SOUL_ROOMS:
@@ -178,6 +182,10 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     geometries.push(...checkpointGeometry(biome));
   }
   if(expandedHel){encounters.push(...HEL_ECHO_CHAMBERS);geometries.push(...HEL_ECHO_GEOMETRY_IDS);}
+  if(celestial){
+    encounters.push(...(celestial==='meridian-sanctuary'?CELESTIAL_CAUSEWAY:CELESTIAL_THRONE));
+    geometries.push(...CELESTIAL_GEOMETRY_IDS);
+  }
   const rewards = rngStream(floorSeed, 'descent:rewards');
   const weight=(item:RelicDefinition)=>RARITY_WEIGHTS[item.rarity];
   const hoard = pickWeighted(RELIC_REGISTRY.forPool(realmFloor?.hoardPool??(entryRewards?'hoard':'deep-hoard')),weight,rngStream(floorSeed,'descent:hoard-reward'));
@@ -257,6 +265,22 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     const place=choices[rngStream(floorSeed,'hel:surety-crypt').int(choices.length)]!;
     addRoom(place.room,place.direction,'surety-crypt',place.room.depth);
   }
+  if(celestial){
+    const hosts=[...serviceBranches(),...EXIT_DIRECTIONS.filter(direction=>available(start,direction))
+      .map(direction=>({room:start,direction}))];
+    const spaces=hosts.flatMap(host=>{
+      const [x,y]=adjacent(host.room,host.direction);
+      const choices=EXIT_DIRECTIONS.filter(direction=>{
+        const [dx,dy]=DOOR_OFFSET[direction];
+        return !occupied.has(coordinate(x+dx,y+dy));
+      });
+      return choices.length?[{...host,choices}]:[];
+    });
+    const stream=rngStream(floorSeed,'asgard:celestial-rooms');
+    const selected=spaces[stream.int(spaces.length)]!;
+    const sanctuary=addRoom(selected.room,selected.direction,'celestial-sanctuary',selected.room.depth);
+    addRoom(sanctuary,selected.choices[stream.int(selected.choices.length)]!,'celestial-guardian',sanctuary.depth);
+  }
   const specials=chapter&&generation>=4?drawSpecialChambers(floorSeed,chapter,generation):undefined;
   if(specials){
     const specialLayout=rngStream(floorSeed,'special-chamber-doors');
@@ -304,7 +328,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     ['ironclad','quickened']:['quickened','ironclad'];
   const venue={treasure:'treasure',boss:'boss',secret:'secret',shop:'shop',
     shrine:realmFloor?.shrine??(entryRewards?'divine':'covenant'),forge:'forge',miniboss:'miniboss',gauntlet:'gauntlet',
-    altar:undefined,'oath-arena':'miniboss','artifact-archive':undefined,rare:undefined,'cairn-gate':undefined,'surety-crypt':undefined} as const;
+    altar:undefined,'oath-arena':'miniboss','artifact-archive':undefined,rare:undefined,'cairn-gate':undefined,'surety-crypt':undefined,'celestial-sanctuary':undefined,'celestial-guardian':undefined} as const;
   for (const room of occupied.values()) {
     const combatIndex = room.depth - 1;
     let encounter: FirstRoom | undefined;
@@ -314,6 +338,9 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     if(room===boss)geometry=realmFloor?.arena;
     if(room.kind==='cairn-gate')geometry='cairn-gate';
     if(room.kind==='surety-crypt')geometry='surety-crypt';
+    const celestialOffering=room.kind==='celestial-sanctuary'||room.kind==='celestial-guardian'?celestial:undefined;
+    const celestialSource=celestialOffering?CELESTIAL_SOURCES[celestialOffering]:undefined;
+    if(celestialSource)geometry=room.kind==='celestial-sanctuary'?celestialSource.sanctuary:celestialSource.arena;
     if(room.kind==='oath-arena')geometry='ring-of-witnesses';
     if(room.kind==='miniboss')geometry=specials!.guardian.geometry;
     if(room.kind==='gauntlet'){
@@ -327,6 +354,7 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
       geometries.splice(geometries.indexOf(geometry), 1);
     }
     let relic: RelicDefinition | undefined;
+    if(room.kind==='celestial-guardian'&&celestialSource)relic=RELIC_REGISTRY.require(celestialSource.prize);
     if(room.rare==='crawlspace')relic=RELIC_REGISTRY.require('burrow-iron');
     if (room === treasure) relic = hoard;
     else if (room.kind === 'combat' && combatIndex !== roomWithoutRelic) {
@@ -344,9 +372,10 @@ export function createFloorGraph(seed: string,number=1,scenario?:ChallengeId|Pla
     rooms[room.id] = Object.freeze({...room, doors: Object.freeze(room.doors), encounter:configuration?.encounter??encounter,
       geometry, configuration:configuration?.id, relic, rank, relicSource, offerPool, shopAdjustment,
       ...(room.kind==='cairn-gate'?{cairnLevers:cairnOrder(seed)}:{}),
+      ...(celestialOffering?{celestial:celestialOffering}:{}),
       ...(patronShrine?{patrons:true as const}:{}),...(artifact?{artifact}:{}),
       ...(room.rare==='reversal'&&reversedRunes(floorSeed)?{reverseRunes:true as const}:{}),boss:room===boss?bossId:room.kind==='miniboss'?specials!.guardian.boss:
-        room.kind==='oath-arena'?'stone-witness':undefined});
+        room.kind==='oath-arena'?'stone-witness':room.kind==='celestial-guardian'?celestialSource?.boss:undefined});
   }
   const hollowChoir=expandedHel&&chapter==='halls-of-hel'&&rngStream(floorSeed,'hel:echo-curse').int(2)===0;
   const condition=hollowChoir?'hollow-choir':(realmFloor?.condition??selectFloorCondition)(floorSeed);

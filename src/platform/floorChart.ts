@@ -3,10 +3,10 @@ import { requiresReveal, type FloorGraph, type FloorRoom } from '../run/floorGra
 import { RARE_ROOMS } from '../run/rareRooms.js';
 
 const GLYPH:Readonly<Record<FloorRoom['kind'],string>>={
-  start:'ᛟ',combat:'·',boss:'ᛏ',shop:'ᚠ',shrine:'ᛉ',secret:'ᚱ',treasure:'ᛞ',forge:'ᚲ',miniboss:'ᚦ',gauntlet:'ᚾ',altar:'ᚺ','oath-arena':'ᛇ','artifact-archive':'ᛗ',rare:'ᛈ','cairn-gate':'ᛏ','surety-crypt':'ᚠ'
+  start:'ᛟ',combat:'·',boss:'ᛏ',shop:'ᚠ',shrine:'ᛉ',secret:'ᚱ',treasure:'ᛞ',forge:'ᚲ',miniboss:'ᚦ',gauntlet:'ᚾ',altar:'ᚺ','oath-arena':'ᛇ','artifact-archive':'ᛗ',rare:'ᛈ','cairn-gate':'ᛏ','surety-crypt':'ᚠ','celestial-sanctuary':'ᛊ','celestial-guardian':'ᛏ'
 };
 const LABEL:Readonly<Record<FloorRoom['kind'],string>>={
-  start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard',forge:'Forge',miniboss:'Miniboss',gauntlet:'Gauntlet',altar:'Sacrifice Altar','oath-arena':'Oath Portal','artifact-archive':'Gjöll Archive',rare:'Rare chamber','cairn-gate':'Cairn Gate','surety-crypt':'Surety Crypt'
+  start:'Landing',combat:'Combat',boss:'Guardian',shop:'Shop',shrine:'Shrine',secret:'Cache',treasure:'Hoard',forge:'Forge',miniboss:'Miniboss',gauntlet:'Gauntlet',altar:'Sacrifice Altar','oath-arena':'Oath Portal','artifact-archive':'Gjöll Archive',rare:'Rare chamber','cairn-gate':'Cairn Gate','surety-crypt':'Surety Crypt','celestial-sanctuary':'Celestial Sanctuary','celestial-guardian':'Celestial Guardian'
 };
 type ChartNode=Readonly<{room:FloorRoom;current:boolean;visited:boolean;foreseen?:boolean}>;
 export function floorChartNodes(floor:FloorGraph,current:string,visited:ReadonlySet<string>,revealed:ReadonlySet<string>,foresight=false,archiveOpen=false):ChartNode[] {

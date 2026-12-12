@@ -118,6 +118,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.50 Muspelheim | Locally verified on the route branch | Both browsers defeated both volcanic guardians and verified heat, pause, recovery, scalding and saved victories. All 510 Node tests passed. |
 | v0.51 Jötunheim | Locally verified on the route branch | Both browsers defeated both giant guardians, took rockfall damage, opened the Cairn Gate across reload, and saved the victory. All 513 Node tests passed. |
 | v0.52 Helheim Expansion | Locally verified on the route branch | Both browsers exercised both Sureties, restored temporary Spectral state after actual lethal damage, and finished Hel’s Dominion. All 516 Node tests passed. |
+| v0.53 Asgard Expansion | Locally verified on the route branch | Both browsers completed both celestial sanctuaries and optional guardians before earning The Throne of Asgard. All 518 Node tests passed. |
 
 ## Open qualification
 
@@ -129,7 +130,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 ## Resume development
 
-The next content milestone is v0.53, Asgard expansion. Add celestial chambers and constructs, sanctuary events, and two optional guardians with linked rewards. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
+The next content milestone is v0.54, a fourth ending. Add The Serpent’s Coil as a separate route with reversing currents and qualify it for two heroes. The owner’s Gate B visual and control review remains open on the separate v0.39 build.
 
 The v0.40.46 audit reproduced the v0.40.45 first-install symptom by replaying an install notice for the worker that had already claimed the page. The route branch checks that the waiting worker differs from the controller before offering an update.
 

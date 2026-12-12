@@ -28,6 +28,7 @@ arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-surety'],help='Earn a Helheim revival pact and exercise it through lethal combat.')
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
+arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
 arguments.add_argument('--require-lower-ferry',action='store_true',help='Earn the Helheim ending, then take the Lower Ferry.')
 arguments.add_argument('--require-patron',choices=['divine','jotunn'],help='Swear and fulfill a patron promise in a fresh campaign.')
@@ -50,6 +51,8 @@ if options.require_jotun_gate and options.realm!='jotunheim':
     arguments.error('--require-jotun-gate needs --realm jotunheim.')
 if options.require_muspel_heat and options.realm!='muspelheim':
     arguments.error('--require-muspel-heat needs --realm muspelheim.')
+if options.require_celestial and (options.realm or options.challenge):
+    arguments.error('--require-celestial needs a fresh campaign.')
 if options.require_asgard and (options.realm or options.challenge):
     arguments.error('--require-asgard needs the main campaign.')
 if options.require_lower_ferry and (options.realm or options.challenge or options.require_asgard):
@@ -587,7 +590,7 @@ def earn_hel_ending(page,seed,unlocks):
     print(f'Earned Hel’s Dominion and its {unlocks} unlock in a fresh profile.',flush=True)
 
 
-def play_asgard(page,seed):
+def play_asgard(page,seed,celestial=False):
     earn_hel_ending(page,seed,'SKY STAIR')
 
     page.locator('#trial-new-run-btn').click()
@@ -612,7 +615,53 @@ def play_asgard(page,seed):
     install_floor_tools(page,seed,None,'asgard')
     rewards={}
     for chapter,boss in (('shattered-causeway','sky-stair-keeper'),('valaskjalf','odins-echo')):
-        guardian=clear_campaign_chapter(page,chapter,'asgard',rewards)
+        completed=False
+        def visit_sanctuary(host,rooms):
+            nonlocal completed
+            for direction,location in host['doors'].items():
+                shrine=rooms[location]
+                if shrine['kind']!='celestial-sanctuary':
+                    continue
+                action=shrine['celestial']
+                key,prize,expected_boss=('sun-lens','meridian-sigil','meridian-sentinel') if action=='meridian-sanctuary' else (
+                    'star-lens','advocates-orbit','vault-advocate')
+                direction_to_court=next(direction for direction,target in shrine['doors'].items() if rooms[target]['kind']=='celestial-guardian')
+                door(page,direction)
+                door(page,direction_to_court,'near')
+                assert state(page)['id']==shrine['id'] and key not in state(page)['inventory']['relics']
+                before,after=use_station(page,action)
+                assert key in after['inventory']['relics']
+                if chapter=='shattered-causeway':
+                    assert after['inventory']['silver']==before['inventory']['silver']-6
+                else:
+                    assert 'meridian-sigil' in before['inventory']['relics']
+                    assert after['inventory']['silver']==before['inventory']['silver']
+                page.locator('#relic-reveal-continue').click()
+                wait_for_saved_state(page,f'the {action} activation','''async ([seed,key])=>{
+                  const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+                  const db=await openRunDatabase();
+                  try{return (await readRun(db,runSlot(seed))).run?.current?.inventory.relics.includes(key);}
+                  finally{db.close();}
+                }''',[seed,key])
+                page.reload()
+                page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=shrine['id'])
+                install_floor_tools(page,seed,None,'asgard')
+                door(page,direction_to_court)
+                assert state(page)['encounter']['bossId']==expected_boss
+                fight(page)
+                loot(page,'relic')
+                assert prize in state(page)['inventory']['relics']
+                court=rooms[state(page)['id']]
+                door(page,next(iter(court['doors'])))
+                door(page,next(direction for direction,target in shrine['doors'].items() if target==host['id']))
+                completed=True
+                print(f'Aligned {key}, restored it after reload, and defeated {expected_boss} for {prize}.',flush=True)
+        if celestial:
+            rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+            visit_sanctuary(rooms[state(page)['id']],rooms)
+        guardian=clear_campaign_chapter(page,chapter,'asgard',rewards,on_clear=visit_sanctuary if celestial else None)
+        if celestial:
+            assert completed, f'The optional sanctuary was missed in {chapter}'
         assert guardian['boss']==boss
         door(page,'south' if 'north' in guardian['doors'] else 'north')
         print(f'Cleared {chapter} and defeated {boss}.',flush=True)
@@ -1434,8 +1483,8 @@ try:
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
-        if options.require_asgard:
-            play_asgard(page,SEED)
+        if options.require_asgard or options.require_celestial:
+            play_asgard(page,SEED,celestial=options.require_celestial)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

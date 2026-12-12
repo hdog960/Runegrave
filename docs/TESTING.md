@@ -1,3 +1,9 @@
+## v0.53.0 — Asgard Expansion
+
+- All 518 Node tests passed. The new cases cover both chapter layouts, all five divine constructs, the linked sanctuary and court rewards, and rejection of saves with an unrecorded lens. All 20,415 sampled earlier floor graphs matched v0.52.
+- Chromium and WebKit earned Hel’s Dominion, bought the Sun Lens, restored it after saving, defeated the Meridian Sentinel, and carried the Sigil to the Vault Sanctuary. Both restored the Star Lens and defeated the Vault Advocate before completing the original Asgard ending.
+- Both passed the complete browser audit and the approved two-tab update from v0.52. The update continued Eira’s Frost Crossing checkpoint offline.
+
 ## v0.52.0 — Helheim Expansion
 
 - All 516 Node tests passed. The new cases cover both Helheim conditions, all six spectral creature identities, the hidden Surety Crypt, exact restored health and damage grace, and invalid revival snapshots. All 18,735 earlier floor graphs matched v0.51.

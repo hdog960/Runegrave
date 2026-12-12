@@ -41,6 +41,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --realm niflheim --seed ice-2 --require-route
       - run: python scripts/play_seeded_floor.py --realm svartalfheim --seed forge-0
       - run: python scripts/play_seeded_floor.py --require-asgard
+      - run: python scripts/play_seeded_floor.py --require-celestial
       - run: python scripts/play_seeded_floor.py --require-lower-ferry
       - run: python scripts/play_seeded_floor.py --require-patron divine --seed divine-offering-4
       - run: python scripts/play_seeded_floor.py --require-patron jotunn

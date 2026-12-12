@@ -1,4 +1,5 @@
 import { CHECKPOINT_BOSSES } from './checkpointBosses.js';
+import { CELESTIAL_BOSSES } from './celestialBosses.js';
 import { JOTUN_BOSSES } from './jotunBosses.js';
 import { MUSPEL_BOSS_DEFINITIONS } from './muspelBosses.js';
 
@@ -20,6 +21,7 @@ export const BOSS_CATALOG = {
   ...CHECKPOINT_BOSSES,
   ...MUSPEL_BOSS_DEFINITIONS,
   ...JOTUN_BOSSES,
+  ...CELESTIAL_BOSSES,
   'rootbound-warden': {
     name:'Rootbound Warden',short:'WARDEN',hp:28,radius:18,reward:{silver:12},
     phases:[

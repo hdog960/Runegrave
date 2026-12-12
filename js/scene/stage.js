@@ -32,6 +32,7 @@ import { isPatronAction, patronCost, patronProgress, patronTerms, PATRON_GOAL, q
 import { altarCost, altarTerms, quoteSacrifice, SACRIFICE_LIMIT } from '../run/sacrificeAltar.js';
 import { artifactClue, artifactRequirement, hasArtifact, isArtifactStep } from '../run/artifactQuest.js';
 import { EINHERJAR_CHALLENGE, EINHERJAR_PAR, einherjarTime } from '../run/einherjar.js';
+import { CELESTIAL_SOURCES, CELESTIAL_STATIONS, isCelestialOffering } from '../run/celestialSanctuary.js';
 import { HEL_REVIVAL_TERMS, HEL_SURETY_STATIONS, isHelSurety } from '../run/helSurety.js';
 import { CAIRN_STATIONS, isJotunLever, JOTUN_GATE_REWARD } from '../run/jotunGate.js';
 import { isReversalPlate, RARE_ROOMS, runeOrder } from '../run/rareRooms.js';
@@ -53,7 +54,7 @@ import { HEAT_AFTER_SCALD, lavaVentFlags, MAX_MUSPEL_HEAT, MUSPEL_SCALD, placeLa
 import { hollowChoirFlags, deadLightFlags, placeDeadLights, placeUndertow, undertowFlags } from '../health/helHazards.js';
 import { paintDeadLights, paintGjollLoom, paintSuretyCrypt, paintHelHall, paintNastrond, paintUndertow } from './helArt.js';
 import { placeSkySeals, skySealFlags } from '../health/asgardHazards.js';
-import { paintAsgardHall, paintSkySeals } from './asgardArt.js';
+import { paintAsgardHall, paintSkySeals, paintCelestialSanctuary } from './asgardArt.js';
 import { forestHazardFlags, placeForestHazards, rootSlow, ROOT_SNARE_SECONDS } from '../health/forestHazards.js';
 import { paintForest, paintForestHazards } from './forestArt.js';
 import { objectiveText } from '../platform/firstRunGuide.js';
@@ -381,16 +382,20 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const reversal = rare === 'reversal' ? reversalHint() : undefined;
         const cairn = floorRoom?.kind === 'cairn-gate' ? cairnHint() : undefined;
         const surety = floorRoom?.kind === 'surety-crypt' ? (revivalPact ? 'PACT CHOSEN · RETURN' : 'CHOOSE SILVER OR A MORTAL CONTAINER · USE') : undefined;
+        const celestial = floorRoom?.kind === 'celestial-sanctuary' ? floorRoom.celestial : undefined;
         const th = rare ? { label: RARE_ROOMS[rare].name.toUpperCase(), detail: reversal ?? (missingRelic ? 'CLAIM · RETURN' : offerAvailable ? 'APPROACH THE OFFERING · USE' : 'GO TO THE DOOR'), tone: 'calm', fraction: 0 }
-            : surety ? { label: 'SURETY CRYPT', detail: surety, tone: 'calm', fraction: 0 }
-                : cairn ? { label: 'CAIRN GATE', detail: cairn, tone: 'calm', fraction: 0 }
-                    : floorRoom?.kind === 'artifact-archive' ? { label: 'GJÖLL ARCHIVE', detail: offerAvailable ? 'APPROACH THE LOOM · USE' : 'RETURN TO THE HALLS', tone: 'calm', fraction: 0 }
-                        : floorRoom?.kind === 'secret' ? { label: 'HIDDEN CACHE', detail: floorRoom.artifact ? 'SEARCH THE CACHE · USE' : 'USE CHEST', tone: 'calm', fraction: 0 }
-                            : service ? { label: floorRoom.kind === 'altar' ? 'SACRIFICE ALTAR' : RELIC_SOURCE_LABELS[floorRoom.relicSource],
-                                detail: offerAvailable ? (floorRoom.kind === 'altar' ? 'APPROACH THE ALTAR · USE' : 'APPROACH THE OFFERING · USE') : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
-                                : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
-                                    : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
-                                        : threatStatus(mode, encounter?.snapshot);
+            : celestial ? { label: celestial === 'meridian-sanctuary' ? 'MERIDIAN SANCTUARY' : 'VAULT SANCTUARY',
+                detail: inventory.state.relics.includes(CELESTIAL_SOURCES[celestial].key) ? 'LENS ALIGNED · ENTER THE GUARDIAN’S HALL' :
+                    CELESTIAL_STATIONS[celestial].hint, tone: 'calm', fraction: 0 }
+                : surety ? { label: 'SURETY CRYPT', detail: surety, tone: 'calm', fraction: 0 }
+                    : cairn ? { label: 'CAIRN GATE', detail: cairn, tone: 'calm', fraction: 0 }
+                        : floorRoom?.kind === 'artifact-archive' ? { label: 'GJÖLL ARCHIVE', detail: offerAvailable ? 'APPROACH THE LOOM · USE' : 'RETURN TO THE HALLS', tone: 'calm', fraction: 0 }
+                            : floorRoom?.kind === 'secret' ? { label: 'HIDDEN CACHE', detail: floorRoom.artifact ? 'SEARCH THE CACHE · USE' : 'USE CHEST', tone: 'calm', fraction: 0 }
+                                : service ? { label: floorRoom.kind === 'altar' ? 'SACRIFICE ALTAR' : RELIC_SOURCE_LABELS[floorRoom.relicSource],
+                                    detail: offerAvailable ? (floorRoom.kind === 'altar' ? 'APPROACH THE ALTAR · USE' : 'APPROACH THE OFFERING · USE') : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+                                    : mode === 'treasure' ? { label: 'TREASURE', detail: missingRelic ? 'CLAIM • RETURN' : 'GO TO THE DOOR', tone: 'calm', fraction: 0 }
+                                        : floorRoom && mode === 'crypt' && !encounter ? { label: 'ROOM CLEARED', detail: 'FIND A DOOR', tone: 'cleared', fraction: 1 }
+                                            : threatStatus(mode, encounter?.snapshot);
         updateText(seedLabel, floor?.seed ?? '');
         updateText(threatLabel, th.label);
         updateText(threatDetail, th.detail);
@@ -824,6 +829,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const source = floorRoom?.relicSource;
         if (floorRoom?.rare)
             paintRareChamber(g, world, floorRoom.rare);
+        if (floorRoom?.kind === 'celestial-sanctuary' && floorRoom.celestial) {
+            const { key } = CELESTIAL_SOURCES[floorRoom.celestial];
+            paintCelestialSanctuary(g, world, inventory.state.relics.includes(key), floorRoom.celestial === 'vault-sanctuary', time, reduced.matches);
+        }
         if (floorRoom?.kind === 'surety-crypt')
             paintSuretyCrypt(g, world, Boolean(revivalPact));
         if (floorRoom?.kind === 'cairn-gate')
@@ -932,6 +941,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return 'ALTAR';
         if (destination.kind === 'oath-arena')
             return 'OATH PORTAL';
+        if (destination.kind === 'celestial-sanctuary')
+            return destination.celestial === 'meridian-sanctuary' ? 'MERIDIAN SANCTUARY' : 'VAULT SANCTUARY';
+        if (destination.kind === 'celestial-guardian')
+            return destination.celestial === 'meridian-sanctuary' ? 'GLASS MERIDIAN' : 'ADVOCATE’S COURT';
         if (destination.kind === 'surety-crypt')
             return 'SURETY CRYPT';
         if (destination.kind === 'cairn-gate')
@@ -958,7 +971,10 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
     function floorDoorAvailable(direction) {
         const target = floorRoom?.doors[direction];
         if (target) {
-            const kind = floor.rooms[target].kind;
+            const room = floor.rooms[target];
+            const kind = room.kind;
+            if (kind === 'celestial-guardian' && room.celestial)
+                return inventory.state.relics.includes(CELESTIAL_SOURCES[room.celestial].key);
             if (kind === 'artifact-archive')
                 return hasArtifact(artifactProgress, 'etched-spindle');
             return kind !== 'oath-arena' || revealedSecrets.has(target);
@@ -1401,6 +1417,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             return useCairnLever(drop, station.action);
         if (isHelSurety(station.action))
             return useHelSurety(drop, station.action);
+        if (isCelestialOffering(station.action))
+            return useCelestialOffering(drop, station.action);
         if (isPatronAction(station.action))
             return usePatron(drop, station.action);
         if (station.action === 'sacrifice')
@@ -1457,6 +1475,23 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             bindRelic({ ...drop, kind: 'relic', relic: RELIC_REGISTRY.require('brokkr-temper'), station: undefined });
         else
             updateText(pickupInfo, quote.message);
+        emitState();
+        checkpoint();
+        return true;
+    }
+    function useCelestialOffering(drop, action) {
+        if (action === 'vault-sanctuary' && !inventory.state.relics.includes(CELESTIAL_SOURCES['meridian-sanctuary'].prize)) {
+            updateText(pickupInfo, 'BRING THE MERIDIAN SIGIL');
+            return false;
+        }
+        const price = CELESTIAL_STATIONS[action].price;
+        if (price && !inventory.spendSilver(price)) {
+            updateText(pickupInfo, 'BRING 6 SILVER');
+            return false;
+        }
+        drop.station = { action, uses: 1 };
+        drop.collected = true;
+        bindRelic({ ...drop, kind: 'relic', relic: RELIC_REGISTRY.require(CELESTIAL_SOURCES[action].key), station: undefined });
         emitState();
         checkpoint();
         return true;

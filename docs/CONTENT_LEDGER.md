@@ -1,3 +1,8 @@
+## v0.53.0 — Asgard Expansion
+
+- Four celestial layouts, two sanctuaries, and two independent guardian arenas extend Asgard. Eight authentic encounters feature five new divine constructs.
+- Meridian Sentinel and Vault Advocate bring the catalog to 41 bosses. Five new enemy identities bring it to 123. The Sun Lens, Star Lens, Meridian Sigil and Advocate’s Orbit bring it to 331 relics.
+
 ## v0.52.0 — Helheim Expansion
 
 - Six spectral creatures bring the catalog to 118 enemies. Seven spectral encounter plans and four authored layouts appear in the Halls or on the Nastrond Shore.

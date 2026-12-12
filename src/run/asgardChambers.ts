@@ -31,3 +31,17 @@ export const THRONE_CHAMBERS = chambers('throne', 'IRON', '#b7a8c2', [
   { title: 'THE ROOT’S SHADOW', rune: 'ᛃ', strength: 2, waves: [['golden-vigil', 'lament-weaver'], ['seat-scribe', 'seat-scribe']] },
   { title: 'THE LAST STEPS TO THE SEAT', rune: 'ᛞ', strength: 3, waves: [['broken-valkyrie', 'golden-vigil'], ['seat-scribe', 'glass-finch']] }
 ]);
+
+export const CELESTIAL_CAUSEWAY=chambers('meridian','FATE','#eed9a0',[
+  {title:'THE GLASS MERIDIAN',rune:'ᛊ',strength:2,waves:[['sun-disc','gilt-javelin']]},
+  {title:'SOLSTICE MEASURE',rune:'ᛃ',strength:3,waves:[['bridge-engine','sun-disc'],['gilt-javelin']]},
+  {title:'STAIR OF THE WHEEL',rune:'ᚱ',strength:3,waves:[['meridian-steed','dawn-spear'],['bridge-engine']]},
+  {title:'NOON WATCH',rune:'ᛟ',strength:3,waves:[['constellation-keeper','gilt-javelin'],['sun-disc','meridian-steed']]}
+]);
+
+export const CELESTIAL_THRONE=chambers('celestial-vault','IRON','#dec9e1',[
+  {title:'THE INSCRIBED DOME',rune:'ᚨ',strength:2,waves:[['constellation-keeper','sun-disc']]},
+  {title:'HALL OF MEASURES',rune:'ᛇ',strength:2,waves:[['bridge-engine','seat-scribe'],['gilt-javelin']]},
+  {title:'CONSTELLATION FORGE',rune:'ᛏ',strength:3,waves:[['sun-disc','meridian-steed'],['constellation-keeper']]},
+  {title:'THE SECOND AUDIENCE',rune:'ᛗ',strength:3,waves:[['gilt-javelin','constellation-keeper'],['bridge-engine','meridian-steed']]}
+]);

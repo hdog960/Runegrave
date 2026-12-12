@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.53.0 — Asgard Expansion
+
+The Shattered Causeway and Valaskjálf gain celestial rooms, constructs, and optional sanctuaries. Align the Sun Lens to challenge the Meridian Sentinel. Carry the Sigil into Valaskjálf to align the Star Lens and challenge the Vault Advocate. Both rewards save with the descent. Odin’s Echo remains the guardian of the original Asgard ending.
+
 ## v0.52.0 — Helheim Expansion
 
 The Halls and Nastrond Shore gain spectral encounters and new floor shapes. In the Halls, the Hollow Choir pulses twice and can turn Spirit protection into Cursed protection. A cracked door hides the Surety Crypt. One pact buys one return from defeat and temporary Spectral Soulbolts. The choice and the remaining duration survive a checkpoint.
