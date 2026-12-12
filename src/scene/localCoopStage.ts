@@ -10,6 +10,7 @@ import { fitRoomFrame } from '../run/roomGeometry.js';
 import { paintChamberScenery } from './chamberScenery.js';
 import { paintBrynja } from './brynjaArt.js';
 import { paintCharacter } from './characterArt.js';
+import { paintDescentRoom } from './descentArt.js';
 import { paintMidgard } from './midgardArt.js';
 import { drawWayfarer } from './sanctuaryArt.js';
 
@@ -90,7 +91,8 @@ export function mountLocalCoop(root:HTMLElement,returnHref:string):void {
     g!.save();
     g!.setTransform(fit.scale,0,0,fit.scale,fit.x,fit.y);
     g!.beginPath();g!.rect(0,0,world.width,world.height);g!.clip();
-    paintMidgard(g!,world,party.room%2?'burial':'grove',`co-op:${party.seed}:${party.room}`);
+    const site=party.room%2?'burial':'grove',identity=`co-op:${party.seed}:${party.room}`;
+    if(!paintDescentRoom(g!,world,'midgard',site,identity))paintMidgard(g!,world,site,identity);
     paintChamberScenery(g!,world);
     const alive=party.players.find(player=>!player.health.state.dead);
     drawEncounter(g!,party.encounter,time,true,reduced.matches,alive?.point);

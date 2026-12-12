@@ -25,6 +25,11 @@ const HERO_INK=Object.freeze({
  b:'#1b3e45',B:'#3c7870',g:'#b78c55',G:'#efd29a',
  w:'#92d9c8',e:'#e4f5dc',s:'#172e35',r:'#d9b67b'
 });
+const DESCENT_HERO_INK=Object.freeze({
+ o:'#171522',h:'#644350',H:'#c17564',m:'#4d5369',M:'#8b96aa',
+ b:'#27293b',B:'#555b74',g:'#a97959',G:'#ffd4a2',
+ w:'#d69278',e:'#fff0d2',s:'#272230',r:'#fad0a1'
+});
 /** No outlines are auto-generated from blobs: all four silhouettes are drawn
  * in a fixed 20-column frame. Individual materials are directly encoded.
  */
@@ -449,7 +454,7 @@ function heroClass(facing:HeroFacing):keyof typeof WAYFARER_ATLAS{
  return 'diagonal';
 }
 /** Rendered inside existing world-space actor translation, no CSS/DOM. */
-export function paintHeroAtlas(g:G,pose:WayfarerPose,time:number,reducedMotion=false,damageGrace=0):void{
+export function paintHeroAtlas(g:G,pose:WayfarerPose,time:number,reducedMotion=false,damageGrace=0,descent=false):void{
  if(!Object.hasOwn(WAYFARER_ATLAS,heroClass(pose.facing))||!Number.isFinite(time))
  throw new RangeError('Invalid hero atlas pose');
  const frame=heroAtlasFrame(pose,time,reducedMotion);
@@ -457,16 +462,18 @@ export function paintHeroAtlas(g:G,pose:WayfarerPose,time:number,reducedMotion=f
  const flip=pose.facing==='W'||pose.facing==='NW'||pose.facing==='SW';
  g.save();
  if(flip)g.scale(-1,1);
- const top=-33,unit=ATLAS_CELL;
- drawSheet(g,inkedWayfarerHurtBody(sheet,pose.facing,damageGrace),-sheetWidth(sheet)*unit/2,top,unit,HERO_INK);
- drawSheet(g,stride,-sheetWidth(stride)*unit/2,top+sheet.length*unit,unit,HERO_INK);
+ const top=-33,unit=ATLAS_CELL,ink=descent?DESCENT_HERO_INK:HERO_INK;
+ drawSheet(g,inkedWayfarerHurtBody(sheet,pose.facing,damageGrace),-sheetWidth(sheet)*unit/2,top,unit,ink);
+ drawSheet(g,stride,-sheetWidth(stride)*unit/2,top+sheet.length*unit,unit,ink);
  paintWayfarerMovingHem(g,pose,time,reducedMotion);
- paintWayfarerOathStance(g,pose,time,reducedMotion);
- paintWayfarerSagaVisor(g,pose,time,reducedMotion);
- paintHeroSagaMantle(g,pose,time,reducedMotion);
+ if(!descent){
+  paintWayfarerOathStance(g,pose,time,reducedMotion);
+  paintWayfarerSagaVisor(g,pose,time,reducedMotion);
+  paintHeroSagaMantle(g,pose,time,reducedMotion);
+ }
  // Direction-dependent crest: actual facing sets the color/shape, not fake idle
  // flashing. The physical weapon remains handled by drawWayfarer.
- const p=pose.back?HERO_INK.w:HERO_INK.G;
+ const p=pose.back?ink.w:ink.G;
  g.fillStyle=p;
  const fx=pose.facing==='E'||pose.facing==='NE'||pose.facing==='SE'?8:
    pose.facing==='W'||pose.facing==='NW'||pose.facing==='SW'?-8:0;
@@ -474,19 +481,19 @@ export function paintHeroAtlas(g:G,pose:WayfarerPose,time:number,reducedMotion=f
  // Rear diagonals present a raised cloak collar and exposed side vambrace.
  // This is geometry, not just a palette flip: NE/NW cannot look like SE/SW.
  if(pose.facing==='NE'||pose.facing==='NW'){
-  g.fillStyle=HERO_INK.B;g.fillRect(-7,-8,4,10);
-  g.fillStyle=HERO_INK.w;g.fillRect(8,-13,2,7);
+  g.fillStyle=ink.B;g.fillRect(-7,-8,4,10);
+  g.fillStyle=ink.w;g.fillRect(8,-13,2,7);
  }
  if(pose.recoil>.24&&!reducedMotion){
-  g.fillStyle=HERO_INK.G;g.fillRect(pose.side<0?-18:14,-7,4,4);
-  g.fillStyle=HERO_INK.w;g.fillRect(pose.side<0?-16:16,-9,2,2);
+  g.fillStyle=ink.G;g.fillRect(pose.side<0?-18:14,-7,4,4);
+  g.fillStyle=ink.w;g.fillRect(pose.side<0?-16:16,-9,2,2);
  }
  // The real damage-grace state engraves a short fracture directly on the
  // visible pauldron after the original armour painter has finished. This is
  // physically part of the same sprite, never a glow ring or extra actor.
  if(damageGrace>0){
   const woundX=pose.side<0?-11:pose.side>0?7:-2;
-  g.fillStyle=damageGrace>.55?HERO_INK.e:HERO_INK.w;
+  g.fillStyle=damageGrace>.55?ink.e:ink.w;
   g.fillRect(woundX,-25,4,2);
   g.fillRect(woundX+1,-23,2,5);
   g.fillRect(woundX+3,-19,2,2);

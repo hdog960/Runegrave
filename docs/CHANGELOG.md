@@ -1,3 +1,9 @@
+## v0.88.1 — Visual overhaul
+
+- Rebuilt the landscape HUD and pause screens around a wider center display, with quieter thumb controls, clearer text, and an illustrated opening.
+- Replaced seeded-room scenery with realm-specific painted pixel-art elevations, textured floors, carved gates, and low pools of light. Vargr, guardian silhouettes, and friendly Soulbolts have distinct colors and shapes.
+- The new artwork is part of the offline game.
+
 ## v0.88.0 — The Unwritten Loom
 
 - The First Thread continues through the Unwritten Loom. Its Weaver uses four distinct phases and can aim a fresh volley at your new position. Find the hidden Loom Witness and defeat the Weaver to earn Thread Unbroken for future descents.

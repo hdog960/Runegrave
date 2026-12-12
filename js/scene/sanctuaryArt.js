@@ -263,14 +263,17 @@ export function paintSanctuary(g, W, H, t, family = 'ROOT', variant = 0) {
  * Legacy individual art painters remain available for regression coverage, but
  * do not muddy the actual hero's silhouette. The staff uses real aim/recoil.
  */
-export function drawWayfarer(g, x, y, t, dx, dy, aimX, aimY, firing, reducedMotion = false, damageGrace = 0) {
+export function drawWayfarer(g, x, y, t, dx, dy, aimX, aimY, firing, reducedMotion = false, damageGrace = 0, descent = false) {
     const pose = wayfarerPose(t, dx, dy, aimX, aimY, firing);
     g.save();
     g.translate(Math.round(x), Math.round(y));
     // Anchored ground shadow, never an airborne floating-body effect.
     ellipse(g, 0, 23, 16, 4, '#020b0bd0');
     ellipse(g, 0, 21, 11, 2, '#3d575044');
-    paintHeroAtlas(g, pose, t, reducedMotion, damageGrace);
+    if (descent)
+        paintHeroAtlas(g, pose, t, reducedMotion, damageGrace, true);
+    else
+        paintHeroAtlas(g, pose, t, reducedMotion, damageGrace);
     // One coherent hand-carved eight-direction Norse staff from the REAL aim pose.
     paintWayfarerOathstaff(g, pose, firing);
     g.restore();

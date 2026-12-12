@@ -11,11 +11,18 @@ export type CombatSpark={x:number;y:number;life:number;maxLife:number;kind:'impa
 export function drawPracticeTargets(g:CanvasRenderingContext2D,targets:readonly TrainingTarget[],t:number):void {
  for(const d of targets)paintTruePracticeCarving(g,d);
 }
-export function drawSoulbolts(g:CanvasRenderingContext2D,bolts:readonly Soulbolt[],time:number):void{
+export function drawSoulbolts(g:CanvasRenderingContext2D,bolts:readonly Soulbolt[],time:number,descent=false):void{
  if(!Number.isFinite(time))throw new RangeError('Invalid Soulbolt visual frame');
  for(const b of bolts){
   if(!b.active)continue;
-  paintTrueSoulbolt(g,b);
+  if(descent){
+   g.save();g.translate(Math.round(b.x),Math.round(b.y));g.rotate(Math.atan2(b.dy,b.dx));
+   g.fillStyle='#245c66';g.fillRect(-15,-1,16,3);
+   g.fillStyle='#82d8ce';g.fillRect(-9,-2,14,4);
+   g.fillStyle='#e2f9e2';g.fillRect(-3,-1,9,2);
+   g.fillStyle='#569f9b';g.fillRect(-19,0,3,1);
+   g.restore();
+  }else paintTrueSoulbolt(g,b);
   const infusions=b.infusions?.slice(0,3);
   if(!infusions?.length)continue;
   g.save();g.translate(Math.round(b.x),Math.round(b.y));g.rotate(Math.atan2(b.dy,b.dx));

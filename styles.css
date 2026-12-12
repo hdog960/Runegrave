@@ -388,3 +388,205 @@ html[data-local-coop] :is(.handheld,.rotate-message,.size-warning){display:none}
 .coop-players [data-coop-player]:nth-child(3){border-color:#df9fa6}
 .coop-players [data-coop-player]:nth-child(4){border-color:#b3b7ed}
 @media(max-width:750px){.coop-players [data-coop-player]{display:grid;gap:2px;padding:4px 6px}.coop-players [data-coop-player][hidden]{display:none}.coop-players strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* The dark stone surrounds the active room. Only usable controls carry metallic accents. */
+:root {
+  --frame-ink:#0e1018;
+  --frame-panel:#181923;
+  --frame-line:#33323d;
+  --frame-steel:#aaa5b4;
+  --frame-paper:#e7dfd3;
+  --frame-ember:#dda473;
+  --frame-rime:#9ac9c2;
+}
+.handheld {
+  grid-template-columns:minmax(96px,16.5%) minmax(0,1fr) minmax(96px,16.5%);
+  column-gap:3px;
+  background:#0a0b10;
+  box-shadow:none;
+}
+.grip {
+  background:linear-gradient(180deg,#161720 0%,#10121a 44%,#181921);
+  border:1px solid var(--frame-line);
+  border-radius:6px;
+  box-shadow:none;
+}
+.grip::before {
+  inset:0 auto 0 0;
+  width:2px;
+  border:0;
+  clip-path:none;
+  background:linear-gradient(180deg,#95745266,transparent 23%,transparent 78%,#95745255);
+  box-shadow:none;
+}
+.grip-right::before {inset:0 0 0 auto}
+.grip-head {
+  color:var(--frame-paper);
+  text-shadow:none;
+  letter-spacing:.095em;
+}
+.grip-head::after {background:var(--frame-line);bottom:-4px}
+.grip-seal,.grip-number {color:#b19577;text-shadow:none}
+.grip-number {display:none}
+.grip-title {flex:1}
+.rune-socket {
+  width:min(93%,114px);
+  filter:none;
+}
+.socket-engraving {
+  inset:-2px;
+  border:1px solid #5b5966;
+  box-shadow:inset 0 0 0 3px #0b0d14;
+  background:repeating-conic-gradient(from 0deg,#9492a22e 0deg 1deg,transparent 2deg 44deg);
+}
+.socket-engraving::after {inset:8px;border-color:#88849538;box-shadow:none}
+.rune-disc {
+  width:70%;
+  height:70%;
+  border:1px solid #79808a;
+  background:radial-gradient(circle at 46% 38%,#303f47,#202a34 61%,#171d26 84%);
+  box-shadow:0 2px 4px #08091088;
+}
+.disc-knot {
+  font-size:clamp(20px,3.25vw,34px);
+  color:var(--frame-rime);
+  text-shadow:none;
+}
+.socket-right .disc-knot {color:var(--frame-ember);text-shadow:none}
+.disc-cross {background:#c2c4d021}
+.disc-label {color:var(--frame-steel);font-weight:800;letter-spacing:.12em}
+.rune-socket::after {background:#181a25;border-color:#555461;box-shadow:none;color:#aaa8b5}
+.rune-socket[data-held="true"] .socket-engraving {border-color:#a3c6bb;box-shadow:inset 0 0 0 3px #111923}
+.rune-socket[data-held="true"] .rune-disc {background:#32464b;box-shadow:0 2px 6px #070a12}
+.rune-socket[data-role="aim"][data-held="true"] .socket-engraving {border-color:#daa77d}
+.rune-socket[data-role="aim"][data-held="true"] .rune-disc {background:#42342e;box-shadow:0 2px 6px #070a12}
+.rune-socket[data-held="true"] .disc-knot,.rune-socket[data-held="true"] .disc-label {text-shadow:none}
+.rune-key,.pause-key {
+  background:#22232e;
+  color:var(--frame-paper);
+  border:1px solid #51505b;
+  box-shadow:none;
+  border-radius:5px;
+}
+.rune-key span {color:var(--frame-ember);text-shadow:none}
+.rune-key small {color:var(--frame-paper)}
+.rune-key:disabled {opacity:.65}
+.rune-key:disabled span {color:#a39dac}
+.pause-key:active,.pause-key[aria-pressed="true"] {background:#48342c;color:#ffdab6;box-shadow:none}
+.grip-inset {background:#0e1018;border-block:1px solid var(--frame-line);box-shadow:none}
+.inset-heading {color:var(--frame-steel);letter-spacing:.07em}
+.inset-value,.relic-effect {color:var(--frame-paper)}
+.relic-status,.relic-count,.empty-rune {color:var(--frame-ember)}
+.pickup-info,.grip-foot small {color:var(--frame-steel)}
+.threat-meter {background:#30303c}
+.threat-meter>span {background:#86aaa4}
+.threat-strip[data-tone="urgent"] .threat-meter>span {background:#e39478}
+.central-screen {
+  grid-template-rows:clamp(22px,6.65dvh,34px) minmax(0,1fr) clamp(18px,5.8dvh,27px);
+  border:1px solid var(--frame-line);
+  box-shadow:none;
+  border-radius:5px;
+  background:#0a0c12;
+  overflow:hidden;
+}
+.screen-status {
+  background:var(--frame-ink);
+  border-bottom:1px solid var(--frame-line);
+  color:var(--frame-steel);
+}
+.status-name {
+  font-family:Georgia,serif;
+  font-size:clamp(10px,1.25vw,16px);
+  color:#fae4c5;
+  letter-spacing:.15em;
+  text-shadow:none;
+}
+.status-crest {color:var(--frame-ember)}
+.status-middle {color:#b1c1c2;min-width:0;text-overflow:ellipsis;overflow:hidden}
+.status-version {color:#9b8994;flex:none}
+.screen-footer {
+  background:var(--frame-ink);
+  border-top:1px solid var(--frame-line);
+  border-bottom:0;
+}
+.screen-footer b,.run-state {color:var(--frame-rime)}
+.world-frame {box-shadow:none;background:#080a10}
+.world-frame canvas:focus {outline:none}
+
+.pause-overlay {background:#0b0c13ed}
+.pause-stone {
+  width:min(98%,520px);
+  background:linear-gradient(160deg,#24232e,#161822 74%);
+  color:var(--frame-paper);
+  border:1px solid #61545a;
+  border-top:2px solid #ae805f;
+  border-radius:5px;
+  box-shadow:0 6px 24px #01020699;
+  padding:clamp(7px,2.5vh,16px);
+}
+.pause-stone h2 {color:#f5dfbe;letter-spacing:.09em}
+.pause-kicker {color:var(--frame-ember);letter-spacing:.14em}
+.pause-stone p:not(.pause-kicker) {color:#ded7d6}
+.pause-settings label {color:var(--frame-paper)}
+.pause-settings input {accent-color:var(--frame-ember)}
+.resume-btn,.guide-stone .guide-start {
+  color:#1b1720;
+  background:#dbac80;
+  border:1px solid #efc5a2;
+  border-radius:4px;
+  box-shadow:none;
+}
+.guide-replay-btn,.character-link {color:#f2d3b6}
+.run-ledger {background:#151720;border:1px solid #4a4654;border-radius:4px}
+.run-ledger summary {color:#ede1d5;padding:6px 8px}
+.run-ledger[open] summary {color:#efbb91;border-bottom:1px solid #3b3846}
+.codex-panels select {
+  border-color:#625964;
+  background:#23232e;
+  color:#f4e5d4;
+  border-radius:3px;
+}
+#codex-entries li {
+  border:0;
+  border-left:2px solid #916b56;
+  background:#232431;
+  padding:6px 8px;
+}
+#codex-entries strong {color:#efbb91}
+#codex-entries small {color:#a9c7c3}
+.guide-overlay {
+  align-items:end;
+  padding:clamp(5px,1.35vw,14px);
+  background:linear-gradient(90deg,#0b0c13ea,#0b0c1390 55%,#0b0c1328),url('./art/rootvault-cover.webp') right 48% / cover no-repeat;
+}
+.guide-stone {
+  margin-right:auto;
+  width:min(73%,490px);
+  border:0;
+  background:#12121ce5;
+  box-shadow:none;
+  text-align:left;
+}
+.guide-stone h2 {
+  font-size:clamp(23px,4.3vw,48px);
+  letter-spacing:.11em;
+  line-height:.98;
+  color:#ffe4bf;
+}
+.guide-step {background:#25242dbb;border-color:#645056}
+.guide-number {background:#433437;color:#f2bf96}
+.guide-stone .guide-intro {color:#efe1d3}
+.death-overlay {background:#170d18ed}
+.death-stone {background:linear-gradient(160deg,#332431,#1b1926 85%);border-top-color:#ce806e}
+.death-stone .restart-btn {background:#ad695d;border-color:#e1a294;color:#160f17}
+
+@media (orientation:landscape) and (max-width:710px) {
+  .handheld {column-gap:2px}
+  .guide-stone {width:min(79%,430px)}
+  .grip-head {letter-spacing:.045em}
+}
+html[data-wide-gamepad] .handheld {
+  --wide-gamepad-rail:max(88px,11.5%,calc((100% - var(--gamepad-screen-limit,9999px)) / 2));
+  grid-template-columns:var(--wide-gamepad-rail) minmax(0,1fr) var(--wide-gamepad-rail);
+}
+html[data-high-contrast-hud] .screen-status {background:#111219;color:#fff}

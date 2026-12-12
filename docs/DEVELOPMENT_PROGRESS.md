@@ -154,6 +154,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.86 Forty trials | Locally verified on the route branch | 40 curated trials and two Hoards. Both browsers opened and cleared different new trials. All 606 tests passed. |
 | v0.87 Forms and consumables | Locally verified on the route branch | 20 transformations and 20 consumables. Both browsers used the three final forms together and saved their rewards. All 608 tests passed. |
 | v0.88 The Unwritten Loom | Locally verified on the route branch | Seventh ending, new secret and reward, and a four-phase final guardian. All 610 tests and both browser ending runs passed. |
+| v0.88.1 Visual overhaul | Built locally for owner review | Realm artwork, combat silhouettes, the title and Codex screens, and the landscape HUD were reworked. |
 
 ## Open qualification
 

@@ -220,7 +220,7 @@ const NEW_BOSSES:Readonly<Partial<Record<BossId,Readonly<{rows:readonly string[]
   }
 };
 
-export function paintAlternateBoss(g:CanvasRenderingContext2D,e:Enemy,time:number,worldWidth:number,worldHeight:number,reducedMotion:boolean):void {
+export function paintAlternateBoss(g:CanvasRenderingContext2D,e:Enemy,time:number,worldWidth:number,worldHeight:number,reducedMotion:boolean,descent=false):void {
   if(!e.bossId||e.bossId==='rootbound-warden')return;
   const data=BOSS_CATALOG[e.bossId];
   const cinder=e.bossId==='cinder-jarl';
@@ -243,11 +243,6 @@ export function paintAlternateBoss(g:CanvasRenderingContext2D,e:Enemy,time:numbe
       g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+Math.cos(aim)*130,e.y+Math.sin(aim)*130);g.stroke();
     }
     g.setLineDash([]);
-    const labelX=Math.max(45,Math.min(worldWidth-45,e.x));
-    const labelY=Math.max(20,Math.min(worldHeight-20,e.y-26));
-    g.globalAlpha=1;
-    g.fillStyle=stone;g.fillRect(labelX-43,labelY-11,86,14);
-    g.fillStyle=glow;g.textAlign='center';g.font='bold 8px system-ui';g.fillText(cast.label,labelX,labelY-2,82);
     g.restore();
   }
   g.save();
@@ -256,12 +251,32 @@ export function paintAlternateBoss(g:CanvasRenderingContext2D,e:Enemy,time:numbe
   const rows=form?.rows??(vowguard?VOWGUARD:cinder?JARL:BELL);
   const stride=reducedMotion?0:e.state==='warning'?-1:e.state==='recover'?1:Math.sin(time*4)*.9;
   const palette:Record<string,string>={s:stone,c:fill,f:e.flash>0?'#fff7dd':glow,
-    ...(final?{t:'#ad9e87'}:{})};
+    ...(final||descent?{t:descent?glow+'b3':'#ad9e87'}:{})};
+  const unit=descent?Math.min(3.6,Math.max(2.2,e.radius/6.2)):2;
+  const left=descent?Math.max(...rows.map(row=>row.length))*unit/2:final?12:15;
+  const top=descent?11-rows.length*unit:(final?-13:-17);
+  if(descent){
+    g.fillStyle='#141320';
+    rows.forEach((row,y)=>[...row].forEach((pixel,x)=>{
+      if(palette[pixel])g.fillRect(Math.round(x*unit-left)-1,Math.round(y*unit+top+stride)-1,Math.ceil(unit)+2,Math.ceil(unit)+2);
+    }));
+  }
   for(const [y,row] of rows.entries())for(const [x,pixel] of [...row].entries()){
     const color=palette[pixel];if(!color)continue;
-    g.fillStyle=color;g.fillRect(x*2-(final?12:15),y*2-(final?13:17)+stride,2,2);
+    g.fillStyle=color;
+    const px=x*unit-left,py=y*unit+top+stride;
+    g.fillRect(descent?Math.round(px):px,descent?Math.round(py):py,Math.ceil(unit),Math.ceil(unit));
   }
-  g.fillStyle=stone;g.fillRect(-18,19,36,5);
-  g.fillStyle=glow;g.fillRect(-16,20,32*e.hp/data.hp,3);
+  g.fillStyle=descent?'#141320':stone;g.fillRect(-18,19,36,5);
+  g.fillStyle=descent?'#f5a28b':glow;g.fillRect(-16,20,32*e.hp/data.hp,3);
   g.restore();
+  if(e.state==='warning'&&cast){
+    const labelX=Math.max(45,Math.min(worldWidth-45,e.x));
+    const preferred=e.y+(descent?top-5:-26);
+    const labelY=Math.max(14,Math.min(worldHeight-5,preferred<14&&descent?e.y+40:preferred));
+    g.save();
+    g.fillStyle=stone;g.fillRect(labelX-43,labelY-11,86,14);
+    g.fillStyle=glow;g.textAlign='center';g.font='bold 8px system-ui';g.fillText(cast.label,labelX,labelY-2,82);
+    g.restore();
+  }
 }

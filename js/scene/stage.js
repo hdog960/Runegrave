@@ -14,6 +14,7 @@ import { SoulboltCombat } from '../combat/soulbolts.js';
 import { RuneSalvage, canSalvage } from '../run/runeSalvage.js';
 import { applyForetelling, drawForetelling, nextForetellingRoom } from '../run/foretelling.js';
 import { createHeroSystems } from '../run/heroSystems.js';
+import { paintDescentGate, paintDescentRoom } from './descentArt.js';
 import { paintCrownRoots } from './crownArt.js';
 import { threadMemory } from '../run/firstThread.js';
 import { crownMemory } from '../run/crownChambers.js';
@@ -891,7 +892,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const fitted = floorRoom?.geometry ? fitRoomFrame(metrics.pixelWidth, metrics.pixelHeight, W, H) : undefined;
         if (fitted) {
             g.resetTransform();
-            rect(g, 0, 0, metrics.pixelWidth, metrics.pixelHeight, '#080f11');
+            rect(g, 0, 0, metrics.pixelWidth, metrics.pixelHeight, '#0b0c14');
             g.save();
             g.setTransform(fitted.scale, 0, 0, fitted.scale, fitted.x, fitted.y);
             g.beginPath();
@@ -903,26 +904,28 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const site = currentMidgardSite();
         if (floorRoom) {
             const signature = `${floor.seed}:${floor.number}:${floorRoom.id}`;
-            if (inNiflheim())
-                paintNiflheim(g, world, signature);
-            else if (inSvartalfheim())
-                paintSvartalfheim(g, world, signature);
-            else if (inJotunheim())
-                paintJotunheim(g, world);
-            else if (inMuspelheim())
-                paintMuspelheim(g, world, signature);
-            else if (forest)
-                paintForest(g, world, forest, signature);
-            else if (inNastrond())
-                paintNastrond(g, world, signature, floorRoom.kind === 'boss');
-            else if (inHel())
-                paintHelHall(g, world, signature, floorRoom.kind === 'boss');
-            else if (inSerpent())
-                paintSerpent(g, world, inHeartCoil());
-            else if (inAsgard())
-                paintAsgardHall(g, world, signature, floor?.chapter === 'valaskjalf' && floorRoom.kind === 'boss');
-            else if (site)
-                paintMidgard(g, world, site, signature);
+            if (!paintDescentRoom(g, world, biome(), site, signature)) {
+                if (inNiflheim())
+                    paintNiflheim(g, world, signature);
+                else if (inSvartalfheim())
+                    paintSvartalfheim(g, world, signature);
+                else if (inJotunheim())
+                    paintJotunheim(g, world);
+                else if (inMuspelheim())
+                    paintMuspelheim(g, world, signature);
+                else if (forest)
+                    paintForest(g, world, forest, signature);
+                else if (inNastrond())
+                    paintNastrond(g, world, signature, floorRoom.kind === 'boss');
+                else if (inHel())
+                    paintHelHall(g, world, signature, floorRoom.kind === 'boss');
+                else if (inSerpent())
+                    paintSerpent(g, world, inHeartCoil());
+                else if (inAsgard())
+                    paintAsgardHall(g, world, signature, floor?.chapter === 'valaskjalf' && floorRoom.kind === 'boss');
+                else if (site)
+                    paintMidgard(g, world, site, signature);
+            }
         }
         else
             paintSanctuary(g, W, H, time, currentRoom?.family || 'ROOT', roomIndex);
@@ -1026,7 +1029,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
                 if (concealedPassage(door.direction))
                     paintCrackedPassage(g, door.point);
                 else
-                    drawRuneDoor(g, door.point, door.direction, open && !needsHoardKey(door.direction), time, floorDoorLabel(door.direction));
+                    paintDescentGate(g, world, door.point, door.direction, open && !needsHoardKey(door.direction), time, biome(), site, floorDoorLabel(door.direction));
             }
         }
         paintCrownRoots(g, world, floor?.chapter);
@@ -1049,7 +1052,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             drawRuneDoor(g, practiceExit, 'east', true, time);
         if (combat) {
             drawPracticeTargets(g, combat.targets, time);
-            drawSoulbolts(g, combat.bolts, time);
+            drawSoulbolts(g, combat.bolts, time, Boolean(floorRoom));
             drawBeamTraces(g, combat.beams);
             paintEarnedSoulboltArt(g, combat.bolts, inventory.state.relics, time, reduced.matches);
         }
@@ -1079,7 +1082,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         else if (character !== 'wayfarer')
             paintCharacter(g, character, actor, time, walking, lastAim, firing, reduced.matches, health.state.grace, tactics.twilightElement === 'spectral' || hero.movement.activeBody === 'echo');
         else
-            drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace);
+            drawWayfarer(g, actor.x, actor.y, time, walking.x, walking.y, lastAim.x, lastAim.y, firing, reduced.matches, health.state.grace, Boolean(floorRoom));
         if (character === 'fractured-fen')
             paintWolfPack(g, actor, pack.quarry(encounter), pack.progress);
         if (character === 'fractured-hroth') {

@@ -134,7 +134,7 @@ export function drawEncounter(g, encounter, t, relicCollected = true, reducedMot
             paintDepthEnemy(g, e, t, reducedMotion);
         else if (e.bossId && e.bossId !== 'rootbound-warden') {
             const transform = g.getTransform();
-            paintAlternateBoss(g, e, t, g.canvas.width / transform.a, g.canvas.height / transform.d, reducedMotion);
+            paintAlternateBoss(g, e, t, (g.canvas.width - 2 * transform.e) / transform.a, (g.canvas.height - 2 * transform.f) / transform.d, reducedMotion, !paintDoor);
         }
         else {
             runeWarning(g, e, t, hero);

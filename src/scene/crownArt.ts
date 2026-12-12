@@ -65,7 +65,7 @@ export const CROWN_BOSS_INK={
     '..stccctcccts..','.stcccctccccts.','sctccctctccctcs','.stctctctctcts.','..sstcctcts....',
     '...sctctcs.....','..ssctccss.....','.ss.sccs.ss....','s...s..s...s...','...ss..ss......'
   ]},
-  'unbound-weaver':{stone:'#362c4c',body:'#947c9c',glow:'#f5d5a3',rows:[
+  'unbound-weaver':{stone:'#4e2c46',body:'#ab688f',glow:'#ffdaa3',rows:[
     't......s......t','st.t..sss..t.ts','.stt.sfffs.tts.','..stscftfcs...t','...sccctcccstt.',
     '...sctcfctcs.t.','..sccccfccctts.','.sttccctccctcs.','stccctctctcccts','.ssccctctcccss.',
     '...sccctcccs...','..scct.s.tccs..','.sccs.tst.sccs.','sscs.ts.st.scss','s.ss.s...s.ss.s'

@@ -1,3 +1,9 @@
+## v0.88.1 — Visual overhaul
+
+- Reviewed the opening, Rootvault combat, Niflheim, the Weaver arena and the populated Codex at 844 × 390. The room renderer keeps decorative imagery above the walking boundary and paints obstacles from their real collision geometry.
+- Chromium and WebKit exercised both thumbs, swapped grips at maximum size and height extremes, widened the view for a gamepad, and checked paused and reduced-motion rendering. Browser checks covered six landscape sizes, including 600 × 320. The Weaver fight and local co-op worked in both engines.
+- All 610 Node tests passed. The Pages mirror matches the build. The approved v0.88.0 to v0.88.1 update preserved two open runs in both browsers and let Eira continue Frost Crossing offline. Physical iPhone and controller review remain open.
+
 ## v0.88.0 — Owner playtest checks
 
 - Chromium and WebKit each completed the ordinary campaign with the original starting build, earned Hel’s Dominion, exercised the economy, and restored the unlocks. A deterministic pilot used all 34 heroes across four first-chamber seeds and four Weaver fights with a fixed late-game kit. It won all 136 attempts in each group. Median clear times were 1.87 and 11.01 seconds, respectively. A 600-floor sample checked reward availability and boss health, and 1,024 randomized relic inventories produced legal, order-independent combat profiles. These are scripted comparisons of combat behavior. Human difficulty and route preferences are open for playtesting.
