@@ -12,7 +12,7 @@
 .world-frame{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:#070e11;position:relative}.world-frame canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
 .rotate-message,.size-warning{display:none}.pwa-update{position:fixed;z-index:10;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid #a98d5e;background:#1c2626;color:#f5dfaa;font-size:11px;font-weight:bold;box-shadow:0 4px 15px #000c}.pwa-update[hidden]{display:none}.pwa-update button{border:1px solid #e3c591;background:#343d35;color:#ffedbd;padding:6px 12px;font-weight:bold;touch-action:manipulation}
 @media(orientation:portrait){.handheld,.size-warning{display:none}.rotate-message{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;min-height:100dvh;padding:48px;background:radial-gradient(circle at 50% 38%,#2c3e3b,#0a1418 70%)}.rotate-mark{font-size:85px;font-family:Georgia,serif;color:#d1b47b;text-shadow:0 0 30px #d2a95455}.rotate-message h1{font:800 clamp(24px,8vw,44px) Georgia,serif;letter-spacing:.1em;margin:0}.rotate-message p{max-width:22em;color:#b8b5a0;line-height:1.6}}
-@media (orientation:landscape) and (max-height:320px){.grip{grid-template-rows:20px minmax(0,1fr) 40px 37px 10px;padding-top:3px;padding-bottom:3px}.rune-socket{width:min(75%,clamp(50px,9vw,100px))}.grip-inset{min-height:32px}.rune-key{max-width:34px}.grip:after{display:none}.central-screen{grid-template-rows:23px minmax(0,1fr) 21px}}
+@media (orientation:landscape) and (max-height:320px){.grip{grid-template-rows:minmax(20px,auto) minmax(0,1fr) auto auto auto;padding-top:3px;padding-bottom:3px}.rune-socket{width:min(75%,clamp(50px,9vw,100px))}.grip-inset{min-height:32px}.rune-key{max-width:34px}.grip:after{display:none}.central-screen{grid-template-rows:23px minmax(0,1fr) 21px}}
 @media (orientation:landscape) and (max-width:590px){.handheld{display:none}.size-warning{display:flex;align-items:center;justify-content:center;max-width:30em;text-align:center;min-height:100dvh;padding:25px;margin:auto;color:#e0c794}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
@@ -68,6 +68,7 @@
 .grip:before{inset:10px 9px;border:2px solid #d3ae654a;box-shadow:inset 0 0 0 2px #0d1719,0 0 0 2px #070e1033;opacity:1}
 .grip:after{content:'ᚠ ᛉ ᚱ ᚢ ᛟ ᛉ ᚠ';bottom:3px;font:clamp(9px,1.1vw,12px) Georgia,serif;letter-spacing:.6vw;color:#c19a5f7c}
 .grip-head{color:#e2c899;text-shadow:0 1px #081316;font-weight:850;letter-spacing:.14em}
+.grip-title{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .grip-head:after{background:linear-gradient(90deg,#9d8658,#d6bd83 45%,#9d8658)}
 .grip-seal{color:#f5d392;text-shadow:0 0 10px #e8ad6b55,0 1px 2px #000}
 .rune-socket{filter:drop-shadow(0 5px 6px #000e)}
@@ -164,6 +165,18 @@ html[data-route-choice="true"] .screen-footer .run-state{font-size:clamp(9px,1vw
 .relic-reveal-stone .relic-reveal-hint{color:#b8d6d0;font-size:clamp(8px,.85vw,10px)}
 .relic-reveal-stone .resume-btn{min-height:32px;background:linear-gradient(#4a7057,#2b4c3d);font-size:clamp(10px,1vw,12px)}
 @media (orientation:landscape) and (max-height:375px){.grip-right .grip-inset{min-height:49px;padding:2px 1px;gap:1px}.relic-effect{font-size:7px}.pickup-info{font-size:6px}.relic-count{margin-top:0}}
+@media (orientation:landscape) and (max-height:320px){
+  .grip-left .grip-foot{min-height:13px}
+  .grip-right .grip-inset{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3px;
+    justify-content:stretch;justify-items:center;align-content:safe center;
+    min-height:0;max-height:76px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  }
+  .grip-right .inset-heading{grid-area:1 / 1;white-space:normal;overflow-wrap:anywhere;text-align:center}
+  .grip-right .relic-count{grid-area:1 / 2}
+  .grip-right .relic-line,.grip-right .relic-effect,.grip-right .pickup-info{grid-column:1 / -1}
+  .grip-right .empty-rune{font-size:13px}
+}
 
 /* v0.09.3: real rail press-state and legible, out-of-combat impact accounting. */
 .rune-socket[data-held="true"] .socket-engraving{border-color:#d3e7b2;box-shadow:0 0 0 4px #132722,0 0 0 6px #b3c988,inset 0 0 10px 4px #aee4af33}
@@ -215,9 +228,18 @@ html[data-door-ready="false"] .screen-footer .run-state{color:#ffcb9b}
 
 /* Gate A v0.09.9: larger iPhone Pause target within the right grip.
  * No enlargement of the canvas overlay or central HUD regions. */
+.pause-key{white-space:nowrap}
+.grip-foot [data-door-hint]{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right}
 @media (hover:none) and (pointer:coarse) and (orientation:landscape){
  .pause-key{min-height:34px;min-width:56px;touch-action:manipulation}
  .grip-foot{min-height:34px}
+}
+@media (orientation:landscape) and (max-height:250px){
+  .grip-right .grip-inset{max-height:42px}
+  .rune-socket{--pad-edge-space:8px;min-width:0;min-height:0}
+  .rune-socket .socket-engraving{inset:-3px}
+  .rune-socket .disc-knot{font-size:clamp(12px,36cqh,25px)}
+  .rune-socket .rune-disc{min-width:0;min-height:0}
 }
 
 /* The threat readout shares the heading row and reserves room above the stick. */

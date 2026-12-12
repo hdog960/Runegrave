@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.38 — Keep Pause within short landscape grips
+
+The grip reserves the full Pause button height at compact landscape sizes. Grip titles and door hints wrap when space is tight. The compact relic readout scrolls within the grip if its text exceeds the available space.
+
 ## v0.40.37 — Match the guide to the selected grips
 
 The guide names the active movement and aim grips. After swapping grips, it shows movement on the right and aim and fire on the left in the campaign and First Soul.

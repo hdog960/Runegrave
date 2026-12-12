@@ -1,3 +1,9 @@
+## v0.40.38 — Keep Pause within short landscape grips
+
+- Chromium and WebKit 26.5 checked five compact landscape layouts, including 591 × 320, 600 × 210, and simulated safe-area padding on either side. Heading text, door hints, utility buttons, and Pause fit within the grips. Both engines opened Pause with a tap two pixels from its bottom edge.
+- The adjusted-grip audit still passed at both height extremes. A Chromium touch swipe scrolled the relic readout at 600 × 210.
+- All 474 Node tests passed. Both browser suites passed, including First Soul and the approved two-tab offline update from v0.40.37.
+
 ## v0.40.37 — Match the guide to the selected grips
 
 - Chromium and WebKit 26.5 verified the default directions on startup and the mirrored directions when replaying the guide after reload. In both the campaign and First Soul, the right grip moved the hero and the left grip fired Soulbolts with the mirrored setting.

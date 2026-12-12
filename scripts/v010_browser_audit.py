@@ -300,6 +300,42 @@ def check_keyboard_dialogs(browser, base):
           'and both modes returned keyboard movement to the playfield.',flush=True)
 
 
+def check_grip_boundaries(browser, base):
+    context=browser.new_context(viewport={'width':667,'height':375},is_mobile=True,has_touch=True)
+    try:
+        page=context.new_page()
+        page.goto(base+'?seed=first-descent')
+        check_floor(page)
+        cases=[(591,320,0,0),(600,210,0,0),(667,375,47,47),(780,360,47,5),(780,360,5,47)]
+        for width,height,left,right in cases:
+            page.set_viewport_size({'width':width,'height':height})
+            if left:
+                # Override only the safe-area padding to exercise notch layouts in desktop engines.
+                insets=page.add_style_tag(content=
+                    f'.handheld{{padding-inline:{left}px {right}px;padding-bottom:21px}}')
+            check_floor(page)
+            clipped=page.evaluate("""() => [...document.querySelectorAll(
+              '.grip-head > span, .rune-key, #pause-btn, [data-door-hint]'
+            )].filter(element=>{
+              const rect=element.getBoundingClientRect();
+              const grip=element.closest('.grip').getBoundingClientRect();
+              return rect.width&&rect.height&&(rect.left<grip.left-.2||rect.right>grip.right+.2
+                ||rect.top<grip.top-.2||rect.bottom>grip.bottom+.2);
+            }).map(element=>element.id||element.textContent)""")
+            assert not clipped,(width,height,left,right,clipped)
+            pause=page.locator('#pause-btn').bounding_box()
+            assert pause and pause['height']>=34,(width,height,left,right,pause)
+            page.touchscreen.tap(pause['x']+pause['width']/2,pause['y']+pause['height']-2)
+            page.locator('#pause-overlay').wait_for(state='visible')
+            page.locator('#resume-btn').tap()
+            if left:
+                insets.evaluate('element=>element.remove()')
+    finally:
+        context.close()
+    print(f'{engine}: Pause and the grip labels fit compact landscape and simulated safe-area insets. '
+          'A tap near the bottom edge of Pause opened the menu in every case.',flush=True)
+
+
 def stop_origin(server,worker):
     port=server.server_port
     server.shutdown()
@@ -1066,6 +1102,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_grip_boundaries(browser,base)
             check_keyboard_dialogs(browser,base)
             check_adjusted_grips(browser,base)
             check_campaign_terminal_backup(browser,base,fallen=True)
