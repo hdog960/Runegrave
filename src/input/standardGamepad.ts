@@ -14,6 +14,7 @@ export function installStandardGamepad(controls:TwinStickControls,onAction:(acti
 
   function poll(){
     frame=0;
+    if(document.hidden)return;
     let pads:readonly (Gamepad|null)[]=[];
     try{pads=navigator.getGamepads();}catch{/* The Gamepad API may be disabled in embedded pages. */}
     const current=index===undefined?undefined:pads[index];
@@ -45,8 +46,18 @@ export function installStandardGamepad(controls:TwinStickControls,onAction:(acti
     else if(pressed(1)){if(!controls.gamepadMenu('back'))onAction('item');}
     else if((pressed(2)||pressed(3))&&!controls.snapshot.paused)onAction(pressed(2)?'bomb':'relic');
   }
-  function schedule(){if(!frame)frame=requestAnimationFrame(poll);}
+  function schedule(){if(!frame&&!document.hidden)frame=requestAnimationFrame(poll);}
+  function suspend(){
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;
+    previous=undefined;
+  }
   window.addEventListener('gamepadconnected',schedule);
   window.addEventListener('gamepaddisconnected',schedule);
+  window.addEventListener('focus',schedule);
+  window.addEventListener('pageshow',schedule);
+  window.addEventListener('blur',suspend);
+  window.addEventListener('pagehide',suspend);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else schedule();});
   schedule();
 }

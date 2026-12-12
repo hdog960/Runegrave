@@ -486,9 +486,50 @@ def check_standard_gamepad(browser, base):
             page.locator('#pause-overlay').wait_for(state='visible')
             page.wait_for_function("width=>document.querySelector('canvas').getBoundingClientRect().width>width+10",arg=original_width)
             check_wide_geometry()
+            async_hidden="""async () => {
+              const reads=window.auditPadReads;
+              window.returningPad=window.auditPad;
+              window.auditPad=null;
+              Object.defineProperty(document,'hidden',{configurable:true,value:true});
+              document.dispatchEvent(new Event('visibilitychange'));
+              for(let frame=0;frame<3;frame++)await new Promise(resolve=>requestAnimationFrame(resolve));
+              return window.auditPadReads===reads;
+            }"""
+            assert page.evaluate(async_hidden)
+            page.evaluate("""() => {
+              window.auditPad=window.returningPad;
+              window.auditPad.buttons[9]={pressed:true};
+              delete document.hidden;
+              document.dispatchEvent(new Event('visibilitychange'));
+            }""")
+            page.locator('#gamepad-pause-guide').wait_for(state='visible',timeout=4000)
+            assert page.locator('#pause-overlay').is_visible()
+            assert canvas_width()>original_width+10
+            assert page.locator('#gamepad-wide').is_checked()
+
+            assert page.evaluate(async_hidden)
+            page.evaluate("""() => {
+              delete document.hidden;
+              window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+            }""")
+            page.locator('#gamepad-pause-guide').wait_for(state='hidden',timeout=4000)
+            assert abs(canvas_width()-original_width)<.1
+            page.evaluate("""() => {
+              window.auditPad=window.returningPad;
+              window.dispatchEvent(new Event('focus'));
+            }""")
+            page.locator('#gamepad-pause-guide').wait_for(state='visible',timeout=4000)
+            assert page.locator('#pause-overlay').is_visible()
+            assert canvas_width()>original_width+10
+            press(9)
+            page.locator('#pause-overlay').wait_for(state='hidden')
+            feed()
+            resumed=position()
+            feed(axes=engaged)
+            page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX>x+1",arg=resumed[0])
         finally:
             context.close()
-    print(f'{engine}: moved and fired with a gamepad, widened the playfield safely, and restored touch grips on disconnect.',flush=True)
+    print(f'{engine}: moved and fired with a gamepad, widened safely, restored touch grips, and recovered the gamepad on return.',flush=True)
 
 
 def check_motion_preference(browser, base):

@@ -100,6 +100,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.58 Gamepad settings and Codex categories | Locally verified on the route branch | Chromium and WebKit adjusted grip size, grip height, and dead zone in both modes. The campaign also browsed Codex categories with the gamepad and resumed play. 474 Node tests passed. |
 | v0.40.59 Read Codex lists with a gamepad | Locally verified on the route branch | Chromium and WebKit scrolled through the challenge entries at 600 × 320, moved to adjacent controls at the top and bottom, and left the list using Right. Both cleared Ember Watch with simulated gamepad sticks. 474 Node tests passed. |
 | v0.40.60 Optional wider playfield for gamepads | Locally verified on the route branch | Chromium and WebKit widened the campaign and First Soul safely, restored both touch grips on disconnect, and reapplied the saved preference on reconnect after reload. 474 Node tests passed. |
+| v0.40.61 Gamepad recovery on return | Locally verified on the route branch | Chromium and WebKit recovered the controller on visibility, focus, and restored-page events. Both kept the run paused through the transition, restored touch grips when the controller was gone, and verified the same behavior offline. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -134,6 +135,8 @@ The v0.40.58 audit traces D-pad focus into the existing sliders and Codex choose
 The v0.40.59 fixture uses the real list of curated challenges to check D-pad scrolling and focus at the list boundaries.
 
 The v0.40.60 optional gamepad layout uses the camera’s minimum height to cap how far the rails narrow. The standard touch layout returns on controller disconnect.
+
+The v0.40.61 fixture simulates a browser hiding a controller while the page is in the background. Returning to the page rechecks device state before taking a fresh input.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

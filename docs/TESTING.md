@@ -1,3 +1,9 @@
+## v0.40.61 — Recover gamepads when the game returns to view
+
+- Chromium reproduced losing controller input after a tab returned without a new connection event. Chromium and WebKit 26.5 restored the pad on return, kept a held Menu button from resuming play, and accepted a fresh Resume. Both engines also rechecked on a restored-page event and brought back the full touch layout if the pad was gone.
+- Both engines launched below the `/Runegrave/` path with the origin shut down, moved and fired with a simulated controller in wide view, recovered the pad after hiding the page, and restored touch controls after disconnect. All 474 Node tests passed. The offline update from v0.40.60 preserved both descents and saved Eira’s next Helheim checkpoint.
+- Chromium screenshots at 844 × 390 measured 484.4 CSS pixels for the default canvas and 584.5 with the optional gamepad layout. At 1194 × 320, the camera cap kept the HUD and controls beside the canvas. A separate Chromium playthrough with the wider layout cleared Ember Watch and saved its relic reward.
+
 ## v0.40.60 — Offer a wider playfield for gamepads
 
 - Chromium and WebKit 26.5 enabled the wider layout using the gamepad in the 600 × 320 campaign and 844 × 390 First Soul. Both checked the camera height and separation of the grips, HUD, and canvas at each size and at 1194 × 320.

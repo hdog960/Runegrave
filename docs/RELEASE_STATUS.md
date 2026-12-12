@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.61 — Recover gamepads when the game returns to view
+
+The game suspends controller polling while it is hidden and checks for a controller when it returns to view or gets focus again. The paused descent is ready for a fresh Resume input. If the controller is gone, the full touch layout returns.
+
 ## v0.40.60 — Offer a wider playfield for gamepads
 
 Enable **Wider Playfield with Gamepad** in Pause to narrow the grips and expand the center display. The camera limits expansion on shallow screens, and the regular touch layout returns on disconnect. The preference is saved on the device.
