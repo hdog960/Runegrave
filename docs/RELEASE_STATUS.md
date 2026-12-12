@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.13 — Successive campaign forks
+
+A campaign can offer a second fork after the player takes an alternate route. That gate checks the route already chosen as well as its saved achievements. The latest route ID restores the earlier choices and identifies the route completed in the Saga Codex.
+
 ## v0.40.12 — Route unlocks in open guardian rooms
 
 When a clear in another tab meets a route requirement, the gate appears in the current guardian room. The existing doors stay in place. Alternate gates require the hero to step into their doorway, so a gate can open beneath the hero without carrying them into the next chapter.

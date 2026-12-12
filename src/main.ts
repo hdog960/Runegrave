@@ -7,7 +7,7 @@ import { startRunSaves } from './platform/saveController.js';
 import { installFirstRunGuide } from './platform/firstRunGuide.js';
 import { installRelicDiscovery } from './platform/relicDiscovery.js';
 import { FLOOR_GENERATION, readFloorSeed } from './run/floorGraph.js';
-import { CAMPAIGN_CHAPTERS, campaignRouteGates, type RouteRequirement } from './run/routeGraph.js';
+import { CAMPAIGN_BRANCHES, CAMPAIGN_CHAPTERS, campaignRouteGates, type RouteRequirement } from './run/routeGraph.js';
 import { CAMPAIGN_ENDINGS } from './run/campaign.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from './content/characters.js';
 import { CHALLENGE_IDS, challengeDefinition, isChallenge } from './content/challenges.js';
@@ -74,11 +74,12 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     if(routeHint&&!challengeId&&!realmId){
       const olderRun=session.restore&&(session.restore.generation??1)<FLOOR_GENERATION;
       const updateRouteHint=()=>{
-        const hint=campaignRouteGates(FLOOR_GENERATION,session.routeProgress()).map(({from,to,missing})=>{
+        const hint=campaignRouteGates(FLOOR_GENERATION,session.routeProgress()).map(({from,to,parent,missing})=>{
           const source=CAMPAIGN_CHAPTERS[from].title,destination=CAMPAIGN_CHAPTERS[to].title;
+          const route=parent?` on the ${CAMPAIGN_BRANCHES[parent].name} route`:'';
           const actions=missing.map(routeRequirementText).join(' and ');
-          return actions?`${actions.charAt(0).toUpperCase()}${actions.slice(1)} to open ${destination} after ${source}.`:
-            `${destination} is open after the ${source} guardian${olderRun?' in new campaigns':''}.`;
+          return actions?`${actions.charAt(0).toUpperCase()}${actions.slice(1)} to open ${destination} after ${source}${route}.`:
+            `${destination} is open after the ${source} guardian${route}${olderRun?' in new campaigns':''}.`;
         }).join(' ');
         if(routeHint.textContent!==hint)routeHint.textContent=hint;
         const hidden=!hint;

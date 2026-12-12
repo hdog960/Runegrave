@@ -5,9 +5,10 @@ export const CAMPAIGN_CHAPTERS = {
     'frost-crossing': { title: 'Frost Crossing', gate: 'FROST PASS', biome: 'niflheim', seedSuffix: 'campaign-frost-crossing' },
     'halls-of-hel': { title: 'The Halls of Hel', gate: 'HEL DESCENT', biome: 'helheim' }
 };
-export const CAMPAIGN_BRANCHES = {
+const branches = {
     'frost-crossing': { name: 'Frost Crossing' }
 };
+export const CAMPAIGN_BRANCHES = branches;
 export const CAMPAIGN_EDGES = {
     rootvault: [{ to: 'ashen-vault' }, { to: 'frost-crossing', branch: 'frost-crossing', requires: [{ kind: 'realm', id: 'niflheim' }], minGeneration: 5 }],
     'ashen-vault': [{ to: 'halls-of-hel', minGeneration: 3 }],
@@ -15,10 +16,20 @@ export const CAMPAIGN_EDGES = {
     'halls-of-hel': []
 };
 export const isCampaignBranch = (value) => typeof value === 'string' && Object.hasOwn(CAMPAIGN_BRANCHES, value);
-export function campaignEdges(chapter, generation) {
+function edgesInGeneration(chapter, generation) {
     return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1));
 }
+export function campaignEdges(chapter, generation, branch) {
+    return edgesInGeneration(chapter, generation).filter(edge => !edge.branch || CAMPAIGN_BRANCHES[edge.branch].parent === branch);
+}
 export function campaignPath(generation, branch) {
+    const remaining = [];
+    // A saved route names the latest choice. Its parents identify the earlier forks.
+    for (let current = branch; current; current = CAMPAIGN_BRANCHES[current]?.parent) {
+        if (remaining.includes(current))
+            throw new RangeError('Campaign route parents contain a cycle');
+        remaining.push(current);
+    }
     const path = [];
     let chapter = 'rootvault';
     let enteredBranch;
@@ -26,9 +37,12 @@ export function campaignPath(generation, branch) {
         if (path.some(step => step.chapter === chapter))
             throw new RangeError('Campaign path contains a cycle');
         path.push({ chapter, branch: enteredBranch });
-        const eligible = campaignEdges(chapter, generation);
-        // A saved branch records a past choice. Its original unlock is checked only at the gate.
-        const next = (branch && !enteredBranch ? eligible.find(edge => edge.branch === branch) : undefined) ?? eligible.find(edge => !edge.branch);
+        const eligible = campaignEdges(chapter, generation, enteredBranch);
+        const wanted = remaining.at(-1);
+        // Restore choices that have already been made, regardless of current unlocks.
+        const next = (wanted ? eligible.find(edge => edge.branch === wanted) : undefined) ?? eligible.find(edge => !edge.branch);
+        if (next?.branch)
+            remaining.pop();
         enteredBranch = next?.branch ?? enteredBranch;
         chapter = next?.to;
     }
@@ -47,8 +61,12 @@ export function missingRouteRequirements(requirements, progress) {
     });
 }
 export function campaignRouteGates(generation, progress) {
-    return Object.keys(CAMPAIGN_EDGES).flatMap(from => campaignEdges(from, generation).flatMap(edge => edge.branch && edge.requires?.length ?
-        [{ from, to: edge.to, missing: missingRouteRequirements(edge.requires, progress) }] : []));
+    return Object.keys(CAMPAIGN_EDGES).flatMap(from => edgesInGeneration(from, generation).flatMap(edge => {
+        if (!edge.branch || !edge.requires?.length)
+            return [];
+        const { parent } = CAMPAIGN_BRANCHES[edge.branch];
+        return [{ from, to: edge.to, ...(parent ? { parent } : {}), missing: missingRouteRequirements(edge.requires, progress) }];
+    }));
 }
 export function campaignExitDoors(links, edges) {
     // Keep the default stair or ending exit in its original position.

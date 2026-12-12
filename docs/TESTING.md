@@ -1,3 +1,9 @@
+## v0.40.13 — Successive campaign forks
+
+- 462 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.12 across existing routes, generations, realms, and challenges.
+- In a disposable Chromium build, an Ember Watch victory opened the Ember Road fork in Frost Crossing. The test resumed the chosen fork in Ashen Vault, reached Hel’s Dominion on floor four, earned Ashen Vault credit, and recorded Ember Road in the Saga Codex. The test also checked that a saved Frost Crossing checkpoint could be restored and that it rejected an Ember Road ID before the second fork.
+- Chromium and WebKit 26.5 completed the shipped Frost Crossing route and restored the saved branch. Both browsers preserved two active runs through an approved update from v0.40.12 and an offline restart. The Chromium controls, backup, offline recovery, and First Soul comparison audit passed.
+
 ## v0.40.12 — Route unlocks in open guardian rooms
 
 - 461 Node tests passed. All 1,530 floor graphs and 3,060 gate assignments matched v0.40.11.

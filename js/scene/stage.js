@@ -803,7 +803,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const room = floorRoom;
         if (entering) {
             const chapter = floor?.chapter;
-            const edges = chapter && room.kind === 'boss' ? campaignEdges(chapter, generation) : [];
+            const edges = chapter && room.kind === 'boss' ? campaignEdges(chapter, generation, branch) : [];
             exitDoors = room.kind === 'boss' ? campaignExitDoors(room.doors, edges) : [];
         }
         floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || exitDoors.some(door => door.direction === direction)));

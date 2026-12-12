@@ -287,7 +287,9 @@ def install_floor_tools(page, seed, scenario, branch=None):
             './js/enemies/encounters.js','./js/run/wayfinding.js','./js/run/roomGeometry.js','./js/combat/runeBomb.js',
             './js/run/chamberProps.js','./js/health/mortalHearts.js','./js/run/economy.js','./js/run/transformations.js','./js/run/routeGraph.js'
           ].map(path=>import(path)));
-          const floors=[undefined,graph.createFloorGraph(seed,1,scenario||undefined),scenario?undefined:graph.createFloorGraph(seed,2,undefined,undefined,branch||undefined),scenario?undefined:graph.createFloorGraph(seed,3,undefined,undefined,branch||undefined)];
+          const steps=scenario?[]:routes.campaignPath(graph.FLOOR_GENERATION,branch||undefined);
+          const floors=scenario?[undefined,graph.createFloorGraph(seed,1,scenario)]:
+            [undefined,...steps.map((step,index)=>graph.createFloorGraph(seed,index+1,undefined,graph.FLOOR_GENERATION,step.branch))];
           const placedDoors=new Map();
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
             rooms(state){return floors[state.floorNumber].rooms;},
@@ -295,7 +297,7 @@ def install_floor_tools(page, seed, scenario, branch=None):
               const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
               if(placedDoors.has(key))return placedDoors.get(key);
               const floor=floors[state.floorNumber], room=floor.rooms[state.id];
-              const edges=floor.chapter?routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION):[];
+              const edges=floor.chapter?routes.campaignEdges(floor.chapter,graph.FLOOR_GENERATION,steps[state.floorNumber-1]?.branch):[];
               const exits=room.kind==='boss'?routes.campaignExitDoors(room.doors,edges):[];
               const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||exits.some(door=>door.direction===d));
               const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);

@@ -74,6 +74,35 @@ test('saved route chapters and seed identities follow the edges available in eac
   assert.equal(campaignFloorSeed('glacier',3,5,branch),'glacier::campaign-floor:3');
 });
 
+test('a saved route can follow a second fork after its parent route',async ()=>{
+  const fixture=await import('../dist/js/run/routeGraph.js?nested-route');
+  const {CAMPAIGN_BRANCHES,CAMPAIGN_EDGES,campaignChapter,campaignEdges,campaignPath,campaignRouteGates}=fixture;
+  const parent='frost-crossing';
+  const branch='ember-road';
+  CAMPAIGN_BRANCHES[branch]={name:'Ember Road',parent};
+  const requirements=[{kind:'challenge',id:'ember-watch'}];
+  CAMPAIGN_EDGES[parent]=[...CAMPAIGN_EDGES[parent],{to:'ashen-vault',branch,requires:requirements,minGeneration:5}];
+
+  assert.deepEqual(campaignEdges(parent,5).map(edge=>edge.to),['halls-of-hel']);
+  assert.deepEqual(campaignEdges(parent,5,parent).map(edge=>edge.to),['halls-of-hel','ashen-vault']);
+  assert.deepEqual(campaignPath(5,branch),[
+    {chapter:'rootvault',branch:undefined},
+    {chapter:parent,branch:parent},
+    {chapter:'ashen-vault',branch},
+    {chapter:'halls-of-hel',branch}
+  ]);
+  assert.equal(campaignChapter(2,5,parent),parent);
+  assert.equal(campaignChapter(2,5,branch),undefined);
+  assert.equal(campaignChapter(3,5,branch),'ashen-vault');
+  assert.equal(campaignChapter(3,4,branch),undefined);
+  const gate={from:parent,to:'ashen-vault',parent,missing:requirements};
+  assert.deepEqual(campaignRouteGates(5,{}).at(-1),gate);
+  assert.deepEqual(campaignRouteGates(5,{challengeVictories:{'ember-watch':'trial-win'}}).at(-1),{...gate,missing:[]});
+
+  CAMPAIGN_BRANCHES[parent]={...CAMPAIGN_BRANCHES[parent],parent:branch};
+  assert.throws(()=>campaignPath(5,branch),/parents contain a cycle/);
+});
+
 test('800 seeded runs keep both chapter doors reachable and preserve older main routes',()=>{
   const outcomes=new Set(),entries=new Set(),world=makeRootvaultWorld(420,148);
   const accessCache=new Set();
