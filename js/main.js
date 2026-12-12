@@ -173,21 +173,24 @@ function begin(session) {
                 modeLink.href = href;
                 preserveRun(modeLink);
             }
-            const returnLink = document.querySelector('#return-to-campaign');
-            const saveStatus = document.querySelector('#campaign-return-save-status');
-            const exportButton = document.querySelector('#export-clear-backup');
-            if (returnLink && saveStatus && exportButton) {
+            document.querySelectorAll('[data-campaign-defeat-text]').forEach(text => { text.hidden = true; });
+            document.querySelectorAll('[data-campaign-return]').forEach(actions => {
+                const returnLink = actions.querySelector('a');
+                const saveStatus = actions.querySelector('[data-save-status]');
+                const exportButton = actions.querySelector('button');
+                if (!returnLink || !saveStatus || !exportButton)
+                    return;
                 returnLink.href = href;
-                returnLink.hidden = false;
+                actions.hidden = false;
                 preserveRun(returnLink, () => { saveStatus.hidden = false; exportButton.hidden = false; });
                 exportButton.addEventListener('click', session.exportBackup);
                 window.addEventListener('runegrave:checkpoint', () => {
-                    if (!running.isComplete()) {
+                    if (!running.isComplete() && !running.getHealth().dead) {
                         saveStatus.hidden = true;
                         exportButton.hidden = true;
                     }
                 });
-            }
+            });
         }
         document.querySelectorAll('[data-choose-character]').forEach(option => preserveRun(option));
         document.querySelectorAll('[data-realm-link]').forEach(realmLink => {

@@ -144,14 +144,19 @@
             <button type="button" id="relic-reveal-continue" class="resume-btn">GOT IT · CONTINUE</button>
           </div>
         </div>
-        <div id="death-overlay" class="pause-overlay death-overlay" role="dialog" aria-label="Fallen soul and restart" hidden>
+        <div id="death-overlay" class="pause-overlay death-overlay" role="dialog" aria-labelledby="defeat-heading" hidden>
           <div class="pause-stone death-stone">
             <p class="pause-kicker">THE THREAD IS SEVERED</p>
-            <h2>YOUR SOUL HAS FALLEN</h2>
-            <p>Fate remains unfinished. The Norns call you back to the Rootvault.</p>
+            <h2 id="defeat-heading">YOUR SOUL HAS FALLEN</h2>
+            <p data-campaign-defeat-text>Fate remains unfinished. The Norns call you back to the Rootvault.</p>
             <p data-death-summary>0 WOUNDS · 0 HOSTILES FELLED</p>
             <button type="button" id="restart-btn" class="resume-btn restart-btn">ᚱ REWEAVE THE THREAD</button>
-            <small>TAP TO RESTART · OR PRESS R · PROGRESS FROM THIS TRAINING RUN RESETS</small>
+            <small data-campaign-defeat-text>TAP TO RESTART · OR PRESS R · PROGRESS FROM THIS TRAINING RUN RESETS</small>
+            <div class="campaign-return" data-campaign-return hidden>
+              <a id="return-after-defeat" class="resume-btn">RETURN TO CAMPAIGN</a>
+              <p id="defeat-return-save-status" role="status" data-save-status hidden></p>
+              <button type="button" id="export-defeat-backup" class="guide-replay-btn" hidden>EXPORT BACKUP</button>
+            </div>
           </div>
         </div>
         <div id="trial-clear-overlay" class="pause-overlay death-overlay" role="dialog" aria-labelledby="clear-heading" hidden>
@@ -163,9 +168,11 @@
             <small id="ending-reward" hidden></small>
             <a data-choose-character="brynja" data-choose-brynja class="character-link" hidden>PLAY AS BRYNJA</a>
             <button type="button" id="trial-new-run-btn" class="resume-btn restart-btn">ᚱ BEGIN ANOTHER DESCENT</button>
-            <a id="return-to-campaign" class="resume-btn" hidden>RETURN TO CAMPAIGN</a>
-            <p id="campaign-return-save-status" role="status" data-save-status hidden></p>
-            <button type="button" id="export-clear-backup" class="guide-replay-btn" hidden>EXPORT BACKUP</button>
+            <div class="campaign-return" data-campaign-return hidden>
+              <a id="return-to-campaign" class="resume-btn">RETURN TO CAMPAIGN</a>
+              <p id="campaign-return-save-status" role="status" data-save-status hidden></p>
+              <button type="button" id="export-clear-backup" class="guide-replay-btn" hidden>EXPORT BACKUP</button>
+            </div>
           </div>
         </div>
       </div>

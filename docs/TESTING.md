@@ -1,3 +1,8 @@
+## v0.40.21 — Return after a side-descent defeat
+
+- All 469 Node tests passed. Chromium and WebKit 26.5 entered guardian chambers with low health in Niflheim and Ember Watch, reached the defeat screen, and returned to the original seeded Eira campaign. The Codex recorded both side runs as Fallen.
+- Both browsers also verified the side victory return, save recovery, backup download, and First Soul comparison. An approved update from v0.40.20 preserved two active runs through an offline restart in both engines.
+
 ## v0.40.20 — Return to campaign
 
 - All 469 Node tests passed. Chromium and WebKit 26.5 left a seeded Eira campaign, switched to Wayfarer during Niflheim and Ember Watch, then used Return to Campaign after the clears. Both browsers restored the original hero and first combat chamber with the side victories recorded.

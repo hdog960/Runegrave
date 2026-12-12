@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.21 — Return after a side-descent defeat
+
+The defeat screen in a side realm or challenge now offers Return to Campaign. It saves the fallen run in the Saga Codex and resumes the original hero and replay checkpoint. If the save is interrupted, the screen offers a retry and a backup download.
+
 ## v0.40.20 — Return to campaign
 
 After a side realm or challenge clear, Return to Campaign saves the victory and opens the campaign slot that started the trip. The return remembers the original hero and replay seed. If the clear cannot save yet, the screen offers a retry and a backup download.

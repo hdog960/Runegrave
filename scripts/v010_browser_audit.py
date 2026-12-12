@@ -276,7 +276,7 @@ def check_victory_write_recovery(browser, base):
         context.close()
 
 
-def check_campaign_return(browser, base, mode, course):
+def check_campaign_return(browser, base, mode, course, fallen=False):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
         page=context.new_page()
@@ -286,7 +286,8 @@ def check_campaign_return(browser, base, mode, course):
         check_floor(page)
         enter_first_room(page)
         page.locator('#pause-btn').click()
-        checkpoint=page.evaluate('''async ([mode,course])=>{
+        checkpoint=page.evaluate('''async ([mode,course,fallen])=>{
+          const {HostileEncounter}=await import('./js/enemies/encounters.js');
           const {challengeDefinition}=await import('./js/content/challenges.js');
           const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
           const {MortalHearts}=await import('./js/health/mortalHearts.js');
@@ -299,18 +300,24 @@ def check_campaign_return(browser, base, mode, course):
           const guardian=floor.rooms[floor.boss];
           const world=makeRootvaultWorld(420,235);
           const [door]=placeFloorDoors(world,[guardian.doors.north?'south':'north']);
+          const health=new MortalHearts();
+          if(fallen){
+            health.hurt(health.state.units-1,'audit-wound');
+            for(let i=0;i<60;i++)health.step(1/30);
+          }
+          const encounter=fallen?new HostileEncounter(world,'warden',door.arrival,undefined,door.direction,guardian.boss).exportSave():undefined;
           const snapshot={
             attempt:'return-audit',seed,realm,challenge,generation:FLOOR_GENERATION,floorNumber:1,
             room:guardian.id,boss:guardian.boss,outcome:'running',actor:door.arrival,world:{x:world.width,y:world.height},
-            health:new MortalHearts().exportSave(),inventory:{silver:0,heartsRestored:0,relics:[]},
-            supplies:{keys:0,bombs:0},loadout:{},revealed:[],hoardUnlocked:false,cleared:[[guardian.id,[]]],
-            currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0
+            health:health.exportSave(),inventory:{silver:0,heartsRestored:0,relics:[]},
+            supplies:{keys:0,bombs:fallen?1:0},loadout:{},revealed:[],hoardUnlocked:false,cleared:fallen?[]:[[guardian.id,[]]],
+            encounter,currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0
           };
           const db=await openRunDatabase();
           try{await writeRun(db,runSlot(undefined,'wayfarer',challenge,realm),0,snapshot);}
           finally{db.close();}
           return {seed,room:guardian.id};
-        }''',arg=[mode,course])
+        }''',arg=[mode,course,fallen])
         if mode=='realm':
             page.locator(f'[data-realm-link="{course}"]').click()
         else:
@@ -323,7 +330,7 @@ def check_campaign_return(browser, base, mode, course):
         page.locator('#character-choices [data-choose-character="wayfarer"]').click()
         check_floor(page,checkpoint['seed'],checkpoint['room'])
         assert page.locator('canvas').get_attribute('data-character')=='wayfarer'
-        if mode=='realm':
+        if mode=='realm' and not fallen:
             page.evaluate('''()=>{
               window.blockRealmVictory=true;
               const put=IDBObjectStore.prototype.put;
@@ -333,10 +340,15 @@ def check_campaign_return(browser, base, mode, course):
                 return request;
               };
             }''')
-        walk_to_exit(page,checkpoint['room'])
-        return_link=page.locator('#return-to-campaign')
+        if fallen:
+            if not page.locator('#death-overlay').is_visible():
+                page.keyboard.press('b')
+            page.locator('#death-overlay').wait_for(state='visible')
+        else:
+            walk_to_exit(page,checkpoint['room'])
+        return_link=page.locator('#return-after-defeat' if fallen else '#return-to-campaign')
         assert return_link.get_attribute('href')=='?seed=first-descent&character=eira'
-        if mode=='realm':
+        if mode=='realm' and not fallen:
             return_link.click()
             page.locator('#campaign-return-save-status').wait_for(state='visible')
             assert 'realm=niflheim' in page.url
@@ -348,16 +360,19 @@ def check_campaign_return(browser, base, mode, course):
         return_link.click()
         check_floor(page,room='1,0')
         assert page.locator('canvas').get_attribute('data-character')=='eira'
-        assert page.evaluate('''async ([mode,course])=>{
+        assert page.evaluate('''async ([mode,course,fallen])=>{
           const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
           const db=await openRunDatabase();
           try{
             const {progress}=await readRun(db,runSlot('first-descent','eira'));
-            return (mode==='realm'?progress.realmVictories:progress.challengeVictories)?.[course]==='return-audit';
+            const victory=(mode==='realm'?progress.realmVictories:progress.challengeVictories)?.[course];
+            if(!fallen)return victory==='return-audit';
+            return !victory&&progress.codex?.history.some(entry=>entry.attempt==='return-audit'&&entry.outcome==='dead');
           }finally{db.close();}
-        }''',arg=[mode,course])
+        }''',arg=[mode,course,fallen])
         assert not errors,errors
-        print(f'{engine}: returned from {course} to the original seeded campaign and saved its reward.',flush=True)
+        outcome='kept the fallen run in the Codex' if fallen else 'saved its reward'
+        print(f'{engine}: returned from {course} to the original seeded campaign and {outcome}.',flush=True)
     finally:
         context.close()
 
@@ -398,6 +413,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_victory_write_recovery(browser,base)
             check_campaign_return(browser,base,'realm','niflheim')
             check_campaign_return(browser,base,'challenge','ember-watch')
+            check_campaign_return(browser,base,'realm','niflheim',fallen=True)
+            check_campaign_return(browser,base,'challenge','ember-watch',fallen=True)
             for shape, seed in [('standard', 'shape-0'), ('long', 'shape-1'), ('double', 'shape-9'), ('wide', 'shape-14')]:
                 page.goto(base + '?seed=' + seed)
                 check_floor(page, seed)

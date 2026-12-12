@@ -57,6 +57,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.18 Atomic victory recovery | Locally verified on the route branch | Interrupted saves preserve the preceding profile and checkpoint. On retry, the victory, successor, and backup commit in one revision. Chromium and WebKit passed the interruption audit. 468 Node tests passed. |
 | v0.40.19 Victory backups | Locally verified on the route branch | JSON backups now carry queued victories. Chromium and WebKit imported a queued Frost Crossing victory with the new descent into a fresh profile. 469 Node tests passed. |
 | v0.40.20 Return to campaign | Locally verified on the route branch | Side victory screens return to the original hero and seed after saving the reward. Chromium and WebKit verified the return from Niflheim and Ember Watch, including backup export and retry after an interrupted write. 469 Node tests passed. |
+| v0.40.21 Return after a side-descent defeat | Locally verified on the route branch | Fallen side descents can return to the same campaign checkpoint and remain in Saga Codex history. 469 Node tests passed. |
 
 ## Open qualification
 

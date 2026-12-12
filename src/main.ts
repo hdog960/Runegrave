@@ -145,18 +145,20 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       if(returnCharacter!=='wayfarer')params.set('character',returnCharacter);
       const href=params.size?`?${params}`:'./';
       if(modeLink){modeLink.href=href;preserveRun(modeLink);}
-      const returnLink=document.querySelector<HTMLAnchorElement>('#return-to-campaign');
-      const saveStatus=document.querySelector<HTMLElement>('#campaign-return-save-status');
-      const exportButton=document.querySelector<HTMLButtonElement>('#export-clear-backup');
-      if(returnLink&&saveStatus&&exportButton){
+      document.querySelectorAll<HTMLElement>('[data-campaign-defeat-text]').forEach(text=>{text.hidden=true;});
+      document.querySelectorAll<HTMLElement>('[data-campaign-return]').forEach(actions=>{
+        const returnLink=actions.querySelector<HTMLAnchorElement>('a');
+        const saveStatus=actions.querySelector<HTMLElement>('[data-save-status]');
+        const exportButton=actions.querySelector<HTMLButtonElement>('button');
+        if(!returnLink||!saveStatus||!exportButton)return;
         returnLink.href=href;
-        returnLink.hidden=false;
+        actions.hidden=false;
         preserveRun(returnLink,()=>{saveStatus.hidden=false;exportButton.hidden=false;});
         exportButton.addEventListener('click',session.exportBackup);
         window.addEventListener('runegrave:checkpoint',()=>{
-          if(!running.isComplete()){saveStatus.hidden=true;exportButton.hidden=true;}
+          if(!running.isComplete()&&!running.getHealth().dead){saveStatus.hidden=true;exportButton.hidden=true;}
         });
-      }
+      });
     }
     document.querySelectorAll<HTMLAnchorElement>('[data-choose-character]').forEach(option=>preserveRun(option));
     document.querySelectorAll<HTMLAnchorElement>('[data-realm-link]').forEach(realmLink=>{
