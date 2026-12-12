@@ -1,3 +1,10 @@
+## v0.56.0 — Character Trials
+
+- All 528 Node tests passed. They cover the five starting kits, all distinct wave courses, hero-scoped snapshots, and rewards that remain exclusive to the assigned hero.
+- In Chromium, Eira cleared Hearth Shift, Brynja cleared Counterwatch, and Runa cleared Last Breath. In WebKit, Skadi cleared Still Winter and Hroth cleared Bell and Thunder. Each completed result survived reload and made its reward eligible for that hero.
+- Chromium and WebKit passed the full browser audit, including First Soul and compact campaign layouts. The Codex controller check computed its scroll budget from the rendered list and still verified that the last entry was reachable.
+- All 24,015 sampled earlier floor graphs matched v0.55. Both engines approved a two-tab update from v0.55 and continued a Frost Crossing run offline.
+
 ## v0.55.0 — Seventeen Standard Heroes
 
 - All 525 Node tests passed. The new cases validate seven independent unlocks, distinct starting abilities, and the portable revival state. All 24,015 sampled earlier floor graphs matched v0.54.
@@ -7,7 +14,7 @@
 ## v0.54.0 — The Serpent’s Coil
 
 - All 521 Node tests passed. The new cases verify both prerequisites, both campaign guardians, the fourth ending record, and the warned current. All 22,095 sampled v0.53 floor graphs were unchanged.
-- Vargr completed the entire unlock and ending in Chromium, including both currents and both guardians. Eira earned the prerequisites and entered the Gullet in real WebKit play. A second WebKit run resumed Eira at a prepared Ashen Vault checkpoint, cleared both chapters, saved her ending and carried the Broken Coil into a new run.
+- Vargr completed the entire unlock and ending in Chromium, including both currents and both guardians. Eira earned the prerequisites and entered the Gullet in real WebKit play. A prepared Ashen Vault checkpoint first verified Eira’s ending. Subsequent fresh Chromium and WebKit runs each earned both prerequisites, cleared both chapters as Eira, and carried the Broken Coil into a new run.
 - Chromium and WebKit checked the Jötunheim entrance and both Serpent route prerequisites. Both verified all three Ashen Vault exits at 600 × 320, 667 × 375 and 844 × 390. The full browser audit and the approved two-tab update preserved earlier descents, including the Frost Crossing continuation offline.
 
 ## v0.53.0 — Asgard Expansion

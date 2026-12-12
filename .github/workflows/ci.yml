@@ -44,6 +44,7 @@ jobs:
       - run: python scripts/play_seeded_floor.py --require-celestial
       - run: python scripts/play_seeded_floor.py --require-serpent wayfarer
       - run: python scripts/play_seeded_floor.py --require-standard-hero lokk
+      - run: python scripts/play_seeded_floor.py --require-hero-trial hearth-shift
       - run: python scripts/play_seeded_floor.py --require-lower-ferry
       - run: python scripts/play_seeded_floor.py --require-patron divine --seed divine-offering-4
       - run: python scripts/play_seeded_floor.py --require-patron jotunn

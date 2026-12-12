@@ -73,6 +73,41 @@ export const CHALLENGES = {
         seed: 'trial-pale-ledger', geometry: 'echoing-crypt', condition: 'gjoll-lights', theme: 'helheim', rank: 'ironclad',
         waves: [['dead-censer', 'mourning-shade'], ['mire-reclaimer', 'river-wight'], ['shore-crusher', 'dead-censer']],
         boss: 'ghost-tallyman', art: 'fs-25', starterRelic: 'deadwoven-sash', arenaRelic: 'salt-sword', reward: 'Pale Reckoning', bombs: 3
+    },
+    'hearth-shift': {
+        name: 'Hearth Shift', hero: 'eira', risk: 'Eira starts with the Balm Pin and a red draught. Thrive through long frost waves.',
+        seed: 'trial-hearth-shift', geometry: 'winter-barrows', condition: 'black-ice', theme: 'niflheim', hearts: 4,
+        waves: [['ice-midge', 'rime-surveyor'], ['white-ram', 'rime-bell'], ['frost-wolf', 'rime-summoner']],
+        boss: 'winter-cairn', art: 'fs-16', starterRelic: 'cedar-wick', arenaRelic: 'rime-silhouette', reward: 'Hearth Ribbon', bombs: 1,
+        gear: [{ slot: 'talisman', id: 'balm-pin' }, { slot: 'consumable', id: 'red-draught' }]
+    },
+    'counterwatch': {
+        name: 'Counterwatch', hero: 'brynja', risk: 'Brynja takes on machinery with a charged Ward Knot and a locked landing shrine.',
+        seed: 'trial-counterwatch', geometry: 'under-iron-arches', condition: 'pressure-surge', theme: 'svartalfheim', shrineLocked: true,
+        waves: [['mine-chorister', 'slag-sprite'], ['crank-vessel', 'iron-hound'], ['stamp-guard', 'anvil-knuckle']],
+        boss: 'forge-marshal', art: 'fs-02', starterRelic: 'basalt-pommel', arenaRelic: 'quenched-rivet', reward: 'Counter Seal', bombs: 2,
+        gear: [{ slot: 'active', id: 'ward-knot' }]
+    },
+    'still-winter': {
+        name: 'Still Winter', hero: 'skadi', risk: 'Skadi has time to focus between rime waves and one Shelter Rune for a mistake.',
+        seed: 'trial-still-winter', geometry: 'door-of-rime', condition: 'rime-mist', theme: 'niflheim', hearts: 2,
+        waves: [['rime-moth', 'ice-midge'], ['white-lancer', 'frost-wolf'], ['white-ram', 'rime-surveyor']],
+        boss: 'white-reaver', art: 'fs-16', starterRelic: 'rime-compass', arenaRelic: 'gleaming-toll', reward: 'Stilled Spiral', bombs: 2,
+        gear: [{ slot: 'consumable', id: 'shelter-rune' }]
+    },
+    'last-breath': {
+        name: 'Last Breath', hero: 'runa', risk: 'Runa starts with one Mortal Heart and an unlit shrine. A violet brew is your reserve.',
+        seed: 'trial-last-breath', geometry: 'drowned-archive', condition: 'hollow-choir', theme: 'helheim', shrineLocked: true, hearts: 1,
+        waves: [['wake-moth', 'grave-stitcher'], ['oarless-dead', 'hollow-skald'], ['seam-rider', 'unseated-judge']],
+        boss: 'censer-keeper', art: 'fs-25', starterRelic: 'deadwoven-sash', arenaRelic: 'hel-glass', reward: 'Wake Covenant', bombs: 2,
+        gear: [{ slot: 'consumable', id: 'violet-brew' }]
+    },
+    'bell-and-thunder': {
+        name: 'Bell and Thunder', hero: 'hroth', risk: 'Hroth’s Thunder Stone needs the wave clear for its final charge.',
+        seed: 'trial-bell-and-thunder', geometry: 'glass-meridian', condition: 'sky-seals', theme: 'asgard', hearts: 3,
+        waves: [['sun-disc', 'gilt-javelin'], ['bridge-engine', 'meridian-steed'], ['sky-fetch', 'constellation-keeper']],
+        boss: 'meridian-sentinel', art: 'fs-12', starterRelic: 'sunward-skein', arenaRelic: 'tax-of-the-span', reward: 'Storm Braid', bombs: 2,
+        gear: [{ slot: 'active', id: 'thunder-stone', charge: 2 }]
     }
 };
 export const CHALLENGE_IDS = Object.keys(CHALLENGES);

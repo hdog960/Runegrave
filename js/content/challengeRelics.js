@@ -51,9 +51,30 @@ const CHALLENGE_REWARDS = [
     { challenge: 'pale-ledger', id: 'pale-reckoning', name: 'Pale Reckoning', rune: 'ᛚ', form: 'torque', color: '#c2b0dd',
         description: 'Returning bolts carry Spectral. Take a Cursed half-heart after combat clears.',
         hooks: [{ event: 'room-clear', effect: 'cursed', amount: 1 }], modifiers: [], projectiles: [{ kind: 'return', amount: 1 }],
-        infusions: [{ element: 'spectral', stacks: 1 }] }
+        infusions: [{ element: 'spectral', stacks: 1 }] },
+    { challenge: 'hearth-shift', hero: 'eira', id: 'hearth-ribbon', name: 'Hearth Ribbon', rune: 'ᛒ', form: 'skein', color: '#e8ba92',
+        description: 'Eira recovers an extra half Heart on a combat clear and fires longer Fire bolts.',
+        hooks: [{ event: 'room-clear', effect: 'heal', amount: 1 }], modifiers: [{ stat: 'range', operation: 'multiply', value: 1.13 }],
+        infusions: [{ element: 'fire', stacks: 1 }] },
+    { challenge: 'counterwatch', hero: 'brynja', id: 'counter-seal', name: 'Counter Seal', rune: 'ᛞ', form: 'brooch', color: '#d7c1a6',
+        description: 'Brynja takes a filled Bone Heart. Piercing shots push back enemies farther.',
+        hooks: [{ event: 'acquire', effect: 'bone', amount: 2 }], modifiers: [{ stat: 'knockback', operation: 'multiply', value: 1.25 }],
+        projectiles: [{ kind: 'pierce', amount: 1 }] },
+    { challenge: 'still-winter', hero: 'skadi', id: 'stilled-spiral', name: 'Stilled Spiral', rune: 'ᛁ', form: 'compass', color: '#bfdfeb',
+        description: 'Skadi can charge slow bolts that build two Frost stacks and ricochet.',
+        projectiles: [{ kind: 'charge', amount: 1 }, { kind: 'bounce', amount: 1 }], infusions: [{ element: 'ice', stacks: 2 }], hooks: [],
+        modifiers: [{ stat: 'speed', operation: 'multiply', value: .86 }] },
+    { challenge: 'last-breath', hero: 'runa', id: 'wake-covenant', name: 'Wake Covenant', rune: 'ᛇ', form: 'torque', color: '#c5bbdf',
+        description: 'Runa gains a Cursed half-heart on combat clears. Soulbolts split and inflict Spectral.',
+        hooks: [{ event: 'room-clear', effect: 'cursed', amount: 1 }], infusions: [{ element: 'spectral', stacks: 1 }],
+        projectiles: [{ kind: 'split', amount: 1 }], modifiers: [] },
+    { challenge: 'bell-and-thunder', hero: 'hroth', id: 'storm-braid', name: 'Storm Braid', rune: 'ᚦ', form: 'skein', color: '#f4d398',
+        description: 'Hroth’s Soulbolts pierce and deliver Lightning. Combat clears earn silver.',
+        hooks: [{ event: 'room-clear', effect: 'bonus-silver', amount: 2 }], projectiles: [{ kind: 'pierce', amount: 1 }],
+        infusions: [{ element: 'lightning', stacks: 1 }], modifiers: [] }
 ];
-export const CHALLENGE_RELICS = CHALLENGE_REWARDS.map(({ challenge, form, color, ...relic }) => ({
-    ...relic, quality: 3, rarity: 'uncommon', pools: ['specialty'], visuals: { crest: 'wyrd-fang', pedestal: relic.description, custom: { form, color } },
-    eligibility: { challenge }
+export const CHALLENGE_RELICS = CHALLENGE_REWARDS.map(({ challenge, hero, form, color, ...relic }) => ({
+    ...relic, quality: 3, rarity: 'uncommon', pools: ['specialty'],
+    visuals: { crest: 'wyrd-fang', pedestal: relic.description, custom: { form, color } },
+    eligibility: { challenge, ...(hero ? { character: hero, minGeneration: 17 } : {}) }
 }));

@@ -1,3 +1,8 @@
+## v0.56.0 — Character Trials
+
+- Five new character trials bring the total to 20. Each assigns a specific hero, a distinct gear kit, three waves, a guardian, and an earned reward for the same hero.
+- Hearth Ribbon, Counter Seal, Stilled Spiral, Wake Covenant and Storm Braid bring the catalog to 361 relics.
+
 ## v0.55.0 — Seventeen Standard Heroes
 
 - The seven new standard heroes bring the roster to 17. Each earned prerequisite is available within a fresh campaign or an existing trial or realm.

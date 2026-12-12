@@ -196,6 +196,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         if (challenge) {
             inventory.acquire(challenge.starterRelic, health);
             supplies.collect('bomb', challenge.bombs);
+            for (const item of challenge.gear ?? [])
+                loadout.equip(item);
         }
         else if (includeEndingRewards && seeds && !realmId) {
             for (const id of CAMPAIGN_ENDING_IDS) {

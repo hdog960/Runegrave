@@ -198,6 +198,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     if(challenge){
       inventory.acquire(challenge.starterRelic,health);
       supplies.collect('bomb',challenge.bombs);
+      for(const item of challenge.gear??[])loadout.equip(item);
     }else if(includeEndingRewards&&seeds&&!realmId){
       for(const id of CAMPAIGN_ENDING_IDS){
         if(completedEndings.has(id)||seeds.hasEndingVictory?.(id))inventory.acquire(CAMPAIGN_ENDINGS[id].reward,health);

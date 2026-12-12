@@ -1,3 +1,8 @@
+## v0.56.0 — Character Trials
+
+- Added Hearth Shift for Eira, Counterwatch for Brynja, Still Winter for Skadi, Last Breath for Runa, and Bell and Thunder for Hroth.
+- Each course opens after its hero is earned. Trial victories add a character-specific relic to future eligible stock.
+
 ## v0.55.0 — Seventeen Standard Heroes
 
 - Added Lokk, Asta, Fen, Ivar, Dagr and Dusk, Runa, and Hroth.

@@ -2,7 +2,7 @@ import { campaignPath, isCampaignBranch } from './routeGraph.js';
 import { validFamiliarSave } from './familiarSquad.js';
 import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter } from '../content/characters.js';
-import { CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
+import { challengeDefinition, CHALLENGE_IDS, isChallenge } from '../content/challenges.js';
 import { isPlayableRealm } from '../content/realmCatalog.js';
 import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
@@ -158,8 +158,13 @@ export function parseRunSnapshot(value) {
             return;
         if (value.character !== undefined && !isCharacter(value.character))
             return;
-        if (value.challenge !== undefined && !isChallenge(value.challenge))
-            return;
+        if (value.challenge !== undefined) {
+            if (!isChallenge(value.challenge))
+                return;
+            const hero = challengeDefinition(value.challenge).hero;
+            if (hero && (value.character ?? 'wayfarer') !== hero)
+                return;
+        }
         if (value.challenge === EINHERJAR_CHALLENGE ? !validEinherjarTicks(value.einherjarTicks) : value.einherjarTicks !== undefined)
             return;
         if (value.realm !== undefined && (!isPlayableRealm(value.realm) || value.challenge !== undefined))

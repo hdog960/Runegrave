@@ -28,7 +28,7 @@ const sideRun=Boolean(challengeId||realmId);
 const returnSeed=firstSoul||sideRun?readFloorSeed(parameters,'return-seed'):explicitSeed;
 const originHero=parameters.get('return-character');
 const selected=parameters.get('character');
-const requested=isCharacter(selected)?selected:'wayfarer';
+const requested=challenge?.hero??(isCharacter(selected)?selected:'wayfarer');
 const newSeed=()=>explicitSeed??crypto.getRandomValues(new Uint32Array(2)).join('-');
 function campaignHref(seed:string|undefined,character:CharacterId):string {
   const params=new URLSearchParams();
@@ -76,6 +76,10 @@ function routeRequirementText({kind,id}:RouteRequirement):string {
 }
 
 function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
+  if(challenge?.hero&&session?.character!==challenge.hero){
+    window.location.replace(campaignHref(returnSeed,isCharacter(originHero)?originHero:'wayfarer'));
+    return;
+  }
   if(challengeId===EINHERJAR_CHALLENGE&&!session?.restore&&!session?.completedChallenges().includes(EINHERJAR_PREREQUISITE)){
     const entry=new URLSearchParams(parameters);
     entry.set('challenge',EINHERJAR_PREREQUISITE);
@@ -149,7 +153,7 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
       window.addEventListener('runegrave:run-restored',updateRouteHint);
     }
     const chooser=document.querySelector<HTMLElement>('#character-choices');
-    if(chooser)chooser.hidden=false;
+    if(chooser)chooser.hidden=Boolean(challenge?.hero);
     const returnCharacter=sideRun&&isCharacter(originHero)?originHero:session.character;
     const retainCampaignOrigin=(params:URLSearchParams)=>{
       if(returnSeed)params.set('return-seed',returnSeed);
@@ -234,31 +238,43 @@ function begin(session?:Awaited<ReturnType<typeof startRunSaves>>):void {
     if(challengePanel&&challengeList){
       challengePanel.hidden=false;
       let lastChallenges='';
+      let availableHeroes=session.unlocked;
       const renderChallenges=()=>{
         const completed=new Set(session.completedChallenges());
         const best=session.einherjarBest();
-        const summary=JSON.stringify([[...completed],best]);
+        const summary=JSON.stringify([[...completed],best,availableHeroes]);
         if(summary===lastChallenges)return;
         lastChallenges=summary;
         challengeList.replaceChildren(...CHALLENGE_IDS.map(id=>{
           const trial=challengeDefinition(id);
-          const entry=document.createElement('li'),option=document.createElement('a');
-          const locked=id===EINHERJAR_CHALLENGE&&!completed.has(EINHERJAR_PREREQUISITE);
-          const params=new URLSearchParams({challenge:id});
-          if(session.character!=='wayfarer')params.set('character',session.character);
-          retainCampaignOrigin(params);
-          option.href=`?${params}`;option.className='character-link';
+          const hero=trial.hero;
+          const heroLocked=hero!==undefined&&!availableHeroes.includes(hero);
+          const entry=document.createElement('li');
+          const option=heroLocked?document.createElement('span'):document.createElement('a');
+          const locked=heroLocked||id===EINHERJAR_CHALLENGE&&!completed.has(EINHERJAR_PREREQUISITE);
+          if(option instanceof HTMLAnchorElement){
+            const params=new URLSearchParams({challenge:id});
+            const trialHero=hero??session.character;
+            if(trialHero!=='wayfarer')params.set('character',trialHero);
+            retainCampaignOrigin(params);
+            option.href=`?${params}`;
+            preserveRun(option);
+          }
+          option.className='character-link';
           option.textContent=`${trial.name}${completed.has(id)?' · CLEARED':locked?' · LOCKED':''}`;
           if(id===challengeId)option.setAttribute('aria-current','true');
-          const details=document.createElement('p');details.textContent=`${trial.risk} Clearing unlocks ${trial.reward}.${
+          const details=document.createElement('p');details.textContent=`${heroLocked?`Unlock ${CHARACTER_CATALOG[hero].short} to enter. `:''}${trial.risk} Clearing unlocks ${trial.reward}.${
             id===EINHERJAR_CHALLENGE&&validEinherjarTicks(best)&&best>0?` Best time with this hero ${einherjarTime(best)}.`:''}`;
-          preserveRun(option);
           entry.append(option,details);
           return entry;
         }));
       };
       renderChallenges();
       window.addEventListener('runegrave:progress-refreshed',renderChallenges);
+      window.addEventListener('runegrave:characters-unlocked',event=>{
+        availableHeroes=(event as CustomEvent<CharacterId[]>).detail;
+        renderChallenges();
+      });
     }
   }
   session?.bind({snapshot:running.saveRun,restore:snapshot=>{

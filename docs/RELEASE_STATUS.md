@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.56.0 — Character Trials
+
+Five challenges add tailored starting abilities and gear. Earn the assigned hero to access a trial. Its completed run and reward are recorded under that hero.
+
 ## v0.55.0 — Seventeen Standard Heroes
 
 Alfheim opens Lokk, Muspelheim opens Asta, Vanaheim opens Fen, and Jötunheim opens Ivar. The Throne of Asgard opens Dagr and Dusk, The Serpent’s Coil opens Runa, and Iron Draft opens Hroth. Each hero has a separate checkpoint and recorded combat state.

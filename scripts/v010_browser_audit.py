@@ -467,7 +467,8 @@ def check_standard_gamepad(browser, base):
                 assert focused('#floor-chart-panel > summary')
                 press(12)
                 assert focused('#codex-entries')
-                for _ in range(12):
+                steps=entries.evaluate('list=>Math.ceil((list.scrollHeight-list.clientHeight)/Math.max(24,list.clientHeight-24))+2')
+                for _ in range(steps):
                     press(13)
                     if not focused('#codex-entries'):
                         break

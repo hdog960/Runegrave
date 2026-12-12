@@ -16,9 +16,9 @@ import { runSlot } from '../dist/js/platform/runSaves.js';
 import { parseRunSnapshot } from '../dist/js/run/runSnapshot.js';
 import { EINHERJAR_CHALLENGE } from '../dist/js/run/einherjar.js';
 
-test('fourteen wave challenges spawn and clear three distinct waves into their guardian doors',()=>{
+test('nineteen wave challenges spawn and clear three distinct waves into their guardian doors',()=>{
   const trials=CHALLENGE_IDS.filter(id=>id!==EINHERJAR_CHALLENGE);
-  assert.equal(trials.length,14);
+  assert.equal(trials.length,19);
   const signatures=new Set();
   for(const id of trials){
     const {seed,boss,starterRelic,arenaRelic}=challengeDefinition(id);
@@ -45,7 +45,7 @@ test('fourteen wave challenges spawn and clear three distinct waves into their g
     assert.ok(walkableRoute(world,west.arrival,east.point).length>1);
     signatures.add(JSON.stringify(arena.encounter.waves));
   }
-  assert.equal(signatures.size,14);
+  assert.equal(signatures.size,19);
 });
 
 test('each reward is eligible only after its own challenge completion',()=>{
@@ -53,12 +53,13 @@ test('each reward is eligible only after its own challenge completion',()=>{
   const base=eligibleRelics('specialty',context);
   assert.ok(base.every(item=>!item.eligibility?.challenge));
   for(const id of CHALLENGE_IDS){
-    const open=eligibleRelics('specialty',{...context,challenges:[id]});
+    const character=challengeDefinition(id).hero??'wayfarer';
+    const open=eligibleRelics('specialty',{...context,challenges:[id],character,generation:17});
     const unlocks=open.filter(item=>item.eligibility?.challenge);
     assert.equal(unlocks.length,1);
     assert.equal(unlocks[0].name,challengeDefinition(id).reward);
   }
-  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,'wayfarer',id))).size,15);
+  assert.equal(new Set(CHALLENGE_IDS.map(id=>runSlot(challengeDefinition(id).seed,challengeDefinition(id).hero??'wayfarer',id))).size,20);
   assert.notEqual(runSlot('trial-ember-watch'),runSlot('trial-ember-watch','wayfarer','ember-watch'));
 });
 

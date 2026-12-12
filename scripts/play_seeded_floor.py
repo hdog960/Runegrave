@@ -28,6 +28,7 @@ arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-surety'],help='Earn a Helheim revival pact and exercise it through lethal combat.')
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
+arguments.add_argument('--require-hero-trial',choices=['hearth-shift','counterwatch','still-winter','last-breath','bell-and-thunder'],help='Earn entry to a character trial and win it with its assigned hero.')
 arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','ivar','dagr','runa','hroth'],help='Earn a newly added standard hero and exercise the starting ability.')
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
@@ -53,6 +54,8 @@ if options.require_jotun_gate and options.realm!='jotunheim':
     arguments.error('--require-jotun-gate needs --realm jotunheim.')
 if options.require_muspel_heat and options.realm!='muspelheim':
     arguments.error('--require-muspel-heat needs --realm muspelheim.')
+if options.require_hero_trial and (options.realm or options.challenge):
+    arguments.error('--require-hero-trial uses its own course and character.')
 if options.require_standard_hero and (options.realm or options.challenge):
     arguments.error('--require-standard-hero runs its own unlock course.')
 if options.require_serpent and (options.realm or options.challenge):
@@ -1307,6 +1310,74 @@ def play_rare_chamber(page,seed,kind):
     print(f'Found {kind}, earned {relic}, and restored the room and reward through reload and backtracking.',flush=True)
 
 
+def play_character_trial(page,base,seed,trial):
+    subjects={'hearth-shift':'eira','counterwatch':'brynja','still-winter':'skadi',
+              'last-breath':'runa','bell-and-thunder':'hroth'}
+    rewards={'hearth-shift':'hearth-ribbon','counterwatch':'counter-seal','still-winter':'stilled-spiral',
+             'last-breath':'wake-covenant','bell-and-thunder':'storm-braid'}
+    hero=subjects[trial]
+    if hero in ('brynja','skadi'):
+        install_floor_tools(page,seed,None)
+        for chapter in ('rootvault','ashen-vault'):
+            guard=clear_campaign_chapter(page,chapter,'midgard')
+            door(page,'south' if 'north' in guard['doors'] else 'north')
+        assert state(page)['chapter']=='halls-of-hel'
+    elif hero=='runa':
+        play_serpents_coil(page,base,seed,'wayfarer')
+    elif hero=='hroth':
+        play_standard_hero(page,base,seed,hero)
+    page.locator('#pause-btn').click()
+    page.locator('#challenge-panel > summary').click()
+    link=page.locator(f'#challenge-entries a[href*="challenge={trial}"]')
+    link.wait_for(state='visible',timeout=6000)
+    assert f'character={hero}' in link.get_attribute('href')
+    link.click()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.challenge===id",arg=trial)
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    trial_seed=page.locator('canvas').get_attribute('data-floor-seed')
+    install_floor_tools(page,trial_seed,trial)
+    kit=state(page)
+    assert kit['character']==hero
+    carries={'eira':('talisman','balm-pin'),'brynja':('active','ward-knot'),
+             'skadi':('consumable','shelter-rune'),'runa':('consumable','violet-brew'),'hroth':('active','thunder-stone')}
+    slot,item=carries[hero]
+    assert kit['loadout'][slot]['id']==item
+    if hero=='hroth':
+        assert kit['loadout']['active']['charge']==2
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',kit)
+    door(page,rooms[kit['id']]['forward'])
+    chamber=rooms[state(page)['id']]
+    fight(page)
+    assert state(page)['encounter']['wave']==3
+    for item in ('relic','heart','silver','spirit','cursed','bone','bomb'):
+        loot(page,item)
+    if hero=='hroth':
+        assert state(page)['loadout']['active']['charge']==3
+    door(page,chamber['forward'])
+    guard=rooms[state(page)['id']]
+    fight(page)
+    door(page,'south' if 'north' in guard['doors'] else 'north')
+    assert page.locator('#trial-clear-overlay').is_visible()
+    assert 'Unlocked' in page.locator('#clear-summary').inner_text()
+    wait_for_saved_state(page,f'{hero}’s trial reward','''async ([seed,id,hero,reward])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const {eligibleRelics}=await import('./js/run/relicPools.js');
+      const db=await openRunDatabase();
+      try{
+        const {run,progress}=await readRun(db,runSlot(seed,hero,id));
+        const choice={floor:3,character:hero,generation:17,owned:[],veteran:true,challenges:Object.keys(progress.challengeVictories)};
+        const eligible=character=>eligibleRelics('specialty',{...choice,character}).some(item=>item.id===reward);
+        return run?.current?.outcome==='complete'&&progress.challengeVictories?.[id]===run.current.attempt&&
+          progress.codex?.marks?.[hero]?.includes(`challenge:${id}`)&&eligible(hero)&&!eligible('wayfarer');
+      }finally{db.close();}
+    }''',[trial_seed,trial,hero,rewards[trial]])
+    page.reload()
+    page.wait_for_function("document.querySelector('#trial-clear-overlay').hidden===false")
+    assert state(page)['character']==hero
+    print(f'{hero} cleared {trial}, restored the result, and earned the character-only reward.',flush=True)
+
+
 def play_standard_hero(page,base,seed,hero):
     realm_unlocks={'lokk':('alfheim','sun-1'),'asta':('muspelheim','lava-25'),
                    'fen':('vanaheim','root-1'),'ivar':('jotunheim','climb-3')}
@@ -1741,6 +1812,11 @@ try:
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
+        if options.require_hero_trial:
+            play_character_trial(page,base,SEED,options.require_hero_trial)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.require_standard_hero:
             play_standard_hero(page,base,SEED,options.require_standard_hero)
             assert not errors,errors
