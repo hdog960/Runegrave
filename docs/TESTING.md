@@ -1,3 +1,9 @@
+## v0.40.63 — Offer a high-contrast combat HUD
+
+- Chromium and WebKit 26.5 measured at least 7:1 for the sampled health, resource, door, status, threat, and utility labels against their solid backgrounds. First Soul took a test wound and retained three distinct heart shapes above the threshold. Both engines checked the saved setting, disabled-action border, and canvas geometry with the two accessibility options enabled.
+- Both engines reopened First Soul offline below the `/Runegrave/` path and kept the two accessibility preferences. Both saved Eira’s next Helheim checkpoint after the approved offline update from v0.40.62. All 474 Node tests passed.
+- Chromium cleared all three Ember Watch waves and its guardian with simulated gamepad input, wider playfield, larger menu text, and high-contrast HUD enabled. The challenge reward saved.
+
 ## v0.40.62 — Offer larger menu text
 
 - Chromium and WebKit 26.5 enabled larger text from the guide and verified both modes at 600 × 320. The fixtures measured text in guide, Pause, Codex, relic notice, and result panels. They checked scrollable actions, saved preferences, keyboard focus, and gamepad selection.

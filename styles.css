@@ -132,7 +132,7 @@
 
 /* v0.09 readable collectible feedback, restricted to the physical side-rail HUD. */
 .relic-count{display:block;font-size:clamp(8px,.75vw,11px);color:#d8c594;margin-top:5px;letter-spacing:.06em}
-[data-silver]{color:#cfb986!important;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.035em}
+[data-silver]{color:var(--hud-contrast-text,#cfb986)!important;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.035em}
 [data-relic-readout]{font-size:clamp(8px,.8vw,12px);line-height:1.15;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:760px) and (orientation:landscape){.relic-count{font-size:8px;margin-top:2px}[data-silver]{font-size:8px;letter-spacing:0}}
 
@@ -167,7 +167,7 @@ html[data-route-choice="true"] .screen-footer .run-state{font-size:clamp(9px,1vw
 .relic-effect{display:block;max-width:100%;font:750 clamp(7px,.73vw,10px)/1.16 system-ui,sans-serif;text-align:center;color:#f1d9a4;overflow-wrap:anywhere}
 .pickup-info{display:block;max-width:100%;font:650 clamp(6px,.65vw,9px)/1.18 system-ui,sans-serif;text-align:center;color:#a5cfbd;overflow-wrap:anywhere}
 .grip-right .grip-inset{padding-block:clamp(3px,.8vh,6px);gap:2px;min-height:59px}
-[data-door-hint]{color:#c9ecb5!important;font-size:clamp(7px,.72vw,10px)!important;text-shadow:0 0 4px #6ca97d;letter-spacing:0!important}
+[data-door-hint]{color:var(--hud-contrast-text,#c9ecb5)!important;font-size:clamp(7px,.72vw,10px)!important;text-shadow:0 0 4px #6ca97d;letter-spacing:0!important}
 .relic-reveal-overlay{z-index:7;background:radial-gradient(ellipse,#172a21f2,#081012fb 84%)}
 .relic-reveal-stone{width:min(96%,430px);border-color:#d6b872;background:linear-gradient(#314c40,#162b2a);gap:clamp(5px,.8vh,9px)}
 .relic-reveal-stone h2{color:#ffe0a2;font-size:clamp(17px,2.4vw,26px)}
@@ -327,3 +327,28 @@ html[data-large-menu-text] .save-import{grid-template-columns:minmax(0,1fr)}
 html[data-large-menu-text] .save-import input{min-width:0}
 html[data-large-menu-text] .pause-settings label,html[data-large-menu-text] .pause-stone :is(a,button,summary){min-height:32px}
 html[data-large-menu-text] .pause-settings input{flex-shrink:0}
+
+/* Keep combat HUD text and control states distinct against an opaque backing. */
+html[data-high-contrast-hud]{--hud-contrast-text:#fff4da}
+html[data-high-contrast-hud] :is(.grip-head,.grip-inset,.grip-foot,.threat-strip,.screen-status){
+  background:#081315;
+  border-color:#a4bfbe;
+  color:var(--hud-contrast-text);
+}
+html[data-high-contrast-hud] :is(.grip-title,.inset-heading,.inset-value,.relic-status,.relic-status span,
+  .relic-effect,.pickup-info,.screen-status span,.threat-heading,.threat-detail,.protection-readout,.grip-foot small,.disc-label){
+  color:var(--hud-contrast-text);
+  text-shadow:none;
+}
+html[data-high-contrast-hud] .heart-icon{text-shadow:none}
+html[data-high-contrast-hud] .mortal-full{color:#ffd5c4}
+html[data-high-contrast-hud] .mortal-half{color:#ffedaa}
+html[data-high-contrast-hud] .mortal-empty{color:#ccd6d9}
+html[data-high-contrast-hud] .threat-strip[data-tone="urgent"] :is(.threat-heading,.threat-detail){color:#ffdbd0}
+html[data-high-contrast-hud] .rune-key,html[data-high-contrast-hud] .pause-key{
+  background:#081315;
+  border-color:#ecd797;
+  color:var(--hud-contrast-text);
+}
+html[data-high-contrast-hud] .rune-key small{color:inherit}
+html[data-high-contrast-hud] .rune-key:disabled{opacity:1;border-style:dashed;color:#b6c9ce}

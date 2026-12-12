@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.63 — Offer a high-contrast combat HUD
+
+Enable **High-Contrast HUD** in Pause. Health, resource, door, and status readouts use brighter text on a dark backing, and dashed borders identify disabled utility actions. The setting is saved on the device.
+
 ## v0.40.62 — Offer larger menu text
 
 Turn on **Larger Menu Text** in the guide or Pause to enlarge text in menus, the Saga Codex, relic notices, and result screens. The larger panels scroll inside the center display, and the preference survives reload.

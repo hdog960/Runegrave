@@ -409,6 +409,12 @@ def check_standard_gamepad(browser, base):
             assert page.locator('#pause-large-menu-text').is_checked()
             press(0)
             assert not page.locator('#pause-large-menu-text').is_checked()
+            press(13)
+            assert focused('#high-contrast-hud')
+            press(0)
+            assert page.locator('#high-contrast-hud').is_checked()
+            press(0)
+            assert not page.locator('#high-contrast-hud').is_checked()
             if query=='?seed=first-descent':
                 press(13)
                 assert focused('#run-ledger > summary')
@@ -700,6 +706,88 @@ def check_large_menu_text(browser, base):
         finally:
             context.close()
     print(f'{engine}: larger menu text scrolled within the 600 × 320 layout and persisted in both modes.',flush=True)
+
+
+def check_high_contrast_hud(browser, base):
+    for query in ('?seed=first-descent','?mode=first-soul'):
+        context=browser.new_context(viewport={'width':844,'height':390},has_touch=True,service_workers='block')
+        try:
+            page=context.new_page()
+            page.goto(base+query)
+            page.locator('#guide-start-btn').click()
+            canvas=page.locator('#gameplay-canvas')
+            bounds=canvas.bounding_box()
+            original=page.locator('.mortal-full').first.evaluate('heart=>getComputedStyle(heart).color')
+            page.locator('#pause-btn').click()
+            setting=page.locator('#high-contrast-hud')
+            assert not setting.is_checked()
+            setting.press('Space')
+            assert setting.is_checked()
+            def contrast_report():
+                return page.evaluate("""() => {
+              const luminance=value=>{
+                const [r,g,b]=value.match(/[0-9.]+/g).slice(0,3).map(channel=>{
+                  const intensity=Number(channel)/255;
+                  return intensity<=.04045?intensity/12.92:((intensity+.055)/1.055)**2.4;
+                });
+                return .2126*r+.7152*g+.0722*b;
+              };
+              const pairs=[
+                ['.mortal-full','.grip-left .grip-inset'],
+                ['.grip-left .inset-value','.grip-left .grip-inset'],
+                ['[data-silver]','.grip-left .grip-foot'],
+                ['[data-door-hint]','.grip-right .grip-foot'],
+                ['[data-relic-readout]','.grip-right .grip-inset'],
+                ['.run-state','.screen-footer'],
+                ['.status-version','.screen-status'],
+                ['.threat-heading','.threat-strip'],
+                ['#rune-bomb-btn small','#rune-bomb-btn']
+              ];
+              for(const state of ['.mortal-half','.mortal-empty']){
+                if(document.querySelector(state))pairs.push([state,'.grip-left .grip-inset']);
+              }
+              return pairs.map(([label,panel])=>{
+                const foreground=luminance(getComputedStyle(document.querySelector(label)).color);
+                const background=luminance(getComputedStyle(document.querySelector(panel)).backgroundColor);
+                return [label,(Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05)];
+              });
+            }""")
+            report=contrast_report()
+            assert all(ratio>=7 for _,ratio in report),report
+            assert page.locator('#rune-bomb-btn').evaluate("button=>getComputedStyle(button).borderTopStyle==='dashed'")
+            assert page.evaluate("JSON.parse(localStorage.getItem('runegrave:input:v1')).highContrastHud") is True
+            page.locator('#pause-large-menu-text').check()
+            assert page.locator('#pause-route').evaluate("node=>parseFloat(getComputedStyle(node).fontSize)>=14")
+            assert canvas.bounding_box()==bounds
+            page.locator('#resume-btn').click()
+            assert canvas.bounding_box()==bounds
+            if query=='?mode=first-soul':
+                page.evaluate("""async () => {
+                  const {EmberTrial}=await import('./js/health/emberTrial.js');
+                  const step=EmberTrial.prototype.step;
+                  EmberTrial.prototype.step=function(dt,actor,hearts,...args){
+                    EmberTrial.prototype.step=step;
+                    const state=step.call(this,dt,actor,hearts,...args);
+                    hearts.hurt(3,'contrast-audit');
+                    return state;
+                  };
+                }""")
+                for selector in ('.mortal-half','.mortal-empty'):
+                    page.locator(selector).wait_for(state='visible')
+                shapes=page.locator('.mortal-full,.mortal-half,.mortal-empty').all_text_contents()
+                assert len(set(shapes))==3
+                report=contrast_report()
+                assert all(ratio>=7 for _,ratio in report),report
+            page.reload()
+            page.wait_for_function("document.querySelector('canvas').dataset.room==='practice'")
+            page.locator('#pause-btn').click()
+            assert setting.is_checked()
+            assert page.locator('#pause-large-menu-text').is_checked()
+            setting.uncheck()
+            assert page.locator('.mortal-full').first.evaluate('heart=>getComputedStyle(heart).color')==original
+        finally:
+            context.close()
+    print(f'{engine}: high-contrast HUD text reached 7:1 in the sampled readouts and kept the canvas geometry in both modes.',flush=True)
 
 
 def check_first_soul_return(browser, base):
@@ -2057,6 +2145,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_grip_boundaries(browser,base)
             check_keyboard_dialogs(browser,base)
             check_large_menu_text(browser,base)
+            check_high_contrast_hud(browser,base)
             check_standard_gamepad(browser,base)
             check_motion_preference(browser,base)
             check_first_soul_defeat_keyboard(browser,base)

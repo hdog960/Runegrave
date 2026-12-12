@@ -1,4 +1,4 @@
-## v0.40.62 development candidate — Frost Crossing
+## v0.40.63 development candidate — Frost Crossing
 
 Clear Niflheim in a side descent to unlock a second stair after the Rootvault guardian. An open Midgard tab picks up the clear even while you are in the guardian chamber. **FROST PASS** takes your current character and build through a glacial chapter before rejoining the Halls of Hel. The chosen route is saved and earns its own Codex mark.
 
@@ -7,6 +7,8 @@ Single-player gamepads with the browser’s standard mapping can move with the l
 With a gamepad connected, open Pause and enable **Wider Playfield with Gamepad**. The side grips narrow where the camera has enough height, then return to their regular size when the controller disconnects.
 
 Choose **Larger Menu Text** in the first-run guide or Pause to enlarge menu controls, Codex entries, relic descriptions, and result text. The preference is saved on the device.
+
+Enable **High-Contrast HUD** in Pause for brighter health, resource, and status readouts against a solid dark background. Disabled utility buttons use a dashed border.
 
 ## v0.39.0 candidate — Ten trials
 
