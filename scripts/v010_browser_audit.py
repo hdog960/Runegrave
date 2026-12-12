@@ -245,6 +245,54 @@ def check_adjusted_grips(browser, base):
           'Campaign and First Soul retained working mirrored input after reload.',flush=True)
 
 
+def check_keyboard_dialogs(browser, base):
+    for query in ('?seed=first-descent','?mode=first-soul'):
+        context=browser.new_context(viewport={'width':667,'height':375})
+        try:
+            page=context.new_page()
+            page.goto(base+query)
+            start=page.locator('#guide-start-btn')
+            start.wait_for(state='visible')
+            for key in ('Tab','Shift+Tab','Escape'):
+                page.keyboard.press(key)
+                assert page.locator(':focus').get_attribute('id')=='guide-start-btn'
+            page.keyboard.press('Enter')
+            assert page.locator(':focus').get_attribute('id')=='gameplay-canvas'
+            page.evaluate("""() => window.dispatchEvent(new CustomEvent('runegrave:relic-acquired',{
+              detail:{name:'A relic',rune:'ᛟ',effect:'A newly bound power'}
+            }))""")
+            for key in ('Tab','Shift+Tab','Escape'):
+                page.keyboard.press(key)
+                assert page.locator(':focus').get_attribute('id')=='relic-reveal-continue'
+            page.keyboard.press('Enter')
+            assert page.locator(':focus').get_attribute('id')=='gameplay-canvas'
+            page.keyboard.press('Escape')
+            assert page.locator(':focus').get_attribute('id')=='pause-overlay'
+            page.keyboard.press('Shift+Tab')
+            assert page.locator(':focus').get_attribute('id')=='resume-btn'
+            page.keyboard.press('Tab')
+            assert page.locator(':focus').get_attribute('id')=='run-mode-link'
+
+            ledger=page.locator('#run-ledger')
+            ledger.locator('summary').press('Space')
+            assert ledger.get_attribute('open') is not None
+            ledger.locator('summary').press('Space')
+            assert ledger.get_attribute('open') is None
+            page.locator('#pause-btn').click()
+            assert page.locator(':focus').get_attribute('id')=='gameplay-canvas'
+            canvas=page.locator('#gameplay-canvas')
+            position=float(canvas.get_attribute('data-actor-x'))
+            page.keyboard.down('d')
+            try:
+                page.wait_for_function("x=>+document.querySelector('canvas').dataset.actorX>x+1",arg=position)
+            finally:
+                page.keyboard.up('d')
+        finally:
+            context.close()
+    print(f'{engine}: guide, relic notice, and Pause contained keyboard focus, '
+          'and both modes returned keyboard movement to the playfield.',flush=True)
+
+
 def stop_origin(server,worker):
     port=server.server_port
     server.shutdown()
@@ -1011,6 +1059,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_keyboard_dialogs(browser,base)
             check_adjusted_grips(browser,base)
             check_campaign_terminal_backup(browser,base,fallen=True)
             check_campaign_terminal_backup(browser,base,fallen=False)

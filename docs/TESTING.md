@@ -1,3 +1,8 @@
+## v0.40.36 — Keep keyboard focus in paused panels
+
+- All 474 Node tests passed. In Chromium and WebKit 26.5, Tab and Shift+Tab stayed in the startup guide and relic notice. Escape left both panels open. Pause received focus, tabbing wrapped within the menu, and Space expanded and collapsed the relic ledger. Closing the panels returned focus to the combat view. Keyboard movement resumed in the campaign and First Soul.
+- Both engines kept two saved runs through the approved update from v0.40.35 and finished the Frost Crossing transition to Helheim offline. Chromium also cleared Niflheim and Frost Crossing and verified the saved realm victory and route mark.
+
 ## v0.40.35 — Fit adjustable thumbsticks within the grips
 
 - All 474 Node tests passed. In Chromium and WebKit 26.5, the largest pads at both height extremes cleared the threat readout, utility rows, and canvas while held in all four directions. The browser audit used six landscape viewports from 600 × 210 to 1194 × 375. At 1024 × 600 the pads could move the full nine pixels in either direction.

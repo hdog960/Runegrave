@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.36 — Keep keyboard focus in paused panels
+
+The startup guide, relic notice, and Pause menu keep Tab navigation inside the current panel. Space operates the focused menu control. Closing the panel returns keyboard control to the combat view, including in First Soul.
+
 ## v0.40.35 — Fit adjustable thumbsticks within the grips
 
 The threat readout reserves its own space above the left thumbstick. Each stick's size and height stay within the room available on its grip so the engravings and labels clear the utility buttons on short landscape displays. The game remembers your settings and applies the full adjustment when the grip has room.

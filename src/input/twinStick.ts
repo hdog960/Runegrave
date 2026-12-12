@@ -26,6 +26,7 @@ export class TwinStickControls {
   private pads:Record<'left'|'right',HTMLElement>;
   private playStatus:HTMLElement;
   private pauseButton:HTMLButtonElement;
+  private playfield:HTMLCanvasElement;
   private overlay:HTMLElement;
   private deadZone:number;
   private destroyed=false;
@@ -38,6 +39,7 @@ export class TwinStickControls {
     this.pads={left:get('#move-rune-disc'),right:get('#aim-rune-disc')};
     this.playStatus=get('[data-run-status]');
     this.pauseButton=get('#pause-btn');
+    this.playfield=get('#gameplay-canvas');
     this.overlay=get('#pause-overlay');
     this.deadZone=this.prefs.deadZone;
     for(const side of ['left','right'] as const){
@@ -117,10 +119,27 @@ export class TwinStickControls {
     const key=event.key.toLowerCase();
     if(this.dead||!this.pauseButton.getClientRects().length)return;
     if(key==='escape'||key==='p'){if(event.repeat)return;event.preventDefault();this.setPaused(!this.paused);return;}
+    if(this.paused){
+      if(key==='tab')this.keepDialogFocus(event);
+      return;
+    }
     const el=event.target as HTMLElement | null;
     if(el?.matches('input,select,textarea,button'))return;
     if(['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d','i','j','k','l'].includes(key)){
       event.preventDefault();this.held.add(key);this.refreshStatus();
+    }
+  }
+  private keepDialogFocus(event:KeyboardEvent){
+    const dialog=document.querySelector<HTMLElement>('.pause-overlay[role="dialog"]:not([hidden])');
+    if(!dialog)return;
+    const controls=Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]'))
+      .filter(element=>element.tabIndex>=0&&!element.matches(':disabled, input[type="hidden"]')&&element.getClientRects().length);
+    const first=controls[0],last=controls.at(-1),focused=document.activeElement;
+    if(!first||!last)return;
+    const next=event.shiftKey?last:first;
+    if(!dialog.contains(focused)||focused===(event.shiftKey?first:last)||(event.shiftKey&&focused===dialog)){
+      event.preventDefault();
+      next.focus({preventScroll:false});
     }
   }
   private keyup(event:KeyboardEvent){const key=event.key.toLowerCase();if(this.held.delete(key))this.refreshStatus();}
@@ -150,7 +169,11 @@ export class TwinStickControls {
     this.pauseButton.setAttribute('aria-pressed',String(value));
     this.pauseButton.textContent=value?'ᛏ RESUME':'ᛏ PAUSE';
     document.documentElement.dataset.paused=String(value);
-    if(changed)this.onPauseChange(value);
+    if(changed){
+      this.onPauseChange(value);
+      const target=value?this.overlay:this.playfield;
+      target.focus({preventScroll:true});
+    }
   }
   setDead(value:boolean){
     if(this.destroyed)return;

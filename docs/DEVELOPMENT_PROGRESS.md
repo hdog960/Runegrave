@@ -75,6 +75,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.33 Playthrough save verification | Locally verified on the route branch | The audit awaits committed campaign, realm, trial, and treasure checkpoints. Chromium confirmed the ending reward in the next descent and the Frost Crossing mark. A deliberately failed Ember Watch write failed the updated audit. |
 | v0.40.34 Protect pending results when switching descents | Locally verified on the route branch | Chromium and WebKit kept an interrupted defeat on the current page, opened Save and Backup, and switched characters after the exported file included the defeat. 474 Node tests passed. |
 | v0.40.35 Fit adjustable thumbsticks within the grips | Locally verified on the route branch | Chromium and WebKit checked maximum-size mirrored sticks at both height extremes in six landscape sizes. Both verified movement and firing in the campaign and First Soul after reload. 474 Node tests passed. |
+| v0.40.36 Keep keyboard focus in paused panels | Locally verified on the route branch | Chromium and WebKit verified Tab navigation in the guide, relic notice, and Pause menu, plus keyboard movement after resuming the campaign and First Soul. 474 Node tests passed. |
 
 ## Open qualification
 
@@ -87,6 +88,6 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 
 The next content milestone is v0.41, The Throne of Asgard. Gate B player acceptance governs downstream content production. The development branch can give a route its own chapter order, realm, guardians, gate labels, offering pools, and ending reward. v0.41 still needs the divine halls, guardian fights, authored treasure and shrine rewards, and a playable ending for the story of Odin's absence.
 
-The v0.39.0 playtest build remains separate from this branch. While that review is pending, Chromium reproduced a keyboard navigation issue in the campaign and First Soul. Tab from the guide confirmation can leave the visible guide, and opening Pause leaves focus on the grip outside the menu. These are open for the next controls pass.
+The v0.39.0 playtest build remains separate from this branch. The route branch includes the grip fit and paused keyboard navigation fixes while the Gate B review is pending. The next controls fix is the guide text for left-handed play. Chromium reproduced swapped movement and aim with unchanged guide directions in the campaign and First Soul.
 
 Use `npm ci` and `npm test` in the attached worktree. For browser qualification, use the versions and commands in `.github/workflows/ci.yml`. The published static mirror in `js/` and the two service-worker manifests are part of each candidate. Update the [release status](RELEASE_STATUS.md), [testing evidence](TESTING.md), and this ledger at each qualified milestone.
