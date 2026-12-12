@@ -55,6 +55,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.16 Campaign reachability audit | Locally verified on the route branch | The suite checks that each authored fork leads to an earnable ending. It verified both paths across 80 seeds each and detected a test gate locked behind its own victory. 468 Node tests passed. |
 | v0.40.17 Victory save recovery | Locally verified on the route branch | The save queue retries a completed run before writing its successor. Chromium and WebKit recovered the Frost Crossing victory and the new descent after interrupted storage writes. 468 Node tests passed. |
 | v0.40.18 Atomic victory recovery | Locally verified on the route branch | Interrupted saves preserve the preceding profile and checkpoint. On retry, the victory, successor, and backup commit in one revision. Chromium and WebKit passed the interruption audit. 468 Node tests passed. |
+| v0.40.19 Victory backups | Locally verified on the route branch | JSON backups now carry queued victories. Chromium and WebKit imported a queued Frost Crossing victory with the new descent into a fresh profile. 469 Node tests passed. |
 
 ## Open qualification
 

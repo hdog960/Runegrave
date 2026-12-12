@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.19 — Victory backups
+
+The JSON export includes completed runs still waiting to save. Importing it into a compatible run slot restores the current checkpoint and records those queued victories together.
+
 ## v0.40.18 — Atomic victory recovery
 
 When storage recovers after a victory and the player has already started another descent, one transaction saves the victory records and the new checkpoint. The completed run is kept as the backup checkpoint.

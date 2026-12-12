@@ -32,7 +32,8 @@ const setup=()=>{
 
 test('versioned run backups preserve position, combat, health, relics, supplies, and active charge',()=>{
   const {snapshot,world,hero,room}=setup();
-  const restored=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:snapshot})));
+  const {run:restored,victories}=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:snapshot})));
+  assert.deepEqual(victories,[]);
   assert.deepEqual(restored.actor,hero);
   assert.deepEqual(restored.health,snapshot.health);
   assert.deepEqual(restored.inventory,snapshot.inventory);
@@ -43,6 +44,27 @@ test('versioned run backups preserve position, combat, health, relics, supplies,
   assert.deepEqual(resumed.exportSave(),{...snapshot.encounter,enemies:snapshot.encounter.enemies.map(enemy=>({...enemy,bossCast:undefined}))});
   assert.equal(decodeRunBackup({schema:1,run:snapshot}),undefined);
   assert.notEqual(runSlot('save-audit'),runSlot(undefined));
+});
+
+test('a run backup can carry a validated, distinct victory for the same hero and mode',()=>{
+  const {snapshot:run}=setup();
+  const seed='backup-earned-frost';
+  const branch='frost-crossing';
+  const floor=createFloorGraph(seed,3,undefined,5,branch);
+  const guardian=floor.rooms[floor.boss];
+  const victory={...run,attempt:'frost-clear',seed,branch,generation:5,floorNumber:3,room:guardian.id,boss:guardian.boss,
+    outcome:'complete',encounter:undefined,cleared:[[guardian.id,[]]]};
+  const backup={schema:RUN_SAVE_SCHEMA,run,victories:[victory]};
+  const restored=decodeRunBackup(JSON.parse(JSON.stringify(backup)));
+  assert.equal(restored.run.attempt,run.attempt);
+  assert.equal(restored.victories[0].attempt,victory.attempt);
+  assert.equal(restored.victories[0].branch,branch);
+  assert.equal(decodeRunBackup({...backup,run:victory}),undefined);
+  for(const victories of [
+    null,{},[victory,victory],[run],[{...victory,character:'eira'}],[{...victory,room:floor.start}]
+  ]){
+    assert.equal(decodeRunBackup({...backup,victories}),undefined);
+  }
 });
 
 test('restore rejects malformed game state before touching the live world',()=>{
@@ -86,7 +108,7 @@ test('Ashen Vault progress round-trips the enemy identity, windup, and earned re
   Object.assign(enemy,{state:'warning',windup:.45});
   const authored={...snapshot,generation:2,floorNumber:2,room:room.id,actor:door.arrival,world:{x:world.width,y:world.height},
     inventory:{...snapshot.inventory,relics:['wyrd-fang','smiths-wage']},encounter:battle.exportSave()};
-  const parsed=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:authored})));
+  const {run:parsed}=decodeRunBackup(JSON.parse(JSON.stringify({schema:RUN_SAVE_SCHEMA,run:authored})));
   assert.equal(parsed.floorNumber,2);
   assert.deepEqual(parsed.inventory,authored.inventory);
   const restored=new HostileEncounter(world,'crypt',door.arrival,encounterPlan(room.encounter));

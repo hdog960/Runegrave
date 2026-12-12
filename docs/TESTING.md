@@ -1,3 +1,10 @@
+## v0.40.19 — Victory backups
+
+- 469 Node tests passed. Backup validation accepts earlier single-run files and rejects duplicate victories, running snapshots in the victory list, invalid checkpoints, and victories for another character.
+- Chromium and WebKit 26.5 exported a backup with the Frost Crossing victory still queued after an interrupted write. Importing that file into a fresh profile restored the new descent, its starting relic, the route and ending records, and one Codex history entry. Both browsers restored the imported checkpoint again after reload. The same export on v0.40.18 omitted the queued victory.
+- Both engines passed controls, backup validation, offline recovery, and First Soul comparison. An approved update from v0.40.18 preserved two active runs through an offline restart.
+- Chromium cleared the main campaign, started another descent with the earned relic, and switched between the unlocked heroes' saved runs.
+
 ## v0.40.18 — Atomic victory recovery
 
 - All 468 Node tests passed. Chromium and WebKit 26.5 interrupted the Frost Crossing victory write, started another descent, then interrupted its checkpoint write. The stored profile and run stayed at their previous revision. Retrying saved the victory, running checkpoint, and completed-run backup in one revision.

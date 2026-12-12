@@ -132,6 +132,43 @@ def stop_origin(server,worker):
     raise AssertionError('The offline test server still accepts connections.')
 
 
+def restore_victory_backup(browser, base, seed, backup):
+    context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
+    try:
+        payload=json.loads(backup)
+        assert payload['schema']==2 and payload['run']['outcome']=='running'
+        assert [victory['attempt'] for victory in payload['victories']]==[seed]
+        assert payload['victories'][0]['outcome']=='complete'
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        page.goto(base+'?seed='+seed)
+        check_floor(page,seed)
+        page.locator('#pause-btn').click()
+        page.locator('#run-save-panel > summary').click()
+        picker=page.locator('#import-run-file')
+        picker.set_input_files({'name':'victory-backup.json','mimeType':'application/json','buffer':backup})
+        page.wait_for_function("document.querySelector('[data-save-status]').textContent.startsWith('Run imported.')")
+        check_floor(page,seed)
+        assert page.evaluate('''async ([seed,successor])=>{
+          const {openRunDatabase,runSlot,readRun}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{
+            const {run,progress}=await readRun(db,runSlot(seed));
+            return run?.current?.attempt===successor&&run.current.inventory.relics.includes('hel-thread')&&
+              progress.routeVictories?.['frost-crossing']===seed&&progress.endingVictories?.['hels-dominion']===seed&&
+              progress.codex?.history?.filter(entry=>entry.attempt===seed).length===1;
+          }finally{db.close();}
+        }''',arg=[seed,payload['run']['attempt']])
+        page.reload()
+        check_floor(page,seed)
+        assert page.locator('canvas').get_attribute('data-relic-count')=='1'
+        assert not errors,errors
+        print(f'{engine}: the exported backup restored a queued victory and active descent in a new profile.',flush=True)
+    finally:
+        context.close()
+
+
 def check_victory_write_recovery(browser, base):
     context=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
     try:
@@ -206,6 +243,10 @@ def check_victory_write_recovery(browser, base):
           }finally{db.close();}
         }''',arg=seed)
         assert before['current']==seed and before['outcome']=='running' and not before['victories'] and not before['endings'],before
+        page.locator('#run-save-panel > summary').click()
+        with page.expect_download() as event:
+            page.locator('#export-run-btn').click()
+        restore_victory_backup(browser,base,seed,Path(event.value.path()).read_bytes())
         page.evaluate('window.blockSuccessorWrite=false')
         assert page.evaluate('''async ([seed,revision])=>{
           const {openRunDatabase,runSlot,readRun}=await import('./js/platform/runSaves.js');
