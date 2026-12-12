@@ -1,4 +1,36 @@
 import type { EmberPad, EmberTrial } from './emberTrial.js';
+
+export function paintHazardMarkers(g:CanvasRenderingContext2D,pads:readonly EmberPad[]):void {
+  for(const {x,y,radius,warning,active} of pads){
+    if(!warning&&!active)continue;
+    const border=Math.min(11,radius*.7);
+    const tip=border*.48;
+    g.save();
+    g.fillStyle='#081615';
+    g.strokeStyle='#fff7da';
+    g.lineWidth=1.25;
+    g.setLineDash(active?[]:[2,2]);
+    g.beginPath();
+    g.arc(x,y,border,0,Math.PI*2);
+    g.fill();
+    g.stroke();
+
+    g.lineWidth=2;
+    g.lineCap='round';
+    g.setLineDash([]);
+    g.beginPath();
+    if(active){
+      g.moveTo(x-tip,y-tip);g.lineTo(x+tip,y+tip);
+      g.moveTo(x+tip,y-tip);g.lineTo(x-tip,y+tip);
+    }else{
+      g.moveTo(x,y-tip);g.lineTo(x,y);
+      g.moveTo(x,y+tip);g.lineTo(x,y+tip+.25);
+    }
+    g.stroke();
+    g.restore();
+  }
+}
+
 /** Only in-world interactive art belongs here; every health display lives in a grip. */
 export function drawEmberPads(g:CanvasRenderingContext2D,pads:readonly EmberPad[],time:number){
   const px=(x:number,y:number,w:number,h:number,color:string)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h);};

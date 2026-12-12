@@ -16,7 +16,7 @@ import { CHARGE_MIN } from '../combat/projectileRules.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
 import { HEART_PICKUP_NAMES, chamberHeart, isHeartPickup } from '../health/heartPickups.js';
 import { EmberTrial, emberPadFlags, touchesActiveEmber } from '../health/emberTrial.js';
-import { drawEmberPads, drawEmberTrial } from '../health/healthArt.js';
+import { drawEmberPads, drawEmberTrial, paintHazardMarkers } from '../health/healthArt.js';
 import { CURSE_PULSE_RADIUS, HostileEncounter, placeDirectedExit, reachableFloor, walkableRoute } from '../enemies/encounters.js';
 import { drawEncounter } from '../enemies/enemyArt.js';
 import { CHARACTER_CATALOG, grantCharacterProtection } from '../content/characters.js';
@@ -712,6 +712,11 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             paintDeadLights(g, chamberEmbers);
         else if (fitted)
             drawEmberPads(g, chamberEmbers, time);
+        if (document.documentElement.hasAttribute('data-hazard-markers')) {
+            if (trial)
+                paintHazardMarkers(g, trial.pads);
+            paintHazardMarkers(g, chamberEmbers);
+        }
         if (floorRoom?.kind === 'miniboss' || floorRoom?.kind === 'gauntlet')
             paintTrialMarks(g, world, floorRoom.kind === 'gauntlet');
         if (forms.includes('muspel'))

@@ -1,5 +1,11 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.64 — Show distinct floor hazard markers
+
+Enable **Hazard Markers** in Pause. A dashed ring with an exclamation mark shows a trap warning. A solid ring with a cross shows an active trap. Markers follow the live trap state in the campaign, side realms, and First Soul.
+
+Approved offline updates use release-specific script and stylesheet URLs to keep the new game and its dependencies in sync across tabs.
+
 ## v0.40.63 — Offer a high-contrast combat HUD
 
 Enable **High-Contrast HUD** in Pause. Health, resource, door, and status readouts use brighter text on a dark backing, and dashed borders identify disabled utility actions. The setting is saved on the device.

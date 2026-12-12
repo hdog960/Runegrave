@@ -38,6 +38,8 @@ roots=[options.current.resolve(),options.candidate.resolve()]
 for root in roots:
     if not (root/'sw.js').is_file():
         arguments.error(f'Build the static output at {root}.')
+candidate_worker=(roots[1]/'sw.js').read_text()
+candidate_cache=search(r"const CACHE_NAME = '([^']+)'",candidate_worker)[1]
 
 served=0
 
@@ -126,7 +128,19 @@ def approve_update(page,old_version):
             &&document.querySelector('#gameplay-canvas')?.dataset?.floorRoom;
     }""",arg=old_version)
     page.wait_for_function('navigator.serviceWorker.controller')
+    check_release_urls(page)
     return page.locator('.status-version').inner_text()
+
+def check_release_urls(page):
+    if 'function releaseShell(' not in candidate_worker:
+        return
+    builds=page.evaluate("""() => {
+      const map=JSON.parse(document.querySelector('script[type="importmap"]').textContent);
+      const module=document.querySelector('script[type="module"]').src;
+      const css=document.querySelector('link[rel="stylesheet"]').href;
+      return [module,css,...Object.values(map.imports)].map(url=>new URL(url).searchParams.get('build'));
+    }""")
+    assert len(builds)>2 and set(builds)=={candidate_cache},builds
 
 def move_before_update(page):
     page.locator('#resume-btn').click()
@@ -322,12 +336,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 assert tab.locator('.status-version').inner_text()==old_version
                 check_restored(tab,tab_save)
             if options.cache_http_assets:
-                cache_name=search(r"const CACHE_NAME = '([^']+)'", (roots[1]/'sw.js').read_text())[1]
                 for path in ('index.html','styles.css','js/main.js','js/core/version.js'):
                     cached_asset=page.evaluate("""async ([cacheName,path]) => {
                       const response=await caches.match(new URL(path,location.href),{cacheName});
                       return response?.text();
-                    }""",arg=[cache_name,path])
+                    }""",arg=[candidate_cache,path])
                     assert cached_asset==(roots[1]/path).read_text(),f'The waiting worker cached stale or missing {path}.'
                 print('The waiting worker cached the new release with the prior HTTP assets still fresh.',flush=True)
 
@@ -394,6 +407,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 reopened.goto(tab_url,wait_until='domcontentloaded')
                 check_restored(reopened,tab_save)
                 assert reopened.locator('.status-version').inner_text()==new_version
+                check_release_urls(reopened)
                 if tab_save.get('branch')=='frost-crossing':
                     continue_frost_crossing(reopened,tab_save,frost['direction'])
                     print(f'{options.engine}: Eira kept her Frost Crossing checkpoint and took the stair to Helheim offline.',flush=True)

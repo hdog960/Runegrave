@@ -1,3 +1,9 @@
+## v0.40.64 — Show distinct floor hazard markers
+
+- The renderer test verified the warning ring and vertical mark, the active ring and crossed strokes, and the quiet phase. All 475 Node tests passed.
+- Chromium and WebKit 26.5 observed the distinct rings during real First Soul and glacial trap cycles. The preference persisted into another descent, while the optional marks fit the same compact canvas. Both browsers preserved two descents through the approved update from v0.40.63 and saved Eira’s next Helheim checkpoint offline.
+- The first WebKit update reproduced a second-tab reload trying to import the new marker painter from the prior release’s cached module. After the worker added versioned module and stylesheet URLs, both browsers passed the two-tab update and offline reopen while old HTTP assets were still fresh.
+
 ## v0.40.63 — Offer a high-contrast combat HUD
 
 - Chromium and WebKit 26.5 measured at least 7:1 for the sampled health, resource, door, status, threat, and utility labels against their solid backgrounds. First Soul took a test wound and retained three distinct heart shapes above the threshold. Both engines checked the saved setting, disabled-action border, and canvas geometry with the two accessibility options enabled.

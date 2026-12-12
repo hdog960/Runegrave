@@ -415,6 +415,12 @@ def check_standard_gamepad(browser, base):
             assert page.locator('#high-contrast-hud').is_checked()
             press(0)
             assert not page.locator('#high-contrast-hud').is_checked()
+            press(13)
+            assert focused('#hazard-markers')
+            press(0)
+            assert page.locator('#hazard-markers').is_checked()
+            press(0)
+            assert not page.locator('#hazard-markers').is_checked()
             if query=='?seed=first-descent':
                 press(13)
                 assert focused('#run-ledger > summary')
@@ -788,6 +794,45 @@ def check_high_contrast_hud(browser, base):
         finally:
             context.close()
     print(f'{engine}: high-contrast HUD text reached 7:1 in the sampled readouts and kept the canvas geometry in both modes.',flush=True)
+
+
+def check_hazard_markers(browser, base):
+    context=browser.new_context(viewport={'width':600,'height':320},has_touch=True,service_workers='block')
+    try:
+        page=context.new_page()
+        page.add_init_script("""(() => {
+          window.hazardMarkerPaints={warning:0,active:0};
+          const stroke=CanvasRenderingContext2D.prototype.stroke;
+          CanvasRenderingContext2D.prototype.stroke=function(...args){
+            if(this.canvas.id==='gameplay-canvas'&&this.lineWidth===1.25&&
+              ['#fff7da','rgb(255, 247, 218)'].includes(this.strokeStyle)){
+                window.hazardMarkerPaints[this.getLineDash().length?'warning':'active']++;
+            }
+            return stroke.apply(this,args);
+          };
+        })()""")
+        page.goto(base+'?mode=first-soul')
+        page.locator('#guide-start-btn').click()
+        canvas=page.locator('#gameplay-canvas')
+        original_bounds=canvas.bounding_box()
+        page.wait_for_function("document.querySelector('canvas').dataset.physicsTick>120")
+        assert page.evaluate('window.hazardMarkerPaints')=={'warning':0,'active':0}
+        page.locator('#pause-btn').click()
+        page.locator('#hazard-markers').check()
+        page.locator('#resume-btn').click()
+        page.wait_for_function('window.hazardMarkerPaints.warning>0&&window.hazardMarkerPaints.active>0')
+        assert canvas.bounding_box()==original_bounds
+        assert canvas.get_attribute('data-heart-units')=='6'
+
+        page.goto(base+'?realm=niflheim&seed=ice-2')
+        check_floor(page,'ice-2')
+        enter_first_room(page)
+        page.wait_for_function('window.hazardMarkerPaints.warning>0&&window.hazardMarkerPaints.active>0')
+        page.locator('#pause-btn').click()
+        assert page.locator('#hazard-markers').is_checked()
+    finally:
+        context.close()
+    print(f'{engine}: optional hazard rings marked warning and active phases in First Soul and Niflheim.',flush=True)
 
 
 def check_first_soul_return(browser, base):
@@ -2146,6 +2191,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
             check_keyboard_dialogs(browser,base)
             check_large_menu_text(browser,base)
             check_high_contrast_hud(browser,base)
+            check_hazard_markers(browser,base)
             check_standard_gamepad(browser,base)
             check_motion_preference(browser,base)
             check_first_soul_defeat_keyboard(browser,base)

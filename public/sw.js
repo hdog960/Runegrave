@@ -1,5 +1,5 @@
 /* RUNEGRAVE offline shell v0.40. New builds wait for player-approved refresh. */
-const CACHE_NAME = 'runegrave-shell-v0.40.63';
+const CACHE_NAME = 'runegrave-shell-v0.40.64';
 const ASSETS = [
   './', './index.html', './styles.css', './js/main.js',
   './js/core/version.js', './js/core/rng.js', './js/core/ids.js', './js/content/realmCatalog.js', './js/content/relicRegistry.js', './js/content/ashenRelics.js', './js/content/sourceRelics.js', './js/content/elementalRelics.js', './js/content/projectileRelics.js', './js/content/transformations.js', './js/content/challenges.js', './js/content/challengeRelics.js', './js/content/synergyRelics.js', './js/content/bossCatalog.js', './js/content/characters.js', './js/content/deepEnemies.js',
@@ -7,6 +7,32 @@ const ASSETS = [
   './art/world-tree.svg', './manifest.webmanifest',
   './icons/runegrave-180.png', './icons/runegrave-192.png', './icons/runegrave-512.png'
 ];
+const RELEASE_QUERY = `?build=${CACHE_NAME}`;
+const ENTRY_SCRIPT = '<script type="module" src="./js/main.js"></script>';
+
+function releaseUrl(file, scope){
+  const url=new URL(file,scope);
+  url.search=RELEASE_QUERY;
+  return url.href;
+}
+
+async function releaseShell(response,scope){
+  if(!response.ok||!response.headers.get('Content-Type')?.includes('text/html'))return response;
+  const html=await response.clone().text();
+  if(!html.includes(ENTRY_SCRIPT))return response;
+  // Give every module a release-specific browser URL. A second tab can keep
+  // fresh HTTP copies of older dependencies even after its worker has changed.
+  const imports=Object.fromEntries(ASSETS.filter(file=>file.startsWith('./js/')).map(file=>[
+    new URL(file,scope).href,releaseUrl(file,scope)
+  ]));
+  const entry=`<script type="importmap">${JSON.stringify({imports})}</script><script type="module" src="${releaseUrl('./js/main.js',scope)}"></script>`;
+  const content=html.replace(ENTRY_SCRIPT,entry).replace('href="./styles.css"',`href="${releaseUrl('./styles.css',scope)}"`);
+  const headers=new Headers(response.headers);
+  for(const name of ['Content-Encoding','Content-Length','ETag','Last-Modified'])headers.delete(name);
+  headers.set('Cache-Control','no-store');
+  return new Response(content,{headers,status:response.status,statusText:response.statusText});
+}
+
 self.addEventListener('install', (event) => {
   // A new worker must fetch the release even while the previous assets are fresh in the HTTP cache.
   const releaseRequest = (file) => new Request(new URL(file, self.registration.scope), { cache:'reload' });
@@ -31,16 +57,19 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
-    if (cached) return cached;
+    const navigation=req.mode==='navigate';
+    let key=req;
+    if(url.search===RELEASE_QUERY){url.search='';key=url.href;}
+    const cached=await cache.match(key,{ignoreSearch:navigation});
+    if(cached)return navigation?releaseShell(cached,scope):cached;
     try {
       const response = await fetch(req);
-      if (response.ok && response.type !== 'opaque') await cache.put(req, response.clone());
-      return response;
+      if(response.ok&&response.type!=='opaque')await cache.put(key,response.clone());
+      return navigation?releaseShell(response,scope):response;
     } catch (error) {
-      if (req.mode === 'navigate') {
+      if(navigation){
         const offline = await cache.match(new URL('./index.html', scope));
-        if (offline) return offline;
+        if(offline)return releaseShell(offline,scope);
       }
       throw error;
     }

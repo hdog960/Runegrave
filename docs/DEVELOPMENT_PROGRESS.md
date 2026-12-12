@@ -103,6 +103,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.61 Gamepad recovery on return | Locally verified on the route branch | Chromium and WebKit recovered the controller on visibility, focus, and restored-page events. Both kept the run paused through the transition, restored touch grips when the controller was gone, and verified the same behavior offline. 474 Node tests passed. |
 | v0.40.62 Larger menu text | Locally verified on the route branch | Chromium and WebKit checked guide, Pause, relic notice, Codex, and result text at 600 × 320. Larger menus scrolled inside the display, the setting persisted across reload, and keyboard and controller navigation worked. 474 Node tests passed. |
 | v0.40.63 High-contrast HUD | Locally verified on the route branch | Chromium and WebKit measured at least 7:1 contrast for the sampled status, supply, health, and control labels. First Soul verified distinguishable half and empty hearts. Both accessibility preferences persisted offline. 474 Node tests passed. |
+| v0.40.64 Optional floor hazard markers | Locally verified on the route branch | Chromium and WebKit observed distinct opt-in markers during live trap cycles in First Soul and Niflheim. Both passed an approved two-tab update using release-specific module URLs. 475 Node tests passed. |
 
 ## Open qualification
 
@@ -143,6 +144,10 @@ The v0.40.61 fixture simulates a browser hiding a controller while the page is i
 The v0.40.62 larger-text option works from the guide and Pause. The compact WebKit fixture checks horizontal fit in Save and Backup, including the native file picker.
 
 The v0.40.63 contrast fixture samples computed foreground and solid backing colors in actual menus and gameplay. **High-Contrast HUD** is independent of **Larger Menu Text**.
+
+The v0.40.64 hazard markers share the live warning and active flags of each floor hazard. The browser fixture observes the actual rings in First Soul and Niflheim and checks the saved preference.
+
+The initial v0.40.64 WebKit update reproduced a new script loading an older dependency after the second tab approved. The worker now serves a release-specific import map and stylesheet URL for the cached shell.
 
 The v0.39.0 playtest build remains separate from this branch. The route branch includes grip fit, pause navigation, mirrored guide directions, viewport interruption handling, save recovery, and return links for visiting First Soul while the Gate B review is pending.
 

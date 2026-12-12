@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MortalHearts,heartSlots,DAMAGE_GRACE_SECONDS } from '../dist/js/health/mortalHearts.js';
 import { EmberTrial,PULSE_START,PULSE_END,PULSE_PERIOD } from '../dist/js/health/emberTrial.js';
+import { paintHazardMarkers } from '../dist/js/health/healthArt.js';
 import { makeRootvaultWorld,safeSpawn,isPositionFree,HERO_RADIUS } from '../dist/js/physics/world.js';
 import { FIXED_DT,FixedStepClock } from '../dist/js/physics/fixedStep.js';
 import { SoulboltCombat } from '../dist/js/combat/soulbolts.js';
@@ -95,6 +96,30 @@ test('warnings and nonactive rune phases do not secretly damage',()=>{
  assert.equal(health.state.units,6);
  assert.equal(trial.pads[0].active,false);
  assert.ok(trial.pads[0].warning);
+});
+test('optional hazard markers distinguish warning from active and skip inactive pads',()=>{
+ const strokes=[];
+ let path=[],dash=[];
+ const context={
+  save(){},restore(){},fill(){},beginPath(){path=[];},
+  arc(x,y){path.push(['arc',x,y]);},
+  moveTo(x,y){path.push(['start',x,y]);},
+  lineTo(x,y){path.push(['end',x,y]);},
+  setLineDash(pattern){dash=pattern;},
+  stroke(){strokes.push({path,dash});}
+ };
+ const flags={y:20,radius:12,phase:0};
+ const pads=[
+  Object.freeze({...flags,id:'quiet',x:10,active:false,warning:false}),
+  Object.freeze({...flags,id:'warn',x:40,active:false,warning:true}),
+  Object.freeze({...flags,id:'active',x:70,active:true,warning:false})
+ ];
+ paintHazardMarkers(context,pads);
+ assert.equal(strokes.length,4);
+ assert.deepEqual(strokes[0],{path:[['arc',40,20]],dash:[2,2]});
+ assert.deepEqual(strokes[2],{path:[['arc',70,20]],dash:[]});
+ assert.ok(strokes[1].path.every(([,x])=>x===40),'warning mark is vertical');
+ assert.ok(strokes[3].path.every(([,x])=>x!==70),'active mark draws crossing diagonals');
 });
 test('healing shrine is consumed only when damaged and respawns after a fixed cooldown',()=>{
  const {trial,health}=make();const shrine=trial.shrine;
