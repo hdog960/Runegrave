@@ -50,7 +50,7 @@ def state(page):
       const result = window.__floorAudit();
       const d = document.querySelector('#gameplay-canvas').dataset;
       return {...result, id:d.floorRoom, mode:d.room, floorNumber:+d.floorNumber, character:d.character, gridHeight:+d.roomHeight, gridWidth:+d.roomWidth, geometry:d.geometry,
-              phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGate:d.alternateGate,
+              phase:d.roomPhase, chapter:d.chapter, realm:d.realm, midgardSite:d.midgardSite, alternateGates:d.alternateGates.split(',').filter(Boolean),
               bombState:d.bombState, hoardUnlocked:d.hoardUnlocked, secretRevealed:+d.secretRevealed,
               hazardHits:+d.hazardHits, ready:document.documentElement.dataset.doorReady==='true'};
     }''')
@@ -292,11 +292,11 @@ def install_floor_tools(page, seed, scenario, branch=None):
           window.floorTools={...graph,...doors,...world,...encounters,...wayfinding,...geometry,...bombs,...health,...economy,...forms,
             rooms(state){return floors[state.floorNumber].rooms;},
             roomDoors(state){
-              const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight].join('|');
+              const key=[state.floorNumber,state.id,state.gridWidth,state.gridHeight,...state.alternateGates].join('|');
               if(placedDoors.has(key))return placedDoors.get(key);
               const room=floors[state.floorNumber].rooms[state.id];
               const finish=room.kind==='boss'?(room.doors.north?'south':'north'):undefined;
-              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish||d===state.alternateGate);
+              const directions=wayfinding.EXIT_DIRECTIONS.filter(d=>room.doors[d]||d===finish||state.alternateGates.includes(d));
               const base=room.geometry?geometry.makeChamberWorld(room.geometry):world.makeRootvaultWorld(state.gridWidth,state.gridHeight);
               const placed=doors.placeFloorDoors(base,directions);
               placedDoors.set(key,placed);
@@ -338,8 +338,8 @@ def finish_campaign_route(page,seed):
         assert room['kind']=='boss'
         fight(page)
         if number==1:
-            alternate=state(page)['alternateGate']
-            assert alternate and alternate not in room['doors']
+            [alternate]=state(page)['alternateGates']
+            assert alternate not in room['doors']
             door(page,alternate)
             landing=state(page)
             assert landing['chapter']==branch and landing['realm']=='niflheim' and landing['midgardSite']==''

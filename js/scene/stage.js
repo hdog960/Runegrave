@@ -1,4 +1,4 @@
-import { campaignExitDoors, campaignExits, CAMPAIGN_CHAPTERS } from '../run/routeGraph.js';
+import { campaignEdges, campaignExitDoors, CAMPAIGN_CHAPTERS } from '../run/routeGraph.js';
 import { FamiliarSquad } from '../run/familiarSquad.js';
 import { paintFamiliars } from './familiarArt.js';
 /** v0.08: two-wave hostile crypt, Rootbound Warden, and locked-door transitions.
@@ -394,7 +394,7 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
             setCanvasData('floorSeed', floor.seed);
             setCanvasData('floorRoom', floorRoom.id);
             setCanvasData('chapter', floor.chapter ?? '');
-            setCanvasData('alternateGate', exitDoors.find(door => door.edge?.branch)?.direction ?? '');
+            setCanvasData('alternateGates', exitDoors.flatMap(door => door.edge?.branch ? [door.direction] : []).join(','));
             setCanvasData('floorNumber', String(floor.number));
             setCanvasData('challenge', challengeId ?? '');
             setCanvasData('realm', biome());
@@ -793,8 +793,8 @@ export function mountStage(canvas, readInput = () => ({ move: ZERO, aim: ZERO, f
         const room = floorRoom;
         if (entering) {
             const chapter = floor?.chapter;
-            const exits = chapter && room.kind === 'boss' ? campaignExits(chapter, generation, seeds?.routeProgress?.() ?? {}) : [];
-            exitDoors = room.kind === 'boss' ? campaignExitDoors(room.doors, exits) : [];
+            const edges = chapter && room.kind === 'boss' ? campaignEdges(chapter, generation) : [];
+            exitDoors = room.kind === 'boss' ? campaignExitDoors(room.doors, edges, seeds?.routeProgress?.() ?? {}) : [];
         }
         floorDoors = placeFloorDoors(world, EXIT_DIRECTIONS.filter(direction => room.doors[direction] !== undefined || exitDoors.some(door => door.direction === direction)));
         gateDirection = exitDoors[0]?.direction ?? room.forward ?? floorDoors[0].direction;

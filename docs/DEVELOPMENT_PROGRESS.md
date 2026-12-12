@@ -46,6 +46,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.8 Frame scheduling | Locally verified on the route branch | The game stops requesting frames during menus and terminal states. The HUD uses state from the current browser frame, and combat keeps its 120 Hz simulation. 458 Node tests passed. |
 | v0.40.9 Route prerequisites | Locally verified on the route branch | Campaign gates and their pause-menu hints use the same saved realm, challenge, and ending records. A browser fixture verified a gate with three requirements and reloaded the chosen branch. 459 Node tests passed. |
 | v0.40.10 Route names and completion records | Locally verified on the route branch | Routes have their own names for their Saga Codex marks and run history. A test route entered a differently named chapter and kept its own save ID and mark. 460 Node tests passed. |
+| v0.40.11 Campaign junctions | Locally verified on the route branch | Alternative doors keep their compass directions when other routes unlock. In a Chromium test with two optional gates, both labels appeared and the selected route survived reload. 461 Node tests passed. |
 
 ## Open qualification
 

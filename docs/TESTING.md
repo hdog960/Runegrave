@@ -1,3 +1,11 @@
+## v0.40.11 — Campaign junctions
+
+- 461 Node tests passed. The new junction test checks independent unlocks, stable compass directions, and the case where every onward gate is locked.
+- A compatibility comparison matched 1,530 full floor graphs and 3,060 guardian-door assignments against v0.40.10 across campaign generations, realms, challenges, and locked and unlocked Frost Crossing.
+- In a disposable Chromium build with two optional gates, Ash Road kept its direction and label after Frost Crossing unlocked. Both labels appeared in the room, and taking Ash Road saved the selected branch and reloaded in Ashen Vault.
+- Chromium and WebKit 26.5 cleared Niflheim, opened Frost Crossing from Rootvault, resumed the chosen route, and completed the Helheim ending.
+- The Chromium controls, backup, offline recovery, and First Soul comparison audit passed. Chromium and WebKit 26.5 preserved two active runs through an approved v0.40.10 to v0.40.11 update and an offline restart.
+
 ## v0.40.10 — Route names and completion records
 
 - 460 Node tests passed. All 1,530 generated floor graphs matched v0.40.9 across the five campaign generations, both routes, side realms, and challenges.

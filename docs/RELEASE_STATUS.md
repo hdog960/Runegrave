@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.11 — Campaign junctions
+
+Guardian rooms assign each route a compass direction before checking unlock requirements. Opening another route keeps the existing doors in their directions. Each unlocked door shows its destination, and the chosen route is saved when you take it.
+
 ## v0.40.10 — Route names and completion records
 
 Campaign routes have their own names and IDs for saves, Saga Codex marks, and run history. Doors still show their destination chapter. Existing Frost Crossing saves and marks keep their IDs, and a history entry with an unfamiliar route still displays its known ending.

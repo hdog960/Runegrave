@@ -15,7 +15,7 @@ export const CAMPAIGN_EDGES = {
     'halls-of-hel': []
 };
 export const isCampaignBranch = (value) => typeof value === 'string' && Object.hasOwn(CAMPAIGN_BRANCHES, value);
-function edgesInGeneration(chapter, generation) {
+export function campaignEdges(chapter, generation) {
     return CAMPAIGN_EDGES[chapter].filter(edge => generation >= (edge.minGeneration ?? 1));
 }
 export function campaignPath(generation, branch) {
@@ -26,7 +26,7 @@ export function campaignPath(generation, branch) {
         if (path.some(step => step.chapter === chapter))
             throw new RangeError('Campaign path contains a cycle');
         path.push({ chapter, branch: enteredBranch });
-        const eligible = edgesInGeneration(chapter, generation);
+        const eligible = campaignEdges(chapter, generation);
         // A saved branch records a past choice. Its original unlock is checked only at the gate.
         const next = (branch && !enteredBranch ? eligible.find(edge => edge.branch === branch) : undefined) ?? eligible.find(edge => !edge.branch);
         enteredBranch = next?.branch ?? enteredBranch;
@@ -46,19 +46,20 @@ export function missingRouteRequirements(requirements, progress) {
         return typeof attempt !== 'string' || attempt.length === 0;
     });
 }
-export function campaignExits(chapter, generation, progress) {
-    return edgesInGeneration(chapter, generation).filter(edge => !edge.requires || !missingRouteRequirements(edge.requires, progress).length);
-}
 export function campaignRouteGates(generation, progress) {
-    return Object.keys(CAMPAIGN_EDGES).flatMap(from => edgesInGeneration(from, generation).flatMap(edge => edge.branch && edge.requires?.length ?
+    return Object.keys(CAMPAIGN_EDGES).flatMap(from => campaignEdges(from, generation).flatMap(edge => edge.branch && edge.requires?.length ?
         [{ from, to: edge.to, missing: missingRouteRequirements(edge.requires, progress) }] : []));
 }
-export function campaignExitDoors(links, edges) {
+export function campaignExitDoors(links, edges, progress) {
     // Keep the default stair or ending exit in its original position.
     const free = EXIT_DIRECTIONS.filter(direction => links[direction] === undefined);
     const primary = free.find(direction => direction === 'north') ?? free.find(direction => direction === 'south') ?? free[0];
     if (!primary || edges.length > free.length)
         throw new RangeError('Campaign exits exceed available doors');
     const available = [primary, ...free.filter(direction => direction !== primary)];
-    return edges.length ? edges.map((edge, index) => ({ direction: available[index], edge })) : [{ direction: primary }];
+    if (!edges.length)
+        return [{ direction: primary }];
+    // A locked route keeps its compass direction when other routes open.
+    return edges.flatMap((edge, index) => edge.requires && missingRouteRequirements(edge.requires, progress).length ?
+        [] : [{ direction: available[index], edge }]);
 }
