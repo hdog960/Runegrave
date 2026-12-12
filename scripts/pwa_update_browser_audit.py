@@ -12,6 +12,7 @@ arguments.add_argument('current',type=Path)
 arguments.add_argument('candidate',type=Path)
 arguments.add_argument('--engine',choices=['chromium','webkit'],default='chromium')
 arguments.add_argument('--two-tabs',action='store_true')
+arguments.add_argument('--frost-crossing',action='store_true',help='Resume a Frost Crossing guardian checkpoint and take the next stair offline.')
 options=arguments.parse_args()
 roots=[options.current.resolve(),options.candidate.resolve()]
 for root in roots:
@@ -43,23 +44,57 @@ def enter_first_room(page):
       pointerId:19,isPrimary:true,pointerType:'touch',bubbles:true,cancelable:true
     }))""")
 
-def snapshot(page,seed):
-    return page.evaluate("""async seed => {
+def stage_frost_checkpoint(page,base,seed):
+    page.goto(base+'__frost_update_probe__')
+    return page.evaluate('''async seed => {
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {campaignEdges,campaignExitDoors}=await import('./js/run/routeGraph.js');
+      const {placeFloorDoors}=await import('./js/run/floorDoors.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {makeChamberWorld,makeRootvaultWorld}=await import('./js/physics/world.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const branch='frost-crossing',character='eira';
+      const floor=createFloorGraph(seed,2,undefined,FLOOR_GENERATION,branch);
+      const guardian=floor.rooms[floor.boss];
+      const [{direction}]=campaignExitDoors(guardian.doors,campaignEdges(floor.chapter,FLOOR_GENERATION,branch));
+      const world=guardian.geometry?makeChamberWorld(guardian.geometry):makeRootvaultWorld(420,235);
+      const [door]=placeFloorDoors(world,[direction]);
+      const health=new MortalHearts(5);
+      health.hurt(4,'update-audit');
+      for(let tick=0;tick<30;tick++)health.step(1/30);
+      const snapshot={
+        attempt:'frost-update',seed,character,branch,generation:FLOOR_GENERATION,floorNumber:2,room:guardian.id,boss:guardian.boss,
+        outcome:'running',actor:door.arrival,world:{x:world.width,y:world.height},health:health.exportSave(),
+        inventory:{silver:7,heartsRestored:0,relics:['eir-thread']},supplies:{keys:2,bombs:1},loadout:{},
+        revealed:[],hoardUnlocked:false,cleared:[[guardian.id,[]]],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0,
+      };
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed,character),0,snapshot);}
+      finally{db.close();}
+      return {snapshot,direction};
+    }''',arg=seed)
+
+def snapshot(page,seed,character):
+    return page.evaluate("""async ([seed,character]) => {
       const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
       const db=await openRunDatabase();
       try{
-        const {run}=await readRun(db,runSlot(seed));
+        const {run}=await readRun(db,runSlot(seed,character));
         return run?.current;
       }finally{db.close();}
-    }""",arg=seed)
+    }""",arg=[seed,character])
 
 def save_first_room(page,seed):
+    page.wait_for_function("document.querySelector('canvas').dataset.floorRoom==='0,0'")
+    guide=page.locator('#guide-start-btn')
+    if guide.is_visible():
+        guide.click()
     enter_first_room(page)
     page.locator('#pause-btn').click()
     page.locator('#run-save-panel > summary').click()
     page.locator('#save-run-btn').click()
     page.wait_for_function("document.querySelector('[data-save-status]').textContent==='Run saved on this device.'")
-    saved=snapshot(page,seed)
+    saved=snapshot(page,seed,'wayfarer')
     assert saved['room']=='1,0'
     return saved
 
@@ -67,15 +102,43 @@ def approve_update(page,old_version):
     page.locator('#apply-update').click()
     page.wait_for_function("""oldVersion => {
         return document.querySelector('.status-version')?.textContent!==oldVersion
-            &&document.querySelector('#gameplay-canvas')?.dataset?.floorRoom==='1,0';
+            &&document.querySelector('#gameplay-canvas')?.dataset?.floorRoom;
     }""",arg=old_version)
     page.wait_for_function('navigator.serviceWorker.controller')
     return page.locator('.status-version').inner_text()
 
-def check_restored(page,seed,original):
-    restored=snapshot(page,seed)
-    for key in ('attempt','seed','generation','health','room'):
-        assert restored[key]==original[key],key
+def check_restored(page,original):
+    character=original.get('character','wayfarer')
+    page.wait_for_function('''([checkpoint,character])=>{
+      const data=document.querySelector('#gameplay-canvas').dataset;
+      const {seed,room,floorNumber,branch,inventory,health}=checkpoint;
+      return data.floorSeed===seed&&data.floorRoom===room&&+data.floorNumber===floorNumber&&
+        data.character===character&&+data.relicCount===inventory.relics.length&&+data.silver===inventory.silver&&
+        +data.heartUnits===health.mortal.units&&+data.heartMax===health.mortal.maxUnits&&(!branch||data.chapter===branch);
+    }''',arg=[original,character])
+    restored=snapshot(page,original['seed'],character)
+    for key in ('attempt','seed','generation','character','floorNumber','room','branch','health','inventory','supplies'):
+        assert restored.get(key)==original.get(key),(key,restored.get(key),original.get(key))
+
+def continue_frost_crossing(page,original,direction):
+    key=f'Arrow{dict(north="Up",south="Down",west="Left",east="Right")[direction]}'
+    page.keyboard.down(key)
+    try:
+        page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.chapter==='halls-of-hel'")
+    finally:
+        page.keyboard.up(key)
+    page.wait_for_function('''async ([seed,attempt,character])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{
+        const {run}=await readRun(db,runSlot(seed,character));
+        return run?.current?.attempt===attempt&&run.current.floorNumber===3&&run.current.branch==='frost-crossing';
+      }finally{db.close();}
+    }''',arg=[original['seed'],original['attempt'],original['character']])
+    continued=snapshot(page,original['seed'],original['character'])
+    for key in ('inventory','supplies'):
+        assert continued[key]==original[key],key
+    assert continued['health']['mortal']['units']==original['health']['mortal']['units']+2
 
 with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
     worker=Thread(target=server.serve_forever,daemon=True)
@@ -91,43 +154,52 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
             seed='first-descent'
-            page.goto(f'{base}?seed={seed}')
-            page.locator('#guide-start-btn').click()
+            url=f'{base}?seed={seed}'
+            if options.frost_crossing:
+                frost=stage_frost_checkpoint(page,base,seed)
+                url+='&character=eira'
+                page.goto(url)
+                old_save=frost['snapshot']
+                check_restored(page,old_save)
+                page.locator('#pause-btn').click()
+            else:
+                page.goto(url)
+                old_save=save_first_room(page,seed)
             page.wait_for_function('navigator.serviceWorker.controller')
             old_version=page.locator('.status-version').inner_text()
-            old_save=save_first_room(page,seed)
-            tabs=[(page,seed,old_save)]
+            tabs=[(page,url,old_save)]
             if options.two_tabs:
                 second_seed='ice-2'
                 second=context.new_page()
                 second.on('pageerror',lambda error:errors.append(str(error)))
-                second.goto(f'{base}?seed={second_seed}')
+                second_url=f'{base}?seed={second_seed}'
+                second.goto(second_url)
                 second.wait_for_function('navigator.serviceWorker.controller')
                 assert second.locator('.status-version').inner_text()==old_version
                 second_save=save_first_room(second,second_seed)
                 second.evaluate("""navigator.serviceWorker.addEventListener('controllerchange',
                     ()=>document.documentElement.dataset.auditControllerChanged='true',{once:true})""")
-                tabs.append((second,second_seed,second_save))
+                tabs.append((second,second_url,second_save))
 
             served=1
             page.evaluate('''async () => {
               const registration=await navigator.serviceWorker.getRegistration();
               await registration.update();
             }''')
-            for tab,tab_seed,tab_save in tabs:
+            for tab,_,tab_save in tabs:
                 tab.wait_for_function("document.querySelector('#pwa-update').hidden===false")
                 assert tab.locator('.status-version').inner_text()==old_version
-                check_restored(tab,tab_seed,tab_save)
+                check_restored(tab,tab_save)
 
             new_version=approve_update(page,old_version)
-            check_restored(page,seed,old_save)
+            check_restored(page,old_save)
             if options.two_tabs:
                 second.wait_for_function("document.documentElement.dataset.auditControllerChanged==='true'")
                 assert second.locator('.status-version').inner_text()==old_version
-                check_restored(second,second_seed,second_save)
+                check_restored(second,second_save)
                 print('The second run stayed open until its player approved the update.',flush=True)
                 assert approve_update(second,old_version)==new_version
-                check_restored(second,second_seed,second_save)
+                check_restored(second,second_save)
 
             server.shutdown()
             server.server_close()
@@ -140,14 +212,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
                 raise AssertionError('The offline test server still accepts connections.')
             if options.engine=='chromium':
                 context.set_offline(True)
-            for tab,tab_seed,tab_save in tabs:
-                if options.engine=='chromium':
-                    tab.reload()
-                else:
-                    tab.goto(f'{base}?seed={tab_seed}',wait_until='domcontentloaded')
-                tab.wait_for_function("document.querySelector('#gameplay-canvas')?.dataset?.floorRoom==='1,0'")
-                assert tab.locator('.status-version').inner_text()==new_version
-                check_restored(tab,tab_seed,tab_save)
+            for tab,_,_ in tabs:
+                tab.close()
+            for _,tab_url,tab_save in tabs:
+                reopened=context.new_page()
+                reopened.on('pageerror',lambda error:errors.append(str(error)))
+                reopened.goto(tab_url,wait_until='domcontentloaded')
+                check_restored(reopened,tab_save)
+                assert reopened.locator('.status-version').inner_text()==new_version
+                if tab_save.get('branch')=='frost-crossing':
+                    continue_frost_crossing(reopened,tab_save,frost['direction'])
+                    print(f'{options.engine}: Eira kept her Frost Crossing checkpoint and took the stair to Helheim offline.',flush=True)
             assert not errors,errors
             browser.close()
             print(f'{options.engine}: approved update from {old_version} to {new_version} preserved {len(tabs)} saved run(s) and reloaded offline.',flush=True)

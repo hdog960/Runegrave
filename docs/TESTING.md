@@ -3,6 +3,7 @@
 - All 470 Node tests passed. Chromium and WebKit 26.5 imported and reloaded an older campaign, a Frost Crossing checkpoint in a profile without a Niflheim victory, and the original Rootvault descent. The pause hint matched each restored route.
 - Chromium took Frost Pass after the Niflheim unlock arrived in an open Rootvault guardian room. The pause hint disappeared on entry into Frost Crossing and stayed hidden after reload. The run continued through Helheim and earned its route mark.
 - Both engines passed controls, backup recovery, and First Soul comparison. The approved update from v0.40.22 preserved two active runs through an offline restart in both engines.
+- `pwa_update_browser_audit.py OLD_DIST dist --two-tabs --frost-crossing` starts Eira in a saved Frost Crossing guardian room and keeps a second campaign open. Chromium and WebKit verified that each tab waited for player approval. After shutting down the origin and closing the game tabs, both restored Eira's room, health, silver, relics, and supplies in a fresh tab. Eira took the stair into Helheim and saved the next chapter while offline.
 
 ## v0.40.22 — Route unlock notices
 

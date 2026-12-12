@@ -61,6 +61,7 @@ Continue development on `v040-campaign-route-graph`. The `v010-seeded-floor-grap
 | v0.40.22 Route unlock notices | Locally verified on the route branch | A saved Niflheim victory points to Frost Pass on the clear screen. Chromium and WebKit checked that the notice waits for a successful save and appears after reload. 470 Node tests passed. |
 | v0.40.22 Compact result screens | Locally verified on the route branch | Chromium and WebKit checked clear and defeat at 600 × 320 with interrupted storage. Both downloaded the correct backup and restored the original campaign by touch. |
 | v0.40.23 Campaign hints after restore | Locally verified on the route branch | The pause menu tracks route choices still ahead. Chromium and WebKit restored an older campaign, a Frost Crossing checkpoint, and the original Rootvault run through the backup menu and reload. 470 Node tests passed. |
+| v0.40.23 Offline update on a branch | Locally verified on the route branch | Chromium and WebKit upgraded Eira from v0.40.22 in Frost Crossing. A fresh tab reopened her checkpoint with the origin down, and the next Helheim checkpoint saved offline. |
 
 ## Open qualification
 
