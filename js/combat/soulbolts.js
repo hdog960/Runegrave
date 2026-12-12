@@ -146,11 +146,12 @@ export class SoulboltCombat {
         if (magnitude <= .04)
             return false;
         const heading = { x: aim.x / magnitude, y: aim.y / magnitude };
-        const count = 1 + (this.rules?.multishot ?? 0);
-        const damage = Math.min(1000, this.profile.damage * damageMultiplier);
+        const melee = Boolean(this.rules?.cleave);
+        const count = Math.max(melee ? 3 : 1, 1 + (this.rules?.multishot ?? 0));
+        const damage = Math.min(1000, this.profile.damage * damageMultiplier * (melee ? .82 : 1));
         let fired = false;
         for (let i = 0; i < count; i++) {
-            const direction = rotateProjectile(heading, (i - (count - 1) / 2) * .19);
+            const direction = rotateProjectile(heading, (i - (count - 1) / 2) * (melee ? .35 : .19));
             const point = { x: origin.x + direction.x * 13, y: origin.y + direction.y * 13 };
             const bolt = this.spawnBolt(point, direction, damage, this.infusions, this.rules);
             if (!bolt)
@@ -193,7 +194,7 @@ export class SoulboltCombat {
     }
     steer(b, hero, dt) {
         const flight = b.flight;
-        if (!flight || flight.rules.beam)
+        if (!flight || flight.rules.beam || flight.rules.cleave)
             return true;
         if (flight.rules.return && b.travel >= this.profile.range * RETURN_START)
             this.turnBack(flight);
@@ -203,6 +204,12 @@ export class SoulboltCombat {
                 return false;
             b.dx = x / distance;
             b.dy = y / distance;
+            return true;
+        }
+        if (flight.rules.orbit && flight.elapsed <= .34) {
+            const curved = rotateProjectile({ x: b.dx, y: b.dy }, dt * 5.4);
+            b.dx = curved.x;
+            b.dy = curved.y;
             return true;
         }
         if (!flight.rules.homing)
@@ -253,7 +260,7 @@ export class SoulboltCombat {
             flight.pierces--;
             return true;
         }
-        if (flight?.rules.return && !flight.rules.beam && !flight.returning) {
+        if (flight?.rules.return && !flight.rules.beam && !flight.rules.cleave && !flight.returning) {
             this.turnBack(flight);
             flight.hits.add(targetId);
         }
@@ -263,7 +270,8 @@ export class SoulboltCombat {
     }
     /** Small deterministic movement slices prevent high-velocity tunneling through thin obstacles. */
     stepBullet(b, dt, hero) {
-        const flight = b.flight, beam = Boolean(flight?.rules.beam);
+        const flight = b.flight, cleave = Boolean(flight?.rules.cleave), beam = Boolean(flight?.rules.beam || cleave);
+        const range = cleave ? Math.min(68, this.profile.range) : this.profile.range;
         if (flight)
             flight.elapsed += dt;
         if (!this.steer(b, hero, dt) || (flight?.elapsed ?? 0) >= MAX_PROJECTILE_SECONDS) {
@@ -272,7 +280,7 @@ export class SoulboltCombat {
             return;
         }
         const start = beam ? { x: b.x, y: b.y } : undefined;
-        const available = Math.max(0, this.profile.range - b.travel);
+        const available = Math.max(0, range - b.travel);
         const returning = flight?.returning;
         let remaining = beam ? available : returning ? Math.min(this.profile.speed * dt, Math.hypot(hero.x - b.x, hero.y - b.y)) :
             Math.min(this.profile.speed * dt, available);
@@ -351,8 +359,8 @@ export class SoulboltCombat {
             b.y = y;
         }
         if (start && this.beams.length < 16)
-            this.beams.push({ from: start, to: { x: b.x, y: b.y }, life: .13 });
-        if (b.active && !flight?.returning && b.travel >= this.profile.range - COMBAT_EPS) {
+            this.beams.push({ from: start, to: { x: b.x, y: b.y }, life: .13, ...(cleave ? { cleave: true } : {}) });
+        if (b.active && !flight?.returning && b.travel >= range - COMBAT_EPS) {
             if (flight?.rules.return && !beam)
                 this.turnBack(flight);
             else {

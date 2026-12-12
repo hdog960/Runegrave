@@ -278,7 +278,9 @@ export class HostileEncounter {
   /** A bomb damages each visible enemy once, using the same death/phase pipeline as Soulbolts. */
   blast(origin:Vec2):number {return this.damageArea(origin,RUNE_BOMB_RADIUS,RUNE_BOMB_DAMAGE);}
   cursePulse(origin:Vec2,charges:number):number {return this.damageArea(origin,CURSE_PULSE_RADIUS,2*charges);}
-  shockwave(origin:Vec2,radius:number,damage:number):number {return this.damageArea(origin,radius,damage);}
+  shockwave(origin:Vec2,radius:number,damage:number,infusions:readonly Infusion[]=[]):number {
+    return this.damageArea(origin,radius,damage,infusions);
+  }
   rotBurst(origin:Vec2,charges:number):number {return this.damageArea(origin,85,1,[{element:'poison',stacks:Math.min(3,charges*2)}]);}
   scorchWake(origin:Vec2):number{return this.damageArea(origin,EMBER_WAKE_RADIUS,1.25,[{element:'fire',stacks:1}]);}
   private damageArea(origin:Vec2,radius:number,damage:number,infusions:readonly Infusion[]=[]):number {

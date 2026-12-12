@@ -19,6 +19,8 @@ import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
 import { HOARD_RELICS } from './hoardRelics.js';
+import { FORGED_RELICS } from './forgedRelics.js';
+import { FORGED_ACTIVES } from './forgedActives.js';
 import { UNWRITTEN_RELICS } from './unwrittenRelics.js';
 import { THREAD_RELICS } from './threadRelics.js';
 import { CROWN_RELICS } from './crownRelics.js';
@@ -57,6 +59,7 @@ export type CombatModifier = Readonly<{stat:keyof CombatProfile;operation:'add'|
 export type RelicHook =
   | Readonly<{event:'acquire';effect:'heal'|'add-container'|'spirit'|'cursed'|'bone'|'bonus-silver';amount:number}>
   | Readonly<{event:'room-clear';effect:'heal'|'spirit'|'cursed'|'bonus-silver';amount:number}>
+  | Readonly<{event:'prop-break'|'chest-open'|'purchase'|'guardian-clear';effect:'heal'|'spirit'|'cursed'|'bone'|'bonus-silver'|'golden'|'rot'|'oath'|'eternal';amount:number}>
   | Readonly<{event:'collect-silver';effect:'bonus-silver';amount:number}>;
 export type RelicDefinition = Readonly<{
   id:RelicId;name:string;rune:string;description:string;quality:number;rarity:RelicRarity;
@@ -71,14 +74,20 @@ export type RelicDefinition = Readonly<{
   eligibility?:Readonly<{minFloor?:number;minGeneration?:number;wyrdDonated?:number;character?:CharacterId;veteran?:boolean;exclusiveGroup?:string;challenge?:ChallengeId}>;
 }>;
 
-export type ActiveRelicEffect = Readonly<{kind:'ward';units:number}|{kind:'shock';damage:number;radius:number}>;
+export type ActiveRelicEffect = Readonly<
+  {kind:'ward';units:number}
+  | {kind:'shock';damage:number;radius:number;infusion?:Infusion;followup?:Infusion}
+  | {kind:'pack';amount:number}
+  | {kind:'ritual';cost:number;healing:number}>;
 export type ActiveRelicDefinition = Readonly<{
-  id:RelicId; name:string; rune:string; description:string; color:string; cost:number; effect:ActiveRelicEffect;
+  id:RelicId; name:string; rune:string; description:string; color:string; cost:number; minGeneration?:number; effect:ActiveRelicEffect;
 }>;
 
+const eventRewards=['heal','spirit','cursed','bone','bonus-silver','golden','rot','oath','eternal'] as const;
 const hookEffects = {
   acquire:['heal','add-container','spirit','cursed','bone','bonus-silver'],
-  'room-clear':['heal','spirit','cursed','bonus-silver'], 'collect-silver':['bonus-silver']
+  'room-clear':['heal','spirit','cursed','bonus-silver'], 'collect-silver':['bonus-silver'],
+  'prop-break':eventRewards,'chest-open':eventRewards,'purchase':eventRewards,'guardian-clear':eventRewards
 } as const;
 const visualMarks:readonly RelicVisualMark[] = ['fang','rhythm','feather','lens','anchor','shield','thread','hoard'];
 const text = (value:unknown) => typeof value==='string'&&Boolean(value.trim());
@@ -150,9 +159,14 @@ export function createRelicRegistry(definitions:readonly RelicDefinition[],activ
     if(![name,rune,description].every(text)||!/^#[0-9a-f]{6}$/i.test(color)||!Number.isSafeInteger(cost)||cost<1||cost>12){
       throw new Error(`Invalid active relic metadata for ${id}`);
     }
-    if(effect.kind==='ward'?!Number.isSafeInteger(effect.units)||effect.units<1||effect.units>8:
-      effect.kind!=='shock'||!Number.isSafeInteger(effect.damage)||effect.damage<1||effect.damage>100||
-      !Number.isFinite(effect.radius)||effect.radius<16||effect.radius>200)throw new Error(`Invalid active relic effect for ${id}`);
+    const amount=(value:number,max:number)=>Number.isSafeInteger(value)&&value>=1&&value<=max;
+    const validInfusion=(infusion:Infusion|undefined)=>!infusion||isElement(infusion.element)&&amount(infusion.stacks,ELEMENT_RULES[infusion.element].cap);
+    const valid=effect.kind==='ward'?amount(effect.units,8):
+      effect.kind==='pack'?amount(effect.amount,3):
+      effect.kind==='ritual'?amount(effect.cost,10)&&amount(effect.healing,4):
+      effect.kind==='shock'&&amount(effect.damage,100)&&Number.isFinite(effect.radius)&&effect.radius>=16&&effect.radius<=200&&
+      validInfusion(effect.infusion)&&validInfusion(effect.followup);
+    if(!valid||item.minGeneration!==undefined&&!amount(item.minGeneration,10_000))throw new Error(`Invalid active relic effect for ${id}`);
     return Object.freeze({...item,effect:Object.freeze({...effect})});
   }));
   const activeById=new Map(activeItems.map(item=>[item.id,item]));
@@ -209,6 +223,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...CROWN_RELICS,
   ...THREAD_RELICS,
   ...UNWRITTEN_RELICS,
+  ...FORGED_RELICS,
   ...SPECIAL_RELICS,
   ...SAGA_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',
@@ -228,5 +243,6 @@ export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic=>({..
   {id:'ward-knot',name:'Ward Knot',rune:'ᛉ',description:'Gain one Spirit Heart',color:'#8dd8d7',cost:2,
     effect:{kind:'ward',units:2}},
   {id:'thunder-stone',name:'Thunder Stone',rune:'ᚦ',description:'Blast nearby enemies with a lightning pulse',color:'#e7c383',cost:3,
-    effect:{kind:'shock',damage:4,radius:110}}
+    effect:{kind:'shock',damage:4,radius:110}},
+  ...FORGED_ACTIVES
 ]);

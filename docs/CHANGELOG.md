@@ -1,3 +1,8 @@
+## v0.81.0 — Relics of the Forge
+
+- 60 more relics add curved Soulbolts, close cleaves, and four companions that choose different targets. The last regular battle on a new floor can award a charged relic for ice, fire and poison, a supply pack, or a paid healing rite.
+- New relics can respond to opening chests, buying offerings, breaking scenery and defeating guardians. Forty new relic pairs add effects when both pieces are owned.
+
 ## v0.80.0 — Talisman Collection
 
 - The talisman catalog now has 150 entries. New finds come from battles, guardians, locked hoards and hidden chambers. Equipping one leaves the previous talisman at your feet.

@@ -17,7 +17,7 @@ export type TargetKind='effigy'|'urn';
 export type TrainingTarget={id:string;kind:TargetKind;x:number;y:number;radius:number;hp:number;maxHp:number;alive:boolean;respawn:number;flash:number};
 export type Soulbolt= {id:number;active:boolean;x:number;y:number;dx:number;dy:number;travel:number;damage:number;
   infusions?:readonly Infusion[];flight?:ProjectileRuntime};
-export type BeamTrace={from:Vec2;to:Vec2;life:number};
+export type BeamTrace={from:Vec2;to:Vec2;life:number;cleave?:boolean};
 type SoulboltTarget=Readonly<Vec2&{id:string;alive:boolean;state?:string}>;
 export type CombatEvent=
   | Readonly<{type:'shot';bulletId:number;x:number;y:number}>
@@ -142,11 +142,12 @@ export class SoulboltCombat {
     const magnitude=Math.hypot(aim.x,aim.y);
     if(magnitude<=.04)return false;
     const heading={x:aim.x/magnitude,y:aim.y/magnitude};
-    const count=1+(this.rules?.multishot??0);
-    const damage=Math.min(1000,this.profile.damage*damageMultiplier);
+    const melee=Boolean(this.rules?.cleave);
+    const count=Math.max(melee?3:1,1+(this.rules?.multishot??0));
+    const damage=Math.min(1000,this.profile.damage*damageMultiplier*(melee?.82:1));
     let fired=false;
     for(let i=0;i<count;i++){
-      const direction=rotateProjectile(heading,(i-(count-1)/2)*.19);
+      const direction=rotateProjectile(heading,(i-(count-1)/2)*(melee?.35:.19));
       const point={x:origin.x+direction.x*13,y:origin.y+direction.y*13};
       const bolt=this.spawnBolt(point,direction,damage,this.infusions,this.rules);
       if(!bolt)continue;
@@ -177,12 +178,17 @@ export class SoulboltCombat {
   }
   private steer(b:Soulbolt,hero:Vec2,dt:number):boolean {
     const flight=b.flight;
-    if(!flight||flight.rules.beam)return true;
+    if(!flight||flight.rules.beam||flight.rules.cleave)return true;
     if(flight.rules.return&&b.travel>=this.profile.range*RETURN_START)this.turnBack(flight);
     if(flight.returning){
       const x=hero.x-b.x,y=hero.y-b.y,distance=Math.hypot(x,y);
       if(distance<=8)return false;
       b.dx=x/distance;b.dy=y/distance;return true;
+    }
+    if(flight.rules.orbit&&flight.elapsed<=.34){
+      const curved=rotateProjectile({x:b.dx,y:b.dy},dt*5.4);
+      b.dx=curved.x;b.dy=curved.y;
+      return true;
     }
     if(!flight.rules.homing)return true;
     let target:SoulboltTarget|undefined,distance=120;
@@ -223,7 +229,7 @@ export class SoulboltCombat {
       flight.pierces--;
       return true;
     }
-    if(flight?.rules.return&&!flight.rules.beam&&!flight.returning){
+    if(flight?.rules.return&&!flight.rules.beam&&!flight.rules.cleave&&!flight.returning){
       this.turnBack(flight);
       flight.hits.add(targetId);
     }else b.active=false;
@@ -231,13 +237,14 @@ export class SoulboltCombat {
   }
   /** Small deterministic movement slices prevent high-velocity tunneling through thin obstacles. */
   private stepBullet(b:Soulbolt,dt:number,hero:Vec2){
-    const flight=b.flight,beam=Boolean(flight?.rules.beam);
+    const flight=b.flight,cleave=Boolean(flight?.rules.cleave),beam=Boolean(flight?.rules.beam||cleave);
+    const range=cleave?Math.min(68,this.profile.range):this.profile.range;
     if(flight)flight.elapsed+=dt;
     if(!this.steer(b,hero,dt)||(flight?.elapsed??0)>=MAX_PROJECTILE_SECONDS){
       b.active=false;this.emit({type:'expire',bulletId:b.id,reason:'range'});return;
     }
     const start=beam?{x:b.x,y:b.y}:undefined;
-    const available=Math.max(0,this.profile.range-b.travel);
+    const available=Math.max(0,range-b.travel);
     const returning=flight?.returning;
     let remaining=beam?available:returning?Math.min(this.profile.speed*dt,Math.hypot(hero.x-b.x,hero.y-b.y)):
       Math.min(this.profile.speed*dt,available);
@@ -292,8 +299,8 @@ export class SoulboltCombat {
       }
       b.x=x;b.y=y;
     }
-    if(start&&this.beams.length<16)this.beams.push({from:start,to:{x:b.x,y:b.y},life:.13});
-    if(b.active&&!flight?.returning&&b.travel>=this.profile.range-COMBAT_EPS){
+    if(start&&this.beams.length<16)this.beams.push({from:start,to:{x:b.x,y:b.y},life:.13,...(cleave?{cleave:true}:{})});
+    if(b.active&&!flight?.returning&&b.travel>=range-COMBAT_EPS){
       if(flight?.rules.return&&!beam)this.turnBack(flight);
       else{b.active=false;this.emit({type:'expire',bulletId:b.id,reason:'range'});}
     }

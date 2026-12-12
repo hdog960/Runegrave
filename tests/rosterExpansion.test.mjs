@@ -61,8 +61,9 @@ test('every added relic has real mechanics and new offers preserve earlier gener
 });
 
 test('all five pair effects activate on owning both pieces and survive an inventory restore',()=>{
-  assert.equal(RELIC_SYNERGIES.length,5);
-  for(const pair of RELIC_SYNERGIES){
+  const original=RELIC_SYNERGIES.filter(pair=>pair.relics.every(id=>!RELIC_REGISTRY.get(id)?.eligibility?.minGeneration||RELIC_REGISTRY.get(id).eligibility.minGeneration<39));
+  assert.equal(original.length,5);
+  for(const pair of original){
     const gear=new FirstSoulInventory(),health=new MortalHearts();
     const [first,second]=pair.relics;
     gear.acquire(first,health);

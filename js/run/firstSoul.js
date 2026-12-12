@@ -145,12 +145,21 @@ export class FirstSoulInventory {
             throw new RangeError('Invalid silver payout');
         this.silver += amount;
     }
+    synergyRewards(event) {
+        return this.synergies().flatMap(pair => pair.hooks ?? []).filter(hook => hook.event === event);
+    }
+    rewardEvent(event, health) {
+        const hooks = this.relics.flatMap(relic => relic.hooks).filter((hook) => hook.event === event);
+        const reward = applyRelicRewards([...hooks, ...this.synergyRewards(event)], health);
+        this.healed += reward.healed;
+        this.silver += reward.silver;
+    }
     roomCleared(health) {
         const hooks = this.relics.flatMap(item => item.hooks).filter(hook => hook.event === 'room-clear');
         const forms = this.transformations();
         if (forms.includes('rootkeeper'))
             hooks.push({ event: 'room-clear', effect: 'heal', amount: 1 });
-        const reward = applyRelicRewards([...hooks, ...this.synergies().flatMap(pair => pair.hooks ?? [])], health);
+        const reward = applyRelicRewards([...hooks, ...this.synergyRewards('room-clear')], health);
         this.healed += reward.healed;
         this.silver += reward.silver;
         if (forms.includes('runic'))
@@ -162,7 +171,9 @@ export class FirstSoulInventory {
         if (forms.includes('dawnward'))
             health.grantProtection('spirit', 1);
     }
-    profile() { return relicCombatProfile(this.relics, this.baseProfile); }
+    profile() {
+        return relicCombatProfile(this.relics, this.baseProfile, this.synergies().flatMap(pair => pair.modifiers ?? []));
+    }
     infusions() {
         const elements = [...this.relics.flatMap(relic => relic.infusions ?? []), ...this.synergies().flatMap(pair => pair.infusions ?? [])];
         const forms = this.transformations();

@@ -100,7 +100,8 @@ function parseDrops(value:unknown,room:FloorRoom,hero:CharacterId|undefined,gene
         const sample=new RunLoadout();
         sample.equip(entry.equipment as RoomDrop['equipment']&{});
         const equipment=sample.state.active??sample.state.talisman??sample.state.consumable;
-        if(!equipment||equipment.slot==='talisman'&&TALISMANS[equipment.id]!.minGeneration>generation)return;
+        if(!equipment||equipment.slot==='talisman'&&TALISMANS[equipment.id]!.minGeneration>generation||
+          equipment.slot==='active'&&(RELIC_REGISTRY.requireActive(equipment.id).minGeneration??1)>generation)return;
         drops.push({...common,kind,equipment});
       }else drops.push({...common,kind});
     }else if(kind==='chest'){
@@ -295,6 +296,7 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const loadout=new RunLoadout();
     loadout.restore(value.loadout as LoadoutSave);
     if(loadout.state.talisman&&TALISMANS[loadout.state.talisman.id]!.minGeneration>generation)return;
+    if(loadout.state.active&&(RELIC_REGISTRY.requireActive(loadout.state.active.id).minGeneration??1)>generation)return;
     if(!Array.isArray(value.revealed)||value.revealed.length>Object.keys(floor.rooms).length||new Set(value.revealed).size!==value.revealed.length||
       value.revealed.some(id=>typeof id!=='string'||!requiresReveal(floor.rooms[id])))return;
     if(requiresReveal(room)&&!value.revealed.includes(room.id))return;

@@ -6,8 +6,8 @@ import type { DepthEnemyId } from '../content/deepEnemies.js';
 import type { EnemyKind, EncounterPlan } from '../enemies/encounters.js';
 import type { EnemyRank } from '../enemies/enemyRanks.js';
 import type { CombatProfile } from '../combat/soulbolts.js';
-import { RELIC_REGISTRY, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
-import { isSimpleRelic, applyRelicRewards, relicCombatProfile } from './relicEffects.js';
+import { RELIC_REGISTRY, type RelicHook, type RelicId, type RelicRegistry } from '../content/relicRegistry.js';
+import { isSimpleRelic, applyRelicRewards, relicCombatProfile, type RewardEvent } from './relicEffects.js';
 import { compileProjectileRules, type ProjectileModifier } from '../combat/projectileRules.js';
 import { activeTransformations } from './transformations.js';
 import { activeRelicSynergies } from './relicSynergies.js';
@@ -139,11 +139,20 @@ export class FirstSoulInventory {
     if(!Number.isSafeInteger(amount)||amount<1)throw new RangeError('Invalid silver payout');
     this.silver+=amount;
   }
+  private synergyRewards(event:RewardEvent){
+    return this.synergies().flatMap(pair=>pair.hooks??[]).filter(hook=>hook.event===event);
+  }
+  rewardEvent(event:Exclude<RewardEvent,'acquire'|'room-clear'>,health:MortalHearts):void {
+    const hooks=this.relics.flatMap(relic=>relic.hooks).filter((hook):hook is Extract<RelicHook,{event:RewardEvent}>=>hook.event===event);
+    const reward=applyRelicRewards([...hooks,...this.synergyRewards(event)],health);
+    this.healed+=reward.healed;
+    this.silver+=reward.silver;
+  }
   roomCleared(health:MortalHearts){
     const hooks=this.relics.flatMap(item=>item.hooks).filter(hook=>hook.event==='room-clear');
     const forms=this.transformations();
     if(forms.includes('rootkeeper'))hooks.push({event:'room-clear',effect:'heal',amount:1});
-    const reward=applyRelicRewards([...hooks,...this.synergies().flatMap(pair=>pair.hooks??[])],health);
+    const reward=applyRelicRewards([...hooks,...this.synergyRewards('room-clear')],health);
     this.healed+=reward.healed;
     this.silver+=reward.silver;
     if(forms.includes('runic'))health.grantProtection('bone',1);
@@ -151,7 +160,9 @@ export class FirstSoulInventory {
     if(forms.includes('oathkeeper'))health.grantProtection('oath',1);
     if(forms.includes('dawnward'))health.grantProtection('spirit',1);
   }
-  profile():CombatProfile {return relicCombatProfile(this.relics,this.baseProfile);}
+  profile():CombatProfile {
+    return relicCombatProfile(this.relics,this.baseProfile,this.synergies().flatMap(pair=>pair.modifiers??[]));
+  }
   infusions(){
     const elements=[...this.relics.flatMap(relic=>relic.infusions??[]),...this.synergies().flatMap(pair=>pair.infusions??[])];
     const forms=this.transformations();

@@ -82,7 +82,8 @@ function parseDrops(value, room, hero, generation) {
                 const sample = new RunLoadout();
                 sample.equip(entry.equipment);
                 const equipment = sample.state.active ?? sample.state.talisman ?? sample.state.consumable;
-                if (!equipment || equipment.slot === 'talisman' && TALISMANS[equipment.id].minGeneration > generation)
+                if (!equipment || equipment.slot === 'talisman' && TALISMANS[equipment.id].minGeneration > generation ||
+                    equipment.slot === 'active' && (RELIC_REGISTRY.requireActive(equipment.id).minGeneration ?? 1) > generation)
                     return;
                 drops.push({ ...common, kind, equipment });
             }
@@ -356,6 +357,8 @@ export function parseRunSnapshot(value) {
         const loadout = new RunLoadout();
         loadout.restore(value.loadout);
         if (loadout.state.talisman && TALISMANS[loadout.state.talisman.id].minGeneration > generation)
+            return;
+        if (loadout.state.active && (RELIC_REGISTRY.requireActive(loadout.state.active.id).minGeneration ?? 1) > generation)
             return;
         if (!Array.isArray(value.revealed) || value.revealed.length > Object.keys(floor.rooms).length || new Set(value.revealed).size !== value.revealed.length ||
             value.revealed.some(id => typeof id !== 'string' || !requiresReveal(floor.rooms[id])))

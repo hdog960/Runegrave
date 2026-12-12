@@ -26,11 +26,14 @@ export function drawSoulbolts(g:CanvasRenderingContext2D,bolts:readonly Soulbolt
  }
 }
 export function drawBeamTraces(g:CanvasRenderingContext2D,traces:readonly BeamTrace[]):void{
- for(const {from,to,life} of traces){
+ for(const {from,to,life,cleave} of traces){
   g.save();g.globalAlpha=Math.min(1,life*12);g.lineCap='round';
-  g.beginPath();g.moveTo(from.x,from.y);g.lineTo(to.x,to.y);
-  g.strokeStyle='#d9a870';g.lineWidth=4;g.stroke();
-  g.strokeStyle='#fff1bb';g.lineWidth=1.5;g.stroke();g.restore();
+  g.beginPath();g.moveTo(from.x,from.y);if(cleave){
+    const dx=to.x-from.x,dy=to.y-from.y;
+    g.quadraticCurveTo(from.x+dx*.48-dy*.18,from.y+dy*.48+dx*.18,to.x,to.y);
+  }else g.lineTo(to.x,to.y);
+  g.strokeStyle=cleave?'#ac8a7c':'#d9a870';g.lineWidth=cleave?6:4;g.stroke();
+  g.strokeStyle=cleave?'#f6e0cf':'#fff1bb';g.lineWidth=1.5;g.stroke();g.restore();
  }
 }
 /** True combat simulation owns every live spark, its type and remaining life.

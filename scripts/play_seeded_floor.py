@@ -34,6 +34,7 @@ arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-s
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
 arguments.add_argument('--require-advanced-health',action='store_true',help='Exercise Golden and Rot loss, Eternal conversion, and the Feather’s one-use revival through real controls.')
+arguments.add_argument('--require-forged-relics',action='store_true',help='Fight alongside the Rime Moth and find, use, and save Boreal Pack.')
 arguments.add_argument('--require-talisman',action='store_true',help='Find and exercise Ash Signet, save it and view its Codex record.')
 arguments.add_argument('--require-unwritten-forms',action='store_true',help='Exercise Thorncrown, Ironchorus and Dawnward through game input.')
 arguments.add_argument('--require-broken-fates-forms',action='store_true',help='Exercise the Ferryman, Oathkeeper and Stormstride through game input.')
@@ -1758,6 +1759,87 @@ def verify_deep_forms(page,base):
     assert {'frostblood','gilded','threadbearer'}<=set(state(page)['transformations'])
     assert state(page)['protection']['golden']==state(page)['protection']['eternal']==1
     print('Ice hit a foe, Threadbearer granted Eternal protection at the stair, and Gilded added Golden protection after combat. Reload retained all three forms.',flush=True)
+
+
+def verify_forged_relics(page,base,seed):
+    page.goto(base+'/__forged_checkpoint')
+    page.evaluate('''async seed=>{
+      const {createFloorGraph,FLOOR_GENERATION}=await import('./js/run/floorGraph.js');
+      const {parseRunSnapshot}=await import('./js/run/runSnapshot.js');
+      const {MortalHearts}=await import('./js/health/mortalHearts.js');
+      const {openRunDatabase,runSlot,writeRun}=await import('./js/platform/runSaves.js');
+      const floor=createFloorGraph(seed);
+      const relics=['moths-frost-votive','wyrd-fang','skald-drum','chalk-dust-remedy','eir-thread'];
+      const run=parseRunSnapshot({attempt:seed,seed,floorNumber:1,generation:FLOOR_GENERATION,room:floor.start,
+        outcome:'running',actor:{x:130,y:116},world:{x:420,y:235},health:new MortalHearts(8).exportSave(),
+        inventory:{silver:0,heartsRestored:0,relics},supplies:{keys:0,bombs:0},loadout:{},
+        revealed:[],hoardUnlocked:false,cleared:[],currentDrops:[],propHp:[],chamberSeconds:0,chamberContacts:0});
+      if(!run)throw new Error('Invalid forged relic checkpoint');
+      const db=await openRunDatabase();
+      try{await writeRun(db,runSlot(seed),0,run);}finally{db.close();}
+    }''',seed)
+    page.goto(f'{base}/?seed={seed}')
+    page.wait_for_function("seed=>document.querySelector('canvas').dataset.floorSeed===seed",arg=seed)
+    install_floor_tools(page,seed,None)
+    rooms=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    for depth in range(1,9):
+        door(page,rooms[state(page)['id']]['forward'])
+        if depth==1:
+            for _ in range(90):
+                step(page,move=approach_archer(page,63),ms=45)
+                current=state(page)
+                if any((enemy.get('elements') or {}).get('effects',{}).get('ice',{}).get('stacks')==2
+                       for enemy in current['encounter']['enemies']):
+                    assert current['boltCount']==0
+                    break
+            else:
+                raise AssertionError('Rime Moth never chilled an opponent before firing.')
+        fight(page)
+        if depth==2:
+            current=state(page)
+            prop=current['prop']
+            assert prop['kind']=='crate'
+            if prop['hp']>0:
+                navigate(page,prop['point'],'prop')
+                before=state(page)['protection']['spirit']
+                at=state(page)
+                step(page,aim=[prop['point']['x']-at['x'],prop['point']['y']-at['y']],ms=600)
+                assert state(page)['prop']['hp']==0
+                assert state(page)['protection']['spirit']==before+1
+            else:
+                assert current['protection']['spirit']>=1
+        for kind in ('heart','relic','silver','key','bomb','spirit','bone'):
+            loot(page,kind)
+    current=state(page)
+    gear=next(drop for drop in current['drops'] if not drop['collected'] and
+              (drop.get('equipment') or {}).get('id')=='boreal-pack')
+    navigate(page,gear,'offer')
+    page.locator('#use-supply-btn').click()
+    before=state(page)
+    assert before['loadout']['active']=={'slot':'active','id':'boreal-pack','charge':4}
+    page.keyboard.press('q')
+    after=state(page)
+    assert after['loadout']['active']['charge']==0
+    assert all(after['supplies'][item]==before['supplies'][item]+1 for item in ('keys','bombs'))
+    page.keyboard.press('q')
+    assert state(page)['supplies']==after['supplies']
+    room=after['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    wait_for_saved_state(page,'the spent Boreal Pack','''async ([seed,room,amounts])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{const current=(await readRun(db,runSlot(seed))).run?.current;
+        return current?.room===room&&current.loadout.active?.id==='boreal-pack'&&current.loadout.active.charge===0&&
+          current.supplies.keys===amounts.keys&&current.supplies.bombs===amounts.bombs;}
+      finally{db.close();}
+    }''',[seed,room,after['supplies']])
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert state(page)['loadout']['active']['charge']==0
+    assert state(page)['supplies']==after['supplies']
+    print('The Rime Moth chilled an enemy before firing, Chalk and Stitch granted Spirit on a broken crate, and the earned Boreal Pack granted supplies once and kept its spent charge after reload.',flush=True)
 
 
 def verify_talisman(page,seed):
@@ -3640,7 +3722,7 @@ try:
             campaign.wait_for_function("document.querySelector('#campaign-route-hint').textContent.startsWith('Clear Niflheim')")
             paused_campaign=prepare_campaign_route(campaign,'first-descent')
         page=opened_page()
-        route_params={'challenge':'einherjar-gauntlet'} if options.require_gauntlet or options.require_new_hero=='mimir' else {'challenge':options.challenge} if options.challenge else {'seed':SEED}
+        route_params={'challenge':'einherjar-gauntlet'} if options.require_gauntlet or options.require_new_hero=='mimir' else {'challenge':options.challenge} if options.challenge else {'seed':'forged-bootstrap' if options.require_forged_relics else SEED}
         if options.require_new_hero=='brokkr':
             route_params['realm']='svartalfheim'
         if options.realm:
@@ -3665,6 +3747,11 @@ try:
             raise SystemExit(0)
         if options.fractured_hero:
             play_fractured_hero(page,base,SEED,options.fractured_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
+        if options.require_forged_relics:
+            verify_forged_relics(page,base,SEED)
             assert not errors,errors
             browser.close()
             raise SystemExit(0)

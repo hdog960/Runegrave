@@ -1,11 +1,14 @@
 import type { Infusion } from '../combat/elements.js';
 import type { ProjectileModifier } from '../combat/projectileRules.js';
-import type { RelicHook, RelicId } from '../content/relicRegistry.js';
+import type { CombatModifier, RelicHook, RelicId } from '../content/relicRegistry.js';
 
-type RelicSynergy=Readonly<{
+import { FORGED_SYNERGIES } from '../content/forgedSynergies.js';
+
+export type RelicSynergy=Readonly<{
   relics:readonly [RelicId,RelicId];name:string;description:string;
   infusions?:readonly Infusion[];projectiles?:readonly ProjectileModifier[];
-  hooks?:readonly Extract<RelicHook,{event:'room-clear'}>[];
+  modifiers?:readonly CombatModifier[];
+  hooks?:readonly Extract<RelicHook,{event:'room-clear'|'prop-break'|'chest-open'|'purchase'|'guardian-clear'}>[];
 }>;
 
 export const RELIC_SYNERGIES:readonly RelicSynergy[]=[
@@ -18,7 +21,8 @@ export const RELIC_SYNERGIES:readonly RelicSynergy[]=[
   {relics:['kindled-sluice','ice-tine'],name:'Winter Steam',description:'Fire and Ice volleys pierce and carry Lightning.',
     projectiles:[{kind:'pierce',amount:1}],infusions:[{element:'lightning',stacks:1}]},
   {relics:['norns-hidden-coin','loom-clasp'],name:'Spent Thread',description:'Earn four extra silver after combat clears.',
-    hooks:[{event:'room-clear',effect:'bonus-silver',amount:4}]}
+    hooks:[{event:'room-clear',effect:'bonus-silver',amount:4}]},
+  ...FORGED_SYNERGIES
 ];
 
 export function activeRelicSynergies(owned:ReadonlySet<RelicId>):RelicSynergy[] {

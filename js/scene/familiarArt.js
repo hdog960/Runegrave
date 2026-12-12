@@ -35,6 +35,18 @@ export function paintWolfPack(g, hero, quarry, progress) {
         g.restore();
     }
 }
+const COMPANION_MASKS = {
+    moth: ['135000531', '122505221', '012343210', '001343100', '000121000', '000010000'],
+    boar: ['0000111100', '0011222130', '1123422431', '1234423331', '1223435140', '0101101010'],
+    otter: ['0000001010', '0000011231', '0001123241', '0112233420', '1234423310', '0011010100'],
+    fox: ['0000001100', '0100012210', '1210123341', '1321243310', '1433232100', '0121101100']
+};
+const COMPANION_PALETTES = {
+    moth: ['', '#202941', '#476a87', '#8babbf', '#d3e4dc', '#b7e0ef'],
+    boar: ['', '#292629', '#594d48', '#91756a', '#b99c8c', '#e5c99b'],
+    otter: ['', '#29292e', '#474840', '#756a47', '#b59b58', '#e7d895'],
+    fox: ['', '#39262a', '#713b3e', '#ae5c46', '#e98c58', '#ffda90']
+};
 export function paintFamiliars(g, poses, time, reduced) {
     for (const { id, point, flash, strike } of poses) {
         const ink = FAMILIARS[id].ink;
@@ -63,7 +75,7 @@ export function paintFamiliars(g, poses, time, reduced) {
             g.fillRect(1, -4, 3, 2);
             g.fillRect(4, -3, 3, 1);
         }
-        else {
+        else if (id === 'hound') {
             g.fillStyle = '#5b4b49';
             g.fillRect(-7, -1, 11, 5);
             g.fillRect(3, -5, 5, 7);
@@ -73,6 +85,17 @@ export function paintFamiliars(g, poses, time, reduced) {
             g.fillRect(2, 3, 2, 3);
             g.fillRect(6, -3, 2, 1);
             g.fillRect(4, -7, 2, 3);
+        }
+        else {
+            const rows = COMPANION_MASKS[id], colors = COMPANION_PALETTES[id];
+            const lift = id === 'moth' ? (reduced ? 2 : 2 + Math.round(Math.sin(time * 7) * 2)) : 0;
+            for (const [row, line] of rows.entries())
+                for (const [column, ink] of Array.from(line).entries()) {
+                    if (ink === '0')
+                        continue;
+                    g.fillStyle = colors[Number(ink)];
+                    g.fillRect(column * 2 - line.length, row * 2 - 6 - lift, 2, 2);
+                }
         }
         g.restore();
     }

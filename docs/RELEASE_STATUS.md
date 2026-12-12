@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.81.0 — Relics of the Forge
+
+The advanced relic pass is locally verified, including both new attack families, four companions and four charged relics. The next milestone completes the 750-relic catalog. Gate C visual review and physical-device checks remain open.
+
 ## v0.80.0 — Talisman Collection
 
 The complete talisman catalog is locally verified. Gate C visual and controls review, physical iPhone and gamepad testing, and public deployment remain open. The next technical milestone expands the relic and familiar mechanics.

@@ -18,6 +18,8 @@ import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
 import { HOARD_RELICS } from './hoardRelics.js';
+import { FORGED_RELICS } from './forgedRelics.js';
+import { FORGED_ACTIVES } from './forgedActives.js';
 import { UNWRITTEN_RELICS } from './unwrittenRelics.js';
 import { THREAD_RELICS } from './threadRelics.js';
 import { CROWN_RELICS } from './crownRelics.js';
@@ -44,9 +46,11 @@ export const RELIC_POOLS = [...FIRST_FLOOR_POOLS, 'deep-rootvault', 'deep-hoard'
 const RELIC_FORMS = ['torque', 'compass', 'knife', 'skein', 'spur', 'lantern', 'pendant', 'spindle', 'pin', 'brooch', 'crown', 'bell'];
 export const RARITY_WEIGHTS = { common: 8, uncommon: 4, rare: 2 };
 export const COMBAT_STATS = ['damage', 'cooldown', 'speed', 'range', 'knockback'];
+const eventRewards = ['heal', 'spirit', 'cursed', 'bone', 'bonus-silver', 'golden', 'rot', 'oath', 'eternal'];
 const hookEffects = {
     acquire: ['heal', 'add-container', 'spirit', 'cursed', 'bone', 'bonus-silver'],
-    'room-clear': ['heal', 'spirit', 'cursed', 'bonus-silver'], 'collect-silver': ['bonus-silver']
+    'room-clear': ['heal', 'spirit', 'cursed', 'bonus-silver'], 'collect-silver': ['bonus-silver'],
+    'prop-break': eventRewards, 'chest-open': eventRewards, 'purchase': eventRewards, 'guardian-clear': eventRewards
 };
 const visualMarks = ['fang', 'rhythm', 'feather', 'lens', 'anchor', 'shield', 'thread', 'hoard'];
 const text = (value) => typeof value === 'string' && Boolean(value.trim());
@@ -125,9 +129,14 @@ export function createRelicRegistry(definitions, actives = []) {
         if (![name, rune, description].every(text) || !/^#[0-9a-f]{6}$/i.test(color) || !Number.isSafeInteger(cost) || cost < 1 || cost > 12) {
             throw new Error(`Invalid active relic metadata for ${id}`);
         }
-        if (effect.kind === 'ward' ? !Number.isSafeInteger(effect.units) || effect.units < 1 || effect.units > 8 :
-            effect.kind !== 'shock' || !Number.isSafeInteger(effect.damage) || effect.damage < 1 || effect.damage > 100 ||
-                !Number.isFinite(effect.radius) || effect.radius < 16 || effect.radius > 200)
+        const amount = (value, max) => Number.isSafeInteger(value) && value >= 1 && value <= max;
+        const validInfusion = (infusion) => !infusion || isElement(infusion.element) && amount(infusion.stacks, ELEMENT_RULES[infusion.element].cap);
+        const valid = effect.kind === 'ward' ? amount(effect.units, 8) :
+            effect.kind === 'pack' ? amount(effect.amount, 3) :
+                effect.kind === 'ritual' ? amount(effect.cost, 10) && amount(effect.healing, 4) :
+                    effect.kind === 'shock' && amount(effect.damage, 100) && Number.isFinite(effect.radius) && effect.radius >= 16 && effect.radius <= 200 &&
+                        validInfusion(effect.infusion) && validInfusion(effect.followup);
+        if (!valid || item.minGeneration !== undefined && !amount(item.minGeneration, 10_000))
             throw new Error(`Invalid active relic effect for ${id}`);
         return Object.freeze({ ...item, effect: Object.freeze({ ...effect }) });
     }));
@@ -184,6 +193,7 @@ const PASSIVE_RELICS = [
     ...CROWN_RELICS,
     ...THREAD_RELICS,
     ...UNWRITTEN_RELICS,
+    ...FORGED_RELICS,
     ...SPECIAL_RELICS,
     ...SAGA_RELICS,
     { id: 'dwarf-forged-edge', name: 'Dwarf-Forged Edge', rune: 'ᛏ', description: 'Temper your Soulbolts for higher damage and one extra pierce.',
@@ -203,5 +213,6 @@ export const RELIC_REGISTRY = createRelicRegistry(PASSIVE_RELICS.map(relic => ({
     { id: 'ward-knot', name: 'Ward Knot', rune: 'ᛉ', description: 'Gain one Spirit Heart', color: '#8dd8d7', cost: 2,
         effect: { kind: 'ward', units: 2 } },
     { id: 'thunder-stone', name: 'Thunder Stone', rune: 'ᚦ', description: 'Blast nearby enemies with a lightning pulse', color: '#e7c383', cost: 3,
-        effect: { kind: 'shock', damage: 4, radius: 110 } }
+        effect: { kind: 'shock', damage: 4, radius: 110 } },
+    ...FORGED_ACTIVES
 ]);

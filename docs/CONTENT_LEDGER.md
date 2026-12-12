@@ -1,3 +1,7 @@
+## v0.81.0 — Relics of the Forge
+
+- 685 total relics, including 56 new passives and four charged relics. Six companions and 45 authored relic pairs. New reward effects work through the ordinary campaign economy, guardian clears and destructible rooms.
+
 ## v0.80.0 — Talisman Collection
 
 - 150 functional talismans with 148 new authored combinations and four acquisition sources. Two original talismans remain obtainable at their original depths. Talisman definitions are separate from the 625-relic catalog.

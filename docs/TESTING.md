@@ -1,3 +1,9 @@
+## v0.81.0 — Relics of the Forge
+
+- All 594 Node tests passed, including curved shots, close cleaves, companion targeting, 45 authored relic pairs and all four new active items. All 69,032 earlier floor graphs and both generation-38 Hoards matched v0.80.
+- In both browsers, the prepared Rime Moth chilled an enemy before a shot was fired, Chalk and Stitch granted Spirit when the hero broke a crate, and normal campaign rewards offered the Boreal Pack. It granted a bomb and key once and kept its spent charge after save and reload.
+- Both full browser audits passed. Both approved two-tab updates installed 255 modules and preserved Frost Crossing offline.
+
 ## v0.80.0 — Talisman Collection
 
 - All 590 Node tests passed, including unique effects, acquisition, legacy generations, replacement, restoration and Codex coverage for the talisman catalog. All 66,512 earlier floor graphs and both generation-37 Hoards matched.
