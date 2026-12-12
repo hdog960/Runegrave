@@ -469,7 +469,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     setCanvasData('hits',String(state?.hits||0));
     setCanvasData('shattered',String(state?.shattered||0));
     setCanvasData('liveTargets',String(state?.liveTargets||0));
-    if(einherjar)updateText(score,`Time ${einherjarTime(einherjarTicks)}`);
+    if(einherjar)updateText(score,`TIME ${einherjarTime(einherjarTicks)}`);
     const missingRelic=drops.some(d=>d.kind==='relic'&&!d.offer&&!d.collected);
     const offerAvailable=drops.some(d=>(d.offer||d.station)&&!d.collected);
     const service=floorRoom?.kind==='shop'||floorRoom?.kind==='shrine'||floorRoom?.kind==='forge'||floorRoom?.kind==='altar';
@@ -638,18 +638,22 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const doorChoices=floorRoom&&exitOpen&&visibleDoors.length>1
       ?visibleDoors.map(({direction})=>`${EXIT_LABELS[direction].arrow} ${floorDoorLabel(direction)}${needsHoardKey(direction)?' (key)':''}`).join(' · ')
       :'';
+    const routeChoice=Boolean(doorChoices&&(mode==='warden'||archiveChoice||service));
     const hasReward=drops.some(drop=>!drop.collected&&!drop.offer&&!drop.station);
     const objective=hoardDelay>0?`Get ready. Next wave in ${Math.ceil(hoardDelay)}s.`:
-      reversal??cairn??surety??(service&&offerAvailable?'Approach the offering and press USE.':
+      reversal??cairn??surety??(routeChoice?`Choose a door · ${doorChoices}`:
+      service&&offerAvailable?'Approach the offering and press USE.':
+      challenge&&mode==='crypt'&&!exitOpen?'CLEAR THREE WAVES · DEFEAT THE GUARDIAN':
       floorRoom?.kind==='secret'&&hasReward?'Search this cache, then return through the door.':
       floorRoom?descentObjective(objectiveContext,floorDoorLabel(gateDirection),hasReward,!state?.shattered):objectiveText(objectiveContext));
     setRootData('roomPhase',objective);
     updateText(statusFooter,objective);
     updateText(pauseObjective,objective);
     const cue=nearbyInstruction(Boolean(exitOpen),Boolean(rules.hideRelics));
-    updateText(nearbyLabel,cue?'Nearby':doorChoices?'Doors':'Room');
+    const listedDoors=routeChoice?'':doorChoices;
+    updateText(nearbyLabel,cue?'Nearby':listedDoors?'Doors':'Room');
     const practiceNote=trial?'No enemies here. Amber circles burn when lit. The green cross heals.':'No enemies here. The marked figures are practice targets.';
-    updateText(nearbyCue,cue||doorChoices||(mode==='practice'?practiceNote:
+    updateText(nearbyCue,cue||listedDoors||(mode==='practice'?practiceNote:
       th.tone==='urgent'?'Move away from the marked attack.':exitOpen?(hasReward?'Approach a reward for instructions.':'Open doors are marked in green.'):
       'Aim at enemies to fire. Sidestep enemy shots and marked floor attacks.'));
     updateText(doorHint,`${EXIT_LABELS[gateDirection].arrow} ${EXIT_LABELS[gateDirection].label} DOOR`);

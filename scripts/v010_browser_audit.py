@@ -325,7 +325,7 @@ def check_standard_gamepad(browser, base):
             stopped=position()
             feed(axes=engaged)
             feed(axes=engaged,buttons=(13,))
-            assert page.locator(':focus').get_attribute('id')=='run-mode-link'
+            assert page.locator(':focus').get_attribute('id')=='guide-replay-btn'
             feed(axes=engaged)
             feed(axes=engaged,buttons=(12,))
             assert page.locator(':focus').get_attribute('id')=='resume-btn'
@@ -350,7 +350,8 @@ def check_standard_gamepad(browser, base):
 
             press(9)
             page.locator('#pause-overlay').wait_for(state='visible')
-            for selector in ('#run-mode-link','#guide-replay-btn','#handed-toggle','#pad-scale'):
+            for selector in ('#guide-replay-btn','#run-ledger > summary','#field-guide > summary',
+                             '#run-mode-link','#handed-toggle','#pad-scale'):
                 press(13)
                 assert focused(selector)
             press(15)
@@ -434,8 +435,6 @@ def check_standard_gamepad(browser, base):
             press(0)
             assert not page.locator('#enemy-sound-cues').is_checked()
             if query=='?seed=first-descent':
-                press(13)
-                assert focused('#run-ledger > summary')
                 press(13)
                 assert focused('#saga-codex-panel > summary')
                 press(0)
@@ -645,7 +644,7 @@ def check_keyboard_dialogs(browser, base):
             page.keyboard.press('Shift+Tab')
             assert page.locator(':focus').get_attribute('id')=='resume-btn'
             page.keyboard.press('Tab')
-            assert page.locator(':focus').get_attribute('id')=='run-mode-link'
+            assert page.locator(':focus').get_attribute('id')=='guide-replay-btn'
 
             ledger=page.locator('#run-ledger')
             ledger.locator('summary').press('Space')
