@@ -19,15 +19,19 @@
   <div class="rotate-message" role="note"><span class="rotate-mark" aria-hidden="true">ᛟ</span><h1>TURN THE RUNESTONE</h1><p>To enter the Ninefold Descent, turn your device sideways. The runes awaken in landscape.</p></div>
   <main id="handheld" class="handheld" aria-label="Runegrave Norse handheld: 25 authored rooms, eight relics, six enemy patterns, and Rootbound Warden boss">
     <aside class="grip grip-left" aria-label="Left rune grip">
-      <div class="grip-head"><span class="grip-seal">ᚠ</span><span class="grip-title" data-character-name>WAYFARER</span><span class="grip-number">I</span></div>
-      <div class="threat-strip" data-hud data-tone="calm" aria-label="Current combat threat, outside gameplay">
-        <span class="threat-heading" data-threat-label>PRACTICE HALL</span>
-        <span class="threat-detail" data-threat-detail>GO TO THE DOOR</span>
-        <span class="threat-meter" aria-hidden="true"><span data-threat-gauge style="width:0%"></span></span>
+      <div class="grip-heading">
+        <div class="grip-head"><span class="grip-seal">ᚠ</span><span class="grip-title" data-character-name>WAYFARER</span><span class="grip-number">I</span></div>
+        <div class="threat-strip" data-hud data-tone="calm" aria-label="Current combat threat, outside gameplay">
+          <span class="threat-heading" data-threat-label>PRACTICE HALL</span>
+          <span class="threat-detail" data-threat-detail>GO TO THE DOOR</span>
+          <span class="threat-meter" aria-hidden="true"><span data-threat-gauge style="width:0%"></span></span>
+        </div>
       </div>
-      <div id="move-rune-disc" class="rune-socket socket-left" role="button" tabindex="0" aria-label="Movement rune thumb disc">
-        <div class="socket-engraving"></div><div class="rune-disc"><span class="disc-knot">ᛟ</span><span class="disc-cross horizontal"></span><span class="disc-cross vertical"></span></div>
-        <span class="disc-label">MOVE</span>
+      <div class="thumb-slot">
+        <div id="move-rune-disc" class="rune-socket socket-left" role="button" tabindex="0" aria-label="Movement rune thumb disc">
+          <div class="socket-engraving"></div><div class="rune-disc"><span class="disc-knot">ᛟ</span><span class="disc-cross horizontal"></span><span class="disc-cross vertical"></span></div>
+          <span class="disc-label">MOVE</span>
+        </div>
       </div>
       <div class="action-row" aria-label="Utility actions"><button id="rune-bomb-btn" class="rune-key" type="button" disabled title="Place a bomb · B"><span>ᛒ</span><small>BOMB</small></button><button id="consume-item-btn" class="rune-key" type="button" disabled title="Use the held consumable · F"><span>ᚲ</span><small>ITEM</small></button></div>
       <div class="grip-inset" data-hud aria-label="Health and floor condition"><span class="inset-heading" data-floor-condition>VITAL THREAD</span><span class="heart-line" data-heart-icons aria-label="Mortal Hearts 3 / 3 HEARTS"><span class="heart-icon mortal-full" aria-hidden="true">♥</span><span class="heart-icon mortal-full" aria-hidden="true">♥</span><span class="heart-icon mortal-full" aria-hidden="true">♥</span></span><span class="inset-value" data-heart-readout>3 / 3 HEARTS</span><span class="protection-readout" data-protection-readout role="img" hidden></span></div>
@@ -184,9 +188,11 @@
 
     <aside class="grip grip-right" aria-label="Right rune grip">
       <div class="grip-head"><span class="grip-seal">ᚹ</span><span class="grip-title" data-character-ability>FATEBREAKER</span><span class="grip-number">II</span></div>
-      <div id="aim-rune-disc" class="rune-socket socket-right" role="button" tabindex="0" aria-label="Aim and continuous-fire rune thumb disc">
-        <div class="socket-engraving"></div><div class="rune-disc"><span class="disc-knot">ᛏ</span><span class="disc-cross horizontal"></span><span class="disc-cross vertical"></span></div>
-        <span class="disc-label">AIM / SOULBOLT</span>
+      <div class="thumb-slot">
+        <div id="aim-rune-disc" class="rune-socket socket-right" role="button" tabindex="0" aria-label="Aim and continuous-fire rune thumb disc">
+          <div class="socket-engraving"></div><div class="rune-disc"><span class="disc-knot">ᛏ</span><span class="disc-cross horizontal"></span><span class="disc-cross vertical"></span></div>
+          <span class="disc-label">AIM / SOULBOLT</span>
+        </div>
       </div>
       <div class="action-row" aria-label="Relic and interaction actions"><button id="active-relic-btn" class="rune-key" type="button" disabled title="Activate the equipped relic · Q"><span>ᛇ</span><small data-active-charge>RELIC</small></button><button id="use-supply-btn" class="rune-key" type="button" disabled title="Interact with a nearby chest, lock, or offering · E"><span>ᚷ</span><small>USE</small></button></div>
       <div class="grip-inset" data-hud aria-label="Relic inventory"><span class="inset-heading" data-relic-heading>FATEBOUND RELICS</span><span class="relic-line"><span class="empty-rune">ᚾ</span><span class="relic-status" data-relic-readout>UNBOUND</span></span><span class="inset-value relic-count" data-relic-line>0/8 RELICS</span><span class="relic-effect" data-relic-effect>PICK UP GOLD FOR A POWER-UP</span><span class="pickup-info" data-pickup-info aria-live="polite">GOLD: POWER · SILVER: CURRENCY</span></div>

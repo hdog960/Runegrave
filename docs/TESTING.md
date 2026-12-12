@@ -1,3 +1,9 @@
+## v0.40.35 — Fit adjustable thumbsticks within the grips
+
+- All 474 Node tests passed. In Chromium and WebKit 26.5, the largest pads at both height extremes cleared the threat readout, utility rows, and canvas while held in all four directions. The browser audit used six landscape viewports from 600 × 210 to 1194 × 375. At 1024 × 600 the pads could move the full nine pixels in either direction.
+- Both engines applied mirrored movement and firing in the campaign and First Soul after reload. Both also kept two saved runs through the approved update from v0.40.34 and saved the next Helheim checkpoint offline.
+- Chromium cleared Niflheim and Frost Crossing through Helheim, restored the branch, and verified the committed realm victory and route mark.
+
 ## v0.40.34 — Protect pending results when switching descents
 
 - All 474 Node tests passed. Chromium and WebKit 26.5 tried switching to Eira after reweaving while a Niflheim defeat save was blocked. Save and Backup opened on the current page. With saving still blocked, the character switch succeeded after exporting a backup containing that defeat.

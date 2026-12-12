@@ -30,8 +30,8 @@ def dismiss_guide(page):
 
 def check_floor(page, seed='first-descent', room='0,0'):
     page.wait_for_function('''([seed,room]) => {
-        const data = document.querySelector('#gameplay-canvas').dataset;
-        return data.floorSeed === seed && data.floorRoom === room && data.exitX;
+        const data = document.querySelector('#gameplay-canvas')?.dataset;
+        return data?.floorSeed === seed && data.floorRoom === room && data.exitX;
     }''', arg=[seed,room])
     dismiss_guide(page)
     metrics = page.evaluate('''() => {
@@ -152,6 +152,97 @@ def check_hidden_display_interruption(page):
         assert position==[canvas.get_attribute(f'data-actor-{axis}') for axis in ('x','y')]
         assert canvas.get_attribute('data-shots')==shots
     print(f'{engine}: portrait and narrow landscape released both thumbs and stopped combat until Resume.',flush=True)
+
+
+def check_adjusted_grips(browser, base):
+    landscape = {'width':844, 'height':390}
+    context = browser.new_context(viewport=landscape, is_mobile=True, has_touch=True)
+    try:
+        page = context.new_page()
+        page.goto(base+'?seed=first-descent')
+        check_floor(page)
+        page.locator('#pause-btn').click()
+        page.locator('#handed-toggle').check()
+        page.locator('#pad-scale').fill('110')
+        page.locator('#resume-btn').click()
+        for offset in ('9', '-9'):
+            page.locator('#pause-btn').click()
+            page.locator('#pad-offset').fill(offset)
+            assert page.evaluate("""() => {
+              const {leftHanded,padScale,padOffset}=JSON.parse(localStorage.getItem('runegrave:input:v1'));
+              return [leftHanded,padScale,padOffset];
+            }""") == [True,110,int(offset)]
+            page.locator('#resume-btn').click()
+            for width,height in [(591,320),(667,375),(844,390),(1194,375),(600,210),(1024,600)]:
+                page.set_viewport_size({'width':width,'height':height})
+                check_floor(page)
+                problems = page.evaluate("""requestedOffset => {
+                  const problems=[];
+                  const bounds=element=>element.getBoundingClientRect();
+                  const overlaps=(a,b)=>b.width&&b.height&&a.left<b.right&&a.right>b.left
+                    &&a.top<b.bottom&&a.bottom>b.top;
+                  const neighbors=[...document.querySelectorAll(
+                    '.grip-head,.threat-strip,.action-row,.grip-inset,.grip-foot,#gameplay-canvas')];
+                  for (const [index,pad] of [...document.querySelectorAll('.rune-socket')].entries()) {
+                    const slot=bounds(pad.closest('.thumb-slot'));
+                    const box=bounds(pad);
+                    const x=box.left+box.width/2;
+                    if (!box.width || !pad.contains(document.elementFromPoint(x,box.top+box.height/2))) {
+                      problems.push([pad.id,'no touch surface']);
+                    }
+                    const shift=(box.top+box.bottom-slot.top-slot.bottom)/2;
+                    if (requestedOffset!==null && Math.abs(shift-requestedOffset)>.2) {
+                      problems.push([pad.id,'height setting did not move the pad',shift]);
+                    }
+                    const pointer=(type,fx,fy)=>pad.dispatchEvent(new PointerEvent(type,{
+                      pointerId:index+301,pointerType:'touch',isPrimary:index===0,
+                      bubbles:true,cancelable:true,clientX:box.left+fx*box.width,clientY:box.top+fy*box.height
+                    }));
+                    for (const [fx,fy] of [[.5,.02],[.5,.98],[.02,.5],[.98,.5]]) {
+                      pointer('pointerdown',fx,fy);
+                      if (pad.dataset.held!=='true') problems.push([pad.id,'thumb did not engage']);
+                      for (const part of [pad,...pad.querySelectorAll('.disc-label,.socket-engraving,.rune-disc')]) {
+                        const r=bounds(part);
+                        if (r.left<slot.left-.2 || r.right>slot.right+.2
+                          || r.top<slot.top-.2 || r.bottom>slot.bottom+.2) {
+                          problems.push([pad.id,part.className,'outside slot',r.toJSON(),slot.toJSON()]);
+                        }
+                        for (const neighbor of neighbors) {
+                          if (overlaps(r,bounds(neighbor))) {
+                            problems.push([pad.id,part.className,'overlaps',neighbor.className]);
+                          }
+                        }
+                      }
+                      pointer('pointerup',fx,fy);
+                    }
+                  }
+                  return problems;
+                }""", arg=int(offset) if height==600 else None)
+                assert not problems,(width,height,offset,problems)
+            page.set_viewport_size(landscape)
+        page.reload()
+        check_floor(page)
+        for mode in ('campaign','first-soul'):
+            if mode=='first-soul':
+                page.goto(base+'?mode=first-soul')
+                page.wait_for_function("document.querySelector('#gameplay-canvas').dataset.room === 'practice'")
+                dismiss_guide(page)
+            assert page.locator('#move-rune-disc').get_attribute('data-role')=='aim'
+            assert page.locator('#aim-rune-disc').get_attribute('data-role')=='move'
+            assert page.locator('#pad-scale').input_value()=='110'
+            assert page.locator('#pad-offset').input_value()=='-9'
+            canvas=page.locator('#gameplay-canvas')
+            starting=[canvas.get_attribute('data-actor-x'),canvas.get_attribute('data-shots')]
+            press_two_thumbs(page)
+            page.wait_for_function("""([x,shots]) => {
+              const state=document.querySelector('#gameplay-canvas').dataset;
+              return +state.actorX>+x+1 && +state.shots>+shots;
+            }""",arg=starting)
+            page.locator('#pause-btn').click()
+    finally:
+        context.close()
+    print(f'{engine}: maximum-size mirrored grips fit six landscape sizes at both height extremes. '
+          'Campaign and First Soul retained working mirrored input after reload.',flush=True)
 
 
 def stop_origin(server,worker):
@@ -920,6 +1011,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=DIST)
                 browser.close()
                 print(f'{engine}: cached navigation and reload passed with the origin shut down.',flush=True)
                 raise SystemExit(0)
+            check_adjusted_grips(browser,base)
             check_campaign_terminal_backup(browser,base,fallen=True)
             check_campaign_terminal_backup(browser,base,fallen=False)
             check_replay_save_seeds(browser,base)

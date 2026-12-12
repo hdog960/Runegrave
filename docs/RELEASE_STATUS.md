@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.40.35 — Fit adjustable thumbsticks within the grips
+
+The threat readout reserves its own space above the left thumbstick. Each stick's size and height stay within the room available on its grip so the engravings and labels clear the utility buttons on short landscape displays. The game remembers your settings and applies the full adjustment when the grip has room.
+
 ## v0.40.34 — Protect pending results when switching descents
 
 If a victory or defeat is still waiting to save, switching character, realm, or mode keeps the current descent open and directs the player to a backup. The switch can proceed once the result saves or is included in a backup file.

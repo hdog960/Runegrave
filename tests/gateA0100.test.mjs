@@ -57,8 +57,7 @@ test('new status exists only inside left controller grip, and no new controls ov
  const center=html.split('class="central-screen"')[1].split('id="world-frame"')[0];
  assert.doesNotMatch(center,/threat-strip/);
  const style=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
- assert.match(style,/\.threat-strip\{position:absolute/);
- assert.match(style,/pointer-events:none/);
+ assert.match(style,/\.threat-strip\{[^}]*pointer-events:none/);
 });
 
 test('v0.10.0 retains all eight functional relics and cached modules, with later gates unapproved',()=>{
