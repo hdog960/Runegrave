@@ -18,6 +18,7 @@ import { ASGARD_RELICS } from './asgardRelics.js';
 import { PATRON_RELICS } from './patronRelics.js';
 import { RARE_ROOM_RELICS } from './rareRelics.js';
 import { EXPANDED_RELICS } from './expandedRelics.js';
+import { STANDARD_HERO_RELICS } from './standardHeroRelics.js';
 import { SERPENT_RELICS } from './serpentRelics.js';
 import { CELESTIAL_RELICS } from './celestialRelics.js';
 import { JOTUN_RELICS } from './jotunRelics.js';
@@ -188,6 +189,7 @@ const PASSIVE_RELICS:readonly RelicDefinition[] = [
   ...JOTUN_RELICS,
   ...CELESTIAL_RELICS,
   ...SERPENT_RELICS,
+  ...STANDARD_HERO_RELICS,
   ...SPECIAL_RELICS,
   ...SAGA_RELICS,
   {id:'dwarf-forged-edge',name:'Dwarf-Forged Edge',rune:'ᛏ',description:'Temper your Soulbolts for higher damage and one extra pierce.',

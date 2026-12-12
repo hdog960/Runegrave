@@ -54,11 +54,61 @@ const HEROES = {
             '....sss....t..', '....sppss.tt..', '...spttpps.t..', '..sptpptps.t..', '..spptpps..t..', '...spps....t..',
             '....sps...t...', '....ss........', '.....t........'
         ], palette: { s: '#273b34', p: '#526f52', f: '#9fb18a', t: '#d8e3ad' }, light: '#daf6ab'
+    },
+    lokk: {
+        cells: [
+            '...s..s.......', '...stts.......', '..stffts......', '..sffffs...t..', '...sffs...st..', '..sspts..stt..',
+            '.sptpps.stt...', '..spppsstt....', '...stppsts....', '..sptpps......', '..sppppps.....', '...sppsps.....',
+            '....s.ss......', '...ss.ss......', '..ss...ss.....'
+        ], palette: { s: '#272737', p: '#64547d', f: '#d2ad95', t: '#d8b9e7' }, light: '#edc4f5'
+    },
+    asta: {
+        cells: [
+            '.....sts......', '...sstts......', '..sptttts.....', '..spfffts...t.', '...sfffs...tt.', '...stts...ttt.',
+            '..sptpps..st..', '.sptttpps.st..', '.sppptpptst...', '..stttppts....', '..sptptps.....', '..sppppps.....',
+            '.sppppppps....', '.sssssssss....', '...ss.ss......'
+        ], palette: { s: '#382628', p: '#795247', f: '#d49b76', t: '#f4ba77' }, light: '#ffc58a'
+    },
+    fen: {
+        cells: [
+            '...t...t......', '...ststs......', '..sptftps.....', '..sffpffs.....', '...sfffss.....', '..sstts....t..',
+            '.sppspps...t..', 'sppssppsst.t..', '.sppppsptstt..', '..sppptts.s...', '..sppppps.....', '..spppsts.....',
+            '...ss.ps......', '..ss..ss......', '..ss..ss......'
+        ], palette: { s: '#222d32', p: '#586763', f: '#c9b39a', t: '#cee4c2' }, light: '#c6e0bb'
+    },
+    ivar: {
+        cells: [
+            '....ssss......', '...stttts.....', '..stffftss....', '..sftfftss....', '...sffps...tt.',
+            '.sssptpss.sst.', 'sfttpppttsttt.', 'sfttpppttst...', '.sppptpps.t...', '..sptttps.t...',
+            '..sppppps.....', '.sppppppps....', '.sssssssss....', '..sss.sss.....', '..sss.sss.....'
+        ], palette: { s: '#292b31', p: '#777469', f: '#c6aa94', t: '#eddbb9' }, light: '#f4e1be'
+    },
+    dagr: {
+        cells: [
+            '.......t......', '....sstss.....', '...sptppts....', '...spffpts....', '....sffs...t..', '...stptss.st..',
+            '..stpptps.tt..', '.sttpptpsstt..', '.sptptptstt...', '..stpppts.....', '..sptptps.....', '.sptptptps....',
+            '..stptpts.....', '...ss.ss......', '...ss.ss......'
+        ], palette: { s: '#2c3540', p: '#6d596d', f: '#c8a68d', t: '#ead8a4' }, light: '#e9c99d'
+    },
+    runa: {
+        cells: [
+            '....t.........', '...sstss......', '..stpppts.....', '..spftfps.....', '...sftfs...t..', '...sffps...t..',
+            '..sppsps..tt..', '.sppssppsstt..', '.spppsppstt...', '..sppppss.t...', '..sppspps.....', '.sppspppps....',
+            '..sss.sss.....', '...ss..ss.....', '.....s........'
+        ], palette: { s: '#242b3c', p: '#536273', f: '#c1b7ba', t: '#bed8ea' }, light: '#b0dce5'
+    },
+    hroth: {
+        cells: [
+            '...t...t......', '...sstss......', '..sttttts.....', '..sffstfs.....', '..sffpffs.....', '...sptss...t..',
+            '..spttps..ttt.', '.sppptpsssttt.', '.spttppstst...', '..sppppts.t...', '..sptppps.t...', '..sppppps.....',
+            '.spppsppps....', '..sss.sss.....', '..ss...ss.....'
+        ], palette: { s: '#2a3541', p: '#546e83', f: '#c0a08b', t: '#f2d885' }, light: '#ffdf90'
     }
 };
-export function paintCharacter(g, hero, point, time, move, aim, firing, reduced, grace) {
-    const { cells, light } = HEROES[hero];
-    const palette = HEROES[hero].palette;
+export function paintCharacter(g, hero, point, time, move, aim, firing, reduced, grace, dusk = false) {
+    const { cells } = HEROES[hero];
+    const palette = dusk ? { s: '#272a3d', p: '#595879', f: '#c2b0ba', t: '#adbce8' } : HEROES[hero].palette;
+    const light = dusk ? '#cfcbf2' : HEROES[hero].light;
     const moving = Math.hypot(move.x, move.y) > .1;
     const facing = Math.abs(aim.x) > .09 ? Math.sign(aim.x) : move.x < 0 ? -1 : 1;
     const gait = reduced || !moving ? 0 : Math.floor(time * 10) % 2;

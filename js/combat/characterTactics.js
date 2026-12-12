@@ -2,7 +2,11 @@ export const FOCUS_SECONDS = .42;
 export const GUARD_COOLDOWN = 2.6;
 export const FRENZY_SECONDS = 5.5;
 export const FRENZY_CAP = 3;
-const fresh = () => ({ focus: 0, guardCooldown: 0, counter: false, rage: 0, rageTime: 0 });
+export const HUNT_SECONDS = 3.5;
+export const STORM_SHOTS = 3;
+export const REVENANT_SECONDS = 6;
+const fresh = () => ({ focus: 0, guardCooldown: 0, counter: false, rage: 0, rageTime: 0, mirrorShots: 0, woundedRoom: false, huntTime: 0,
+    boneClears: 0, dusk: false, revivalUsed: false, stormShots: 0 });
 export class CharacterTactics {
     ability;
     state = fresh();
@@ -14,6 +18,8 @@ export class CharacterTactics {
             this.state.focus = moving ? 0 : Math.min(FOCUS_SECONDS, this.state.focus + dt);
         if (this.ability === 'guard')
             this.state.guardCooldown = Math.max(0, this.state.guardCooldown - dt);
+        if (this.state.huntTime > 0)
+            this.state.huntTime = Math.max(0, this.state.huntTime - dt);
         if (this.state.rageTime > 0) {
             this.state.rageTime = Math.max(0, this.state.rageTime - dt);
             if (this.state.rageTime === 0)
@@ -21,6 +27,12 @@ export class CharacterTactics {
         }
     }
     boost(moving) {
+        if (this.ability === 'mirror' && this.state.mirrorShots === 2)
+            return 1.7;
+        if (this.ability === 'hunt' && this.state.huntTime > 0)
+            return 1.35;
+        if (this.ability === 'stormcall' && this.state.stormShots > 0)
+            return 1.55;
         if (this.ability === 'stride' && moving)
             return 1.15;
         if (this.ability === 'focus' && this.state.focus >= FOCUS_SECONDS)
@@ -32,6 +44,10 @@ export class CharacterTactics {
         return 1;
     }
     fired() {
+        if (this.ability === 'mirror')
+            this.state.mirrorShots = (this.state.mirrorShots + 1) % 3;
+        if (this.state.stormShots > 0)
+            this.state.stormShots--;
         if (this.ability === 'focus' && this.state.focus >= FOCUS_SECONDS)
             this.state.focus = 0;
         if (this.ability === 'guard')
@@ -49,14 +65,41 @@ export class CharacterTactics {
         return true;
     }
     wounded() {
+        if (this.ability === 'forgefire')
+            this.state.woundedRoom = true;
         if (this.ability !== 'frenzy')
             return;
         this.state.rage = Math.min(FRENZY_CAP, this.state.rage + 1);
         this.state.rageTime = FRENZY_SECONDS;
     }
+    roomStarted() { this.state.woundedRoom = false; }
     roomCleared(health) {
         if (this.ability === 'hearth')
             health.heal(1);
+        if (this.ability === 'forgefire' && !this.state.woundedRoom)
+            health.grantProtection('spirit', 1);
+        if (this.ability === 'bulwark') {
+            this.state.boneClears = (this.state.boneClears + 1) % 3;
+            if (this.state.boneClears === 0)
+                health.grantProtection('bone', 2);
+        }
+        if (this.ability === 'twilight')
+            this.state.dusk = !this.state.dusk;
+    }
+    felledHostile() { if (this.ability === 'hunt')
+        this.state.huntTime = HUNT_SECONDS; }
+    get movementFactor() { return this.state.huntTime > 0 ? 1.22 : 1; }
+    get twilightElement() {
+        if (this.ability === 'twilight')
+            return this.state.dusk ? 'spectral' : 'fire';
+    }
+    awakenStorm() { if (this.ability === 'stormcall')
+        this.state.stormShots = STORM_SHOTS; }
+    revive(health) {
+        if (this.ability !== 'revenant' || this.state.revivalUsed || !health.revive(2))
+            return false;
+        this.state.revivalUsed = true;
+        return true;
     }
     get readout() {
         if (this.ability === 'hearth')
@@ -79,8 +122,34 @@ export class CharacterTactics {
             return 'TEMPER AT A MERCHANT';
         if (this.ability === 'oracle')
             return 'ORACLE SEEKING';
+        if (this.ability === 'mirror')
+            return this.state.mirrorShots === 2 ? 'MIRROR SHOT READY' : `MIRROR SHOT ${this.state.mirrorShots + 1}/3`;
+        if (this.ability === 'forgefire')
+            return this.state.woundedRoom ? 'FORGE VOW BROKEN' : 'UNHARMED · SPIRIT ON CLEAR';
+        if (this.ability === 'hunt')
+            return this.state.huntTime > 0 ? 'HUNT ACTIVE' : 'HUNT READY';
+        if (this.ability === 'bulwark')
+            return `BONE HEART IN ${3 - this.state.boneClears} CLEAR${this.state.boneClears === 2 ? '' : 'S'}`;
+        if (this.ability === 'twilight')
+            return this.state.dusk ? 'DUSK · SPECTRAL' : 'DAGR · FIRE';
+        if (this.ability === 'revenant')
+            return this.state.revivalUsed ? 'REVIVAL SPENT' : 'REVIVAL READY';
+        if (this.ability === 'stormcall')
+            return this.state.stormShots ? `STORM SHOTS ${this.state.stormShots}` : 'STORM CALL';
         return 'FATEBREAKER';
     }
-    exportSave() { return { ...this.state }; }
-    restore(state) { this.state = state ? { ...state, rage: state.rage ?? 0, rageTime: state.rageTime ?? 0 } : fresh(); }
+    exportSave() {
+        const { focus, guardCooldown, counter, rage, rageTime, mirrorShots, woundedRoom, huntTime, boneClears, dusk, revivalUsed, stormShots } = this.state;
+        return { focus, guardCooldown, counter, rage, rageTime, mirrorShots: mirrorShots || undefined, woundedRoom: woundedRoom || undefined,
+            huntTime: huntTime || undefined, boneClears: boneClears || undefined, dusk: dusk || undefined, revivalUsed: revivalUsed || undefined,
+            stormShots: stormShots || undefined };
+    }
+    restore(state) {
+        if (!state) {
+            this.state = fresh();
+            return;
+        }
+        const { focus, guardCooldown, counter, rage = 0, rageTime = 0, mirrorShots = 0, woundedRoom = false, huntTime = 0, boneClears = 0, dusk = false, revivalUsed = false, stormShots = 0 } = state;
+        this.state = { focus, guardCooldown, counter, rage, rageTime, mirrorShots, woundedRoom, huntTime, boneClears, dusk, revivalUsed, stormShots };
+    }
 }

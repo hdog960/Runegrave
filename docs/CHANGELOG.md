@@ -1,3 +1,8 @@
+## v0.55.0 — Seventeen Standard Heroes
+
+- Added Lokk, Asta, Fen, Ivar, Dagr and Dusk, Runa, and Hroth.
+- Added the Mirror Shot, the unwounded Forge Vow, Fen’s Hunt, Ivar’s Bone Heart cycle, alternating elements, Runa’s revival and Hroth’s Storm Shots.
+
 ## v0.54.0 — The Serpent’s Coil
 
 - Added the World Serpent Maw, two serpent chapters, a reversing current, the Warden of the Jaws, and Jörmungandr.

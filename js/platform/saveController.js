@@ -9,7 +9,10 @@ const MAX_EXPORT_BYTES = 1_000_000;
 const unlockedFrom = (progress) => availableCharacters(progress.victories ?? {}, progress.victoryCharacters, Object.keys(progress.ashenClears ?? {}).filter(isCharacter), {
     niflheim: !!progress.realmVictories?.niflheim, hel: !!progress.endingVictories?.['hels-dominion'],
     emberWatch: !!progress.challengeVictories?.['ember-watch'], gjoll: !!progress.endingVictories?.['debt-of-gjoll'],
-    forge: !!progress.realmVictories?.svartalfheim, einherjar: !!progress.challengeVictories?.['einherjar-gauntlet']
+    forge: !!progress.realmVictories?.svartalfheim, einherjar: !!progress.challengeVictories?.['einherjar-gauntlet'],
+    twilight: !!progress.realmVictories?.alfheim, fire: !!progress.realmVictories?.muspelheim, growth: !!progress.realmVictories?.vanaheim,
+    mountain: !!progress.realmVictories?.jotunheim, throne: !!progress.endingVictories?.['throne-of-asgard'],
+    coil: !!progress.endingVictories?.['serpents-coil'], peal: !!progress.challengeVictories?.['iron-draft']
 });
 const challengesFrom = (progress) => Object.keys(progress.challengeVictories ?? {}).filter(isChallenge);
 const saveText = (text) => {

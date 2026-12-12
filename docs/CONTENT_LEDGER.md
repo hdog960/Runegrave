@@ -1,3 +1,8 @@
+## v0.55.0 — Seventeen Standard Heroes
+
+- The seven new standard heroes bring the roster to 17. Each earned prerequisite is available within a fresh campaign or an existing trial or realm.
+- Four original hero relics bring the catalog to 356. The seven heroes have unique combat mechanics and original sprites. Dagr and Dusk have distinct palettes and Soulbolt elements.
+
 ## v0.54.0 — The Serpent’s Coil
 
 - Two new chapters add 18 authored encounter plans, five floor layouts, two arenas, five serpent creatures, and two guardians. The new chapter relics, hoards, and ending prize bring the catalog to 352.

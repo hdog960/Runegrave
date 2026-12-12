@@ -28,6 +28,7 @@ arguments.add_argument('--require-route',action='store_true')
 arguments.add_argument('--require-hel-surety',choices=['silver-surety','mortal-surety'],help='Earn a Helheim revival pact and exercise it through lethal combat.')
 arguments.add_argument('--require-jotun-gate',action='store_true',help='Survive rockfall and open the Cairn Gate across a reload.')
 arguments.add_argument('--require-muspel-heat',action='store_true',help='Stand in a Muspelheim vent, reload while hot and verify a scald.')
+arguments.add_argument('--require-standard-hero',choices=['lokk','asta','fen','ivar','dagr','runa','hroth'],help='Earn a newly added standard hero and exercise the starting ability.')
 arguments.add_argument('--require-serpent',choices=['wayfarer','eira'],help='Earn and finish the Serpent’s Coil as the chosen hero.')
 arguments.add_argument('--require-celestial',action='store_true',help='Complete the two Asgard sanctuary quests before their story ending.')
 arguments.add_argument('--require-asgard',action='store_true',help='Earn the Helheim ending, then clear both Asgard chapters.')
@@ -52,6 +53,8 @@ if options.require_jotun_gate and options.realm!='jotunheim':
     arguments.error('--require-jotun-gate needs --realm jotunheim.')
 if options.require_muspel_heat and options.realm!='muspelheim':
     arguments.error('--require-muspel-heat needs --realm muspelheim.')
+if options.require_standard_hero and (options.realm or options.challenge):
+    arguments.error('--require-standard-hero runs its own unlock course.')
 if options.require_serpent and (options.realm or options.challenge):
     arguments.error('--require-serpent needs a fresh campaign and side descent.')
 if options.require_celestial and (options.realm or options.challenge):
@@ -602,6 +605,27 @@ def earn_hel_ending(page,seed,unlocks):
     print(f'Earned Hel’s Dominion and its {unlocks} unlock in a fresh profile.',flush=True)
 
 
+def clear_unlock_realm(page,seed,realm):
+    install_floor_tools(page,seed,realm)
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[state(page)['id']]['forward'])
+    for _ in range(8):
+        room=graph[state(page)['id']]
+        fight(page)
+        for item in ('relic','silver','heart','bomb','spirit','cursed','bone'):
+            loot(page,item)
+        door(page,room['forward'])
+    guard=graph[state(page)['id']]
+    fight(page)
+    door(page,'south' if 'north' in guard['doors'] else 'north')
+    wait_for_saved_state(page,f'the {realm} realm victory','''async ([seed,realm])=>{
+      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+      const db=await openRunDatabase();
+      try{return !!(await readRun(db,runSlot(seed,'wayfarer',undefined,realm))).progress.realmVictories?.[realm];}
+      finally{db.close();}
+    }''',[seed,realm])
+
+
 def play_serpents_coil(page,base,seed,hero):
     side_seed='climb-3'
     page.locator('#pause-btn').click()
@@ -612,24 +636,7 @@ def play_serpents_coil(page,base,seed,hero):
     page.wait_for_function("document.querySelector('canvas').dataset.realm==='jotunheim'")
     if page.locator('#guide-start-btn').is_visible():
         page.locator('#guide-start-btn').click()
-    install_floor_tools(page,side_seed,'jotunheim')
-    side=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
-    door(page,side[state(page)['id']]['forward'])
-    for _ in range(8):
-        room=side[state(page)['id']]
-        fight(page)
-        for item in ('relic','silver','heart','bomb','spirit','cursed','bone'):
-            loot(page,item)
-        door(page,room['forward'])
-    guard=side[state(page)['id']]
-    fight(page)
-    door(page,'south' if 'north' in guard['doors'] else 'north')
-    wait_for_saved_state(page,'the Jötunheim realm victory','''async side=>{
-      const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
-      const db=await openRunDatabase();
-      try{return !!(await readRun(db,runSlot(side,'wayfarer',undefined,'jotunheim'))).progress.realmVictories?.jotunheim;}
-      finally{db.close();}
-    }''',side_seed)
+    clear_unlock_realm(page,side_seed,'jotunheim')
     page.goto(f'{base}/?{urlencode({"seed":seed})}')
     page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
     if page.locator('#guide-start-btn').is_visible():
@@ -1300,6 +1307,129 @@ def play_rare_chamber(page,seed,kind):
     print(f'Found {kind}, earned {relic}, and restored the room and reward through reload and backtracking.',flush=True)
 
 
+def play_standard_hero(page,base,seed,hero):
+    realm_unlocks={'lokk':('alfheim','sun-1'),'asta':('muspelheim','lava-25'),
+                   'fen':('vanaheim','root-1'),'ivar':('jotunheim','climb-3')}
+    if hero in realm_unlocks:
+        realm,side_seed=realm_unlocks[hero]
+        page.goto(f'{base}/?{urlencode({"realm":realm,"seed":side_seed})}')
+        page.wait_for_function("id=>document.querySelector('canvas').dataset.realm===id",arg=realm)
+        if page.locator('#guide-start-btn').is_visible():
+            page.locator('#guide-start-btn').click()
+        clear_unlock_realm(page,side_seed,realm)
+    elif hero=='dagr':
+        play_asgard(page,seed)
+    elif hero=='runa':
+        play_serpents_coil(page,base,seed,'wayfarer')
+    elif hero=='hroth':
+        page.goto(f'{base}/?challenge=iron-draft')
+        page.wait_for_function("document.querySelector('canvas').dataset.challenge==='iron-draft'")
+        trial_seed=page.locator('canvas').get_attribute('data-floor-seed')
+        install_floor_tools(page,trial_seed,'iron-draft')
+        graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+        door(page,graph[state(page)['id']]['forward'])
+        while not graph[state(page)['id']].get('boss'):
+            room=graph[state(page)['id']]
+            fight(page)
+            for item in ('relic','heart','spirit','cursed','bone'):
+                loot(page,item)
+            door(page,room['forward'])
+        guard=graph[state(page)['id']]
+        fight(page)
+        door(page,'south' if 'north' in guard['doors'] else 'north')
+        wait_for_saved_state(page,'the Iron Draft victory','''async id=>{
+          const {openRunDatabase,readRun,runSlot}=await import('./js/platform/runSaves.js');
+          const db=await openRunDatabase();
+          try{return !!(await readRun(db,runSlot(undefined,'wayfarer',id))).progress.challengeVictories?.[id];}
+          finally{db.close();}
+        }''','iron-draft')
+    page.goto(f'{base}/?{urlencode({"seed":seed})}')
+    page.wait_for_function("document.querySelector('canvas').dataset.chapter==='rootvault'")
+    if page.locator('#guide-start-btn').is_visible():
+        page.locator('#guide-start-btn').click()
+    choose_character(page,hero)
+    install_floor_tools(page,seed,None)
+    readout=page.locator('[data-character-ability]')
+    assert readout.is_visible()
+    starting=state(page)
+    default_text={'lokk':'MIRROR SHOT 1/3','asta':'UNHARMED · SPIRIT ON CLEAR','fen':'HUNT READY','ivar':'BONE HEART IN 3 CLEARS',
+                  'dagr':'DAGR · FIRE','runa':'REVIVAL READY','hroth':'STORM CALL'}
+    assert readout.inner_text()==default_text[hero]
+    graph=page.evaluate('state=>window.floorTools.rooms(state)',state(page))
+    door(page,graph[starting['id']]['forward'])
+    if hero=='lokk':
+        for _ in range(22):
+            step(page,aim=[1,0],ms=80)
+            if readout.inner_text()=='MIRROR SHOT READY':
+                break
+        else:
+            raise AssertionError('Two real shots did not prime the mirror shot.')
+        step(page,ms=17)
+    elif hero=='hroth':
+        assert state(page)['loadout']['active']['id']=='thunder-stone'
+        for _ in range(10):
+            current=state(page)
+            enemy=min((foe for foe in current['encounter']['enemies'] if foe['alive']),key=lambda foe:
+                (foe['x']-current['x'])**2+(foe['y']-current['y'])**2)
+            navigate(page,enemy,'prop')
+            page.keyboard.press('q')
+            if readout.inner_text()=='STORM SHOTS 3':
+                break
+        else:
+            raise AssertionError('Thunder Stone did not charge the next three shots.')
+    elif hero in ('fen','dagr'):
+        fight(page)
+        assert readout.inner_text()==('HUNT ACTIVE' if hero=='fen' else 'DUSK · SPECTRAL')
+    elif hero=='ivar':
+        for index in range(3):
+            room=graph[state(page)['id']]
+            fight(page)
+            assert readout.inner_text()==('BONE HEART IN 2 CLEARS','BONE HEART IN 1 CLEAR','BONE HEART IN 3 CLEARS')[index]
+            if index<2:
+                door(page,room['forward'])
+    elif hero=='asta':
+        for index in range(4):
+            room=graph[state(page)['id']]
+            before=state(page)
+            fight(page)
+            after=state(page)
+            if after['health']['hits']==before['health']['hits']:
+                assert after['protection']['spirit']==min(8,before['protection']['spirit']+1)
+                break
+            assert readout.inner_text()=='FORGE VOW BROKEN'
+            if index<3:
+                door(page,room['forward'])
+        else:
+            raise AssertionError('Asta did not finish a room unhurt.')
+    elif hero=='runa':
+        for _ in range(3):
+            current=state(page)
+            if current['phase']=='gate':
+                door(page,graph[current['id']]['forward'])
+            for tick in range(300):
+                current=state(page)
+                if readout.inner_text()=='REVIVAL SPENT' or current['phase']=='gate':
+                    break
+                if tick%12==0:
+                    [enemy,*_]=[foe for foe in current['encounter']['enemies'] if foe['alive']]
+                    navigate(page,enemy,'near')
+                step(page,ms=150)
+            if readout.inner_text()=='REVIVAL SPENT':
+                break
+        else:
+            raise AssertionError('Runa’s first revival did not occur.')
+        assert state(page)['spectralSeconds']>0 and not page.locator('#death-overlay').is_visible()
+    room=state(page)['id']
+    page.locator('#pause-btn').click()
+    page.locator('#run-save-panel > summary').click()
+    page.locator('#save-run-btn').click()
+    page.wait_for_function("document.querySelector('[data-save-status]').textContent==='Run saved on this device.'",polling=100)
+    page.reload()
+    page.wait_for_function("id=>document.querySelector('canvas').dataset.floorRoom===id",arg=room)
+    assert state(page)['character']==hero
+    print(f'Earned {hero}, observed the starting ability through normal controls, and restored the separate checkpoint.',flush=True)
+
+
 def play_new_hero(page,base,url,seed,hero):
     if hero=='nott':
         play_lower_ferry(page,seed)
@@ -1611,6 +1741,11 @@ try:
         start_guide=page.locator('#guide-start-btn')
         if start_guide.is_visible():
             start_guide.click()
+        if options.require_standard_hero:
+            play_standard_hero(page,base,SEED,options.require_standard_hero)
+            assert not errors,errors
+            browser.close()
+            raise SystemExit(0)
         if options.require_serpent:
             play_serpents_coil(page,base,SEED,options.require_serpent)
             assert not errors,errors

@@ -1,5 +1,9 @@
 # RUNEGRAVE — Verified Release Status
 
+## v0.55.0 — Seventeen Standard Heroes
+
+Alfheim opens Lokk, Muspelheim opens Asta, Vanaheim opens Fen, and Jötunheim opens Ivar. The Throne of Asgard opens Dagr and Dusk, The Serpent’s Coil opens Runa, and Iron Draft opens Hroth. Each hero has a separate checkpoint and recorded combat state.
+
 ## v0.54.0 — The Serpent’s Coil
 
 A Jötunheim victory and Hel’s Dominion open the World Serpent Maw beside the Ashen Vault exit. Currents push the hero across the Gullet and Heart Coil, with warnings before each change. Defeat the Warden of the Jaws and Jörmungandr to unravel the Coil and earn its relic. The Saga Codex records the hero who reached the ending.

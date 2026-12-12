@@ -11,7 +11,7 @@ import type { InputSnapshot } from '../input/twinStick.js';
 import { FixedStepClock } from '../physics/fixedStep.js';
 import { makeRootvaultWorld, moveCircle, safeSpawn, isPositionFree, HERO_RADIUS, type CollisionWorld } from '../physics/world.js';
 import { SoulboltCombat } from '../combat/soulbolts.js';
-import { CharacterTactics } from '../combat/characterTactics.js';
+import { CharacterTactics, REVENANT_SECONDS } from '../combat/characterTactics.js';
 import { drawPracticeTargets, drawSoulbolts, drawBeamTraces, drawCombatSparks, type CombatSpark } from '../combat/combatArt.js';
 import { CHARGE_MIN } from '../combat/projectileRules.js';
 import { MortalHearts, heartSlots } from '../health/mortalHearts.js';
@@ -169,7 +169,13 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   let inventory=new FirstSoulInventory(RELIC_REGISTRY,archetype.profile);
   let forms:readonly TransformationId[]=[];
   const airborne=()=>character==='sigrun'||forms.includes('valkyrie');
-  const shotInfusions=()=>character==='sigrun'||spectralSeconds>0?[...inventory.infusions(),{element:'spectral' as const,stacks:1}]:inventory.infusions();
+  const shotInfusions=()=>{
+    const infusions=[...inventory.infusions()];
+    if(character==='sigrun'||spectralSeconds>0)infusions.push({element:'spectral',stacks:1});
+    const twilight=tactics.twilightElement;
+    if(twilight)infusions.push({element:twilight,stacks:1});
+    return infusions;
+  };
   const wake=new EmberWake();
   const burnWake=(point:Vector2)=>encounter?.scorchWake(point)??0;
   const supplies=new RunSupplies();
@@ -188,6 +194,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
   }
   function grantStartingKit(includeEndingRewards=true):void {
     if('starterRelic' in archetype)inventory.acquire(archetype.starterRelic,health);
+    if(character==='hroth')loadout.equip({slot:'active',id:'thunder-stone'});
     if(challenge){
       inventory.acquire(challenge.starterRelic,health);
       supplies.collect('bomb',challenge.bombs);
@@ -391,7 +398,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     setCanvasData('revivalPact',revivalPact??'');
     setCanvasData('spectralSeconds',String(Math.ceil(spectralSeconds)));
     if(pactReadout){
-      pactReadout.hidden=revivalPact===undefined;
+      pactReadout.hidden=revivalPact===undefined&&spectralSeconds===0;
       updateText(pactReadout,spectralSeconds>0?`SPECTRAL ${Math.ceil(spectralSeconds)}S`:
         revivalPact==='spent'?'SURETY SPENT':revivalPact?'SURETY READY':'');
     }
@@ -775,7 +782,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const visibleForms=character==='sigrun'&&!forms.includes('valkyrie')?[...forms,'valkyrie' as const]:forms;
     paintTransformation(g!,actor,visibleForms,time,Math.hypot(walking.x,walking.y)>.15,reduced.matches);
     if(character==='brynja')paintBrynja(g!,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace);
-    else if(character!=='wayfarer')paintCharacter(g!,character,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace);
+    else if(character!=='wayfarer')paintCharacter(g!,character,actor,time,walking,lastAim,firing,reduced.matches,health.state.grace,tactics.twilightElement==='spectral');
     else drawWayfarer(g!,actor.x,actor.y,time,walking.x,walking.y,lastAim.x,lastAim.y,firing,reduced.matches,health.state.grace);
     paintBoundRuneHalo(g!,actor,inventory.state.relics,time,reduced.matches);
     if(!fewerParticles){
@@ -905,6 +912,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       updateText(pickupInfo,'OATH SETTLED · HALF A MORTAL HEART');
     }
     if(!roomRewardPlaced&&(mode==='crypt'||mode==='warden')){
+      if(!restoringRun)tactics.roomStarted();
       const plan=currentRoom?encounterPlan(currentRoom,room.rank):undefined;
       encounter=new HostileEncounter(propWorld??world,mode,actor,plan,gateDirection,room.boss);
       motionTrails.observeEnemies(encounter.snapshot.enemies);
@@ -978,6 +986,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       if(!room.boss||einherjar)discoveries.rooms++;
       const rules=floorRules();
       inventory.roomCleared(health);tactics.roomCleared(health);
+      if(tactics.twilightElement)combat?.setInfusions(shotInfusions());
       if(forms.includes('norn'))loadout.refill();else loadout.recharge();
       if(rules.heal)health.heal(rules.heal);
       if(rules.silver)inventory.awardSilver(rules.silver);
@@ -1398,6 +1407,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       magicPulse={origin:{...actor},remaining:.24,radius:effect.radius,color:definition.color};
     }
     loadout.spendCharge();
+    if(definition.id==='thunder-stone')tactics.awakenStorm();
     updateText(pickupInfo,`ACTIVATED · ${definition.name.toUpperCase()}`);
     emitState();
     return true;
@@ -1515,7 +1525,8 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     const previous=actor;
     frost=Math.max(0,frost-dt);
     rooted=Math.max(0,rooted-dt);
-    const speed=archetype.speed*frostSpeed(frost)*rootSlow(rooted);
+    const speed=archetype.speed*tactics.movementFactor*frostSpeed(frost)*rootSlow(rooted);
+    const previousKills=encounter?.snapshot.kills??0;
     const tide=inSerpent()&&encounter?.snapshot.phase==='locked'?serpentFlow(chamberSeconds,inHeartCoil()).current:ZERO;
     actor=moveCircle(flying?airborneWorld(physicalWorld):physicalWorld,actor,
       {x:input.move.x*speed+tide.x,y:input.move.y*speed+tide.y},dt,HERO_RADIUS);
@@ -1588,6 +1599,7 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
     squad.step(dt,actor,physicalWorld,encounter);
     encounter?.step(dt,actor,health,defend);
     if(magicPulse){magicPulse.remaining-=dt;if(magicPulse.remaining<=0)magicPulse=undefined;}
+    if((encounter?.snapshot.kills??0)>previousKills)tactics.felledHostile();
     const charges=health.takeCurseRetaliation();
     if(charges&&!health.state.dead){
       const helbound=forms.includes('helbound'),radius=CURSE_PULSE_RADIUS*(helbound?1.6:1);
@@ -1661,6 +1673,14 @@ export function mountStage(canvas:HTMLCanvasElement,readInput:()=>InputSnapshot=
       magicPulse={origin:{...actor},remaining:.24,radius:34,color:'#d0e5ff'};
       feedback.add(actor,'heal',health.state.units);
       updateText(pickupInfo,'PACT SPENT · SPECTRAL SOULBOLTS');
+      emitState();checkpoint();
+      return false;
+    }
+    if(tactics.revive(health)){
+      spectralSeconds=REVENANT_SECONDS;
+      combat?.setInfusions(shotInfusions());
+      feedback.add(actor,'heal',health.state.units);
+      updateText(pickupInfo,'REVENANT REVIVAL · SPECTRAL SOULBOLTS');
       emitState();checkpoint();
       return false;
     }

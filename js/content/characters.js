@@ -29,7 +29,28 @@ export const CHARACTER_CATALOG = {
         description: 'Begin with half a Bone Heart. Spend six silver at a merchant to temper your Soulbolts once per descent.' },
     mimir: { name: 'Mimir’s Echo', short: 'Mimir’s Echo', hearts: 2, bone: 0, spirit: 2, speed: 102, ability: 'oracle', starterRelic: 'mimirs-sight',
         profile: { damage: 1.9, cooldown: .29, speed: 262, range: 300, knockback: 7 },
-        description: 'Soulbolts turn toward nearby enemies and carry Charm.' }
+        description: 'Soulbolts turn toward nearby enemies and carry Charm.' },
+    lokk: { name: 'Lokk, the Mirror-Thief', short: 'Lokk', hearts: 3, bone: 0, spirit: 1, speed: 115, ability: 'mirror', starterRelic: 'lokk-glass',
+        profile: { damage: 1.8, cooldown: .26, speed: 292, range: 258, knockback: 8 },
+        description: 'Ricocheting Soulbolts set up a stronger third shot.' },
+    asta: { name: 'Asta, the Forge-Saint', short: 'Asta', hearts: 3, bone: 0, spirit: 2, speed: 98, ability: 'forgefire', starterRelic: 'astas-ember',
+        profile: { damage: 2.3, cooldown: .31, speed: 238, range: 250, knockback: 13 },
+        description: 'Fire Soulbolts kindle enemies. A combat clear without damage grants half a Spirit Heart.' },
+    fen: { name: 'Fen, the Wolf-Kin', short: 'Fen', hearts: 3, bone: 0, spirit: 0, speed: 111, ability: 'hunt', starterRelic: 'fen-fang',
+        profile: { damage: 2.3, cooldown: .28, speed: 283, range: 223, knockback: 12 },
+        description: 'Short bolts cause Bleed. A kill briefly speeds movement and strengthens Soulbolts.' },
+    ivar: { name: 'Ivar, the Bone-Smith', short: 'Ivar', hearts: 3, bone: 2, spirit: 0, speed: 90, ability: 'bulwark',
+        profile: { damage: 2.9, cooldown: .34, speed: 207, range: 251, knockback: 17 },
+        description: 'Start with a filled Bone Heart. Every third combat clear adds another Bone Heart.' },
+    dagr: { name: 'Dagr and Dusk', short: 'Dagr / Dusk', hearts: 3, bone: 0, spirit: 1, speed: 105, ability: 'twilight',
+        profile: { damage: 2.15, cooldown: .28, speed: 263, range: 268, knockback: 10 },
+        description: 'Begin with Fire Soulbolts as Dagr. Each combat clear switches between Fire and Spectral bolts.' },
+    runa: { name: 'Runa, the Revenant', short: 'Runa', hearts: 2, bone: 0, spirit: 0, cursed: 2, speed: 103, ability: 'revenant',
+        profile: { damage: 2.1, cooldown: .30, speed: 252, range: 268, knockback: 10 },
+        description: 'Start with a Cursed Heart. The first lethal hit each descent restores one Mortal Heart and grants temporary Spectral bolts.' },
+    hroth: { name: 'Hroth, the Storm-Bound', short: 'Hroth', hearts: 3, bone: 0, spirit: 1, speed: 101, ability: 'stormcall', starterRelic: 'hroths-pin',
+        profile: { damage: 2.05, cooldown: .29, speed: 269, range: 277, knockback: 12 },
+        description: 'Carry a charged Thunder Stone. Activating it empowers your next three Lightning Soulbolts.' }
 };
 export const isCharacter = (value) => typeof value === 'string' && Object.hasOwn(CHARACTER_CATALOG, value);
 export const brynjaUnlocked = (bosses) => bosses.includes('ash-vowguard');
@@ -53,6 +74,20 @@ export function availableCharacters(victories, victor = {}, ashenClears = [], mi
         playable.push('brokkr');
     if (milestones.einherjar)
         playable.push('mimir');
+    if (milestones.twilight)
+        playable.push('lokk');
+    if (milestones.fire)
+        playable.push('asta');
+    if (milestones.growth)
+        playable.push('fen');
+    if (milestones.mountain)
+        playable.push('ivar');
+    if (milestones.throne)
+        playable.push('dagr');
+    if (milestones.coil)
+        playable.push('runa');
+    if (milestones.peal)
+        playable.push('hroth');
     return playable;
 }
 export function grantCharacterProtection(character, health) {

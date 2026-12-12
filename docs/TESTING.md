@@ -1,3 +1,9 @@
+## v0.55.0 — Seventeen Standard Heroes
+
+- All 525 Node tests passed. The new cases validate seven independent unlocks, distinct starting abilities, and the portable revival state. All 24,015 sampled earlier floor graphs matched v0.54.
+- Chromium earned Lokk, Asta, Ivar and Runa. WebKit earned Fen, Dagr and Hroth. The real play runs exercised each new hero’s ability and reopened the individual checkpoint.
+- Both browsers passed the full audit and carried two descents through the approved v0.54 update. Eira continued offline from Frost Crossing to Helheim.
+
 ## v0.54.0 — The Serpent’s Coil
 
 - All 521 Node tests passed. The new cases verify both prerequisites, both campaign guardians, the fourth ending record, and the warned current. All 22,095 sampled v0.53 floor graphs were unchanged.

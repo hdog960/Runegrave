@@ -1452,6 +1452,11 @@ def check_save_after_storage_returns(browser, base):
         try:
             context.add_init_script("""(() => {
               window.blockStartupStorage=new URL(location.href).searchParams.has('storage-probe');
+              if(window.blockStartupStorage){
+                // Check the immediate recovery revision independently of the periodic writer.
+                const interval=window.setInterval.bind(window);
+                window.setInterval=(callback,delay,...args)=>delay===1100?0:interval(callback,delay,...args);
+              }
               const open=IDBFactory.prototype.open;
               IDBFactory.prototype.open=function(name,...args){
                 if(name==='runegrave-progress'&&window.blockStartupStorage){

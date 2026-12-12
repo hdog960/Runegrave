@@ -4,7 +4,7 @@ import { isDepthEnemy } from '../content/deepEnemies.js';
 import { CHARACTER_CATALOG, isCharacter, type CharacterId } from '../content/characters.js';
 import { CHALLENGE_IDS, isChallenge, type ChallengeId } from '../content/challenges.js';
 import { isPlayableRealm, type PlayableRealmId } from '../content/realmCatalog.js';
-import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, type CharacterAbilitySave } from '../combat/characterTactics.js';
+import { FOCUS_SECONDS, FRENZY_CAP, FRENZY_SECONDS, GUARD_COOLDOWN, HUNT_SECONDS, REVENANT_SECONDS, STORM_SHOTS, type CharacterAbilitySave } from '../combat/characterTactics.js';
 import { validElementalState } from '../combat/elements.js';
 import { isRelicSource, RELIC_REGISTRY } from '../content/relicRegistry.js';
 import { ENEMY_KINDS, MAX_ENCOUNTER_ENEMIES, type EncounterSave } from '../enemies/encounters.js';
@@ -178,6 +178,13 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
       if(tactics.rage!==undefined&&!whole(tactics.rage,0,ability==='frenzy'?FRENZY_CAP:0)||
         tactics.rageTime!==undefined&&!finite(tactics.rageTime,0,ability==='frenzy'?FRENZY_SECONDS:0)||
         Boolean(tactics.rage)!==Boolean(tactics.rageTime))return;
+      if(tactics.mirrorShots!==undefined&&(ability!=='mirror'||!whole(tactics.mirrorShots,0,2))||
+        tactics.woundedRoom!==undefined&&(ability!=='forgefire'||tactics.woundedRoom!==true)||
+        tactics.huntTime!==undefined&&(ability!=='hunt'||!finite(tactics.huntTime,0,HUNT_SECONDS))||
+        tactics.boneClears!==undefined&&(ability!=='bulwark'||!whole(tactics.boneClears,0,2))||
+        tactics.dusk!==undefined&&(ability!=='twilight'||tactics.dusk!==true)||
+        tactics.revivalUsed!==undefined&&(ability!=='revenant'||tactics.revivalUsed!==true)||
+        tactics.stormShots!==undefined&&(ability!=='stormcall'||!whole(tactics.stormShots,0,STORM_SHOTS)))return;
     }
     const floorNumber=value.floorNumber??1;
     if(!whole(floorNumber,1))return;
@@ -191,8 +198,11 @@ export function parseRunSnapshot(value:unknown):RunSnapshot|undefined {
     const pact=value.revivalPact;
     if(pact!==undefined&&(generation<HEL_EXPANSION_GENERATION||floor.biome!=='helheim'||value.realm||value.challenge||
       pact!=='spent'&&(!isHelSurety(pact)||value.outcome==='dead')))return;
-    if(value.spectralSeconds!==undefined&&(!finite(value.spectralSeconds,0,MAX_SPECTRAL_SECONDS)||pact!=='spent'||
-      value.outcome==='dead'&&value.spectralSeconds>0))return;
+    if(value.spectralSeconds!==undefined){
+      const revivedByRuna=ability==='revenant'&&record(value.tactics)&&value.tactics.revivalUsed===true;
+      const limit=pact==='spent'?MAX_SPECTRAL_SECONDS:revivedByRuna?REVENANT_SECONDS:0;
+      if(limit===0||!finite(value.spectralSeconds,0,limit)||value.outcome==='dead'&&value.spectralSeconds>0)return;
+    }
     const room=floor.rooms[value.room];
     if(!room||value.boss!==room.boss||value.outcome==='complete'&&room.kind!=='boss')return;
     if(room.kind==='artifact-archive'&&!hasArtifact(artifactProgress,'etched-spindle'))return;
